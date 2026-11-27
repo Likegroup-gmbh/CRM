@@ -5,7 +5,8 @@ Das Casting zeigte je Plattform zwei Preise aus Views: den Schnitt der letzten 8
 ## Entscheidung
 
 - **Das kurze Fenster rechnet mit 12 Videos, das lange bleibt bei 30.** `WINDOW_SHORT = 12` in `_shared/instagram-cpm.js`. Es gelten dieselben Regeln wie bisher: Werbung, Videos jünger als 4 Tage und angepinnte TikToks zählen nicht, ein Ausreißer wird durch das nächstältere Video ersetzt.
-  - Instagram holt weiter 30 Beiträge (`MEDIA_LIMIT`), TikTok 40 Videos (`PROFIL_VIDEOS`). Für den 12er bleibt damit genug Vorrat an Ersatz-Reels.
+  - TikTok holt 40 Videos (`PROFIL_VIDEOS`). Für den 12er bleibt damit genug Vorrat an Ersatz-Reels.
+  - Instagram blättert wieder in Seiten zu 50 Beiträgen, bis 35 verwertbare Reels da sind (`PAGE_SIZE`, `PUFFER_NACHRUECKER`). Die feste Grenze von 30 Beiträgen ließ den 30er bei jedem leer, der in den letzten 4 Tagen gepostet hat oder Bilder dazwischen hat: 30 Beiträge minus frische Reels sind nie 30 Reels. Wie viele Seiten ein Abruf kostet, entscheidet `pagingPlan` nach dem X-App-Usage-Stand (3, ab 50 % zwei, ab 80 % eine). Pool-Einträge mit leerem 30er aus der Zeit davor holt der nächste Klick einmal frisch (`ig_stats.abruf_version`), `CALC_VERSION` bleibt, damit der TikTok-Pool nicht mit veraltet.
   - `CALC_VERSION` steht auf 10. Der Pool beider Plattformen gilt damit als veraltet, der nächste Klick je Creator holt frisch.
 - **Sauber umbenannt, nicht nur anders gerechnet.** Alles, was 8 hieß, heißt jetzt 12:
   - Spalten `ig_views_12`, `cpm_ig_12` und `tt_views_12` an `creator_auswahl_items`, `sourcing_creator` und `sourcing_creator_tiktok`.
