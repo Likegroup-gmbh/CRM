@@ -3,9 +3,12 @@
 
 const {
   graphGet,
+  getLastUsage,
   isRateLimitError,
   storeImagePair
 } = require('./instagram-graph');
+const { pagingPlan } = require('./instagram-budget');
+const { classifyVideos, WINDOW_LONG } = require('./instagram-cpm');
 const {
   formatCpmDebug,
   formatCpmReport
@@ -15,9 +18,17 @@ const { extractEmail, extractPhone, extractCity } = require('./bio-extract');
 // Kill-Switch: nach dem Testen auf false – kein Server-Log, kein debug in Response
 const IG_CPM_DEBUG = true;
 
-// Genau die letzten 30 Beitraege, eine Seite, ein Graph-Call. Weiterblaettern
-// wuerde das Stundenkontingent pro Creator vervielfachen.
-const MEDIA_LIMIT = 30;
+// 30 Beitraege tragen nie ein 30er-Fenster: alles juenger als 4 Tage, Bilder,
+// Werbung und Trial-Duplikate fallen vorher raus. Wer taeglich postet, hat
+// schon nach den frischen Reels zu wenig uebrig.
+const PAGE_SIZE = 50;
+// Ersatz fuer Ausreisser ueber das 30er-Fenster hinaus. Pro Runde fallen
+// hoechstens zwei, Trials und Werbung zieht zaehleVerwertbar schon ab.
+const PUFFER_NACHRUECKER = 5;
+// Landet in ig_stats.abruf_version. Bis 1 kamen nur 30 Beitraege; ein Pool-Eintrag
+// mit leerem 30er aus dieser Zeit wird einmal frisch geholt. Bewusst getrennt von
+// CALC_VERSION, die auch den TikTok-Pool veralten liesse.
+const ABRUF_VERSION = 2;
 
 const PROFILE_FIELDS = 'username,name,followers_count,media_count,profile_picture_url,biography,website';
 // Bewusst ohne media_product_type und is_shared_to_feed: fuer Business
@@ -37,34 +48,72 @@ function jsonResponse(statusCode, body) {
   };
 }
 
+/** Pool-Eintrag aus der 30-Beitraege-Zeit ohne 30er: einmal frisch holen. */
+function dreissigerNachholen(pool) {
+  return !!pool?.ig_fetched_at
+    && pool.ig_views_30 == null
+    && Number(pool.ig_stats?.abruf_version || 1) < ABRUF_VERSION;
+}
+
+/** Reels, die es in die Rechnung schaffen koennen. Dieselbe Logik wie die Rechnung selbst. */
+function zaehleVerwertbar(media, now = Date.now()) {
+  return classifyVideos(media, now).included.length;
+}
+
 /**
- * Profil plus die letzten 30 Beitraege. Ein Graph-Call.
- * Werbe- und Co-Posts filtert erst die Rechnung (computeInstagramCpm),
- * nicht dieser Abruf.
+ * Profil plus Beitraege. Die erste Seite kommt immer, weitere nur, solange
+ * das 30er-Fenster samt Puffer unterbesetzt ist und das Kontingent sie
+ * hergibt. pagingPlan sieht nach jeder Seite den frischen X-App-Usage-Stand.
+ * Werbe- und Co-Posts filtert erst die Rechnung (computeInstagramCpm).
+ *
+ * @param {string} username
+ * @param {object|null} usage letzter Kontingent-Stand vom Client
  */
-async function fetchProfileWithMedia(username) {
+async function fetchProfileWithMedia(username, usage = null) {
   const igUserId = process.env.META_IG_USER_ID;
-  const fields = `${PROFILE_FIELDS},media.limit(${MEDIA_LIMIT}){${MEDIA_FIELDS}}`;
+  let profile = null;
+  let media = [];
+  let after = null;
 
-  let data;
-  try {
-    data = await graphGet(igUserId, {
-      fields: `business_discovery.username(${username}){${fields}}`
-    });
-  } catch (err) {
-    return {
-      ok: false,
-      error: err.meta?.message || err.message,
-      error_code: err.meta?.code ?? null,
-      rate_limited: isRateLimitError(err.meta)
-    };
+  for (let page = 0; page < pagingPlan(getLastUsage() || usage).maxPages; page += 1) {
+    const edge = after
+      ? `media.limit(${PAGE_SIZE}).after(${after}){${MEDIA_FIELDS}}`
+      : `media.limit(${PAGE_SIZE}){${MEDIA_FIELDS}}`;
+    const fields = page === 0 ? `${PROFILE_FIELDS},${edge}` : edge;
+
+    let data;
+    try {
+      data = await graphGet(igUserId, {
+        fields: `business_discovery.username(${username}){${fields}}`
+      });
+    } catch (err) {
+      // Folgeseite gescheitert: mit dem rechnen, was schon da ist
+      if (page > 0) {
+        console.warn(`⚠️ sourcing-instagram-stats: Seite ${page + 1} @${username} fehlgeschlagen:`, err.message);
+        break;
+      }
+      return {
+        ok: false,
+        error: err.meta?.message || err.message,
+        error_code: err.meta?.code ?? null,
+        rate_limited: isRateLimitError(err.meta)
+      };
+    }
+
+    const bd = data.business_discovery || null;
+    if (page === 0) {
+      if (!bd) {
+        return { ok: false, error: 'Profil konnte nicht geladen werden', error_code: null, rate_limited: false };
+      }
+      profile = bd;
+    }
+    media = media.concat(bd?.media?.data || []);
+
+    after = bd?.media?.paging?.cursors?.after || null;
+    if (!after || zaehleVerwertbar(media) >= WINDOW_LONG + PUFFER_NACHRUECKER) break;
   }
 
-  const profile = data.business_discovery || null;
-  if (!profile) {
-    return { ok: false, error: 'Profil konnte nicht geladen werden', error_code: null, rate_limited: false };
-  }
-  return { ok: true, profile, media: profile.media?.data || [] };
+  return { ok: true, profile, media };
 }
 
 /** 12437 -> "12.4K" (Anzeigeformat fuer die Reichweite-Spalte) */
@@ -231,6 +280,7 @@ function bauePoolRecord({ username, profile: p, stats, engagement, karten, mapPo
       website: p.website || null,
       media_count: p.media_count ?? null,
       calc_version: stats.calc_version,
+      abruf_version: ABRUF_VERSION,
       sample_12: stats.sample_12,
       sample_30: stats.sample_30,
       used_12: stats.used_12,
@@ -266,6 +316,10 @@ function bauePoolRecord({ username, profile: p, stats, engagement, karten, mapPo
 }
 
 module.exports = {
+  PAGE_SIZE,
+  PUFFER_NACHRUECKER,
+  ABRUF_VERSION,
+  dreissigerNachholen,
   jsonResponse,
   fetchProfileWithMedia,
   statsFromPool,

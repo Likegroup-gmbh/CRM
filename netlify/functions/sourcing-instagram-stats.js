@@ -17,13 +17,14 @@
 //   -> force: true erzwingt den Meta-Abruf und aktualisiert den Pool. Das
 //      Frontend schickt das beim zweiten Klick (Refresh-Zustand des Buttons).
 //      Ebenso erzwingt eine veraltete ig_stats.calc_version einen neuen Abruf.
-//   -> Meta-Abruf: ein Call, Profil plus die letzten 30 Beitraege. Reels mit
+//   -> Meta-Abruf: Profil plus Seiten zu 50 Beitraegen, bis 35 verwertbare
+//      Reels da sind oder das Kontingent keine weitere Seite hergibt
+//      (pagingPlan: 3 Seiten, ab 50 % zwei, ab 80 % eine). Reels mit
 //      Werbe- oder Co-Post-Kennzeichnung, Trial-Duplikate und alles juenger
 //      als 4 Tage fallen aus der Rechnung. Der Views-Schnitt kommt aus genau
-//      12 bzw. 30 sauberen Reels dieser 30 Beitraege. Reicht der Rest nicht,
-//      bleibt der betroffene Schnitt leer. Ausreisser werden nicht abgezogen,
-//      sondern durch den naechst-aelteren organischen Reel in dieser Menge
-//      ersetzt.
+//      12 bzw. 30 sauberen Reels. Reicht der Rest nicht, bleibt der
+//      betroffene Schnitt leer. Ausreisser werden nicht abgezogen, sondern
+//      durch den naechst-aelteren organischen Reel ersetzt.
 //      Das Profilbild wird in zwei AVIF-Groessen (640px + 128px Thumbnail)
 //      nach Supabase Storage kopiert, da Metas CDN-URLs nach wenigen Tagen
 //      ablaufen.
@@ -42,6 +43,7 @@ const { computeInstagramCpm, CALC_VERSION } = require('./_shared/instagram-cpm')
 const { verifyAuth, authErrorBody } = require('./_shared/verify-auth');
 const {
   jsonResponse,
+  dreissigerNachholen,
   fetchProfileWithMedia,
   statsFromPool,
   emitCpmDebug,
@@ -142,9 +144,8 @@ exports.handler = async (event) => {
   // Ein Klick holt sie einmal nach, danach reicht der Pool wieder.
   const profilUnvollstaendig = pool?.ig_stats && !Object.prototype.hasOwnProperty.call(pool.ig_stats, 'engagement_rate');
 
-  // Creator schon im Pool: Werte uebernehmen statt Meta zu fragen. Erst ein
-  // ausdruecklicher Refresh (force) holt neue Zahlen.
-  if (pool?.ig_fetched_at && !force && !bildNachholen && !logikVeraltet && !profilUnvollstaendig) {
+  // Pool-Stand in die Zeile kopieren und ausliefern: Pool-Treffer und volles Kontingent
+  const poolAusliefern = async (imageError, rateLimited) => {
     if (preview) return vorschauAntwort(pool, item, { username, source: 'pool' });
 
     const { data: updated, error: copyError } = await supabase
@@ -161,9 +162,7 @@ exports.handler = async (event) => {
       source: 'pool',
       pool_fetched_at: pool.ig_fetched_at,
       follower: pool.follower_instagram,
-      image_error: pool.profile_image_url
-        ? null
-        : 'kein Bild im Pool, letzter Versuch erfolglos (force erzwingt neuen Versuch)'
+      image_error: imageError
     });
 
     return withUsage(200, {
@@ -171,6 +170,7 @@ exports.handler = async (event) => {
       item_id: itemId,
       username,
       source: 'pool',
+      ...(rateLimited ? { rate_limited: true } : {}),
       pool_fetched_at: pool.ig_fetched_at,
       item: updated,
       stats: {
@@ -179,6 +179,15 @@ exports.handler = async (event) => {
       },
       ...(debug ? { debug } : {})
     }, echoedUsage);
+  };
+
+  // Creator schon im Pool: Werte uebernehmen statt Meta zu fragen. Erst ein
+  // ausdruecklicher Refresh (force) holt neue Zahlen.
+  if (pool?.ig_fetched_at && !force && !bildNachholen && !logikVeraltet && !profilUnvollstaendig
+      && !dreissigerNachholen(pool)) {
+    return poolAusliefern(pool.profile_image_url
+      ? null
+      : 'kein Bild im Pool, letzter Versuch erfolglos (force erzwingt neuen Versuch)', false);
   }
 
   // Kontingent fast voll: veraltete Pool-Staende nicht mehr nachziehen und
@@ -190,36 +199,7 @@ exports.handler = async (event) => {
     force
   });
   if (decision === 'pool') {
-    if (preview) return vorschauAntwort(pool, item, { username, source: 'pool' });
-    const { data: updated, error: copyError } = await supabase
-      .from('creator_auswahl_items')
-      .update(buildItemUpdate(pool, item))
-      .eq('id', itemId)
-      .select()
-      .single();
-    if (copyError) {
-      return jsonResponse(500, { error: `Speichern fehlgeschlagen: ${copyError.message}` });
-    }
-    const debug = emitCpmDebug(username, statsFromPool(pool), {
-      source: 'pool',
-      pool_fetched_at: pool.ig_fetched_at,
-      follower: pool.follower_instagram,
-      image_error: 'Meta-Kontingent voll – Pool-Stand statt neuem Abruf'
-    });
-    return withUsage(200, {
-      ok: true,
-      item_id: itemId,
-      username,
-      source: 'pool',
-      rate_limited: true,
-      pool_fetched_at: pool.ig_fetched_at,
-      item: updated,
-      stats: {
-        views_12: pool.ig_views_12,
-        views_30: pool.ig_views_30
-      },
-      ...(debug ? { debug } : {})
-    }, echoedUsage);
+    return poolAusliefern('Meta-Kontingent voll – Pool-Stand statt neuem Abruf', true);
   }
   if (decision === 'defer') {
     return withUsage(429, {
@@ -234,7 +214,7 @@ exports.handler = async (event) => {
     return jsonResponse(500, { error: 'Meta-Env fehlt (META_ACCESS_TOKEN / META_IG_USER_ID)' });
   }
 
-  const res = await fetchProfileWithMedia(username);
+  const res = await fetchProfileWithMedia(username, echoedUsage);
   if (!res.ok) {
     // Der Abruf lief nur wegen des fehlenden Bildes: die Zahlen im Pool sind
     // brauchbar, also lieber ohne Bild ausliefern als den Klick scheitern lassen
