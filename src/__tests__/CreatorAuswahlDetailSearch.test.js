@@ -52,6 +52,18 @@ describe('CreatorAuswahlDetail – Namenssuche', () => {
     expect(detail.getFilteredItems().map(i => i.id)).toEqual(['5', '6']);
   });
 
+  it('zeigt in Status-Reitern nur aktive Eintraege mit diesem Status', () => {
+    detail.items.push(makeItem({ id: '7', name: 'Dana', on_hold: true, abgelehnt: true }));
+    detail.activeTab = 'on_hold';
+    expect(detail.getFilteredItems().map(i => i.id)).toEqual(['3']);
+
+    detail.activeTab = 'offen';
+    expect(detail.getFilteredItems().map(i => i.id)).toEqual(['1', '4']);
+
+    detail.activeTab = 'gebucht';
+    expect(detail.getFilteredItems().map(i => i.id)).toEqual(['2']);
+  });
+
   it('kombiniert Suche und Reiter Alle/Abgelehnt', () => {
     detail.searchQuery = 'anna';
     detail.activeTab = 'abgelehnt';
@@ -72,6 +84,13 @@ describe('CreatorAuswahlDetail – Namenssuche', () => {
     const counts = detail.getTabCounts();
     expect(counts).toEqual({
       alle: 2,
+      offen: 1,
+      angefragt: 0,
+      in_verhandlung: 0,
+      preis_zugesagt: 0,
+      on_hold: 1,
+      zusage: 0,
+      gebucht: 0,
       abgelehnt: 1,
       bewerbung: 0
     });
@@ -86,6 +105,16 @@ describe('CreatorAuswahlDetail – Namenssuche', () => {
     detail.ensureNewItemVisible({ id: '6', abgelehnt: true });
     expect(detail.activeTab).toBe('abgelehnt');
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('bleibt bei ensureNewItemVisible in "Alle", wenn der Eintrag aktiv ist, sonst in dessen Status-Reiter', () => {
+    vi.spyOn(detail, 'rerenderTable').mockImplementation(() => {});
+    detail.ensureNewItemVisible({ id: '3', on_hold: true });
+    expect(detail.activeTab).toBe('alle');
+
+    detail.activeTab = 'gebucht';
+    detail.ensureNewItemVisible({ id: '3', on_hold: true });
+    expect(detail.activeTab).toBe('on_hold');
   });
 
   it('platziert die Tab-Leiste im Footer unter dem Tabellenbereich (standalone und embedded)', async () => {

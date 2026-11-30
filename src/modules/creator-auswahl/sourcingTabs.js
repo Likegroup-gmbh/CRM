@@ -1,10 +1,16 @@
 // sourcingTabs.js
 // Reiter der Casting-Tabelle am unteren Tabellenrand (Monatsblatt-Optik)
 
-// "Alle" zeigt die aktiven Eintraege; "Abgelehnt" sammelt Eintraege mit
-// Kundenfeedback "Abgelehnt" oder Prozessstatus "Abgesagt".
+import { SOURCING_STATUS_OPTIONS, getSourcingStatus } from './sourcingStatusOptions.js';
+
+// "Alle" zeigt die aktiven Eintraege, die Status-Reiter teilen sie nach
+// Prozessstatus auf. "Abgelehnt" sammelt Eintraege mit Kundenfeedback
+// "Abgelehnt" oder Prozessstatus "Abgesagt" - die fehlen in allen anderen Reitern.
 export const SOURCING_TABS = [
   { key: 'alle', label: 'Alle' },
+  ...SOURCING_STATUS_OPTIONS
+    .filter(o => o.value !== 'absage')
+    .map(o => ({ key: o.value, label: o.label })),
   { key: 'abgelehnt', label: 'Abgelehnt' }
 ];
 
@@ -13,9 +19,15 @@ export function istAbgelehntOderAbgesagt(item) {
   return Boolean(item?.abgelehnt || item?.absage);
 }
 
-/** Ordnet einen Eintrag seinem Reiter zu: aktiv -> "alle", abgelehnt/abgesagt -> "abgelehnt". */
+/** Der Status-Reiter eines Eintrags; abgelehnt/abgesagt -> "abgelehnt". Nie "alle". */
 export function getSourcingTabForItem(item) {
-  return istAbgelehntOderAbgesagt(item) ? 'abgelehnt' : 'alle';
+  return istAbgelehntOderAbgesagt(item) ? 'abgelehnt' : getSourcingStatus(item);
+}
+
+/** "Alle" umfasst jeden aktiven Eintrag, die uebrigen Reiter genau ihren Status. */
+export function itemImReiter(item, tab) {
+  if (tab === 'alle') return !istAbgelehntOderAbgesagt(item);
+  return getSourcingTabForItem(item) === tab;
 }
 
 export function renderTabNavigation(ctx) {

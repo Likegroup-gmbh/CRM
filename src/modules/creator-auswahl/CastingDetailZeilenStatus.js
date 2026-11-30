@@ -8,7 +8,7 @@ import {
   buildKundenFeedbackUpdates, isKundenFeedback
 } from './sourcingStatusOptions.js';
 import { preserveScroll } from '../../core/dom/preserveScroll.js';
-import { getSourcingTabForItem } from './sourcingTabs.js';
+import { itemImReiter } from './sourcingTabs.js';
 import { istFreigabeBereit } from './castingFreigabeLogik.js';
 import {
   NICHT_UMSETZEN_KATEGORIE,
@@ -29,10 +29,10 @@ function rerenderMitScrollErhalt(detail) {
  * Sortierung, reicht die Zeile (Freigabe-Zelle schaltet in-place). Sonst
  * Tabelle neu und den Freigabe-Uebergang nachspielen.
  */
-function aktualisiereNachStatus(detail, itemId, { warBereit, tabVorher, tabelleNeu = false }) {
+function aktualisiereNachStatus(detail, itemId, { warBereit, tabelleNeu = false }) {
   const item = detail.items.find(i => i.id === itemId);
   const bleibtStehen = !tabelleNeu && item
-    && getSourcingTabForItem(item) === tabVorher
+    && itemImReiter(item, detail.activeTab)
     && !detail.hasColumnFilters()
     && (detail.tableFilter?.isManualSort() ?? true)
     && detail._q(`.item-row[data-item-id="${itemId}"]`);
@@ -47,7 +47,7 @@ function aktualisiereNachStatus(detail, itemId, { warBereit, tabVorher, tabelleN
 
 function freigabeVorher(detail, itemId) {
   const item = detail.items.find(i => i.id === itemId);
-  return { warBereit: istFreigabeBereit(item), tabVorher: item ? getSourcingTabForItem(item) : null };
+  return { warBereit: istFreigabeBereit(item) };
 }
 
 /**
@@ -108,7 +108,7 @@ export async function handleKundenFeedbackChange(itemId, feedback) {
     const item = this.items.find(i => i.id === itemId);
     if (item) Object.assign(item, updates);
 
-    // Feedback entscheidet ueber den Reiter (Alle vs. Abgelehnt) und den Filter
+    // Feedback entscheidet ueber den Reiter (Abgelehnt oder Status-Reiter) und den Filter
     aktualisiereNachStatus(this, itemId, vorher);
   } catch (error) {
     console.error('Fehler beim Feedback-Update:', error);
