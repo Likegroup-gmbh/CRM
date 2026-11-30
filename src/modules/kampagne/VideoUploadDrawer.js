@@ -37,8 +37,11 @@ export class VideoUploadDrawer {
    * @param {function} [onBilderSuccess]
    * @param {function} [onStorysSuccess]
    */
-  async open(videoId, metadaten, onSuccess, onBilderSuccess, onStorysSuccess, { initialTab = 'video', preselectFinal = false, onBilderCleared, onStorysCleared, onBilderChanged, onFinaleChanged, onVideoAssetDeleted, customMeta } = {}) {
+  async open(videoId, metadaten, onSuccess, onBilderSuccess, onStorysSuccess, { initialTab = 'video', preselectFinal = false, ohneStorys = false, onBilderCleared, onStorysCleared, onBilderChanged, onFinaleChanged, onVideoAssetDeleted, customMeta } = {}) {
     this.videoId = videoId;
+    // Content-Stück mit Format "Instagram Story": die Story ist die Fassung im Video-Ordner (ADR 0088)
+    this.ohneStorys = !!ohneStorys;
+    if (this.ohneStorys && initialTab === 'storys') initialTab = 'video';
     this.kooperationId = metadaten.kooperationId;
     this.metadaten = metadaten;
     this.onSuccess = onSuccess;
@@ -151,7 +154,7 @@ export class VideoUploadDrawer {
     return `
       <div class="drawer-tab-nav">
         <button type="button" class="drawer-tab-btn ${this._activeTab === 'video' ? 'active' : ''}" data-drawer-tab="video">Video</button>
-        <button type="button" class="drawer-tab-btn ${this._activeTab === 'storys' ? 'active' : ''}" data-drawer-tab="storys">Storys</button>
+        ${this.ohneStorys ? '' : `<button type="button" class="drawer-tab-btn ${this._activeTab === 'storys' ? 'active' : ''}" data-drawer-tab="storys">Storys</button>`}
         <button type="button" class="drawer-tab-btn ${this._activeTab === 'bilder' ? 'active' : ''}" data-drawer-tab="bilder">Stills</button>
       </div>
     `;

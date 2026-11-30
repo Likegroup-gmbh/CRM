@@ -4,7 +4,7 @@ import { loadKonzeptInhalte, zuordnenKonzeptInhalte } from './konzeptInhalte.js'
 import {
   batchInQuery,
   koopSelect,
-  VIDEO_SELECT,
+  videoSelect,
   CREATOR_SELECT,
   VERSAND_SELECT,
   loadVideoFeedbackComments,
@@ -19,6 +19,8 @@ import {
   patchRenderedAssetsAndComments,
   patchRenderedBilderCells
 } from './videoTableAssetsLoader.js';
+import { ladeCreatorAdressen } from './versandAdressen.js';
+import { ladeKooperationProdukte, produkteAnhaengen } from './kooperationProdukte.js';
 
 // ─── loadData-Schritte (`t` = KampagneKooperationenVideoTable) ─────
 
@@ -57,7 +59,7 @@ async function loadBaseQueries(t, koopIds, creatorIds) {
 
   const sb = window.supabase;
   const [videosResult, creatorsResult, vertraegeResult, versandResult, statusResult, tagsResult] = await Promise.allSettled([
-    batchInQuery(sb.from('kooperation_videos'), VIDEO_SELECT, 'kooperation_id', koopIds,
+    batchInQuery(sb.from('kooperation_videos'), videoSelect(t.isKundeRole()), 'kooperation_id', koopIds,
       q => q.order('position', { ascending: true })),
     batchInQuery(sb.from('creator'), CREATOR_SELECT, 'id', creatorIds),
     batchInQuery(sb.from('vertraege'), VERTRAG_ZELLE_COLS, 'kooperation_id', koopIds),
@@ -136,19 +138,7 @@ async function applyVersand(t, versandInfos) {
     }
   });
 
-  const adresseIds = [...new Set(versandInfos.map(v => v.creator_adresse_id).filter(Boolean))];
-  t.creatorAdressen = {};
-  if (adresseIds.length === 0) return;
-  try {
-    const adressenResult = await batchInQuery(
-      window.supabase.from('creator_adressen'),
-      'id, strasse, hausnummer, plz, stadt, land, adressname',
-      'id', adresseIds
-    );
-    (adressenResult.data || []).forEach(a => { t.creatorAdressen[a.id] = a; });
-  } catch (e) {
-    console.warn('⚠️ Creator-Adressen konnten nicht geladen werden:', e);
-  }
+  t.creatorAdressen = await ladeCreatorAdressen(versandInfos);
 }
 
 export class VideoTableDataLoader {
@@ -200,6 +190,7 @@ export class VideoTableDataLoader {
       await enrichKooperationen(t, koopIds, base);
       await buildVideos(t, base.allVideos);
       await applyVersand(t, base.versandInfos);
+      produkteAnhaengen(t.kooperationen, await ladeKooperationProdukte(window.supabase, koopIds));
 
       t._dataLoaded = true;
       t._logPerformanceSummary();

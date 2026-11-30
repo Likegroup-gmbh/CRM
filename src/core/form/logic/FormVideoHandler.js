@@ -1,5 +1,6 @@
 import { deleteVideoFull } from '../../VideoDeleteHelper.js';
 import { assertVerkaufspreisDelta } from '../../../modules/produktion/produktionsbudget.js';
+import { gleicheFormate, sammleStepperVideos } from './formVideoStepperDaten.js';
 
 // Kapselt die gesamte Video-Logik für Kooperationen (Create, Edit-Merge, Validation).
 // Wird von FormSystem per Delegation genutzt.
@@ -207,33 +208,7 @@ export class FormVideoHandler {
 
   // Stepper-Daten aus dem Formular auslesen
   _collectStepperVideos(kooperationId, form) {
-    const list = form.querySelector('.videos-list');
-    if (!list) return [];
-
-    return Array.from(list.querySelectorAll('.video-item')).map((el, idx) => {
-      const rawId = el.getAttribute('data-video-id');
-      const id = rawId && !String(rawId).startsWith('video-') ? rawId : null;
-      const fieldKey = rawId || '';
-      const contentArt = form.querySelector(`select[name="video_content_art_${fieldKey}"]`)?.value || null;
-      const kampagnenart = form.querySelector(`select[name="video_kampagnenart_${fieldKey}"]`)?.value || null;
-      const ekRaw = form.querySelector(`input[name="video_ek_netto_${fieldKey}"]`)?.value;
-      const einkaufspreis = (ekRaw !== null && ekRaw !== undefined && ekRaw !== '') ? parseFloat(ekRaw) : 0;
-      const vkRaw = form.querySelector(`input[name="video_vk_netto_${fieldKey}"]`)?.value;
-      const verkaufspreis = (vkRaw !== null && vkRaw !== undefined && vkRaw !== '') ? parseFloat(vkRaw) : 0;
-      const skriptDeadlineRaw = form.querySelector(`input[name="video_skript_deadline_${fieldKey}"]`)?.value;
-      const contentDeadlineRaw = form.querySelector(`input[name="video_content_deadline_${fieldKey}"]`)?.value;
-      return {
-        id,
-        kooperation_id: kooperationId,
-        content_art: contentArt,
-        kampagnenart: kampagnenart,
-        einkaufspreis_netto: einkaufspreis,
-        verkaufspreis_netto: verkaufspreis,
-        skript_deadline: skriptDeadlineRaw || null,
-        content_deadline: contentDeadlineRaw || null,
-        position: idx + 1
-      };
-    });
+    return sammleStepperVideos(kooperationId, form);
   }
 
   // Create-Mode: Alle Videos frisch anlegen
@@ -244,6 +219,7 @@ export class FormVideoHandler {
       rows.push({
         kooperation_id: kooperationId,
         content_art: manual?.content_art || contentArtFallback,
+        content_format: manual?.content_format || [],
         kampagnenart: manual?.kampagnenart || null,
         einkaufspreis_netto: manual?.einkaufspreis_netto || 0,
         verkaufspreis_netto: manual?.verkaufspreis_netto || 0,
@@ -275,7 +251,7 @@ export class FormVideoHandler {
   async _mergeKooperationVideos(kooperationId, videoanzahl, manualRows, contentArtFallback) {
     const { data: existing, error: loadErr } = await window.supabase
       .from('kooperation_videos')
-      .select('id, position, content_art, kampagnenart, einkaufspreis_netto, verkaufspreis_netto, skript_deadline, content_deadline')
+      .select('id, position, content_art, content_format, kampagnenart, einkaufspreis_netto, verkaufspreis_netto, skript_deadline, content_deadline')
       .eq('kooperation_id', kooperationId)
       .order('position', { ascending: true });
 
@@ -298,6 +274,7 @@ export class FormVideoHandler {
       fresh.push({
         position: persisted.length + fresh.length + 1,
         content_art: contentArtFallback,
+        content_format: [],
         kampagnenart: null,
         einkaufspreis_netto: 0,
         verkaufspreis_netto: 0,
@@ -316,6 +293,9 @@ export class FormVideoHandler {
       const updates = {};
       if ((manual.content_art || null) !== (video.content_art || null)) {
         updates.content_art = manual.content_art || null;
+      }
+      if (manual.content_format && !gleicheFormate(manual.content_format, video.content_format)) {
+        updates.content_format = manual.content_format;
       }
       if ((manual.kampagnenart || null) !== (video.kampagnenart || null)) {
         updates.kampagnenart = manual.kampagnenart || null;
@@ -366,6 +346,7 @@ export class FormVideoHandler {
       const newRows = fresh.map(manual => ({
         kooperation_id: kooperationId,
         content_art: manual.content_art || contentArtFallback,
+        content_format: manual.content_format || [],
         kampagnenart: manual.kampagnenart || null,
         einkaufspreis_netto: manual.einkaufspreis_netto || 0,
         verkaufspreis_netto: manual.verkaufspreis_netto || 0,

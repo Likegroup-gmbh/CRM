@@ -45,6 +45,7 @@ import '../assets/styles/addresses.css';
 import '../assets/styles/tabellen.css';
 import '../assets/styles/casting-link-zelle.css';
 import '../assets/styles/kampagne-tabellen.css';
+import '../assets/styles/kooperationstabelle-zellen.css';
 import '../assets/styles/tabelle-identitaet.css';
 import '../assets/styles/segment-switch.css';
 import '../assets/styles/toast.css';

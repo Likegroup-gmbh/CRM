@@ -11,6 +11,8 @@ import { skripteService } from '../skripte/SkripteService.js';
 import { patchWorkflowItem } from './KampagneDetailWorkflow.js';
 import { skriptStatusFuerCheckbox, syncSkriptFreigabeLocal } from './skriptFreigabeSync.js';
 import { hasUnsavedTextEdit, rememberTextBaseline, shouldPersistTextField } from '../../core/table/textFieldBaseline.js';
+import { parseCurrencyInput } from '../../core/utils/parseCurrency.js';
+import { formatEuroEingabe } from './videoTableKostenZellen.js';
 
 /**
  * Overlay einer kompakt formatierten Zahlenzelle nachziehen. Der Input haelt
@@ -176,6 +178,8 @@ export class VideoTableFieldHandler {
       value = CustomDatePicker.getValue(field) || null;
     } else if (field.type === 'checkbox') {
       value = field.checked;
+    } else if (field.dataset?.valueType === 'euro') {
+      value = parseCurrencyInput(field.value) ?? 0;
     } else if (field.dataset?.valueType === 'compact-integer') {
       // Versteht "21569", "21.569" und "21,6K"; leer wird null, sonst lehnt
       // Postgres den Leerstring fuer die integer-Spalte ab.
@@ -359,6 +363,7 @@ export class VideoTableFieldHandler {
       if (field.dataset?.valueType === 'compact-integer') {
         refreshCompactDisplay(field, value);
       }
+      if (field.dataset?.valueType === 'euro') field.value = formatEuroEingabe(value);
 
       if (field.classList?.contains('custom-date-picker__input')) {
         field.dataset.previousValue = value || '';

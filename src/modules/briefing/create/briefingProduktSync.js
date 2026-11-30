@@ -6,6 +6,7 @@
 // - Die Verknüpfung campaign_briefing_produkt entsteht erst, wenn die Briefing-Zeile existiert.
 
 import { requestExtractJob, toAbsoluteUrl } from '../../../core/form/ai/SiteExtractHandler.js';
+import { MAX_BILDER, ProduktService } from '../../produkt/ProduktService.js';
 
 /** Felder, die das Briefing je Produkt erfasst (briefingFelder.json, produkte.fields). */
 export const PRODUKT_EINGABE = ['name', 'url', 'kurzbeschreibung', 'usp', 'loesung'];
@@ -184,24 +185,50 @@ async function ladePdfHoch(file) {
   return path;
 }
 
-/** Shop-Link oder Unterlagen-PDF auslesen. Liefert die Rohfelder { spalte: { value, kind } }. */
-export async function liesProduktAus({ url = null, file = null, onStep } = {}) {
+/**
+ * Shop-Link oder Unterlagen-PDF auslesen.
+ * @returns {Promise<{ fields: object, images: Array<{ storage_pfad: string, quelle_url?: string }> }>}
+ */
+export async function liesProduktAusMitBildern({ url = null, file = null, onStep } = {}) {
+  let result = null;
   if (file) {
     const path = await ladePdfHoch(file);
-    const result = await requestExtractJob({ entity: 'produkt', url: `pdf:${path}`, endpoint: PDF_ENDPOINT, onStep });
-    return result.fields || {};
+    result = await requestExtractJob({ entity: 'produkt', url: `pdf:${path}`, endpoint: PDF_ENDPOINT, onStep });
+  } else {
+    const abs = toAbsoluteUrl(url);
+    if (abs) result = await requestExtractJob({ entity: 'produkt', url: abs, onStep });
   }
-  const abs = toAbsoluteUrl(url);
-  if (!abs) return {};
-  const result = await requestExtractJob({ entity: 'produkt', url: abs, onStep });
-  return result.fields || {};
+  return { fields: result?.fields || {}, images: result?.images || [] };
 }
 
-/** Ausgelesenes ans Produkt: nur leere Spalten. @returns {Promise<object>} der Patch */
-export async function wendeAuslesenAn(produktId, fields) {
+/** Wie liesProduktAusMitBildern, nur die Rohfelder { spalte: { value, kind } }. */
+export async function liesProduktAus(opts = {}) {
+  return (await liesProduktAusMitBildern(opts)).fields;
+}
+
+/** Ausgelesene Bilder nur für ein Produkt ohne Bilder, sonst doppeln sie sich bei jedem Auslesen. */
+async function uebernehmeBilder(produktId, images) {
+  if (!images?.length) return 0;
+  const { count, error } = await window.supabase
+    .from('produkt_bilder')
+    .select('id', { count: 'exact', head: true })
+    .eq('produkt_id', produktId);
+  if (error || count) return 0;
+  const temp = images.slice(0, MAX_BILDER).map((bild, position) => ({ ...bild, position, ist_hauptbild: position === 0 }));
+  await ProduktService.saveBilder(produktId, { temp });
+  return temp.length;
+}
+
+/** Ausgelesenes ans Produkt: nur leere Spalten, Bilder nur ohne vorhandene. @returns {Promise<object>} der Patch */
+export async function wendeAuslesenAn(produktId, fields, images = []) {
   const produkt = await ladeProdukt(produktId);
   if (!produkt) return {};
   const patch = auslesenAenderungen(produkt, fields);
   await aktualisiere(produktId, patch);
+  try {
+    await uebernehmeBilder(produktId, images);
+  } catch (error) {
+    console.warn('Ausgelesene Produktbilder nicht übernommen:', error);
+  }
   return patch;
 }

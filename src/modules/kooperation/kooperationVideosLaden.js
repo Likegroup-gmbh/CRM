@@ -11,7 +11,7 @@ import {
 } from '../../core/VideoFeedbackBuckets.js';
 import { loadZeitkommentare } from '../kampagne/videoTableQueries.js';
 
-const VIDEO_SELECT = 'id, content_art, kampagnenart, einkaufspreis_netto, verkaufspreis_netto, skript_deadline, content_deadline, titel, asset_url, folder_url, kommentar, status, position, created_at';
+const VIDEO_SELECT = 'id, content_art, content_format, kampagnenart, einkaufspreis_netto, verkaufspreis_netto, skript_deadline, content_deadline, titel, asset_url, folder_url, kommentar, status, position, created_at';
 const FEEDBACK_SELECT = 'id, video_id, runde, feedback_typ, text, created_at, author_name, deleted_at';
 
 async function ladeAktuelleAssets(videoIds) {

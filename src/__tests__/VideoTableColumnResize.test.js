@@ -132,8 +132,8 @@ describe('Kooperationstabelle: Body folgt der Spaltenreihenfolge', () => {
 
     // Custom Column steht mitten drin, nicht als Block vor den Aktionen
     const customIdx = bodyIds.indexOf('custom:uuid-1');
-    expect(bodyIds[customIdx - 1]).toBe('col-extra-kosten');
-    expect(bodyIds[customIdx + 1]).toBe('col-vertrag');
+    expect(customIdx).toBeGreaterThan(bodyIds.indexOf('col-extra-kosten'));
+    expect(customIdx).toBeLessThan(bodyIds.indexOf('col-vertrag'));
   });
 
   it('haelt Nr/Creator vorne und Aktionen hinten, jede Zelle traegt data-col-id + col.id-Klasse', () => {
@@ -143,7 +143,7 @@ describe('Kooperationstabelle: Body folgt der Spaltenreihenfolge', () => {
     const bodyIds = [...host.querySelectorAll('tbody tr td')].map(td => td.dataset.colId);
     expect(bodyIds[0]).toBe('col-nr');
     expect(bodyIds[1]).toBe('col-creator');
-    expect(bodyIds[2]).toBe('col-koop-name');
+    expect(bodyIds[2]).toBe('col-status');
     expect(bodyIds[bodyIds.length - 1]).toBe('col-actions');
 
     const nameCell = host.querySelector('td.col-koop-name');

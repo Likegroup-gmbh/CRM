@@ -5,6 +5,7 @@
 
 import { syncVideoAssetsAfterDelete } from '../../core/VideoDeleteHelper.js';
 import { mitAblage } from '../../core/ablage/ablageLink.js';
+import { istStoryStueck } from '../kooperation/contentFormatOptions.js';
 
 export class VideoTableDrawerActions {
   constructor(table) {
@@ -52,7 +53,7 @@ export class VideoTableDrawerActions {
         }
       }
       t.refilter();
-    }, { initialTab, preselectFinal,
+    }, { initialTab, preselectFinal, ohneStorys: istStoryStueck(video),
       onBilderCleared: () => {
         if (koop) koop.bilder_folder_url = null;
         this.refreshBilderForKoop(kooperationId);

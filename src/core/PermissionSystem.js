@@ -171,7 +171,7 @@ const KLASSE_FEATURES = {
 // Kunden-Denylist: Kunden duerfen diese Felder nie pflegen (bisher in
 // KampagneKooperationenVideoTable.isFieldEditableForUser).
 const KUNDE_READONLY_FIELDS = {
-  kooperation: ['vertrag_unterschrieben', 'typ', 'nutzungsrechte', 'status_id'],
+  kooperation: ['vertrag_unterschrieben', 'typ', 'nutzungsrechte', 'status_id', 'videoanzahl', 'verkaufspreis_zusatzkosten'],
   versand: ['versendet', 'tracking_nummer', 'produkt_name', 'produkt_link'],
   // Funnel-Stufe ist interne Strategie: der Kunde sieht den Wert, setzt ihn nicht.
   // Persona ebenso, der Kunde sieht sie nicht einmal (personas sind intern lesbar).
@@ -179,7 +179,8 @@ const KUNDE_READONLY_FIELDS = {
   strategie: ['strategie_funnel', 'strategie_persona', 'strategie_videolaenge'],
   video: [
     'thema', 'link_produkte', 'link_skript',
-    'caption', 'posting_datum', 'drehort', 'content_art', 'video_name'
+    'caption', 'posting_datum', 'drehort', 'content_art', 'video_name',
+    'content_format', 'verkaufspreis_netto', 'strategie_item_id', 'skript_id'
   ],
 };
 
