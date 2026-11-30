@@ -424,7 +424,7 @@ export async function setup(form, ctx) {
       if (!koopId || !window.supabase || !videosList) return;
       const { data: rows, error } = await window.supabase
         .from('kooperation_videos')
-        .select('id, content_art, kampagnenart, einkaufspreis_netto, verkaufspreis_netto, titel, asset_url, kommentar, position')
+        .select('id, content_art, content_format, kampagnenart, einkaufspreis_netto, verkaufspreis_netto, titel, asset_url, kommentar, position')
         .eq('kooperation_id', koopId)
         .order('position', { ascending: true });
       if (error) return;

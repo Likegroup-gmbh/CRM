@@ -511,7 +511,7 @@ Der Kunde gibt ein Skript frei, das intern bereits Final ist. Danach gilt das Sk
 _Avoid_: Skript-Freigabe, Final, Video-Freigabe (das ist das fertige Video)
 
 **Video-Freigabe**:
-Die Kundenseite (Kunde oder Gast mit Feedback-Recht) gibt im Videos-Tab mit einem Klick „Video freigeben“ die aktuelle Feedbackschleife eines Kooperationsvideos frei. In einem Schritt entsteht aus jeder Datei der Schleife eine Finale Version (Videos und Stories im erkannten Seitenverhältnis, Bilder ohne), und das Flag `freigabe` am Kooperationsvideo ist gesetzt (Checkbox „Freigabe“ hinter Kunde Feedback 3 in der Kooperationstabelle). Dateien ohne Standardformat bleiben in der Schleife. Kurz danach per „Rückgängig“ zurücknehmbar, später nur durchs Team (ADR 0072).
+Die Kundenseite (Kunde oder Gast mit Feedback-Recht) gibt im Videos-Tab mit einem Klick „Video freigeben“ die aktuelle Feedbackschleife eines Kooperationsvideos frei. In einem Schritt entsteht aus jeder Datei der Schleife eine Finale Version (Videos und Stories im erkannten Seitenverhältnis, Bilder ohne), und das Flag `freigabe` am Kooperationsvideo ist gesetzt (Switch „Finale Content-Freigabe“ in der Kooperationstabelle). Dateien ohne Standardformat bleiben in der Schleife. Kurz danach per „Rückgängig“ zurücknehmbar, später nur durchs Team (ADR 0072). Derselbe Switch gibt für das Team frei und legt dabei ebenso die Finalen Versionen an; ausgeschaltet wählt er die Finalen dieser Schleife wieder ab (ADR 0091).
 _Avoid_: Kundenfreigabe (das ist das Skript), Skript-Freigabe, Final markieren (das ist der Weg des Teams)
 
 **Hook-Variante**:
@@ -579,6 +579,14 @@ Das hochgeladene Videofile in einer Kooperation (Datei in SharePoint), wird in d
 VideoPlayerLightbox abgespielt. Es gibt nur Uploads, keine externen Links (ADR 0082). Nicht zu verwechseln mit der Videoidee.
 _Avoid_: Upload, Videodatei
 
+**Content-Stück**:
+Eine gebuchte Lieferung eines Creators in einer Kooperation, eine Zeile der Kooperationstabelle mit eigenem Videonamen, eigenem Preis, eigener Content-Abgabe und eigenem Posting-Datum. Jedes Content-Stück ist ein Kooperationsvideo, auch eine gebuchte Story (Content-Format „Instagram Story“); ihre Dateien liegen wie bei jedem Video in `Video_N/Feedbackschleife_K` (ADR 0088). Die Anzahl gebuchter Videos an der Kooperation zählt die Content-Stücke.
+_Avoid_: Slot, Deliverable, Video (wenn eine Story gemeint ist)
+
+**Content-Format**:
+Was ein Content-Stück ist, als Mehrfachauswahl aus genau Instagram Reel, Instagram Story, TikTok, YouTube Long, YouTube Short, Influencer, UGC, IGC und Partnership Ad. Ersetzt in Tabelle und Formular die frühere Content-Art (Paid, Organisch, …) und das angezeigte „Typ“-Feld. Kooperationen von vorher behalten ihre Content-Art als grauen Altwert, bis jemand ein Content-Format wählt; auswählbar sind nur die neuen Werte. Nicht die Kampagnenart: die bleibt am Content-Stück und zählt gegen das Kontingent des Auftrags (ADR 0089).
+_Avoid_: Content-Typ, Content-Art, Kampagnenart, Format (alleinstehend), Plattform
+
 **Video-Nr**:
 Positionsnummer des Kooperationsvideos in der Kooperation (1, 2, 3), Feld `position`.
 Steht im Ordner (`Video_2_...`) und im Dateinamen vor `v{n}` bzw. `final`.
@@ -598,7 +606,7 @@ _Avoid_: Version (alleinstehend), Revision
 
 **Story**:
 Ein Story-File zu einem Kooperationsvideo. Liegt im Videos-Tab in derselben Feedbackschleife und derselben Finalen Version wie das Video (gleiche `version_number`), gruppiert unter "Stories". In SharePoint im Ordner `Story_K` (K = Story-Nr. des Slots) innerhalb der Runde; der Ordner trägt die Zuordnung zum Slot, weil Story und Video beide `.mp4` sein können. Finale Stories liegen ohne Format-Ordner in `Finale_Version/Story_K`, ihr Seitenverhältnis kommt aus den Pixelmaßen.
-Nicht die Kampagnenart Influencer Story.
+Nicht die Kampagnenart Influencer Story und nicht das Content-Stück mit Content-Format „Instagram Story“: das ist ein eigenes Kooperationsvideo mit eigener Zeile (ADR 0088).
 _Avoid_: Influencer Story, Slot
 
 **Still**:
@@ -627,11 +635,11 @@ Erste Darstellung und Standard im Videos-Tab, für Team und Kundenseite (Umschal
 _Avoid_: Galerie, Übersicht, eigener Tab
 
 **Vollansicht**:
-Große Ansicht einer Datei oder eines Ausstehenden Videos im Videos-Tab: der Player mit allen Steuerelementen, daneben die Video-Kommentare zum Lesen und schnellen Schreiben und die Details mit den Eigenschaften und Verknüpfungen (Creator, Kooperation, Linie, Videoidee, Skript, Produkt). Öffnet aus dem Showcase per Klick auf eine Kachel und aus dem Ordner über das Datei-Detail; im Showcase blättert sie durch alle Kacheln, auch die Ausstehenden Videos, aus dem Ordner durch die Dateien desselben Ordners. Bei einem Ausstehenden Video zeigt sie statt des Players die Upload-Zone für die erste Feedbackschleife (nur Team), so groß wie ein 9:16-Player, damit die Breite beim Blättern gleich bleibt. Freigeben geht dort wie im Ordner, Löschen und Verschieben nicht. Nicht der Player der Kooperationstabelle: der schreibt in die Feedback-Felder. Die Verknüpfungen bleiben in der Produktion: Kooperation springt im Tab Kooperationen an ihre Zeile, Videoidee im Tab Konzepte an ihre Zeile mit offenem Drawer, Linie, Skript und Produkt öffnen in ihrem Tab. Nur der Creator öffnet seine Seite.
+Große Ansicht einer Datei oder eines Ausstehenden Videos im Videos-Tab: der Player mit allen Steuerelementen, daneben die Video-Kommentare zum Lesen und schnellen Schreiben und die Details mit den Eigenschaften und Verknüpfungen (Creator, Kooperation, Linie, Videoidee, Skript, Produkt). Öffnet aus dem Showcase per Klick auf eine Kachel und aus dem Ordner über das Datei-Detail; im Showcase blättert sie durch alle Kacheln, auch die Ausstehenden Videos, aus dem Ordner durch die Dateien desselben Ordners. Bei einem Ausstehenden Video zeigt sie statt des Players die Upload-Zone für die erste Feedbackschleife (nur Team), so groß wie ein 9:16-Player, damit die Breite beim Blättern gleich bleibt. Freigeben geht dort wie im Ordner, Löschen und Verschieben nicht. Nicht der Player der Kooperationstabelle, auch wenn beide Video-Kommentare schreiben. Die Verknüpfungen bleiben in der Produktion: Kooperation springt im Tab Kooperationen an ihre Zeile, Videoidee im Tab Konzepte an ihre Zeile mit offenem Drawer, Linie, Skript und Produkt öffnen in ihrem Tab. Nur der Creator öffnet seine Seite.
 _Avoid_: Lightbox, Großansicht, Review-Ansicht, Vollbild (das ist der Player im Vollbildmodus)
 
 **Kalender (Videos-Tab)**:
-Dritte Darstellung im Videos-Tab: jedes Kooperationsvideo mit Posting-Datum als Eintrag an seinem Tag, im Monat oder in der Woche. Der Umschalter „Umfang“ wählt die gewählte Linie bzw. Produktion oder die Gesamte Kampagne. Stories und Stills stehen nicht drin. Videos ohne Posting-Datum stehen für das Team in einer Liste daneben: in den Kalender gezogen bekommen sie ein Posting-Datum, zurückgezogen verlieren sie es. Das Team verschiebt Einträge und ändert damit das Posting-Datum; Kunden sehen den Kalender nur lesend und ohne die Liste. Nicht der Kalender der Kampagnen-Übersicht, der zeigt Deadlines der Kampagnen.
+Dritte Darstellung im Videos-Tab: jedes Kooperationsvideo mit Posting-Datum als Eintrag an seinem Tag, im Monat oder in der Woche. Der Umschalter „Umfang“ wählt die gewählte Linie bzw. Produktion oder die Gesamte Kampagne. Story-Dateien und Stills stehen nicht drin; ein Content-Stück mit Content-Format „Instagram Story“ steht wie jedes Kooperationsvideo drin. Videos ohne Posting-Datum stehen für das Team in einer Liste daneben: in den Kalender gezogen bekommen sie ein Posting-Datum, zurückgezogen verlieren sie es. Das Team verschiebt Einträge und ändert damit das Posting-Datum; Kunden sehen den Kalender nur lesend und ohne die Liste. Nicht der Kalender der Kampagnen-Übersicht, der zeigt Deadlines der Kampagnen.
 _Avoid_: Posting-Kalender, Redaktionsplan, Posting-Plan, Content-Kalender
 
 **Suche (Videos-Tab)**:
@@ -660,8 +668,20 @@ Eine markierte finale Version zurücknehmen ("Final aufheben"). Trifft nur diese
 _Avoid_: Löschen, Ersetzen
 
 **Kooperationstabelle**:
-Tabelle auf der Produktion mit Kooperationen und Video-Stacks. Tab-Label innerhalb der Produktion ist Kooperationen.
+Tabelle auf der Produktion mit Kooperationen und Video-Stacks. Tab-Label innerhalb der Produktion ist Kooperationen. Je Content-Stück eine Zeile im Stack. Feedback steht in der Spalte „Upload & Feedback“ als Video-Kommentar an der aktuellen Fassung; die früheren Feedback-Felder (LG/Kunde Feedback 1–3) sind nur noch lesbar (ADR 0090).
 _Avoid_: Kampagnen-Tabelle
+
+**Produkt der Kooperation**:
+Ein Produkt aus dem Produktbestand des Unternehmens, das der Creator für diese Kooperation bekommt. Mehrere je Kooperation. Wird es in der Kooperationstabelle neu angelegt (Name und Link, der Rest wird ausgelesen), entsteht es im Produktbestand mit der Dubletten-Regel aus dem Briefing (ADR 0074) und hängt zusätzlich an der Linie der Kooperation. Ohne Produkt der Kooperation zeigt die Tabelle das Produkt der Videoidee als Hinweis.
+_Avoid_: Linienprodukt, Versandprodukt
+
+**Produkt versendet**:
+Häkchen je Produkt der Kooperation: das Produkt ist an den Creator unterwegs. Tracking-Nummer und Lieferadresse bleiben am Versand.
+_Avoid_: Versand (das ist der Datensatz mit Adresse und Tracking), geliefert
+
+**Konzept freigegeben**:
+Der Kunde hat die Videoidee eines Content-Stücks freigegeben. Gespeichert an der Videoidee, nicht am Content-Stück: alle Content-Stücke mit derselben Videoidee zeigen denselben Stand. Erst danach lässt sich aus der Tabelle ein Skript zu dieser Videoidee anlegen (ADR 0011); ein vorhandenes Skript verknüpfen geht immer.
+_Avoid_: Konzept-Freigabe am Video, Hook-Sperre, Kundenfreigabe (das ist das Skript)
 
 **Eigene Spalte**:
 User-definierte Spalte in der Kooperationstabelle.
@@ -934,11 +954,11 @@ Sagt, wer am Zug ist bzw. wie eine Feedbackschleife ausging. Immer aus den Datei
 _Avoid_: Offen, Abgeschlossen (als Status einer Schleife)
 
 **Video-Kommentar**:
-Kommentar an einer Datei der letzten Feedbackschleife im Videos-Tab (auch nach einer Finalen Version), optional an einer Stelle im Video (Timecode). Schreibt die Kundenseite (Kunde oder Gast mit Feedback-Recht) oder das Team. Nicht die Feedback-Felder der Kooperationstabelle und nicht die Notiz an einem Still.
-_Avoid_: Zeitkommentar (Name im Code), Feedback (das sind die Felder der Tabelle), Rezension
+Kommentar an einer Datei der letzten Feedbackschleife im Videos-Tab (auch nach einer Finalen Version), optional an einer Stelle im Video (Timecode). Schreibt die Kundenseite (Kunde oder Gast mit Feedback-Recht) oder das Team, auch aus der Spalte „Upload & Feedback“ und dem Player der Kooperationstabelle (ADR 0090). Nicht die früheren Feedback-Felder der Kooperationstabelle und nicht die Notiz an einem Still.
+_Avoid_: Zeitkommentar (Name im Code), Feedback-Feld (das sind die alten Felder der Tabelle), Rezension
 
 **Posting-Datum**:
-Geplanter Veröffentlichungstag eines Kooperationsvideos, einer je Video. Ist er erreicht und das Video freigegeben, gilt das Video als live. Stories und Stills haben keins; das Posting-Datum an der Kooperation ist ein Altfeld. Nicht der Post: der hält fest, was tatsächlich wo veröffentlicht wurde.
+Geplanter Veröffentlichungstag eines Kooperationsvideos, einer je Video (also je Content-Stück, auch für eine gebuchte Story). Ist er erreicht und das Video freigegeben, gilt das Video als live. Story-Dateien und Stills haben keins; das Posting-Datum an der Kooperation ist ein Altfeld. Nicht der Post: der hält fest, was tatsächlich wo veröffentlicht wurde.
 _Avoid_: GoLive, Veröffentlichungsdatum, Post-Datum
 
 **Post**:

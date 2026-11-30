@@ -149,6 +149,28 @@ export async function loadVideoBrowserData({ kampagneId, produktionId = null, br
   };
 }
 
+/**
+ * Nur ein Kooperationsvideo mit seinen Dateien und Kommentaren, für die Finale Content-Freigabe
+ * aus der Kooperationstabelle. Gleiche Form wie loadVideoBrowserData, damit buildTree passt.
+ */
+export async function loadVideoBrowserDataFuerVideo(videoId, { team }) {
+  if (!window.supabase || !videoId) return emptyRaw([]);
+  const [video] = await readIn('kooperation_videos', team ? VIDEO_SELECT_TEAM : VIDEO_SELECT, 'id', [videoId], { optional: false });
+  if (!video) return emptyRaw([]);
+  const ids = [videoId];
+  const [kooperationen, stories, videoAssets, stillAssets, slotNotes, zeitkommentare, stillNotes] = await Promise.all([
+    readIn('kooperationen', KOOP_SELECT, 'id', [video.kooperation_id], { optional: false }),
+    readIn('kooperation_story', STORY_SELECT, 'video_id', ids),
+    readIn('kooperation_video_asset', VIDEO_ASSET_SELECT, 'video_id', ids),
+    readIn('kooperation_bilder_asset', STILL_SELECT, 'video_id', ids),
+    readIn('kooperation_video_comment', NOTE_SELECT, 'video_id', ids),
+    readIn('kooperation_video_zeitkommentar', ZEIT_SELECT, 'video_id', ids),
+    readIn('kooperation_still_comment', STILL_NOTE_SELECT, 'video_id', ids)
+  ]);
+  const storyAssets = await readIn('kooperation_story_asset', STORY_ASSET_SELECT, 'story_id', stories.map(s => s.id));
+  return { ...emptyRaw([]), kooperationen, videos: [video], stories, videoAssets, storyAssets, stillAssets, slotNotes, zeitkommentare, stillNotes };
+}
+
 /** Produkt der Videoideen hinter den Videos (Meta-Zeile in Spalte 0). Fehler = keine Produkte. */
 async function loadProdukte(videos) {
   const ideeIds = [...new Set(videos.map(v => v.strategie_item_id).filter(Boolean))];

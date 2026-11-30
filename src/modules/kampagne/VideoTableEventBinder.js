@@ -15,6 +15,8 @@ import { bindTextBaseline, isGuardedTextField, rememberTextBaseline, shouldPersi
 import { openZeitkommentar } from './videoTableZeitkommentare.js';
 import { ablageLinkKlick } from '../../core/ablage/ablageOrdnerLink.js';
 import { oeffneCreatorSetzen } from '../kooperation/platzhalterSetzen.js';
+import { freigabeLokal, freigabeNachziehen } from './videoTableFreigabeUi.js';
+import { bindKooperationsZellen } from './videoTableZellenBinder.js';
 export class VideoTableEventBinder {
   constructor(table) {
     this.table = table;
@@ -90,37 +92,12 @@ export class VideoTableEventBinder {
         return;
       }
       if (e.target.classList.contains('grid-checkbox') || e.target.classList.contains('grid-select')) {
-        if (e.target.classList.contains('grid-checkbox') && e.target.dataset.field === 'freigabe') {
-          t.toggleVideoRowApproval(e.target.dataset.id, e.target.checked);
-          const videoId = e.target.dataset.id;
-          if (t.store) {
-            t.store.updateVideo(videoId, { freigabe: e.target.checked });
-          }
-          t.updateTabCounts();
-        }
+        const istFreigabe = e.target.classList.contains('grid-checkbox') && e.target.dataset.field === 'freigabe';
+        if (istFreigabe) freigabeLokal(t, e.target.dataset.id, e.target.checked);
         await t.handleFieldUpdate(e.target);
-
-        if (e.target.dataset.field === 'freigabe') {
-          if (t.activeFilterTab !== 'alle') {
-            const koopRow = e.target.closest('[data-kooperation-id]');
-            const koopId = koopRow?.dataset?.kooperationId || e.target.dataset.kooperationId;
-            if (koopId) {
-              const allApproved = t.areAllVideosApproved(koopId);
-              const shouldBeVisible = t.activeFilterTab === 'offen' ? !allApproved : allApproved;
-              if (!shouldBeVisible) {
-                clearTimeout(t._refilterTimer);
-                t._refilterTimer = setTimeout(() => t.refilter(), 600);
-                return;
-              }
-            }
-          }
-
-          // GoLive-/Content-Deadline-Sort: Freigabe ändert die effektive
-          // Sortier-Position → immer refilter triggern (auch im "alle"-Tab)
-          if (t._isVideoBasedSortActive()) {
-            clearTimeout(t._refilterTimer);
-            t._refilterTimer = setTimeout(() => t.refilter(), 600);
-          }
+        if (istFreigabe) {
+          const koopId = e.target.closest('[data-kooperation-id]')?.dataset?.kooperationId || e.target.dataset.kooperationId;
+          freigabeNachziehen(t, koopId);
         }
       }
     }, { signal });
@@ -255,6 +232,8 @@ export class VideoTableEventBinder {
       if (field !== KOOP_STATUS_FIELD || !element?.closest('.kooperation-video-grid')) return;
       t._handleStatusDropdownChange(itemId, value || null);
     }, { signal });
+
+    bindKooperationsZellen(t, container, signal);
 
     t._finalBulkDownload?.bind(container, signal);
     t._finalBulkDownload?.syncAfterRender();

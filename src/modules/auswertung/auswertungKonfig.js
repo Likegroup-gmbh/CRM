@@ -7,7 +7,8 @@ export const PLATTFORMEN = {
   ig_reel: { label: 'Instagram-Reel', kurz: 'Reel', icon: 'instagram' },
   ig_story: { label: 'Instagram-Story', kurz: 'Story', icon: 'instagram' },
   ig_post: { label: 'Instagram-Post', kurz: 'Post', icon: 'instagram' },
-  tiktok: { label: 'TikTok', kurz: 'TikTok', icon: 'tiktok' }
+  tiktok: { label: 'TikTok', kurz: 'TikTok', icon: 'tiktok' },
+  youtube: { label: 'YouTube', kurz: 'YouTube', icon: 'play-circle' }
 };
 
 // Aufrufe zählen jede Wiedergabe, Betrachter jedes Konto einmal (bei Instagram früher „Erreichte
@@ -31,7 +32,8 @@ export const PLATTFORM_FELDER = {
   ig_reel: ['views', 'reach', 'likes', 'comments', 'shares', 'saves', 'avgWatchSec'],
   ig_story: ['views', 'reach', 'linkClicks', 'stickerTaps', 'likes', 'replies', 'shares', 'exits'],
   ig_post: ['views', 'reach', 'likes', 'comments', 'shares', 'saves'],
-  tiktok: ['views', 'likes', 'comments', 'shares', 'saves', 'avgWatchSec', 'completionPct']
+  tiktok: ['views', 'likes', 'comments', 'shares', 'saves', 'avgWatchSec', 'completionPct'],
+  youtube: ['views', 'likes', 'comments']
 };
 
 /** Unter dieser Konfidenz markiert das Formular einen von der KI gelesenen Wert mit „bitte prüfen“. */
@@ -50,6 +52,7 @@ export const STANDARD_PLATTFORM = { video: 'ig_reel', story: 'ig_story', still: 
 export function plattformAusLink(url, art = null) {
   const text = String(url || '').toLowerCase();
   if (text.includes('tiktok.com')) return 'tiktok';
+  if (text.includes('youtube.com') || text.includes('youtu.be')) return 'youtube';
   if (!text.includes('instagram.com')) return null;
   if (text.includes('/stories/')) return 'ig_story';
   if (text.includes('/p/')) return art === 'video' ? 'ig_reel' : 'ig_post';

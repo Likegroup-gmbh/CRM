@@ -2,7 +2,9 @@
 // Datenlade-Logik für die Kampagnen-Detail-Ansicht
 
 import { VideoTableDataLoader } from './VideoTableDataLoader.js';
-import { CREATOR_SELECT, VIDEO_SELECT } from './videoTableQueries.js';
+import { CREATOR_SELECT, VERSAND_SELECT, videoSelect } from './videoTableQueries.js';
+import { ladeCreatorAdressen } from './versandAdressen.js';
+import { ladeKooperationProdukte, produkteAnhaengen } from './kooperationProdukte.js';
 import { ladeLivePosts } from './kampagneLivePerformance.js';
 import { CustomColumnDataLoader } from './columns/CustomColumnDataLoader.js';
 import { vertraegeProKooperation, VERTRAG_ZELLE_COLS } from '../vertrag/deckung/vertragDeckung.js';
@@ -276,10 +278,10 @@ export async function loadFullTableData(kampagneId, store, isKunde, scope = {}) 
   const batchIn = VideoTableDataLoader.batchInQuery;
   const sb = window.supabase;
 
-  const [videosResult, creatorsResult, vertraegeResult, versandResult, statusResult, tagsResult, rechnungResult, customColsResult, colOrderResult, livePostsResult] = await Promise.allSettled([
+  const [videosResult, creatorsResult, vertraegeResult, versandResult, statusResult, tagsResult, rechnungResult, customColsResult, colOrderResult, livePostsResult, produkteResult] = await Promise.allSettled([
     batchIn(
       sb.from('kooperation_videos'),
-      VIDEO_SELECT,
+      videoSelect(isKunde),
       'kooperation_id', koopIds,
       q => q.order('position', { ascending: true })
     ),
@@ -293,11 +295,7 @@ export async function loadFullTableData(kampagneId, store, isKunde, scope = {}) 
       VERTRAG_ZELLE_COLS,
       'kooperation_id', koopIds
     ),
-    batchIn(
-      sb.from('kooperation_versand'),
-      'id, kooperation_id, video_id, versendet, tracking_nummer, produkt_name, produkt_link, strasse, hausnummer, plz, stadt, land, creator_adresse_id',
-      'kooperation_id', koopIds
-    ),
+    batchIn(sb.from('kooperation_versand'), VERSAND_SELECT, 'kooperation_id', koopIds),
     sb.from('kampagne_status')
       .select('id, name, sort_order')
       .order('sort_order', { ascending: true }),
@@ -311,7 +309,8 @@ export async function loadFullTableData(kampagneId, store, isKunde, scope = {}) 
       .in('kooperation_id', koopIds),
     CustomColumnDataLoader.loadCustomColumns(kampagneId),
     CustomColumnDataLoader.loadColumnOrder(kampagneId),
-    ladeLivePosts(kampagneId, { isKunde })
+    ladeLivePosts(kampagneId, { isKunde }),
+    ladeKooperationProdukte(sb, koopIds)
   ]);
 
   const allVideos = videosResult.status === 'fulfilled' ? (videosResult.value.data || []) : [];
@@ -374,20 +373,8 @@ export async function loadFullTableData(kampagneId, store, isKunde, scope = {}) 
     if (info.video_id) versandMap[info.video_id] = info;
   });
 
-  const adresseIds = [...new Set(versandInfos.map(v => v.creator_adresse_id).filter(Boolean))];
-  const creatorAdressenMap = {};
-  if (adresseIds.length > 0) {
-    try {
-      const adressenResult = await batchIn(
-        sb.from('creator_adressen'),
-        'id, strasse, hausnummer, plz, stadt, land, adressname',
-        'id', adresseIds
-      );
-      (adressenResult.data || []).forEach(a => { creatorAdressenMap[a.id] = a; });
-    } catch (e) {
-      console.warn('⚠️ KAMPAGNEDETAIL: Creator-Adressen konnten nicht geladen werden:', e);
-    }
-  }
+  const creatorAdressenMap = await ladeCreatorAdressen(versandInfos);
+  produkteAnhaengen(kooperationen, produkteResult.status === 'fulfilled' ? produkteResult.value : new Map());
 
   store.setKooperationen(kooperationen);
   store.setVideos(videosByKoopId);

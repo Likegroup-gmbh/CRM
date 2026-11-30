@@ -182,20 +182,23 @@ span.verknuepfung-pill--statisch:hover {
   min-width: 0;
   padding: var(--space-md);
 }
-.kooperation-video-grid .col-vertrag { width: 18ch; min-width: 18ch; }
+.kooperation-video-grid .col-vertrag { width: 22ch; min-width: 22ch; }
 .kooperation-video-grid .col-nutzungsrechte { width: 18ch; min-width: 18ch; }
 .kooperation-video-grid .col-lieferadresse { width: 24ch; min-width: 24ch; }
-.kooperation-video-grid .col-produkt { width: 24ch; min-width: 24ch; }
+.kooperation-video-grid .col-produkt { width: 26ch; min-width: 26ch; }
+.kooperation-video-grid .col-content-format { width: 20ch; min-width: 20ch; }
+.kooperation-video-grid .col-anzahl-videos { width: 12ch; min-width: 12ch; }
+.kooperation-video-grid .col-upload-feedback { width: 18rem; min-width: 18rem; }
 .kooperation-video-grid .col-paket-tracking { width: 22ch; min-width: 22ch; }
 .kooperation-video-grid .col-thema { width: 18ch; min-width: 18ch; }
-.kooperation-video-grid .col-idee-strategie { width: 14ch; min-width: 14ch; }
-.kooperation-video-grid .col-skript { width: 16ch; min-width: 16ch; }
+.kooperation-video-grid .col-idee-strategie { width: 20ch; min-width: 20ch; }
+.kooperation-video-grid .col-skript { width: 20ch; min-width: 20ch; }
 .kooperation-video-grid .col-drehort { width: 18ch; min-width: 18ch; }
 .kooperation-video-grid .col-link-skript,
   .kooperation-video-grid .col-skript-freigegeben,
   .kooperation-video-grid .col-link-content,
   .kooperation-video-grid .col-stills { width: 13ch; min-width: 13ch; }
-.kooperation-video-grid .col-freigabe { width: 8ch; min-width: 8ch; }
+.kooperation-video-grid .col-freigabe { width: 16ch; min-width: 16ch; }
 .kooperation-video-grid .col-caption { width: 25rem; min-width: 25rem; }
 .kooperation-video-grid .col-feedback-cj-1,
 .kooperation-video-grid .col-feedback-kunde-1,
