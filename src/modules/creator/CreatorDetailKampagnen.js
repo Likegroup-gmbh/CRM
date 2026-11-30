@@ -12,6 +12,7 @@ import { getSourcingStatus, getKundenFeedback, getSourcingStatusOption, getKunde
 CreatorDetail.prototype.renderKampagnenContent = function() {
     if (!this.kampagnen || this.kampagnen.length === 0) {
       return renderEmptyState({
+        sectionTitle: 'Kampagnen',
         icon: 'megaphone',
         title: 'Keine Kampagnen',
         text: 'Dieser Creator ist noch keiner Kampagne zugeordnet.'
@@ -44,6 +45,7 @@ CreatorDetail.prototype.renderKampagnenContent = function() {
 CreatorDetail.prototype.renderCastingsContent = function() {
     if (!this.castings || this.castings.length === 0) {
       return renderEmptyState({
+        sectionTitle: 'Castings',
         icon: 'sourcing',
         title: 'Keine Castings',
         text: 'Dieser Creator war noch auf keinem Casting.'

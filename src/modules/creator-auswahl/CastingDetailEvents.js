@@ -8,6 +8,7 @@ import { tableSelect } from '../../core/components/TableSelect.js';
 import { escapeAttr } from '../../core/VideoUploadUtils.js';
 import { TAUSCH_ACTION, tauscheImCasting } from '../creator-tausch/creatorTauschUi.js';
 import { openManagementAnfrage } from './managementAnfrageDrawer.js';
+import { openCreatorAnfrage } from '../creator-anfrage/creatorAnfrageDrawer.js';
 import { KONZEPT_EINHOLEN_ACTION } from '../einladung/kundeEinladen.js';
 import { aufnehmenBewerbung, verwerfenBewerbung } from './bewerbungAktionen.js';
 import {
@@ -98,11 +99,17 @@ export function bindEvents() {
     document.addEventListener('click', bewerbungClick);
     this._boundEventListeners.add(() => document.removeEventListener('click', bewerbungClick));
 
-    const anfrageBtn = this._q('#btn-management-anfrage');
-    if (anfrageBtn && this._canSourcing('create')) {
-      const openAnfrage = () => openManagementAnfrage({ liste: this.liste });
-      anfrageBtn.addEventListener('click', openAnfrage);
-      this._boundEventListeners.add(() => anfrageBtn.removeEventListener('click', openAnfrage));
+    if (this._canSourcing('create')) {
+      const buttons = [
+        ['#btn-creator-anfrage', () => openCreatorAnfrage({ liste: this.liste, onSent: () => this.reloadAnfrageStand() })],
+        ['#btn-management-anfrage', () => openManagementAnfrage({ liste: this.liste })],
+      ];
+      for (const [selector, open] of buttons) {
+        const btn = this._q(selector);
+        if (!btn) continue;
+        btn.addEventListener('click', open);
+        this._boundEventListeners.add(() => btn.removeEventListener('click', open));
+      }
     }
 
     // Abruf-Buttons in Zelle und Drawer; der Drawer haengt an body, daher document

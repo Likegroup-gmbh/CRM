@@ -14,7 +14,7 @@ import {
   getStickyClasses
 } from './sourcingSpaltenSichtbarkeit.js';
 import { SOURCING_TABS } from './sourcingTabs.js';
-import { NICHT_UMSETZEN_ICON } from './sourcingIcons.js';
+import { MAIL_ICON, NICHT_UMSETZEN_ICON } from './sourcingIcons.js';
 import { getListenTkp, reelsPreisTooltip, tkpAlsEingabe, viewsTooltip } from './castingPreisZellen.js';
 import { SOURCING_SPALTEN_LABELS } from './sourcingSpaltenKatalog.js';
 import { renderItemRow } from './castingItemRow.js';
@@ -50,6 +50,8 @@ const LINK_ICON = `${icon('link')}`;
 
 const KATEGORIEN_ICON = `${icon('tag')}`;
 
+const MANAGEMENT_ANFRAGE_ICON = `${icon('user-plus')}`;
+
 /** TKP der Liste, oben im Plus-Menü. Klicks hier schließen das Menü nicht. */
 function renderTkpZeile(ctx) {
   return `
@@ -78,8 +80,9 @@ function renderAddSectionActions(ctx = {}) {
         })}
         ${ctx.filterToggleHtml || ''}
         ${ctx.canCreate ? `
-        <button type="button" class="mdc-btn mdc-btn--secondary" id="btn-management-anfrage">
-          Managements anfragen
+        <button type="button" class="mdc-btn mdc-btn--secondary" id="btn-creator-anfrage" title="Alle Creator mit Mail anfragen, mit Management über das Management">
+          ${MAIL_ICON}
+          Creator anschreiben
         </button>
         ` : ''}
         <div id="casting-vorschlag-block"></div>
@@ -88,6 +91,7 @@ function renderAddSectionActions(ctx = {}) {
           toggleId: 'btn-sourcing-toolbar-menu',
           itemsHtml: `
             ${renderTkpZeile(ctx)}
+            ${renderToolbarMenuItem({ id: 'btn-management-anfrage', title: 'Managements um Creator-Vorschläge bitten', icon: MANAGEMENT_ANFRAGE_ICON, label: 'Managements anfragen' })}
             ${renderToolbarMenuItem({ id: 'btn-sourcing-konzept-link', title: ctx.liste?.strategie_id ? 'Konzept-Verknüpfung lösen' : 'Konzept verknüpfen', icon: LINK_ICON, label: ctx.liste?.strategie_id ? 'Konzept lösen' : 'Konzept verknüpfen' })}
             ${renderToolbarMenuItem({ id: 'btn-sourcing-kategorien', title: 'Kategorien verwalten', icon: KATEGORIEN_ICON, label: 'Kategorien' })}
             ${renderToolbarMenuItem({ id: 'btn-share-sourcing', title: 'Liste per E-Mail teilen', icon: SHARE_ICON, label: 'Teilen' })}

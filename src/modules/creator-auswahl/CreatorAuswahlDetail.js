@@ -28,7 +28,8 @@ import { castingDetailProfilAbrufMethods } from './CastingDetailProfilAbruf.js';
 import { castingDetailZeilenStatusMethods } from './CastingDetailZeilenStatus.js';
 import { castingDetailLinksMethods } from './CastingDetailLinks.js';
 import { castingDetailBulkMethods } from './CastingDetailBulk.js';
-import { handleCastingRealtime, rerenderUnlessTyping } from './castingRealtime.js';
+import { subscribeCastingRealtime } from './castingRealtime.js';
+import { ladeIndikatorStand } from '../creator-anfrage/creatorAnfrageIndikator.js';
 import { castingDetailQuickAddMethods } from './CastingDetailQuickAdd.js';
 import { castingDetailSpaltenMethods } from './CastingDetailSpalten.js';
 import { parseTeilbereiche } from './castingKategorien.js';
@@ -153,7 +154,9 @@ export class CreatorAuswahlDetail {
       if (veraltet()) return;
       this.liste = liste;
       this.items = items;
-      this.bewerbungen = this.isKunde ? [] : await loadBewerbungen(listeId);
+      [this.bewerbungen, this.anfrageStand] = this.isKunde
+        ? [[], {}]
+        : await Promise.all([loadBewerbungen(listeId), ladeIndikatorStand(this)]);
       if (veraltet()) return;
       await this._verknuepfeBekannteCreator();
       if (veraltet()) return;
@@ -194,34 +197,15 @@ export class CreatorAuswahlDetail {
   // Eigener Cleanup: bindEvents leert _boundEventListeners bei jedem Neuzeichnen.
   _subscribeRealtime() {
     this._unsubscribeRealtime();
-    if (!window.supabase?.channel || !this.listeId) return;
     const listeId = this.listeId;
-    const onItem = (payload) => handleCastingRealtime(this, payload, {
+    this._realtimeCleanup = subscribeCastingRealtime(this, {
       loadItems: () => creatorAuswahlService.getItems(listeId)
-    }).catch(err => console.warn('Casting-Realtime fehlgeschlagen:', err));
-
-    const channel = window.supabase
-      .channel(`casting-items-${listeId}`)
-      .on('postgres_changes', {
-        event: 'INSERT', schema: 'public', table: 'creator_auswahl_items',
-        filter: `creator_auswahl_id=eq.${listeId}`
-      }, onItem)
-      .on('postgres_changes', {
-        event: 'UPDATE', schema: 'public', table: 'creator_auswahl_items',
-        filter: `creator_auswahl_id=eq.${listeId}`
-      }, onItem)
-      // DELETE laesst sich nicht nach Nicht-PK-Spalten filtern. Fremde IDs fallen
-      // in handleCastingRealtime raus.
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'creator_auswahl_items' }, onItem)
-      .subscribe();
-    const releaseValues = this.customColumns.subscribeValues({
-      root: () => this._getRoot(),
-      onRerender: () => rerenderUnlessTyping(this)
     });
-    this._realtimeCleanup = () => {
-      window.supabase.removeChannel(channel);
-      releaseValues();
-    };
+  }
+
+  async reloadAnfrageStand() {
+    this.anfrageStand = await ladeIndikatorStand(this);
+    this.rerenderTable();
   }
 
   _unsubscribeRealtime() {
@@ -304,6 +288,7 @@ export class CreatorAuswahlDetail {
       filterToggleHtml: this.tableFilter?.renderToggle() || '',
       tabCounts: this.getTabCounts(),
       bewerbungen: this.bewerbungen || [],
+      anfrageStand: this.anfrageStand || {},
       liste: this.liste,
       isKunde: this.isKunde,
       canCreate,

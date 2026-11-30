@@ -17,6 +17,7 @@ import { icon } from '../../core/icons/IconSystem.js';
 import { EXTERNAL_LINK_ICON, MAIL_ICON } from './sourcingIcons.js';
 import { rowCanWrite, ohneTrialsZeile } from './castingPreisZellen.js';
 import { engagementDesEintrags, formatEngagement } from './castingEngagement.js';
+import { renderAnfrageIndikator } from '../creator-anfrage/creatorAnfrageIndikator.js';
 
 const FOLLOWER_LABELS = {
   follower_instagram: 'Follower Instagram',
@@ -36,6 +37,7 @@ const KONTAKT_FELDER = {
  */
 export function renderSourcingStatusCell(ctx, item) {
   const status = getSourcingStatus(item);
+  const indikator = ctx.isKunde ? '' : renderAnfrageIndikator(ctx.anfrageStand?.[item.id]);
 
   return renderTableSelect({
     field: 'sourcing_status',
@@ -48,7 +50,7 @@ export function renderSourcingStatusCell(ctx, item) {
       canEdit: ctx.canEdit ?? true
     }),
     meta: getSourcingStatusMeta(item, status)
-  });
+  }) + indikator;
 }
 
 /**

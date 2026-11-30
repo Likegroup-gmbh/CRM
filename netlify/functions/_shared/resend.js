@@ -24,14 +24,15 @@ function getFrom() {
  * @param {string} opts.subject
  * @param {string} opts.html
  * @param {Array<{ filename: string, content: string }>} [opts.attachments] - content = base64
+ * @param {string} [opts.replyTo] - sonst die Absenderadresse
  * @returns {Promise<{ ok: boolean, id?: string, error?: string }>}
  */
-async function sendResendMail({ to, subject, html, attachments }) {
+async function sendResendMail({ to, subject, html, attachments, replyTo }) {
   if (!RESEND_API_KEY) {
     return { ok: false, error: 'RESEND_API_KEY nicht konfiguriert' };
   }
   const from = getFrom();
-  const payload = { from, reply_to: from, to: [to], subject, html };
+  const payload = { from, reply_to: String(replyTo || '').trim() || from, to: [to], subject, html };
   if (attachments?.length) payload.attachments = attachments;
 
   let resp;

@@ -10,9 +10,10 @@ import { slideTo } from '../animation/slideMotion.js';
 export const SEGMENT_ATTR = 'data-seg';
 
 /**
- * @param {{ id: string, label?: string, options: Array<{ value: string, label: string, icon?: string }>, value: string, attr?: string }} cfg
+ * `size`: 'sm' (Standard, kompakt) oder 'md' (normale Größe von .view-toggle).
+ * @param {{ id: string, label?: string, options: Array<{ value: string, label: string, icon?: string }>, value: string, attr?: string, size?: 'sm' | 'md' }} cfg
  */
-export function renderSegmentSwitch({ id, label = '', options, value, attr = SEGMENT_ATTR }) {
+export function renderSegmentSwitch({ id, label = '', options, value, attr = SEGMENT_ATTR, size = 'sm' }) {
   const labelId = `${attr.replace(/^data-/, '')}-${id}`;
   const group = ViewModeToggle.render(
     options.map(o => ({
@@ -22,7 +23,7 @@ export function renderSegmentSwitch({ id, label = '', options, value, attr = SEG
       attrs: `type="button" role="radio" ${attr}-opt data-value="${esc(o.value)}" aria-checked="${o.value === value}" tabindex="${o.value === value ? 0 : -1}"`
     })),
     {
-      className: 'segment-switch view-toggle--sm',
+      className: `segment-switch${size === 'md' ? '' : ' view-toggle--sm'}`,
       groupAttrs: `role="radiogroup" ${attr}="${esc(id)}" ${label ? `aria-labelledby="${labelId}"` : `aria-label="${esc(id)}"`}`,
       extraHtml: '<span class="segment-switch__thumb" data-seg-thumb aria-hidden="true"></span>'
     }

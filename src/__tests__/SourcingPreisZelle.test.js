@@ -165,20 +165,23 @@ describe('Sourcing – Kopfzeile der Detailtabelle', () => {
     expect(name.closest('.add-item-actions-left')).not.toBeNull();
   });
 
-  it('stellt die Suche vor Managements anfragen und Plus-Menü (ohne Creator hinzufügen); Kunden sehen nur die Suche', () => {
+  it('stellt die Suche vor Creator anschreiben und Plus-Menü (Managements anfragen im Menü); Kunden sehen nur die Suche', () => {
     const doc = kopf();
     const rechts = doc.querySelector('.add-item-actions-right');
     const kinder = Array.from(rechts.children);
 
     expect(doc.querySelector('#btn-open-add-drawer')).toBeNull();
     expect(kinder[0].querySelector('#sourcing-item-search-input')).not.toBeNull();
-    expect(kinder[1].id).toBe('btn-management-anfrage');
+    expect(kinder[1].id).toBe('btn-creator-anfrage');
+    expect(kinder[1].textContent).toContain('Creator anschreiben');
     expect(kinder[2].id).toBe('casting-vorschlag-block');
     expect(kinder[2].closest('.add-item-actions-right')).not.toBeNull();
     expect(kinder[3].classList.contains('toolbar-menu')).toBe(true);
+    expect(kinder[3].querySelector('#btn-management-anfrage')).not.toBeNull();
 
     const kundenDoc = kopf({ isKunde: true, canCreate: false });
     expect(kundenDoc.querySelector('#sourcing-item-search-input')).not.toBeNull();
+    expect(kundenDoc.querySelector('#btn-creator-anfrage')).toBeNull();
     expect(kundenDoc.querySelector('#btn-management-anfrage')).toBeNull();
     expect(kundenDoc.querySelector('.toolbar-menu')).toBeNull();
     expect(kundenDoc.querySelector('.sourcing-status-filter-submenu')).toBeNull();

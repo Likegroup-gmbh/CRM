@@ -47,11 +47,20 @@ const MAX_PFAD = 400;
 
 const RESERVIERT = /^(con|prn|aux|nul|com\d|lpt\d|\.lock|desktop\.ini|_vti_.*)$/i;
 
+/**
+ * UTF-8, das als Latin-1 gelesen wurde ("Ã\u009cber" statt "Über"). C1-Steuerzeichen kommen in
+ * echten Namen nicht vor; Graph entfernt sie im Pfad, aber nicht im Body ("Name from path does not match").
+ */
+function kodierungReparieren(s) {
+  if (!/[\u0080-\u009f]/.test(s) || /[^\u0000-\u00ff]/.test(s)) return s;
+  const utf8 = Buffer.from(s, 'latin1').toString('utf8');
+  return utf8.includes('\ufffd') ? s : utf8;
+}
+
 /** Ein Namensteil fuer SharePoint: verbotene Zeichen raus, keine Punkte/Leerzeichen am Rand, gekuerzt. */
 function bereinigen(str, max = MAX_SEGMENT) {
-  let s = String(str ?? '')
-    .normalize('NFC')
-    .replace(/[\u0000-\u001f]/g, '')
+  let s = kodierungReparieren(String(str ?? '').normalize('NFC'))
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
     .replace(/[<>:"|?*\\/]/g, '-')
     .replace(/\s+/g, ' ')
     .replace(/-{2,}/g, '-')

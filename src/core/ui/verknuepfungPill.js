@@ -16,8 +16,8 @@ import { entityIcon } from '../icons/entityIcons.js';
 import { icon } from '../icons/IconSystem.js';
 import { escapeHtml } from '../format.js';
 
-function pillInhalt(iconHtml, text) {
-  return `${iconHtml}<span class="verknuepfung-pill__label">${text}</span>`;
+function pillInhalt(iconHtml, text, trailingHtml = '') {
+  return `${iconHtml}<span class="verknuepfung-pill__label">${text}</span>${trailingHtml}`;
 }
 
 /**
@@ -28,6 +28,7 @@ function pillInhalt(iconHtml, text) {
  * @param {string} [spec.href]      Ziel, Standard '#'
  * @param {string} [spec.attrs]     Weitere Attribute (data-table, data-id, onclick ...)
  * @param {string} [spec.className] Zusaetzliche Klassen
+ * @param {string} [spec.trailingHtml] Nachgestelltes Icon-Markup (z. B. external-link)
  */
 export function renderVerknuepfungPill({
   kind,
@@ -35,14 +36,15 @@ export function renderVerknuepfungPill({
   labelHtml,
   href = '#',
   attrs = '',
-  className = ''
+  className = '',
+  trailingHtml = ''
 } = {}) {
   const text = labelHtml ?? escapeHtml(label ?? '');
   if (!text) return '';
   const title = label ? ` title="${escapeHtml(label)}"` : '';
   const klassen = ['table-link', 'verknuepfung-pill', className].filter(Boolean).join(' ');
   return `<a href="${escapeHtml(href)}" class="${klassen}"${title}${attrs ? ` ${attrs}` : ''}>`
-    + `${pillInhalt(entityIcon(kind, { className: 'verknuepfung-pill__icon' }), text)}</a>`;
+    + `${pillInhalt(entityIcon(kind, { className: 'verknuepfung-pill__icon' }), text, trailingHtml)}</a>`;
 }
 
 /** Gleiche Optik ohne Ziel, wenn der Betrachter den Datensatz nicht öffnen darf (z. B. Share-Gäste). */

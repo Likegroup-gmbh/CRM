@@ -20,3 +20,4 @@ oder `list_shares` um PDF-Mails zu erweitern.
   keine Casting-Einträge ohne CRM, keine freien Adressen ohne Datensatz.
 - `list_shares` bekommt kein `entity_type: briefing` und keine Anhänge.
 - Das Versandprotokoll (`anschreiben_log`) ist pro Empfänger, nicht pro Zugang.
+- Ausnahme: Die Creator-Anfrage schreibt auch an die Mail am Casting-Eintrag, siehe ADR 0086.
