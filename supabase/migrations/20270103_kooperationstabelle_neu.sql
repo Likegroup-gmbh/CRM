@@ -3,7 +3,7 @@
 -- 2. Produkte der Kooperation mit "versendet" (kooperation_produkt).
 -- 3. Finale Content-Freigabe zurücknehmen durchs Team (freigabe_aufheben_video).
 -- 4. Live-Link: Plattform "youtube" für kooperation_post.
--- 5. Gespeicherte Spaltenreihenfolge einmalig zurücksetzen, damit die neue Standardfolge greift.
+-- Der Reset der Spaltenreihenfolge liegt in 20270104 und kommt erst mit dem Merge auf main.
 --
 -- ROLLBACK:
 --   (YouTube-Posts vorher löschen) ALTER TABLE public.kooperation_post DROP CONSTRAINT kooperation_post_plattform_check;
@@ -12,7 +12,6 @@
 --   DROP TABLE IF EXISTS public.kooperation_produkt;
 --   ALTER TABLE public.kooperation_videos DROP CONSTRAINT IF EXISTS kooperation_videos_content_format_check;
 --   ALTER TABLE public.kooperation_videos DROP COLUMN IF EXISTS content_format;
---   (column_order lässt sich nicht wiederherstellen; die Tabelle fällt dann auf die Standardfolge zurück.)
 
 BEGIN;
 
@@ -198,7 +197,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.freigabe_aufheben_video(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.freigabe_aufheben_video(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.freigabe_aufheben_video(uuid) TO authenticated;
 
 -- ─── 4. Live-Link: YouTube als Plattform eines Posts ──────────
@@ -207,9 +206,5 @@ ALTER TABLE public.kooperation_post DROP CONSTRAINT IF EXISTS kooperation_post_p
 ALTER TABLE public.kooperation_post
   ADD CONSTRAINT kooperation_post_plattform_check
   CHECK (plattform IN ('ig_reel', 'ig_story', 'ig_post', 'tiktok', 'youtube'));
-
--- ─── 5. Spaltenreihenfolge zurücksetzen ───────────────────────
-
-UPDATE public.kampagne SET column_order = NULL WHERE column_order IS NOT NULL;
 
 COMMIT;
