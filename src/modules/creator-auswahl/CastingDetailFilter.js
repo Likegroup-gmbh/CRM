@@ -1,7 +1,7 @@
 // CastingDetailFilter.js
 // Namenssuche, Status-Reiter und Filterspalte der Casting-Liste (Prototype-Mixin).
 
-import { getSourcingTabForItem, SOURCING_TABS } from './sourcingTabs.js';
+import { getSourcingTabForItem, itemImReiter, SOURCING_TABS } from './sourcingTabs.js';
 import { vorschlagToItem } from './CastingVorschlagService.js';
 import { castingFilterDefs, castingFilterGroups, createCastingTableFilter } from './castingFilterSpalte.js';
 
@@ -42,7 +42,7 @@ export function getBaseFilteredItems() {
 // Vorschläge bleiben oben stehen, sortiert werden nur die Einträge darunter.
 export function getFilteredItems() {
   const base = this.getBaseFilteredItems();
-  const items = base.filter(item => getSourcingTabForItem(item) === this.activeTab);
+  const items = base.filter(item => itemImReiter(item, this.activeTab));
   if (!this.tableFilter || this.tableFilter.isManualSort()) return items;
   const vorschlaege = items.filter(item => item.isVorschlag);
   const eintraege = items.filter(item => !item.isVorschlag);
@@ -75,7 +75,9 @@ export function getTabCounts() {
   const counts = Object.fromEntries(SOURCING_TABS.map(t => [t.key, 0]));
   counts.bewerbung = this.isKunde ? 0 : (this.bewerbungen || []).length;
   baseItems.forEach(item => {
-    counts[getSourcingTabForItem(item)]++;
+    const tab = getSourcingTabForItem(item);
+    if (tab in counts) counts[tab]++;
+    if (itemImReiter(item, 'alle')) counts.alle++;
   });
   return counts;
 }
@@ -119,13 +121,16 @@ export function updateTabCounts() {
   });
 }
 
-// Nach dem Anlegen zum "Alle"-Reiter wechseln (oder bei vorhandenem Eintrag zu dessen Reiter),
-// damit die Zeile sichtbar ist
+// Nach dem Anlegen zum "Alle"-Reiter wechseln (oder bei vorhandenem Eintrag zu dessen Reiter,
+// falls der aktuelle ihn nicht zeigt), damit die Zeile sichtbar ist
 export function ensureNewItemVisible(item = null) {
   this.clearSearch();
-  const zielTab = item ? getSourcingTabForItem(item) : 'alle';
-  if (this.activeTab !== zielTab) {
-    this.switchTab(zielTab);
+  if (!item) {
+    if (this.activeTab !== 'alle') this.switchTab('alle');
+    return;
+  }
+  if (!itemImReiter(item, this.activeTab)) {
+    this.switchTab(getSourcingTabForItem(item));
   }
 }
 

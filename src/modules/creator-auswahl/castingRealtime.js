@@ -78,7 +78,7 @@ export function applyCastingRowUpdate(detail, row) {
     inputs.forEach(el => patchField(detail, el, row[key]));
   }
 
-  // Wechsel zwischen Alle und Abgelehnt (abgelehnt / absage): Tabelle + Zaehler nachziehen
+  // Reiterwechsel (Status, abgelehnt / absage): Tabelle + Zaehler nachziehen
   if (getSourcingTabForItem(item) !== tabVorher) {
     return rerenderUnlessTyping(detail) ? 'applied' : 'deferred';
   }

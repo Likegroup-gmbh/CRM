@@ -4,6 +4,7 @@ import {
   SOURCING_TABS,
   getSourcingTabForItem,
   istAbgelehntOderAbgesagt,
+  itemImReiter,
   renderTabNavigation
 } from '../modules/creator-auswahl/sourcingTabs.js';
 import {
@@ -20,21 +21,27 @@ function parse(html) {
 }
 
 describe('SOURCING_TABS', () => {
-  it('hat nur noch "Alle" und "Abgelehnt"', () => {
-    expect(SOURCING_TABS.map(t => t.key)).toEqual(['alle', 'abgelehnt']);
-    expect(SOURCING_TABS.map(t => t.label)).toEqual(['Alle', 'Abgelehnt']);
+  it('hat "Alle", die Status-Reiter ohne "Abgesagt" und "Abgelehnt"', () => {
+    expect(SOURCING_TABS.map(t => t.key)).toEqual([
+      'alle', 'offen', 'angefragt', 'in_verhandlung', 'preis_zugesagt',
+      'on_hold', 'zusage', 'gebucht', 'abgelehnt'
+    ]);
+    expect(SOURCING_TABS.map(t => t.label)).toEqual([
+      'Alle', 'Offen', 'Angefragt', 'In Verhandlung', 'Preis zugesagt',
+      'On Hold', 'Zusage', 'Gebucht', 'Abgelehnt'
+    ]);
   });
 
-  it('sortiert Kundenfeedback Abgelehnt und Status Abgesagt in "Abgelehnt", alles andere in "Alle"', () => {
-    expect(getSourcingTabForItem({})).toBe('alle');
-    expect(getSourcingTabForItem({ angefragt: true })).toBe('alle');
-    expect(getSourcingTabForItem({ on_hold: true })).toBe('alle');
-    expect(getSourcingTabForItem({ in_verhandlung: true })).toBe('alle');
-    expect(getSourcingTabForItem({ preis_zugesagt: true })).toBe('alle');
-    expect(getSourcingTabForItem({ zusage: true })).toBe('alle');
-    expect(getSourcingTabForItem({ gebucht: true })).toBe('alle');
-    expect(getSourcingTabForItem({ prio_1: true })).toBe('alle');
-    expect(getSourcingTabForItem({ angefragt: true, prio_1: true })).toBe('alle');
+  it('sortiert Kundenfeedback Abgelehnt und Status Abgesagt in "Abgelehnt", alles andere in den Status-Reiter', () => {
+    expect(getSourcingTabForItem({})).toBe('offen');
+    expect(getSourcingTabForItem({ angefragt: true })).toBe('angefragt');
+    expect(getSourcingTabForItem({ on_hold: true })).toBe('on_hold');
+    expect(getSourcingTabForItem({ in_verhandlung: true })).toBe('in_verhandlung');
+    expect(getSourcingTabForItem({ preis_zugesagt: true })).toBe('preis_zugesagt');
+    expect(getSourcingTabForItem({ zusage: true })).toBe('zusage');
+    expect(getSourcingTabForItem({ gebucht: true })).toBe('gebucht');
+    expect(getSourcingTabForItem({ prio_1: true })).toBe('offen');
+    expect(getSourcingTabForItem({ angefragt: true, prio_1: true })).toBe('angefragt');
 
     expect(getSourcingTabForItem({ abgelehnt: true })).toBe('abgelehnt');
     expect(getSourcingTabForItem({ absage: true })).toBe('abgelehnt');
@@ -46,10 +53,23 @@ describe('SOURCING_TABS', () => {
     expect(istAbgelehntOderAbgesagt({ gebucht: true })).toBe(false);
   });
 
+  it('"Alle" umfasst alle aktiven Eintraege, Status-Reiter nur ihren Status', () => {
+    expect(itemImReiter({ angefragt: true }, 'alle')).toBe(true);
+    expect(itemImReiter({ angefragt: true }, 'angefragt')).toBe(true);
+    expect(itemImReiter({ angefragt: true }, 'zusage')).toBe(false);
+    expect(itemImReiter({}, 'offen')).toBe(true);
+
+    expect(itemImReiter({ angefragt: true, abgelehnt: true }, 'alle')).toBe(false);
+    expect(itemImReiter({ angefragt: true, abgelehnt: true }, 'angefragt')).toBe(false);
+    expect(itemImReiter({ angefragt: true, abgelehnt: true }, 'abgelehnt')).toBe(true);
+    expect(itemImReiter({ absage: true }, 'abgelehnt')).toBe(true);
+    expect(itemImReiter({ gebucht: true }, 'bewerbung')).toBe(false);
+  });
+
   it('rendert die Reiter im Monatsblatt-Stil fuer unten', () => {
     const doc = parse(renderTabNavigation({
       activeTab: 'alle',
-      tabCounts: { alle: 4, abgelehnt: 2, bewerbung: 1 },
+      tabCounts: { alle: 4, angefragt: 3, abgelehnt: 2, bewerbung: 1 },
       isKunde: false
     }));
     const nav = doc.querySelector('.sourcing-tab-navigation');
@@ -58,8 +78,10 @@ describe('SOURCING_TABS', () => {
     expect(nav.classList.contains('monatsblatt-tabs')).toBe(true);
 
     const tabs = [...nav.querySelectorAll('.tab-button')].map(btn => btn.dataset.sourcingTab);
-    expect(tabs).toEqual(['alle', 'abgelehnt', 'bewerbung']);
+    expect(tabs).toEqual([...SOURCING_TABS.map(t => t.key), 'bewerbung']);
     expect(nav.querySelector('[data-sourcing-tab-count="alle"]').textContent).toBe('4');
+    expect(nav.querySelector('[data-sourcing-tab-count="angefragt"]').textContent).toBe('3');
+    expect(nav.querySelector('[data-sourcing-tab-count="gebucht"]').textContent).toBe('0');
     expect(nav.querySelector('[data-sourcing-tab-count="abgelehnt"]').textContent).toBe('2');
     expect(nav.querySelector('[data-sourcing-tab-count="bewerbung"]').textContent).toBe('1');
   });
