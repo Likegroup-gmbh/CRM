@@ -5,6 +5,7 @@
 
 import { DRAWER_EXIT_MS } from '../../core/animation/drawer.js';
 import { CustomDatePicker } from '../../core/components/CustomDatePicker.js';
+import { bindTextBaseline } from '../../core/table/textFieldBaseline.js';
 import { renderAbrufButton } from './sourcingProfilZelle.js';
 import { rowCanWrite } from './castingPreisZellen.js';
 import { renderBody, renderHeader, zahl } from './castingDetailDrawerView.js';
@@ -22,6 +23,9 @@ function bindBody(detail) {
   bodyAbort?.abort();
   bodyAbort = new AbortController();
   const { signal } = bodyAbort;
+  // Die Schublade hängt an body, ausserhalb der Liste. Ohne eigene Baseline
+  // gilt jeder Blur als unberührt und der geänderte Text wird verworfen.
+  bindTextBaseline(panel, { signal });
   panel.querySelectorAll('input[data-field], textarea[data-field]').forEach(el => {
     el.addEventListener('change', () => speichern(detail, el), { signal });
     el.addEventListener('blur', () => speichern(detail, el), { signal });
