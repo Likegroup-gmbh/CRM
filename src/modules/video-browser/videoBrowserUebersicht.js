@@ -27,7 +27,7 @@ export function initUebersichtState(vb) {
 }
 
 export const uebersichtSectionHtml = (vb) => `
-  <section class="vb-ueb" data-vb-ueb aria-label="Übersicht"${vb.view === 'uebersicht' ? '' : ' hidden'}>
+  <section class="vb-ueb" data-vb-ueb aria-label="Liste"${vb.view === 'uebersicht' ? '' : ' hidden'}>
     <div data-vb-ueb-leiste></div>
     <div class="vb-ueb__scroll" data-vb-ueb-tabelle></div>
   </section>`;
