@@ -15,6 +15,7 @@ import { bindTextBaseline, isGuardedTextField, rememberTextBaseline, shouldPersi
 import { openZeitkommentar } from './videoTableZeitkommentare.js';
 import { ablageLinkKlick } from '../../core/ablage/ablageOrdnerLink.js';
 import { oeffneCreatorSetzen } from '../kooperation/platzhalterSetzen.js';
+import { bindSharePointLink } from './videoTableSharePointLinkAktion.js';
 export class VideoTableEventBinder {
   constructor(table) {
     this.table = table;
@@ -255,6 +256,8 @@ export class VideoTableEventBinder {
       if (field !== KOOP_STATUS_FIELD || !element?.closest('.kooperation-video-grid')) return;
       t._handleStatusDropdownChange(itemId, value || null);
     }, { signal });
+
+    bindSharePointLink(t, container, signal);
 
     t._finalBulkDownload?.bind(container, signal);
     t._finalBulkDownload?.syncAfterRender();

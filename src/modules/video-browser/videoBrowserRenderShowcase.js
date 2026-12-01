@@ -33,10 +33,11 @@ import {
 export const VIEW_OPTIONS = [
   { value: 'showcase', label: 'Showcase', icon: 'showcase' },
   { value: 'ordner', label: 'Ordner', icon: 'folder' },
-  { value: 'kalender', label: 'Kalender', icon: 'calendar' }
+  { value: 'kalender', label: 'Kalender', icon: 'calendar' },
+  { value: 'uebersicht', label: 'Übersicht', icon: 'table-cells' }
 ];
 
-/** Umschalter "Showcase | Ordner | Kalender" für die Workflow-Tab-Zeile (rechts, in `[data-workflow-liste-slot]`). */
+/** Umschalter "Showcase | Ordner | Kalender | Übersicht" für die Workflow-Tab-Zeile (rechts, in `[data-workflow-liste-slot]`). */
 export const viewSwitchHtml = (view) => segmentHtml({ id: 'view', options: VIEW_OPTIONS, value: view });
 
 /** Ohne Tab-Zeile (z. B. Test-Umgebung): eigene Leiste über dem Spaltenbrowser, `before` steht vor dem Umschalter. */

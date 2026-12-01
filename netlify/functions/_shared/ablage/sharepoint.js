@@ -60,6 +60,8 @@ function createSharePoint({
   const quelle = tokenQuelle || createTokenQuelle({ konfig, fetchImpl });
   const graph = http || createHttp({ token: (o) => quelle(GRAPH_SCOPE, o), fetchImpl, schlafen });
   const d = `/drives/${driveId}`;
+  // Von Hand hinterlegte SharePoint-Links (fremdlink.js) koennen in einer anderen Bibliothek des Tenants liegen
+  const dr = (drive) => (drive && drive !== driveId ? `/drives/${drive}` : d);
 
   // Upload-URLs sind vorab authentifiziert: KEIN Authorization-Header mitschicken
   const ohneAuth = (url, opts) => graph.anfrage(url, { ...opts, ohneAuth: true });
@@ -97,8 +99,8 @@ function createSharePoint({
       }
     },
 
-    async kinder(itemId, select = KIND_FELDER) {
-      return alleSeiten(graph, `${d}/items/${itemId}/children?$select=${select}&$top=999`);
+    async kinder(itemId, select = KIND_FELDER, { drive } = {}) {
+      return alleSeiten(graph, `${dr(drive)}/items/${itemId}/children?$select=${select}&$top=999`);
     },
 
     async kindNachName(parentId, name) {
@@ -218,11 +220,11 @@ function createSharePoint({
       }
     },
 
-    async downloadUrl(itemId) {
+    async downloadUrl(itemId, { drive } = {}) {
       // Ohne $select: Graph liefert @microsoft.graph.downloadUrl nur im vollen Item, nicht mehr per $select
       let it;
       try {
-        it = await graph.get(`${d}/items/${itemId}`);
+        it = await graph.get(`${dr(drive)}/items/${itemId}`);
       } catch (err) {
         if (istNichtGefunden(err)) return null;
         throw err;
@@ -232,10 +234,10 @@ function createSharePoint({
     },
 
     /** Mehrere downloadUrls per $batch. Ergebnis: Map item_id -> url|null */
-    async downloadUrls(itemIds) {
+    async downloadUrls(itemIds, { drive } = {}) {
       const res = await batch(graph, itemIds.map((id) => ({
         // Kein $select: die downloadUrl-Annotation kommt nur im vollen Item zurueck
-        url: `${d}/items/${id}`,
+        url: `${dr(drive)}/items/${id}`,
       })));
       const out = new Map();
       itemIds.forEach((id, i) => {
@@ -301,8 +303,8 @@ function createSharePoint({
 
     /** Kunden-Leselink: "Jeder mit dem Link", nur Ansicht, mit Ablauf. */
     /** Ohne `ablauf` setzt der Tenant den Ablauf; erzwingt er keinen, ist `ablauf` im Ergebnis null. */
-    async leselink(itemId, ablauf = null) {
-      const perm = await graph.post(`${d}/items/${itemId}/createLink`, {
+    async leselink(itemId, ablauf = null, { drive } = {}) {
+      const perm = await graph.post(`${dr(drive)}/items/${itemId}/createLink`, {
         type: 'view',
         scope: 'anonymous',
         ...(ablauf ? { expirationDateTime: new Date(ablauf).toISOString() } : {}),
@@ -312,9 +314,9 @@ function createSharePoint({
       return { permissionId: perm.id, url: perm.link?.webUrl, ablauf: bis };
     },
 
-    async freigabeEntfernen(itemId, permissionId) {
+    async freigabeEntfernen(itemId, permissionId, { drive } = {}) {
       try {
-        await graph.del(`${d}/items/${itemId}/permissions/${permissionId}`);
+        await graph.del(`${dr(drive)}/items/${itemId}/permissions/${permissionId}`);
         return true;
       } catch (err) {
         if (istNichtGefunden(err)) return false;
@@ -330,8 +332,11 @@ function createSharePoint({
     /** Freigabelink (z. B. persoenliches OneDrive) -> { driveId, itemId, name, size } */
     async freigabeAufloesen(url) {
       const token = `u!${Buffer.from(url).toString('base64url')}`;
-      const it = await graph.get(`/shares/${token}/driveItem?$select=id,name,size,file,folder,parentReference`);
-      return { driveId: it.parentReference?.driveId, itemId: it.id, name: it.name, groesse: it.size, ordner: !!it.folder };
+      const it = await graph.get(`/shares/${token}/driveItem?$select=id,name,size,file,folder,parentReference,webUrl`);
+      return {
+        driveId: it.parentReference?.driveId, itemId: it.id, name: it.name, groesse: it.size,
+        ordner: !!it.folder, mime: it.file?.mimeType || null, webUrl: it.webUrl || null,
+      };
     },
 
     /** Kopie innerhalb des Tenants (asynchron). Liefert die Monitor-URL. */
