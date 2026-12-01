@@ -30,14 +30,15 @@ import {
   segmentHtml
 } from './videoBrowserRenderParts.js';
 
+// Icon der Liste wie in ViewModeToggle ('list' -> 'list-bullet')
 export const VIEW_OPTIONS = [
+  { value: 'uebersicht', label: 'Liste', icon: 'list-bullet' },
   { value: 'showcase', label: 'Showcase', icon: 'showcase' },
   { value: 'ordner', label: 'Ordner', icon: 'folder' },
-  { value: 'kalender', label: 'Kalender', icon: 'calendar' },
-  { value: 'uebersicht', label: 'Liste', icon: 'table-cells' }
+  { value: 'kalender', label: 'Kalender', icon: 'calendar' }
 ];
 
-/** Umschalter "Showcase | Ordner | Kalender | Übersicht" für die Workflow-Tab-Zeile (rechts, in `[data-workflow-liste-slot]`). */
+/** Umschalter "Liste | Showcase | Ordner | Kalender" für die Workflow-Tab-Zeile (rechts, in `[data-workflow-liste-slot]`). */
 export const viewSwitchHtml = (view) => segmentHtml({ id: 'view', options: VIEW_OPTIONS, value: view });
 
 /** Ohne Tab-Zeile (z. B. Test-Umgebung): eigene Leiste über dem Spaltenbrowser, `before` steht vor dem Umschalter. */

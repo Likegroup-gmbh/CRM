@@ -63,6 +63,27 @@ describe('Übersicht: Aktionen je Zeile, alle mit einem Klick', () => {
     expect(el.textContent).toMatch(/2\s*gebucht · 2\s*geliefert · 0\s*freigegeben/);
   });
 
+  it('Standard-Tabelle wie die Auswertung: Creator verlinkt einmal links über alle Videos, dann Video', () => {
+    vi.spyOn(window, 'canViewPage').mockReturnValue(true);
+    const el = render({ team: true });
+    expect([...el.querySelectorAll('table.data-table thead th')].map(th => th.textContent.trim()).slice(0, 3))
+      .toEqual(['Creator', 'Video', 'Content-Format']);
+    const kopf = el.querySelectorAll('td[data-vb-ueb-gruppenkopf]');
+    expect(kopf).toHaveLength(1);
+    expect(kopf[0].getAttribute('rowspan')).toBe('2');
+    expect(kopf[0].querySelector('a[data-vb-ueb-creator]').getAttribute('href')).toBe('/creator/c1');
+    const [erste, zweite] = el.querySelectorAll('tr.vb-ueb-zeile');
+    expect(erste.children[1].textContent).toContain('Video 1');
+    expect(zweite.children[0].textContent).toContain('Video 2');
+    vi.restoreAllMocks();
+  });
+
+  it('ohne Recht auf Creator-Seiten steht der Name ohne Link', () => {
+    const el = render({ team: false });
+    expect(el.querySelector('td[data-vb-ueb-gruppenkopf] a')).toBeNull();
+    expect(el.querySelector('td[data-vb-ueb-gruppenkopf]').textContent).toContain('Ameli N');
+  });
+
   it('Kunde: kein Team-Schalter, kein interner SharePoint-Link, kein Produktions-Link', () => {
     const el = render({ team: false });
     expect(el.querySelector('[data-vb-ueb-freigabe]')).toBeNull();

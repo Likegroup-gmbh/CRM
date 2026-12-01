@@ -1,17 +1,30 @@
 // videoBrowserUebersichtRender.js
-// HTML der Übersicht im Videos-Tab: Leiste mit Gesamtfortschritt, Produktions-Link und "Alle als ZIP",
-// darunter eine Tabelle mit einem Kopf je Creator (Fortschritt, Ordner-Link, ZIP) und einer Zeile je Video.
+// HTML der Liste im Videos-Tab: Leiste mit Gesamtfortschritt, Produktions-Link und "Alle als ZIP",
+// darunter die Standard-Tabelle (data-table) aufgebaut wie die Auswertung: je Creator ein <tbody>, der
+// Creator (Bild, Link, Fortschritt, Ordner-Link, ZIP) steht einmal links über alle seine Videos.
 // Jede Aktion sitzt sichtbar in der Zeile und braucht genau einen Klick. Reine Funktionen (Daten rein, String raus).
 
 import { icon } from '../../core/icons/IconSystem.js';
 import { escapeHtml as esc } from '../../core/format.js';
+import { renderTableIdentity } from '../../core/format/tableIdentity.js';
+import { renderSortHeaderCell } from '../../core/list/sortableHeader.js';
+import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
 import { creatorLinkButton, produktionLinkButton } from './videoBrowserAblage.js';
 import { freigabeButtonHtml, kannFreigeben } from './videoBrowserFreigabe.js';
 import { kommentarZeit, plural } from './videoBrowserFormat.js';
-import { avatar, iconButton, statusBadge } from './videoBrowserRenderParts.js';
+import { iconButton, statusBadge } from './videoBrowserRenderParts.js';
 import { gesamtFortschritt, zipEintraege, zipFremdZeilen } from './videoBrowserUebersichtModell.js';
 
-const SPALTEN = ['Video', 'Content-Format', 'Fassung', 'Status', 'Freigegeben', 'Letzte Anmerkung', ''];
+const SPALTEN = [
+  { label: 'Creator', className: 'vb-ueb-creator' },
+  { label: 'Video' },
+  { label: 'Content-Format' },
+  { label: 'Fassung' },
+  { label: 'Status' },
+  { label: 'Freigegeben' },
+  { label: 'Letzte Anmerkung' },
+  { label: '', className: 'vb-ueb-aktionen-zelle' }
+];
 const ANMERKUNG_MAX = 140;
 
 const istGast = () => !!(window.isGast?.() || window.guestShare);
@@ -83,15 +96,45 @@ function aktionenHtml(z, ctx) {
   return `<span class="vb-ueb-aktionen">${teilen}${download}${link}</span>`;
 }
 
-function zeileHtml(z, ctx) {
+/** Video wie der Post in der Auswertung: Icon, "Video 1" (öffnet die Vollansicht), Titel darunter. */
+function videoZelle(z) {
+  return renderTableIdentity({
+    iconHtml: icon('film', { size: 16 }),
+    nameHtml: `<button type="button" class="vb-ueb-video__btn" data-vb-ueb-open="${esc(z.id)}" title="Video öffnen">${esc(z.label)}</button>`,
+    subHtml: z.titel ? `<span class="vb-ueb-video__titel" title="${esc(z.titel)}">${esc(z.titel)}</span>` : ''
+  });
+}
+
+const darfCreatorOeffnen = () => !istGast()
+  && window.canViewPage?.('creator') !== false
+  && window.currentUser?.permissions?.creator?.can_view !== false;
+
+/**
+ * Creator wie in der Auswertung: Profilbild und Name (mit Recht als Link auf den Creator), darunter
+ * Fortschritt, Ordner-Link und ZIP. Steht einmal links über alle Videos der Gruppe.
+ */
+function creatorZelle(g, ctx) {
+  const name = g.name || '';
+  const href = g.koop.creatorId ? `/creator/${g.koop.creatorId}` : '';
+  const nameHtml = href && darfCreatorOeffnen()
+    ? renderVerknuepfungPill({ kind: 'creator', label: name, href, attrs: 'data-vb-ueb-creator' })
+    : `<span class="vb-ueb-creator__name" title="${esc(name)}">${esc(name || 'Ohne Creator')}</span>`;
+  const zip = ctx.canDownload ? zipButton(g.id, zipAnzahl(g.zeilen)) : '';
+  const aktionen = `${creatorLinkButton(g.koops, g.name)}${zip}`;
+  return `
+    ${renderTableIdentity({ url: g.koop.avatarUrl, name, iconHtml: name ? '' : icon('user', { size: 16 }), nameHtml })}
+    <div class="vb-ueb-creator__meta">
+      ${fortschrittHtml(g.fortschritt, { klein: true })}
+      ${aktionen.trim() ? `<span class="vb-ueb-creator__aktionen">${aktionen}</span>` : ''}
+    </div>`;
+}
+
+/** `kopf`: Creator-Zelle, nur in der ersten Zeile der Gruppe. */
+function zeileHtml(z, ctx, kopf = '') {
   return `
     <tr class="vb-ueb-zeile" data-vb-ueb-zeile="${esc(z.id)}">
-      <td class="vb-ueb-video">
-        <button type="button" class="vb-ueb-video__btn" data-vb-ueb-open="${esc(z.id)}" title="Video öffnen">
-          <span class="vb-ueb-video__nr">${esc(z.label)}</span>
-          ${z.titel ? `<span class="vb-ueb-video__titel">${esc(z.titel)}</span>` : ''}
-        </button>
-      </td>
+      ${kopf}
+      <td class="vb-ueb-video">${videoZelle(z)}</td>
       <td>${z.contentArt ? esc(z.contentArt) : '<span class="vb-ueb-leer">–</span>'}</td>
       <td>${fassungHtml(z.fassung)}</td>
       <td>${statusBadge(z.status)}</td>
@@ -102,23 +145,10 @@ function zeileHtml(z, ctx) {
 }
 
 function gruppeHtml(g, ctx) {
-  const zip = ctx.canDownload ? zipButton(g.id, zipAnzahl(g.zeilen)) : '';
+  const kopf = `<td class="vb-ueb-creator" rowspan="${g.zeilen.length}" data-vb-ueb-gruppenkopf>${creatorZelle(g, ctx)}</td>`;
   return `
     <tbody class="vb-ueb-gruppe" data-vb-ueb-gruppe="${esc(g.id)}">
-      <tr class="vb-ueb-kopf">
-        <th colspan="${SPALTEN.length}" scope="rowgroup">
-          <div class="vb-ueb-kopf__inner">
-            ${avatar(g.koop)}
-            <span class="vb-ueb-kopf__name">${esc(g.name)}</span>
-            ${fortschrittHtml(g.fortschritt)}
-            <span class="vb-ueb-kopf__aktionen">
-              ${creatorLinkButton(g.koops, g.name)}
-              ${zip}
-            </span>
-          </div>
-        </th>
-      </tr>
-      ${g.zeilen.map(z => zeileHtml(z, ctx)).join('')}
+      ${g.zeilen.map((z, i) => zeileHtml(z, ctx, i === 0 ? kopf : '')).join('')}
     </tbody>`;
 }
 
@@ -144,8 +174,10 @@ export function uebersichtTabelleHtml(gruppen, ctx, { suche = '' } = {}) {
       : '<p class="vb-empty">Noch keine Videos angelegt.</p>';
   }
   return `
-    <table class="vb-ueb-tabelle">
-      <thead><tr>${SPALTEN.map(s => `<th scope="col">${esc(s)}</th>`).join('')}</tr></thead>
-      ${gruppen.map(g => gruppeHtml(g, ctx)).join('')}
-    </table>`;
+    <div class="data-table-container vb-ueb-tabelle">
+      <table class="data-table">
+        <thead><tr>${SPALTEN.map(c => renderSortHeaderCell(c, null)).join('')}</tr></thead>
+        ${gruppen.map(g => gruppeHtml(g, ctx)).join('')}
+      </table>
+    </div>`;
 }

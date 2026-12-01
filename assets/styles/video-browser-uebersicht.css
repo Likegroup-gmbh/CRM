@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Übersicht im Videos-Tab (videoBrowserUebersicht.js): je Creator ein Kopf mit Fortschritt,
-   darunter eine Zeile je Video. Aktionen stehen immer sichtbar in der Zeile.
+   Liste im Videos-Tab (videoBrowserUebersicht.js): Standard-Tabelle wie die Auswertung, der Creator
+   steht links über alle seine Videos. Aktionen stehen immer sichtbar in der Zeile.
    ========================================================================== */
 
 .vb[data-vb-view="uebersicht"] .vb-main,
@@ -38,8 +38,7 @@
   background: var(--bg-primary);
 }
 
-.vb-ueb-leiste__aktionen,
-.vb-ueb-kopf__aktionen {
+.vb-ueb-leiste__aktionen {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
@@ -104,95 +103,95 @@
   background: var(--success-600);
 }
 
-/* --- Tabelle ------------------------------------------------------------ */
+/* --- Tabelle: Standard-data-table, aufgebaut wie die Auswertung ------------------- */
 
-.vb-ueb-tabelle {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-}
-
-.vb-ueb-tabelle thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: var(--space-xs) var(--space-sm);
-  border-bottom: 1px solid var(--border-primary);
-  background: var(--bg-primary);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--gray-600);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.vb-ueb-tabelle td {
-  padding: var(--space-xs) var(--space-sm);
-  border-bottom: 1px solid var(--border-primary);
+.vb-ueb-tabelle .data-table td {
   vertical-align: middle;
 }
 
-.vb-ueb-zeile:hover td {
-  background: var(--gray-50);
+.vb-ueb-tabelle .data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 
-.vb-ueb-kopf th {
-  padding: var(--space-sm) var(--space-sm) var(--space-xs);
-  border-bottom: 1px solid var(--border-primary);
-  background: var(--bg-secondary, var(--gray-50));
-  text-align: left;
-  font-weight: 400;
+/* Creator steht einmal oben links über alle Videos der Gruppe und nimmt den Hover der ersten
+   Zeile nicht mit. Die Linie unter der Gruppe ist kräftiger als die zwischen ihren Zeilen. */
+.vb-ueb-tabelle .vb-ueb-gruppe td[data-vb-ueb-gruppenkopf] {
+  vertical-align: top;
+  background: var(--bg-primary);
+  cursor: default;
 }
 
-.vb-ueb-kopf__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
+.vb-ueb-tabelle .vb-ueb-gruppe > tr:last-child > td,
+.vb-ueb-tabelle .vb-ueb-gruppe td[data-vb-ueb-gruppenkopf] {
+  border-bottom: var(--border-xs) solid var(--gray-200);
 }
 
-.vb-ueb-kopf__name {
-  font-size: var(--text-sm);
-  font-weight: 600;
+/* Ab der zweiten Zeile ist das Video die erste Zelle der Zeile; es bleibt wie in der ersten eingerückt */
+.vb-ueb-tabelle .vb-ueb-gruppe > tr:not(:first-child) > td.vb-ueb-video {
+  padding-left: var(--space-sm);
+}
+
+.vb-ueb-creator {
+  min-width: 12rem;
+  white-space: nowrap;
+}
+
+.vb-ueb-creator a.verknuepfung-pill {
+  max-width: 10rem;
+}
+
+.vb-ueb-creator__name {
+  font-weight: 500;
   color: var(--gray-900);
+}
+
+.vb-ueb-creator__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.vb-ueb-creator__aktionen {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
 }
 
 .vb-ueb-leer {
   color: var(--gray-400);
 }
 
-/* Video-Zelle: öffnet die Vollansicht */
+/* Video-Zelle: "Video 1" öffnet die Vollansicht, der Titel steht darunter */
+.vb-ueb-video .table-identity__text {
+  max-width: 16rem;
+}
+
 .vb-ueb-video__btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  max-width: 18rem;
   padding: 0;
   border: none;
   background: none;
   font: inherit;
-  color: inherit;
+  font-weight: 500;
+  color: var(--gray-900);
   text-align: left;
   cursor: pointer;
 }
 
-.vb-ueb-video__nr {
-  font-weight: 500;
-  color: var(--gray-900);
+.vb-ueb-video__btn:hover {
+  text-decoration: underline;
 }
 
 .vb-ueb-video__titel {
-  font-size: var(--text-xs);
-  color: var(--gray-600);
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 100%;
-}
-
-.vb-ueb-video__btn:hover .vb-ueb-video__nr {
-  text-decoration: underline;
+  font-size: var(--text-xs);
+  color: var(--gray-600);
 }
 
 .vb-ueb-fassung {

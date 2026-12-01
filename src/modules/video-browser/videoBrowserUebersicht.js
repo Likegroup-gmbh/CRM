@@ -1,5 +1,5 @@
 // videoBrowserUebersicht.js
-// Übersicht im Videos-Tab (vierte Darstellung neben Showcase, Ordner und Kalender): je Creator die Videos
+// Liste im Videos-Tab (erste Darstellung vor Showcase, Ordner und Kalender): je Creator die Videos
 // mit Content-Format, Fassung, Status, Freigabe und letzter Anmerkung. Hier liegen Ein- und Ausblenden,
 // Rendern und die Aktionen; jede braucht einen Klick (Teilen kopiert sofort, Freigabe ohne Rückfrage mit
 // "Rückgängig", ZIP ohne Dialog). Zustand am Controller (`vb`): uebEl, uebGruppen, uebZip, uebBusy.
@@ -86,7 +86,12 @@ export function onUebersichtClick(vb, e) {
   const t = e.target;
   const hit = (sel) => t.closest(sel);
   let b;
-  if ((b = hit('[data-vb-ueb-freigabe]'))) void freigabeUmschalten(vb, b.dataset.vbUebFreigabe);
+  if ((b = hit('a[data-vb-ueb-creator]'))) {
+    // Mit Modifier öffnet der Browser einen Tab
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return true;
+    e.preventDefault();
+    window.navigateTo?.(b.getAttribute('href'));
+  } else if ((b = hit('[data-vb-ueb-freigabe]'))) void freigabeUmschalten(vb, b.dataset.vbUebFreigabe);
   else if ((b = hit('[data-vb-kunde-freigeben]'))) void freigabeAusfuehren(vb, b).then(() => renderUebersicht(vb));
   else if ((b = hit('[data-vb-ueb-teilen]'))) void videoLinkErstellen(vb, b, b.dataset.vbUebTeilen);
   else if ((b = hit('[data-vb-ueb-download]'))) void einzelDownload(vb, b);
