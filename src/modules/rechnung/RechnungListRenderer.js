@@ -155,7 +155,7 @@ export function renderInvoiceSummaryCards() {
     { field: 'offen_netto', label: 'Netto Creator Kosten unbezahlt', ueberfaellig: true }
   ];
   return `
-    <div class="auftragsdetails-summary" id="rechnungen-summary-cards">
+    <div class="auftragsdetails-summary auftragsdetails-summary--flush" id="rechnungen-summary-cards">
       <div class="summary-cards">
         ${cards.map(({ field, label, mwst, ueberfaellig }) => `
           <div class="summary-card" data-summary-card="${field}">

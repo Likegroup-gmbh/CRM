@@ -2837,23 +2837,33 @@ thead {
     inset 0 -1px 0 0 var(--sticky-bottom-line, var(--gray-100));
 }
 
-/* Pills in Auftrag/Kooperation: Luft links und rechts, Pill bleibt in der Zelle */
+/* Pills in Auftrag/Kooperation: Luft links und rechts, Pill bleibt in der Zelle.
+   Auftrag ist fixiert und kuerzt mit Ellipsis. Kooperation waechst mit dem Namen
+   und wird nie abgeschnitten. */
 
 .rechnung-table-container .data-table td.col-auftrag,
 .rechnung-table-container .data-table td.col-kooperation {
   padding-inline: var(--space-md);
 }
 
-.rechnung-table-container .data-table td.col-auftrag a.verknuepfung-pill,
-.rechnung-table-container .data-table td.col-kooperation a.verknuepfung-pill {
+.rechnung-table-container .data-table td.col-auftrag a.verknuepfung-pill {
   max-width: 100%;
 }
 
 .rechnung-table-container .data-table th.col-kooperation,
 .rechnung-table-container .data-table td.col-kooperation {
-  width: var(--rechnung-col-kooperation-width);
+  width: 1%;
   min-width: var(--rechnung-col-kooperation-width);
-  max-width: var(--rechnung-col-kooperation-width);
+  white-space: nowrap;
+}
+
+.rechnung-table-container .data-table td.col-kooperation a.verknuepfung-pill {
+  max-width: none;
+}
+
+.rechnung-table-container .data-table td.col-kooperation .verknuepfung-pill__label {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .rechnung-table-container .data-table thead th.col-name {
