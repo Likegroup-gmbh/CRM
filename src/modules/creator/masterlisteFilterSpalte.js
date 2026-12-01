@@ -1,93 +1,18 @@
-// Filterspalte der Masterliste, derselbe Kern wie Casting und Konzept.
-// Standard ist die gezogene Reihenfolge; jede andere Sortierung ordnet nur die Ansicht.
+// Filterspalte der Masterliste. Dieselben Filter wie die Creator-Übersicht,
+// plus Datensatz, Engagement und eigene Spalten. Standard ist die gezogene
+// Reihenfolge; jede andere Sortierung ordnet nur die Ansicht.
 
 import { createTableFilter } from '../../core/filterColumn/tableFilterColumn.js';
-import { optionsFromRows } from '../../core/filterColumn/filterRows.js';
-import { customColumnFilterDefs, customColumnFilterGroup } from '../../core/filterColumn/customColumnFilters.js';
-import { CREATOR_TYP_OPTIONS } from '../creator-auswahl/creatorTypeOptions.js';
+import { settleRezensionFilters } from './rezension.js';
 import { canManageMasterliste, filterMembers } from './masterliste.js';
+import {
+  masterlisteFilterDefs,
+  masterlisteFilterGroups,
+  planeFilterNachladen,
+  zahl
+} from './masterlisteFilterModul.js';
 
 export const MASTERLISTE_FILTER_KEY = 'ml';
-
-function zahl(value) {
-  if (value == null || value === '') return null;
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  const str = String(value).trim().replace(/\s/g, '');
-  if (!str) return null;
-  if (str.endsWith('+')) {
-    const n = Number(str.slice(0, -1).replace(/\./g, ''));
-    return Number.isFinite(n) ? n : null;
-  }
-  const teile = str.split('-');
-  if (teile.length === 2) {
-    const min = Number(teile[0].replace(/\./g, ''));
-    const max = Number(teile[1].replace(/\./g, ''));
-    if (Number.isFinite(min) && Number.isFinite(max)) return Math.round((min + max) / 2);
-  }
-  const n = Number(str.replace(/\./g, '').replace(',', '.'));
-  return Number.isFinite(n) ? n : null;
-}
-
-function typOptionen(members) {
-  const ausZeilen = optionsFromRows(members, (member) => member.creator?.creatorTypes || []);
-  if (ausZeilen.length) return ausZeilen;
-  return CREATOR_TYP_OPTIONS.map((typ) => ({ value: typ, label: typ }));
-}
-
-export function masterlisteFilterDefs({ members = [], hidden = [], customColumns = null } = {}) {
-  const defs = [
-    {
-      id: 'typ', label: 'Creator Art', type: 'multiSelect',
-      options: typOptionen(members),
-      get: (member) => member.creator?.creatorTypes || []
-    },
-    {
-      id: 'branchen', label: 'Branchen', type: 'multiSelect',
-      options: optionsFromRows(members, (member) => member.creator?.branchen || []),
-      get: (member) => member.creator?.branchen || []
-    },
-    {
-      id: 'sprachen', label: 'Sprachen', type: 'multiSelect',
-      options: optionsFromRows(members, (member) => member.creator?.sprachen || []),
-      get: (member) => member.creator?.sprachen || []
-    },
-    {
-      id: 'ort', label: 'Ort', type: 'multiSelect',
-      options: optionsFromRows(members, (member) => member.creator?.lieferadresse_stadt || ''),
-      get: (member) => member.creator?.lieferadresse_stadt || ''
-    },
-    {
-      id: 'datensatz', label: 'Creator-Datensatz vorhanden', type: 'boolean',
-      get: (member) => !!member.hatDatensatz
-    },
-    {
-      id: 'follower_ig', label: 'Follower Instagram', type: 'numberRange',
-      get: (member) => zahl(member.creator?.instagram_follower)
-    },
-    {
-      id: 'follower_tt', label: 'Follower TikTok', type: 'numberRange',
-      get: (member) => zahl(member.creator?.tiktok_follower)
-    },
-    {
-      id: 'engagement', label: 'Engagement-Rate', type: 'numberRange',
-      get: (member) => zahl(member.creator?.ig_engagement_rate)
-    }
-  ];
-  const eigene = customColumnFilterDefs(
-    customColumns?.getOrderedColumns?.() || [],
-    (member, col) => customColumns.getValue(member.memberId, col.id),
-    { hiddenColumns: hidden }
-  );
-  return [...defs, ...eigene];
-}
-
-export function masterlisteFilterGroups(defs) {
-  return [
-    { id: 'profil', label: 'Profil', expanded: true, filters: ['typ', 'branchen', 'sprachen', 'ort', 'datensatz'] },
-    { id: 'reichweite', label: 'Reichweite', expanded: true, filters: ['follower_ig', 'follower_tt', 'engagement'] },
-    ...customColumnFilterGroup(defs)
-  ];
-}
 
 export function masterlisteSorts() {
   return [
@@ -105,18 +30,20 @@ export function createMasterlisteTableFilter(ctx = {}) {
   return createTableFilter({
     key: MASTERLISTE_FILTER_KEY,
     filters,
-    groups: masterlisteFilterGroups(filters),
+    groups: masterlisteFilterGroups(filters, ctx),
     sorts: masterlisteSorts(),
-    defaultSort: 'manuell'
+    defaultSort: 'manuell',
+    settle: settleRezensionFilters
   });
 }
 
 /** Optionen an den aktuellen Bestand angleichen. Neue Filter bauen die Spalte neu auf. */
 export function syncMasterlisteTableFilter(detail) {
+  planeFilterNachladen(detail);
   const filters = masterlisteFilterDefs(detail);
   const sig = filters.map((filter) => `${filter.id}:${filter.options?.length || 0}`).join('|');
   if (!detail.tableFilter) detail.tableFilter = createMasterlisteTableFilter(detail);
-  else detail.tableFilter.setFilters(filters, masterlisteFilterGroups(filters));
+  else detail.tableFilter.setFilters(filters, masterlisteFilterGroups(filters, detail));
   if (sig !== detail._filterSig) {
     detail._filterSig = sig;
     detail._filterMounted = false;

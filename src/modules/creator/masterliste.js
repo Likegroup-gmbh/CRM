@@ -6,6 +6,7 @@
 import { bareInstagramHandle, parseSocialLink } from '../../core/format/socialLink.js';
 import { normalizeHandle } from './creatorProfil.js';
 import { eindeutigerCreator } from '../creator-auswahl/castingCreatorVerknuepfung.js';
+import { profilFuerFilter } from './masterlisteFilterModul.js';
 export const MASTERLISTE_SPALTEN = [
   { key: 'ml-col-drag', label: 'Reihenfolge', fixed: true },
   { key: 'ml-col-name', label: 'Name', fixed: true },
@@ -108,7 +109,8 @@ function creatorOhneDatensatz(handle, eigen, pool) {
     profilbild_url: pool?.profile_image_url || '',
     branchen: [],
     sprachen: [],
-    creatorTypes: eigen.typ ? [eigen.typ] : []
+    creatorTypes: eigen.typ ? [eigen.typ] : [],
+    ...profilFuerFilter(null)
   };
 }
 
@@ -149,7 +151,8 @@ export function mapMember(row) {
       profilbild_url: creator.profilbild_url || '',
       branchen: namesOf(creator.branchen, eintrag => eintrag?.branche?.name || eintrag?.name),
       sprachen: namesOf(creator.sprachen, eintrag => eintrag?.sprache?.name || eintrag?.name),
-      creatorTypes: namesOf(creator.creator_types, eintrag => eintrag?.creator_type?.name || eintrag?.name)
+      creatorTypes: namesOf(creator.creator_types, eintrag => eintrag?.creator_type?.name || eintrag?.name),
+      ...profilFuerFilter(creator)
     }
   };
 }

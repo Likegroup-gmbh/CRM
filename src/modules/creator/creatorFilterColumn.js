@@ -72,7 +72,7 @@ export function renderColumnBody(filters, groups, values = {}, sort = 'name') {
   return renderBody(filters, groups, values, { sorts: SORT_OPTIONS, sort: normalizeSort(sort), sortName: SORT_NAME });
 }
 
-async function loadColumnFilters() {
+export async function loadCreatorColumnFilters() {
   const config = await filterDropdown.loadFilterConfig('creator');
   const filters = overviewColumnFilters(await Promise.all((config.filters || []).map(async (filter) => {
     if (filter.id === 'favorit_von') {
@@ -98,7 +98,7 @@ async function loadColumnFilters() {
 }
 
 export async function mountCreatorFilterColumn(list) {
-  const { filters, groups } = await loadColumnFilters();
+  const { filters, groups } = await loadCreatorColumnFilters();
   const selection = queryToSelection(window.location.search, {
     filters,
     groessen: GROESSEN,

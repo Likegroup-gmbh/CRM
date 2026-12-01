@@ -22,29 +22,7 @@ import { closeMasterlisteFormDrawer, openMasterlisteFormDrawer } from './masterl
 import { installMasterlisteSpalten } from './masterlisteDetailSpalten.js';
 import { installMasterlisteEintraege } from './masterlisteDetailEintraege.js';
 import { masterlisteDarfZiehen, masterlisteHatFilter, mountMasterlisteFilter, sichtbareMember, syncMasterlisteTableFilter } from './masterlisteFilterSpalte.js';
-
-const LIST_SELECT = 'id, name, beschreibung, created_at, hidden_columns, unternehmen_id, unternehmen:unternehmen_id(id, firmenname)';
-
-const MEMBER_SELECT = `
-  id, position, added_at, ig_username, sourcing_creator_id,
-  name, typ, follower_instagram, link_tiktok, follower_tiktok, wohnort, email, telefon,
-  pool:sourcing_creator_id (
-    name, link_instagram, follower_instagram,
-    profile_image_url, profile_image_thumb_url,
-    email, telefon, wohnort, ig_stats
-  ),
-  creator:creator_id (
-    id, vorname, nachname, instagram, tiktok,
-    instagram_follower, tiktok_follower,
-    ig_engagement_rate, ig_engagement_rate_clean, ig_trial_gate,
-    lieferadresse_stadt, lieferadresse_land,
-    mail, telefonnummer,
-    profilbild_thumb_url, profilbild_url,
-    branchen:creator_branchen(branche:branche_id(name)),
-    sprachen:creator_sprachen(sprache:sprache_id(name)),
-    creator_types:creator_creator_type(creator_type:creator_type_id(name))
-  )
-`;
+import { LIST_SELECT, MEMBER_SELECT } from './masterlisteMemberQuery.js';
 
 export class CreatorListDetail {
   constructor() {
