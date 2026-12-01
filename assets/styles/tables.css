@@ -2799,6 +2799,7 @@ thead {
   --rechnung-col-checkbox-width: 2.5em;
   --rechnung-col-name-width: 24em;
   --rechnung-col-auftrag-width: 18em;
+  --rechnung-col-kooperation-width: 16em;
   overflow-x: auto;
   overflow-y: visible;
 }
@@ -2834,6 +2835,25 @@ thead {
   box-shadow:
     inset -1px 0 0 0 var(--gray-200),
     inset 0 -1px 0 0 var(--sticky-bottom-line, var(--gray-100));
+}
+
+/* Pills in Auftrag/Kooperation: Luft links und rechts, Pill bleibt in der Zelle */
+
+.rechnung-table-container .data-table td.col-auftrag,
+.rechnung-table-container .data-table td.col-kooperation {
+  padding-inline: var(--space-md);
+}
+
+.rechnung-table-container .data-table td.col-auftrag a.verknuepfung-pill,
+.rechnung-table-container .data-table td.col-kooperation a.verknuepfung-pill {
+  max-width: 100%;
+}
+
+.rechnung-table-container .data-table th.col-kooperation,
+.rechnung-table-container .data-table td.col-kooperation {
+  width: var(--rechnung-col-kooperation-width);
+  min-width: var(--rechnung-col-kooperation-width);
+  max-width: var(--rechnung-col-kooperation-width);
 }
 
 .rechnung-table-container .data-table thead th.col-name {

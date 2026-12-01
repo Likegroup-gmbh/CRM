@@ -15,6 +15,7 @@ export default {
     return `*,
 unternehmen:unternehmen_id(id, firmenname),
 auftrag:auftrag_id(id, auftragsname, auftrag_details(id)),
+kooperation:kooperationen!rechnung_kooperation_id_fkey(id, name),
 creator:creator_id(id, vorname, nachname),
 created_by:created_by_id(id, name, profile_image_url),
 vertrag:vertrag_id(id, name, unterschriebener_vertrag_url, dropbox_file_url, datei_url),
