@@ -5,7 +5,7 @@
 // Datei für Datei über downloadMediaAsset.
 
 import { downloadMediaAsset } from '../../core/media/downloadMediaAsset.js';
-import { buildAssetDownloadName } from '../../core/VideoUploadUtils.js';
+import { buildAssetDownloadName, storedFileName } from '../../core/VideoUploadUtils.js';
 
 const DOWNLOAD_DELAY_MS = 500;
 
@@ -15,12 +15,12 @@ function extensionOf(asset, fallback) {
   return match ? match[1] : fallback;
 }
 
-/** Dateiname wie beim Upload, damit Varianten und Versionen unterscheidbar bleiben. */
+/** Dateiname so, wie die Datei hochgeladen wurde (Videos ohne gespeicherten Namen: gebauter Name mit Variante). */
 export function downloadFileName({ item, row }, meta) {
   const asset = item.asset;
   if (item.type === 'video') {
     const name = buildAssetDownloadName(meta, { position: row.number }, asset);
-    if (asset.ad_manager_name) return name;
+    if (asset.ad_manager_name || storedFileName(asset)) return name;
     const variant = !asset.is_final && asset.variant_name
       ? String(asset.variant_name).trim().replace(/[\\/:*?"<>|\s]+/g, '_')
       : '';

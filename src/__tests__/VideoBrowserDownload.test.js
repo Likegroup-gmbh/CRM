@@ -53,13 +53,18 @@ describe('Video-Browser Downloads', () => {
     expect(collectDownloadItems('item', { row: rowMitFinal })).toHaveLength(0);
   });
 
-  it('Dateiname: Variante hängt an Schleifen-Dateien, Finals bleiben unverändert', () => {
+  it('Dateiname: so wie hochgeladen, ohne Variante oder Video-Nr', () => {
     const meta = { creatorName: 'Mia Roth', unternehmen: 'Acme', kampagne: 'Sommer' };
     const loop = downloadFileName({ item: rowMitFinal.folders[1].items[0], row: rowMitFinal }, meta);
-    expect(loop).toMatch(/_1_v1_A\.mp4$/);
+    expect(loop).toBe('a1.mp4');
     const final = downloadFileName({ item: rowMitFinal.folders[2].items[0], row: rowMitFinal }, meta);
-    expect(final).toMatch(/final/);
-    expect(final).not.toMatch(/_A\./);
+    expect(final).toBe('f1.mp4');
+  });
+
+  it('Dateiname: ohne gespeicherten Namen wird er gebaut (Variante an Schleifen-Dateien)', () => {
+    const meta = { creatorName: 'Mia Roth', unternehmen: 'Acme', kampagne: 'Sommer' };
+    const item = { ...rowMitFinal.folders[1].items[0], asset: { ...rowMitFinal.folders[1].items[0].asset, file_name: null, file_path: '/x/ohneendung', file_url: null } };
+    expect(downloadFileName({ item, row: rowMitFinal }, meta)).toMatch(/_1_v1_A\.mp4$/);
   });
 
   it('Mehrfach-Download lädt alle Dateien nacheinander und meldet das Ergebnis', async () => {
@@ -77,7 +82,7 @@ describe('Video-Browser Downloads', () => {
     downloadMediaAsset.mock.calls.forEach(([, , opts], i) => expect(opts).toEqual({ silent: true, typ: entries[i].item.type }));
   });
 
-  it('meta als Funktion: Dateinamen je Eintrag mit dem eigenen Creator (Showcase)', async () => {
+  it('meta als Funktion: Dateiname bleibt der hochgeladene (Showcase)', async () => {
     downloadMediaAsset.mockClear();
     const entries = [
       { item: rowMitFinal.folders[2].items[0], row: rowMitFinal, koop: { name: 'Mia Roth' } },
@@ -89,6 +94,6 @@ describe('Video-Browser Downloads', () => {
     await run;
     vi.useRealTimers();
     const names = downloadMediaAsset.mock.calls.map(c => c[1]);
-    expect(names[0]).not.toBe(names[1]);
+    expect(names).toEqual(['f1.mp4', 'f1.mp4']);
   });
 });

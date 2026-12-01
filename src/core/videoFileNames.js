@@ -40,8 +40,26 @@ export function buildFinalFileName(creator, unternehmen, kampagne, videoPosition
 }
 
 /**
- * Download-Dateiname fuer ein bestehendes Asset: identisch zum Upload-Namen,
- * damit auch Altdateien (alter Dateiname) beim Download die Video-Nr tragen.
+ * Name einer Videodatei beim Upload: so, wie die Mitarbeiter sie hochladen (nur Pfadanteile
+ * und fuer SharePoint verbotene Zeichen raus). Leer, wenn nichts Brauchbares uebrig bleibt.
+ * @param {string} name `File.name`
+ */
+export function uploadFileName(name) {
+  return sanitizeFileName(String(name || '').split(/[\\/]/).pop());
+}
+
+/**
+ * Gespeicherter Dateiname eines Assets (file_name, sonst Basename von file_path/file_url).
+ * Nur mit Endung, sonst `null`: ein Pfad ohne Endung ist kein brauchbarer Download-Name.
+ */
+export function storedFileName(asset) {
+  const name = asset?.file_name || fileBasename(asset?.file_path || asset?.file_url);
+  return /\.[a-zA-Z0-9]{2,5}$/.test(name || '') ? name : null;
+}
+
+/**
+ * Download-Dateiname fuer ein bestehendes Asset: der Name, unter dem die Datei hochgeladen
+ * wurde. Nur ohne gespeicherten Namen (kaputte Altdaten) wird einer gebaut.
  * @param {{creatorName?: string, unternehmen?: string, kampagne?: string}} meta
  * @param {{position?: number}} video
  * @param {{is_final?: boolean, version_number?: number, variant_name?: string, file_path?: string, file_url?: string}} asset
@@ -52,10 +70,11 @@ export function buildAssetDownloadName(meta, video, asset) {
   const ext = extMatch ? extMatch[1] : 'mp4';
   // Vom Team vergebener Ad-Manager-Name gewinnt: die Datei heißt in der Ablage genauso
   if (asset?.ad_manager_name) return `${asset.ad_manager_name}.${ext}`;
+  const stored = storedFileName(asset);
+  if (stored) return stored;
   const position = video?.position || 1;
   if (asset?.is_final) {
-    const rebuilt = buildFinalFileName(meta?.creatorName, meta?.unternehmen, meta?.kampagne, position, asset?.variant_name, ext);
-    return finalDownloadName(rebuilt, path);
+    return buildFinalFileName(meta?.creatorName, meta?.unternehmen, meta?.kampagne, position, asset?.variant_name, ext);
   }
   return buildVersionedFileName(meta?.creatorName, meta?.unternehmen, meta?.kampagne, position, asset?.version_number || 1, ext);
 }
@@ -149,17 +168,6 @@ export function nextFreeIndexedFileName(baseFileName, existingNames) {
     candidate = withStillIndex(baseFileName, n);
   }
   return candidate;
-}
-
-function finalDownloadName(rebuilt, storedPath) {
-  const stored = fileBasename(storedPath);
-  if (!stored || !rebuilt) return rebuilt;
-  const dot = rebuilt.lastIndexOf('.');
-  const stem = dot > 0 ? rebuilt.slice(0, dot) : rebuilt;
-  const ext = dot > 0 ? rebuilt.slice(dot) : '';
-  const re = new RegExp(`^${escapeRegExp(stem)}(_\\d+)?${escapeRegExp(ext)}$`, 'i');
-  if (re.test(stored)) return stored;
-  return rebuilt;
 }
 
 // ─── Stills: eindeutige Dateinamen ───────────────────────────

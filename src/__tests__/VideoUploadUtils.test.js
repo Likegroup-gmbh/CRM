@@ -3,6 +3,7 @@ import {
   buildVersionedFileName,
   buildFinalFileName,
   buildAssetDownloadName,
+  uploadFileName,
   getAvailableVersions,
   getAssetDisplayLabel,
   isExternalAsset,
@@ -99,27 +100,35 @@ describe('nextFreeIndexedFileName', () => {
 describe('buildAssetDownloadName', () => {
   const meta = { creatorName: 'Max Mueller', unternehmen: 'Firma GmbH', kampagne: 'Sommer 2025' };
 
-  it('baut fuer Draft-Assets denselben Namen wie der Upload', () => {
+  it('nimmt den hochgeladenen Namen aus file_name', () => {
     const name = buildAssetDownloadName(meta, { position: 2 }, {
+      is_final: false, version_number: 3, file_name: 'Final Cut (neu).MOV', file_path: '/x/y/anders.mov',
+    });
+    expect(name).toBe('Final Cut (neu).MOV');
+  });
+
+  it('nimmt ohne file_name den Basisnamen aus dem Pfad, auch bei finalen Assets', () => {
+    expect(buildAssetDownloadName(meta, { position: 2 }, {
       is_final: false, version_number: 3, file_path: '/x/y/alt.mp4',
-    });
-    expect(name).toBe('max_mueller_firma_gmbh_sommer_2025_2_v3.mp4');
+    })).toBe('alt.mp4');
+    expect(buildAssetDownloadName(meta, { position: 1 }, {
+      is_final: true, variant_name: '1:1', file_path: '/Finale_Version/1_1/Mein Clip_02.mp4',
+    })).toBe('Mein Clip_02.mp4');
   });
 
-  it('baut fuer finale Assets denselben Namen wie der Upload', () => {
-    const name = buildAssetDownloadName(meta, { position: 1 }, {
-      is_final: true, variant_name: '9:16', file_path: '/x/y/alt.mov',
-    });
-    expect(name).toBe('max_mueller_firma_gmbh_sommer_2025_1_final_9_16.mov');
+  it('Ad-Manager-Name gewinnt weiter', () => {
+    expect(buildAssetDownloadName(meta, { position: 1 }, {
+      ad_manager_name: 'AdName', file_name: 'orig.mp4', file_path: '/x/orig.mp4',
+    })).toBe('AdName.mp4');
   });
 
-  it('behaelt den Index einer zweiten finalen Datei beim Download', () => {
-    const name = buildAssetDownloadName(meta, { position: 1 }, {
-      is_final: true,
-      variant_name: '1:1',
-      file_path: '/Finale_Version/1_1/max_mueller_firma_gmbh_sommer_2025_1_final_1_1_02.mp4',
-    });
-    expect(name).toBe('max_mueller_firma_gmbh_sommer_2025_1_final_1_1_02.mp4');
+  it('baut nur ohne brauchbaren gespeicherten Namen (Altdaten ohne Endung)', () => {
+    expect(buildAssetDownloadName(meta, { position: 2 }, {
+      is_final: false, version_number: 3, file_path: '/x/y/ohneendung',
+    })).toBe('max_mueller_firma_gmbh_sommer_2025_2_v3.mp4');
+    expect(buildAssetDownloadName(meta, { position: 1 }, {
+      is_final: true, variant_name: '9:16', file_path: '/x/y/ohneendung',
+    })).toBe('max_mueller_firma_gmbh_sommer_2025_1_final_9_16.mp4');
   });
 
   it('nutzt die Extension aus file_url, wenn kein file_path vorhanden', () => {
@@ -134,6 +143,17 @@ describe('buildAssetDownloadName', () => {
       is_final: false, version_number: 1, file_path: '/x/y/ohneendung',
     });
     expect(name).toMatch(/_1_v1\.mp4$/);
+  });
+});
+
+describe('uploadFileName', () => {
+  it('behaelt den Originalnamen inkl. Leerzeichen, Gross-/Kleinschreibung und Umlauten', () => {
+    expect(uploadFileName('Mein Clip Über 1.MOV')).toBe('Mein Clip Über 1.MOV');
+  });
+
+  it('entfernt nur Pfadanteile und fuer SharePoint verbotene Zeichen', () => {
+    expect(uploadFileName('C:\\clips\\a:b?.mp4')).toBe('a-b-.mp4');
+    expect(uploadFileName('')).toBe('');
   });
 });
 
