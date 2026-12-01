@@ -34,7 +34,7 @@ export function rechnungMatchesStatusTab(rechnung, tabId) {
 }
 
 export function getRechnungColumnCount(isAdmin) {
-  return isAdmin ? 21 : 20;
+  return isAdmin ? 22 : 21;
 }
 
 function getRowClass(rechnung, today) {
@@ -110,6 +110,7 @@ export function renderPageShell({ isAdmin, canEdit, showSummary, searchQuery, st
             ${isAdmin ? '<th class="col-checkbox"><input type="checkbox" id="select-all-rechnungen"></th>' : ''}
             <th class="col-name">Rechnungsname</th>
             <th class="col-auftrag">Auftrag</th>
+            <th class="col-kooperation">Kooperation</th>
             <th class="col-po">PO-Nummer</th>
             <th class="col-created-at">Erstellt am</th>
             <th class="col-unternehmen">Unternehmen</th>
@@ -185,7 +186,7 @@ export function renderInvoiceSummaryCards() {
 
 export function renderInvoiceSummaryFoot(isAdmin) {
   const zero = formatRechnungSummaryCurrency(0);
-  const beforeNetto = isAdmin ? 10 : 9;
+  const beforeNetto = isAdmin ? 11 : 10;
   return `
     <tfoot id="rechnungen-summary">
       <tr>
@@ -272,6 +273,7 @@ export async function updateTableRows(rechnungen, { isAdmin, statusOptions, acti
         ${isAdmin ? `<td class="col-checkbox"><input type="checkbox" class="rechnung-check" data-id="${r.id}"></td>` : ''}
         <td class="col-name"><span class="col-name-inner">${r.rechnung_nr || '-'}${renderNotizIndicator(r.id, activeStatusTab, notizMap)}</span></td>
         <td class="col-auftrag">${r.auftrag_id ? renderVerknuepfungPill({ kind: r.rechnungstyp === 'contracting' ? 'contract' : 'auftragsdetails', label: r.auftrag?.auftragsname || '-', attrs: `data-table="${r.rechnungstyp === 'contracting' ? 'contracts' : 'auftragsdetails'}" data-id="${r.rechnungstyp === 'contracting' ? r.auftrag_id : (r.auftrag?.auftrag_details?.[0]?.id || r.auftrag_id)}"` }) : '-'}</td>
+        <td class="col-kooperation">${r.kooperation?.id ? renderVerknuepfungPill({ kind: 'kooperation', label: r.kooperation.name || '-', attrs: `data-table="kooperation" data-id="${r.kooperation.id}"` }) : '-'}</td>
         <td class="col-po">${r.po_nummer || '-'}</td>
         <td class="col-created-at">${formatDate(r.created_at)}</td>
         <td class="col-unternehmen">${r.unternehmen?.firmenname || '-'}</td>
