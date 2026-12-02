@@ -1,0 +1,17 @@
+---
+description: Paper-Entwürfe mit Komponenten und Farben aus dem Code bauen
+alwaysApply: false
+---
+
+# Paper: Komponenten und Farben
+
+Paper-File "Dashboard LikeBase", Seite "Components". Dort liegen die Bausteine, die 1:1 aus dem Code stammen. Neue Entwürfe klonen sie (`<x-paper-clone node-id="…">` oder `duplicate_nodes`), statt Buttons oder Tags neu zu zeichnen. Layer per `find_nodes` über den Namen suchen.
+
+- Buttons (`assets/styles/buttons.css`): `Button / Create|Cancel|Secondary|Primary|Delete|Disabled|Aktiv`, dazu `Button SM / …`, Zustände (`Create Hover`, `Secondary Hover`, `Primary Hover`, `Laden`, `Erfolg`), `Split Button / …`, `Icon Button`, `Text Aktion`.
+- Freigabe-Aktion Videoidee: `Freigabe Button / Ruhe|Hover|Speichert|Fertig|Dunkel`.
+- Badges (`assets/styles/badges-tags.css`): `Status Tag / Freigegeben|Nicht freigegeben|Warnung|Fehler|Info|Nur Haken`, `Phase / …`.
+- Farben: Tokens `--color-…` mit denselben Namen wie in `variables.css` (success, error, warning, info, blue, orange, amber, brand, gray). Keine eigenen Hex-Werte erfinden.
+
+Maße (16 px Basis): `.mdc-btn` 14 px, Padding 8, Radius 12, Höhe 39. `--sm` 12 px, Padding 4/8, Radius 8, Höhe 28. Icons 16 px. `.status-badge` 12 px, Padding 4/8, Radius 16.
+
+Ändert sich ein Style im Code, zuerst die Komponente auf der Seite "Components" anpassen.
