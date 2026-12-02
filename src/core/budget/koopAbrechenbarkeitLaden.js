@@ -5,6 +5,8 @@
 import { calculateKoopAbrechenbarkeit } from './koopFakturierung.js';
 import { VIDEO_UPLOAD_SELECT, koopsMitUpload } from './koopVideoUpload.js';
 
+export { uploadSperrtRechnung } from './koopVideoUpload.js';
+
 export const RECHNUNG_ABRECHEN_SELECT = 'kooperation_id, nettobetrag, nettobetrag_steuerfrei, ksk_betrag, ist_schlussrechnung';
 export const VIDEO_ABRECHEN_SELECT = `id, kooperation_id, einkaufspreis_netto, ${VIDEO_UPLOAD_SELECT}`;
 

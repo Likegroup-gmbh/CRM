@@ -9,7 +9,7 @@ import { fetchAllRows, fetchAllRowsWave } from '../../fetchAllRows.js';
 import { creatorDisplayName, loadAllCreators } from '../../creatorRows.js';
 import { calculateKoopAbrechenbarkeit } from '../../budget/koopFakturierung.js';
 import { RECHNUNG_ABRECHEN_SELECT, VIDEO_ABRECHEN_SELECT } from '../../budget/koopAbrechenbarkeitLaden.js';
-import { koopsMitUpload } from '../../budget/koopVideoUpload.js';
+import { koopsMitUpload, uploadSperrtRechnung, RECHNUNG_ERFORDERT_VIDEO_UPLOAD } from '../../budget/koopVideoUpload.js';
 import { formatEuro } from '../../format.js';
 
 // Feldoptionen laden - grosser Dispatcher je nach Feld-Typ
@@ -337,10 +337,11 @@ async function loadSwitchCaseOptions(entity, field, form) {
 }
 
 // Kooperationen fuer das Rechnung-Formular laden (mit Mitarbeiter-Filterung).
-// Nur Kooperationen mit hochgeladenem Video. Freigabe ueber den Restbetrag
-// (ADR 0004/0015): solange die gestellten Rechnungen das Soll nicht erreichen
-// und keine Schlussrechnung existiert, bleibt die Kooperation abrechenbar.
-// Das Vertrags-Flag mehrere_rechnungen_erlaubt hat keine Funktion mehr.
+// Freigabe ueber den Restbetrag (ADR 0004/0015): solange die gestellten
+// Rechnungen das Soll nicht erreichen und keine Schlussrechnung existiert,
+// bleibt die Kooperation abrechenbar. Ein fehlendes Video sperrt nur, solange
+// RECHNUNG_ERFORDERT_VIDEO_UPLOAD an ist. Das Vertrags-Flag
+// mehrere_rechnungen_erlaubt hat keine Funktion mehr.
 export async function loadKooperationenOhneRechnung() {
   if (!window.supabase) return [];
   try {
@@ -379,12 +380,17 @@ export async function loadKooperationenOhneRechnung() {
     const alleKoops = koopsRes.value;
     alleKoops.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-    // Ohne Videos ist der Upload-Stand unbekannt: dann bleibt der Selektor leer.
-    if (videosRes.status === 'rejected') {
+    // Solange der Upload die Rechnung sperrt, ist ein unbekannter Stand ein
+    // leerer Selektor. Sonst bleibt die Liste nutzbar, der Video-EK faellt
+    // dann auf den Kooperations-EK zurueck.
+    if (videosRes.status === 'rejected' && RECHNUNG_ERFORDERT_VIDEO_UPLOAD) {
       console.error('❌ Fehler beim Laden der Kooperations-Videos:', videosRes.reason);
       return [];
     }
-    const videos = videosRes.value;
+    if (videosRes.status === 'rejected') {
+      console.warn('⚠️ Kooperations-Videos konnten nicht geladen werden:', videosRes.reason);
+    }
+    const videos = videosRes.status === 'fulfilled' ? videosRes.value : [];
     const mitUpload = koopsMitUpload(videos);
 
     // Video-EK schlaegt den Kooperations-EK (Konvention aus koopFakturierung).
@@ -393,7 +399,9 @@ export async function loadKooperationenOhneRechnung() {
       videos,
       rechnungen
     });
-    const koops = alleKoops.filter(k => mitUpload.has(k.id) && abrechenbarkeit.get(k.id)?.abrechenbar !== false);
+    const koops = alleKoops.filter(k =>
+      !uploadSperrtRechnung(mitUpload, k.id) && abrechenbarkeit.get(k.id)?.abrechenbar !== false
+    );
 
     let kampagneMap = {};
     let kampagneUnternehmenMap = {};
