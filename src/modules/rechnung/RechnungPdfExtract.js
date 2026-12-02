@@ -6,7 +6,7 @@
 // Misserfolg bleibt das Formular unveraendert manuell nutzbar, und die PDF
 // haengt bereits am pdf_file-Uploader des Formulars.
 
-import { ladeAbrechenbarkeit } from '../../core/budget/koopAbrechenbarkeitLaden.js';
+import { ladeAbrechenbarkeit, uploadSperrtRechnung } from '../../core/budget/koopAbrechenbarkeitLaden.js';
 import { applySearchableSelection } from '../../core/form/logic/FormSearchableSelect.js';
 import { escapeHtml, formatEuro } from '../../core/format.js';
 import { KampagneUtils } from '../kampagne/KampagneUtils.js';
@@ -341,7 +341,7 @@ export class RechnungPdfExtract {
         acc[k.id] = KampagneUtils.getDisplayName(k);
         return acc;
       }, {});
-      const offene = koops.filter((k) => mitUpload.has(k.id) && abrechenbarkeit.get(k.id)?.abrechenbar);
+      const offene = koops.filter((k) => !uploadSperrtRechnung(mitUpload, k.id) && abrechenbarkeit.get(k.id)?.abrechenbar);
       if (!offene.length) return;
 
       const vorschlag = offene[0];

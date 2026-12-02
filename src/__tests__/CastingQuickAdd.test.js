@@ -6,6 +6,7 @@ import {
   leseQuickAddLink
 } from '../modules/creator-auswahl/CastingDetailQuickAdd.js';
 import { leererCastingEintrag } from '../modules/creator-auswahl/leererCastingEintrag.js';
+import { SubmitGuard } from '../core/SubmitGuard.js';
 
 describe('leseQuickAddLink', () => {
   it('liest Instagram-Profile und normalisiert den Link', () => {
@@ -118,6 +119,17 @@ describe('Casting-Detail Quick-Add', () => {
     expect(detail.handleInstagramFetch).toHaveBeenCalledWith('neu', expect.any(HTMLElement));
   });
 
+  it('blockiert die Leiste nicht, während der Instagram-Abruf noch läuft', async () => {
+    vi.spyOn(creatorAuswahlService, 'createItem').mockResolvedValue({ id: 'ig' });
+    detail.handleInstagramFetch = vi.fn(() => new Promise(() => {}));
+
+    await detail.handleQuickAdd('https://instagram.com/bert');
+
+    expect(detail.handleInstagramFetch).toHaveBeenCalledWith('ig', expect.any(HTMLElement));
+    expect(detail._quickAddBusy).toBe(false);
+    expect(document.getElementById('quick-add-link').disabled).toBe(false);
+  });
+
   it('startet bei einem TikTok-Link den TikTok-Abruf, ohne die Leiste zu blockieren', async () => {
     detail.liste = { plattformen: 'instagram,tiktok' };
     vi.spyOn(creatorAuswahlService, 'createItem').mockResolvedValue({ id: 'tt' });
@@ -151,6 +163,41 @@ describe('Casting-Detail Quick-Add', () => {
 
     expect(create).not.toHaveBeenCalled();
     expect(window.toastSystem.show).toHaveBeenCalledTimes(2);
+  });
+
+  it('lässt Hinzufügen nach dem Anlegen sofort wieder zu', async () => {
+    const guard = new SubmitGuard();
+    guard.init();
+    const original = detail.handleQuickAdd.bind(detail);
+    const create = vi.spyOn(creatorAuswahlService, 'createItem').mockResolvedValue({ id: 'neu' });
+    document.getElementById('root').innerHTML = '<button class="profil-abruf-btn" data-profil-abruf="instagram" data-item-id="neu"></button>';
+    const form = document.querySelector('form[data-selection-form="quick-add"]');
+    const button = form.querySelector('button[type="submit"]');
+
+    const send = (value) => {
+      let pending;
+      detail.handleQuickAdd = (raw) => {
+        pending = original(raw);
+        return pending;
+      };
+      form.elements.link.value = value;
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      return pending;
+    };
+
+    try {
+      await send('https://instagram.com/bert');
+      expect(button.classList.contains('is-submit-locked')).toBe(false);
+      expect(button.dataset.submitLocked).not.toBe('true');
+
+      await send('https://instagram.com/cara');
+      expect(create).toHaveBeenCalledTimes(2);
+      expect(button.classList.contains('is-submit-locked')).toBe(false);
+    } finally {
+      document.removeEventListener('submit', guard._onFormSubmit, true);
+      document.removeEventListener('click', guard._onButtonClick, true);
+      guard.activeTimeouts.forEach((id) => clearTimeout(id));
+    }
   });
 
   it('bietet Kunden und Nutzern ohne create-Recht kein Link-Feld an', () => {

@@ -1,5 +1,5 @@
 // sourcingProfilPlattformen.js
-// Wo der Profilabruf im Casting je Plattform seine Felder hat. Zelle, Hover-Toolbar, Drawer und
+// Wo der Profilabruf im Casting je Plattform seine Felder hat. Link-Zelle, Drawer und
 // das Abruf-Mixin (CastingDetailProfilAbruf.js) lesen nur hier: Instagram und TikTok laufen durch
 // denselben Code, nur die Feldnamen und Texte unterscheiden sich. Dazu die Erkennung, in welches
 // Feld ein eingefuegter Link gehoert (linkZiel).
@@ -14,7 +14,7 @@ export const PROFIL_PLATTFORMEN = Object.freeze({
     fehlerFeld: 'ig_fetch_error',
     standFeld: 'ig_fetched_at',
     statsFeld: 'ig_stats',
-    toolbar: 'sourcing-instagram',
+    zelle: 'sourcing-instagram',
     platzhalter: 'IG Link...',
     handler: 'handleInstagramFetch',
   }),
@@ -25,7 +25,7 @@ export const PROFIL_PLATTFORMEN = Object.freeze({
     fehlerFeld: 'tt_fetch_error',
     standFeld: 'tt_fetched_at',
     statsFeld: 'tt_stats',
-    toolbar: 'sourcing-tiktok',
+    zelle: 'sourcing-tiktok',
     platzhalter: 'TT Link...',
     handler: 'handleTiktokFetch',
   }),
@@ -44,6 +44,16 @@ export function profilHandle(item, plattform) {
 }
 
 export const formatStand = (wert) => new Date(wert).toLocaleString('de-DE');
+
+/** Kurzform fuer die Link-Zelle: "25.11., 22:00", mit Jahr erst bei einem Stand aus einem frueheren Jahr. */
+export function formatStandKurz(wert) {
+  const datum = new Date(wert);
+  const altesJahr = datum.getFullYear() !== new Date().getFullYear();
+  return datum.toLocaleString('de-DE', {
+    day: '2-digit', month: '2-digit', ...(altesJahr && { year: '2-digit' }),
+    hour: '2-digit', minute: '2-digit'
+  });
+}
 
 /** Plattform eines Link-Feldes ('link_instagram' -> 'instagram'), sonst null */
 export function plattformDesFelds(feld) {

@@ -38,7 +38,7 @@ function writeUrl(state) {
  * @param {string} [o.defaultSort]
  * @param {boolean} [o.persistUrl]
  */
-export function createTableFilter({ key, filters = [], groups = [], sorts = [], defaultSort = '', persistUrl = true }) {
+export function createTableFilter({ key, filters = [], groups = [], sorts = [], defaultSort = '', persistUrl = true, settle = null }) {
   const storageKey = `${key}-filter-column-collapsed`;
   const sortName = `${key}-sort`;
   const initial = readPrefixedSelection(currentSearch(), { prefix: key, filters, sorts, defaultSort: defaultSort || sorts[0]?.id || '' });
@@ -145,6 +145,7 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
         sortName,
         storageKey,
         defaultCollapsed: true,
+        settle,
         getValues: () => state.values,
         onApply: (values) => {
           api.setValues(values);

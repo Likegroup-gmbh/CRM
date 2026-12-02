@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { koopsMitUpload, videoHatUpload, pruefeKoopUpload, UPLOAD_FEHLT } from '../core/budget/koopVideoUpload.js';
+import { koopsMitUpload, videoHatUpload, pruefeKoopUpload, uploadSperrtRechnung, RECHNUNG_ERFORDERT_VIDEO_UPLOAD } from '../core/budget/koopVideoUpload.js';
 import { ladeAbrechenbarkeit } from '../core/budget/koopAbrechenbarkeitLaden.js';
 import { createFakeSupabase } from './fixtures/fakeSupabase.js';
 
-// Eine Creator-Rechnung setzt ein hochgeladenes Video zur Kooperation voraus.
-// Zaehlt: Datei in kooperation_video_asset oder altes asset_url. Ein externer
-// Link (link_content) ist kein Upload.
+// Was als hochgeladenes Video zaehlt: Datei in kooperation_video_asset oder
+// altes asset_url. Ein externer Link (link_content) ist kein Upload.
+// Die Rechnungssperre ist bis zum Creator-Upload aus (Marc, 02.12.2026).
 describe('Video-Upload als Voraussetzung der Rechnung', () => {
   const video = (over = {}) => ({
     id: 'v1',
@@ -40,7 +40,14 @@ describe('Video-Upload als Voraussetzung der Rechnung', () => {
     expect([...ids].sort()).toEqual(['k1', 'k3']);
   });
 
-  it('pruefeKoopUpload sperrt ohne Upload und gibt mit Upload frei', async () => {
+  it('sperrt die Rechnung nicht, solange der Schalter aus ist', async () => {
+    expect(RECHNUNG_ERFORDERT_VIDEO_UPLOAD).toBe(false);
+    const mitUpload = koopsMitUpload([
+      video({ kooperation_video_asset: [{ id: 'a1' }] }),
+    ]);
+    expect(uploadSperrtRechnung(mitUpload, 'k2')).toBe(false);
+    expect(uploadSperrtRechnung(mitUpload, 'k1')).toBe(false);
+
     const supabase = createFakeSupabase({
       tabellen: {
         kooperation_videos: [
@@ -49,21 +56,16 @@ describe('Video-Upload als Voraussetzung der Rechnung', () => {
         ],
       },
     });
-    expect(await pruefeKoopUpload(supabase, 'k1')).toEqual({ ok: true, message: null });
-    expect(await pruefeKoopUpload(supabase, 'k2')).toEqual({ ok: false, message: UPLOAD_FEHLT.text });
-    expect(await pruefeKoopUpload(supabase, 'k-ohne-videos')).toEqual({ ok: false, message: UPLOAD_FEHLT.text });
-    expect((await pruefeKoopUpload(supabase, null)).ok).toBe(false);
-  });
+    expect(await pruefeKoopUpload(supabase, 'k2')).toEqual({ ok: true, message: null });
+    expect(await pruefeKoopUpload(supabase, 'k-ohne-videos')).toEqual({ ok: true, message: null });
+    expect(await pruefeKoopUpload(supabase, null)).toEqual({ ok: true, message: null });
 
-  it('pruefeKoopUpload sperrt, wenn der Stand nicht lesbar ist', async () => {
     const kaputt = {
       from: () => ({
         select: () => ({ eq: () => Promise.resolve({ data: null, error: { message: 'down' } }) }),
       }),
     };
-    const ergebnis = await pruefeKoopUpload(kaputt, 'k1');
-    expect(ergebnis.ok).toBe(false);
-    expect(ergebnis.message).toContain('nicht geprüft');
+    expect(await pruefeKoopUpload(kaputt, 'k1')).toEqual({ ok: true, message: null });
   });
 
   it('ladeAbrechenbarkeit liefert den Upload-Stand mit', async () => {

@@ -1,7 +1,7 @@
 import { KampagneUtils } from '../../../../modules/kampagne/KampagneUtils.js';
 import { findSignedVertragForKooperation } from '../../../../modules/rechnung/RechnungVertragZuordnung.js';
 import { ladeAbrechenbarkeit } from '../../../budget/koopAbrechenbarkeitLaden.js';
-import { UPLOAD_FEHLT } from '../../../budget/koopVideoUpload.js';
+import { UPLOAD_FEHLT, RECHNUNG_ERFORDERT_VIDEO_UPLOAD } from '../../../budget/koopVideoUpload.js';
 import { formatEuro } from '../../../format.js';
 
 let _debounceTimer = null;
@@ -525,18 +525,21 @@ export async function setup(form, ctx) {
 
     // Abrechenbarkeit der Kooperation bestimmen (ADR 0004/0015): gestellte
     // Rechnungen + Video-EK laden, Restbetrag fuer Prefill und Warnung.
-    // Ohne hochgeladenes Video keine Rechnung.
+    // Fehlendes Video sperrt nur, solange RECHNUNG_ERFORDERT_VIDEO_UPLOAD an ist.
     try {
       const { abrechenbarkeit, mitUpload } = await ladeAbrechenbarkeit(window.supabase, [koop]);
-      if (!mitUpload.has(koopId)) {
+      if (RECHNUNG_ERFORDERT_VIDEO_UPLOAD && !mitUpload.has(koopId)) {
         sperren(UPLOAD_FEHLT.text, UPLOAD_FEHLT.titel);
         return;
       }
       aktuelleAbrechenbarkeit = abrechenbarkeit.get(koopId) || null;
     } catch (e) {
       console.warn('⚠️ Abrechenbarkeit konnte nicht bestimmt werden:', e);
-      sperren('Der Video-Upload konnte nicht geprüft werden. Bitte die Kooperation erneut wählen.', UPLOAD_FEHLT.titel);
-      return;
+      if (RECHNUNG_ERFORDERT_VIDEO_UPLOAD) {
+        sperren('Der Video-Upload konnte nicht geprüft werden. Bitte die Kooperation erneut wählen.', UPLOAD_FEHLT.titel);
+        return;
+      }
+      aktuelleAbrechenbarkeit = null;
     }
     hideVertragWarning(form);
 

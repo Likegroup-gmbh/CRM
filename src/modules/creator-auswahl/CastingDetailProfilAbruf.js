@@ -1,19 +1,17 @@
 // CastingDetailProfilAbruf.js
-// Profilabruf aus Link-Zelle, Hover-Toolbar, Drawer und Schnelleingabe: Instagram ueber Meta
+// Profilabruf aus Link-Zelle, Drawer und Schnelleingabe: Instagram ueber Meta
 // (fetchInstagramStats, mit Budget), TikTok ueber Apify (src/core/tiktok/tiktokProfil.js).
-// Das Geruest drumherum ist fuer beide gleich: Link vorher speichern, Ladezustand, Leiste
-// festhalten, Zeile neu zeichnen, Erfolg kurz gruen, Fehler an die Zeile.
+// Das Geruest drumherum ist fuer beide gleich: Link vorher speichern, Ladezustand,
+// Zeile neu zeichnen, Erfolg kurz gruen, Fehler an die Zeile.
 // (Prototype-Mixin von CreatorAuswahlDetail)
 
 import { creatorAuswahlService } from './CreatorAuswahlService.js';
 import { refreshCastingDrawer } from './castingDetailDrawer.js';
-import { hoverToolbar } from '../../core/hoverToolbar/HoverToolbar.js';
 import { setChipCellLoading } from '../../core/components/chipCell.js';
 import { tiktokProfilAbrufen } from '../../core/tiktok/tiktokProfil.js';
 import { enqueueIgFetch } from './igFetchBudget.js';
 import { findProfilZelle } from './sourcingProfilZelle.js';
 import { linkZiel, profilPlattform } from './sourcingProfilPlattformen.js';
-import { PROFIL_ABRUF_AKTION } from './sourcingProfilToolbar.js';
 
 const FLASH_MS = 2000;
 
@@ -38,8 +36,8 @@ function viewsToast(name, views, zuWenige) {
 }
 
 /**
- * Gemeinsames Geruest. Die itemId kommt als Argument, weil der Button der Leiste an
- * document.body haengt - von dort findet closest() keine Zeile mehr.
+ * Gemeinsames Geruest. Die itemId kommt als Argument, weil der Button auch im Drawer sitzt
+ * (haengt an document.body) - von dort findet closest() keine Zeile.
  *
  * Erster Klick fragt den Creator-Pool. Steht die Zeile danach im Refresh-Zustand, erzwingt der
  * naechste Klick einen echten Abruf (force).
@@ -54,12 +52,12 @@ async function profilAbruf(detail, plattform, itemId, button, abrufen) {
   const item = detail.items.find(i => i.id === itemId);
   if (!item) return null;
 
-  // Erst das Feld neben dem Button (Zelle, Drawer), sonst die Tabellenzeile (Button der Leiste)
+  // Erst das Feld neben dem Button (Zelle, Drawer), sonst die Tabellenzeile
   const feldSel = `input[data-field="${p.linkFeld}"]`;
   const input = button.parentElement?.closest('.chip-cell, .casting-detail-link')?.querySelector(feldSel)
     || detail._q(`${feldSel}[data-item-id="${itemId}"]`);
   const link = (input ? input.value : item[p.linkFeld] || '').trim();
-  // Die Leiste oeffnet ohne Link gar nicht; kommt hier keiner an, ist die Zeile inzwischen weg
+  // Ohne Link ist der Button hidden; kommt hier keiner an, ist die Zeile inzwischen weg
   if (!link) return null;
 
   // Noch nicht gespeicherte Eingabe zuerst persistieren, sonst liest die Function den alten Wert.
@@ -83,14 +81,11 @@ async function profilAbruf(detail, plattform, itemId, button, abrufen) {
     button.disabled = false;
     button.classList.remove('is-loading');
     setChipCellLoading(zelle(), false);
-    hoverToolbar.unpin();
   };
 
   button.disabled = true;
   button.classList.remove('is-error', 'is-success', 'is-refresh');
   button.classList.add('is-loading');
-  // Der Abruf dauert; die Leiste muss offen bleiben, auch wenn der Zeiger sie verlaesst
-  hoverToolbar.pin();
   setChipCellLoading(zelle(), true);
 
   try {
@@ -102,8 +97,6 @@ async function profilAbruf(detail, plattform, itemId, button, abrufen) {
     Object.assign(item, ergebnis.item);
     detail.refreshItemRow(itemId);
     refreshCastingDrawer(detail, itemId);
-    // Die Zeile ist per outerHTML ersetzt, rebind() verankert die Leiste an der neuen Zelle
-    hoverToolbar.rebind();
     detail._flashProfilAbruf(itemId, plattform);
     return ergebnis;
   } catch (error) {
@@ -114,10 +107,8 @@ async function profilAbruf(detail, plattform, itemId, button, abrufen) {
       return null;
     }
     item[p.fehlerFeld] = error.message;
+    // Die neue Zeile zeigt den Fehlergrund in der Stand-Zeile
     detail.refreshItemRow(itemId);
-    // Die Leiste zeigt danach "Erneut versuchen" plus den Fehlertext als Zeile
-    hoverToolbar.rebind();
-    hoverToolbar.unpin();
     window.toastSystem?.show(error.hint || error.message, error.retryable ? 'info' : 'error');
     return null;
   }
@@ -210,22 +201,14 @@ export function _profilAbrufStarten(itemId, plattform) {
 
 /**
  * Kurz gruen quittieren. Der Button aus dem Klick ist nach dem Zeilen-Neuaufbau ein toter
- * Knoten - der Flash muss den treffen, den rebind() gerade neu gerendert hat. Das unpin()
- * haengt hinten dran, damit die Leiste den Flash ueberdauert.
+ * Knoten - der Flash muss den treffen, der gerade neu gerendert wurde.
  */
 export function _flashProfilAbruf(itemId, plattform) {
-  const button = this._q(`.profil-abruf-btn[data-profil-abruf="${plattform}"][data-item-id="${itemId}"]`)
-    || document.querySelector(`.hover-toolbar [data-hover-action="${PROFIL_ABRUF_AKTION}"]`);
-  if (!button) {
-    hoverToolbar.unpin();
-    return;
-  }
+  const button = this._q(`.profil-abruf-btn[data-profil-abruf="${plattform}"][data-item-id="${itemId}"]`);
+  if (!button) return;
 
   button.classList.add('is-success');
-  setTimeout(() => {
-    button.classList.remove('is-success');
-    hoverToolbar.unpin();
-  }, FLASH_MS);
+  setTimeout(() => button.classList.remove('is-success'), FLASH_MS);
 }
 
 export const castingDetailProfilAbrufMethods = {

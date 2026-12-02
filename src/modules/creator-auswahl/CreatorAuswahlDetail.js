@@ -13,10 +13,6 @@ import {
 import { renderAddSection, renderItemsTable, updateStickyHeights } from './castingTableRender.js';
 import { CreatorAuswahlAddDrawer } from './CreatorAuswahlAddDrawer.js';
 import { EntityCustomColumnsManager } from '../../core/customColumns/EntityCustomColumnsManager.js';
-import { hoverToolbar } from '../../core/hoverToolbar/HoverToolbar.js';
-import { registerHoverToolbar, unregisterHoverToolbar } from '../../core/hoverToolbar/HoverToolbarRegistry.js';
-import { createSourcingProfilToolbarConfig } from './sourcingProfilToolbar.js';
-import { PROFIL_PLATTFORMEN } from './sourcingProfilPlattformen.js';
 import { mitPlattformenDerEintraege } from './sourcingSpaltenSichtbarkeit.js';
 import { verknuepfeOffeneEintraege, verknuepfungsText } from './castingCreatorVerknuepfung.js';
 import { CastingVorschlagPanel } from './CastingVorschlagPanel.js';
@@ -136,14 +132,6 @@ export class CreatorAuswahlDetail {
     this.tableFilter?.destroy();
     this.tableFilter = null;
 
-    // Die Hover-Toolbars der Link-Spalten (Instagram, TikTok) laufen ueber die
-    // zentrale Engine. Ihre Abruf-Aktion braucht diese Instanz, also werden die
-    // Configs hier mit Kontext angemeldet statt global deklariert.
-    for (const p of Object.values(PROFIL_PLATTFORMEN)) {
-      registerHoverToolbar(p.toolbar, createSourcingProfilToolbarConfig(this, p.plattform));
-    }
-    this._hoverRegistered = true;
-
     if (!this.embedded && this.isKunde) {
       const quickMenuContainer = document.getElementById('quick-menu-container');
       if (quickMenuContainer) quickMenuContainer.style.display = 'none';
@@ -222,15 +210,6 @@ export class CreatorAuswahlDetail {
     this._boundEventListeners.clear();
     this.addDrawer.remove();
     this.selectedItems.clear();
-
-    // Die Engine selbst bleibt stehen, sie gehoert der Anwendung. Nur diese
-    // Config verweist auf eine Instanz, die es gleich nicht mehr gibt.
-    // Prefetch-Instanzen, die nie gemountet wurden, haben nichts angemeldet.
-    if (this._hoverRegistered) {
-      Object.values(PROFIL_PLATTFORMEN).forEach(p => unregisterHoverToolbar(p.toolbar));
-      this._hoverRegistered = false;
-    }
-    hoverToolbar.close();
 
     this.vorschlagPanel?.unmount?.();
 

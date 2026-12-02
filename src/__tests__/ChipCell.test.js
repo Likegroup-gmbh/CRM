@@ -57,7 +57,16 @@ describe('renderChipCell', () => {
   it('meldet sich per data-Attributen bei der Engine an', () => {
     const cell = zelle(REEL_URL, { stateClass: 'is-idle' });
     expect(cell.dataset.hoverToolbar).toBe('test-toolbar');
+    expect(cell.dataset.chipCell).toBe('test-toolbar');
     expect(cell.dataset.id).toBe('a1');
+  });
+
+  it('laesst sich ohne Toolbar unter eigenem Namen anlegen', () => {
+    const cell = mount(renderChipCell({ name: 'meine-zelle', id: 'a1' })).querySelector('.chip-cell');
+
+    expect(cell.hasAttribute('data-hover-toolbar')).toBe(false);
+    expect(cell.dataset.chipCell).toBe('meine-zelle');
+    expect(findChipCell('meine-zelle', 'a1')).toBe(cell);
   });
 
   it('haelt die Roh-URL im Input und uebernimmt die Klassen des Aufrufers', () => {
@@ -191,6 +200,16 @@ describe('setChipCellLoading', () => {
 
     setChipCellLoading(cell, false);
     expect(dot.className).not.toContain('is-loading');
+  });
+
+  it('markiert auch die Zelle, damit Zellen ohne Punkt den Ladezustand zeigen koennen', () => {
+    const cell = mount(renderChipCell({ name: 'z', id: 'a1', action: '<button></button>' })).querySelector('.chip-cell');
+
+    setChipCellLoading(cell, true);
+    expect(cell.classList.contains('is-loading')).toBe(true);
+
+    setChipCellLoading(cell, false);
+    expect(cell.classList.contains('is-loading')).toBe(false);
   });
 });
 

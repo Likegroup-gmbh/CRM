@@ -84,9 +84,8 @@ export async function handleQuickAdd(raw) {
     if (input) input.value = '';
 
     await this._meldeBekanntenCreator(item);
-    const abruf = this._profilAbrufStarten(item.id, link.platform);
-    // Ein TikTok-Lauf dauert bis zu einer Minute; die Leiste soll solange nicht blockieren
-    if (link.platform === 'instagram') await abruf;
+    // Der Profilabruf laeuft weiter. Die Leiste bleibt frei, auch wenn Meta oder Apify lange brauchen.
+    this._profilAbrufStarten(item.id, link.platform);
   } catch (error) {
     console.error('Fehler beim Schnell-Anlegen:', error);
     window.toastSystem?.show(error.message || 'Fehler beim Hinzufügen', 'error');
