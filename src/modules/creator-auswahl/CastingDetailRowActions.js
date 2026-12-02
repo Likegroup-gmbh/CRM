@@ -56,9 +56,9 @@ export function absorbCastingEdits(detail, root) {
 
 /**
  * Eine einzelne Tabellenzeile neu rendern, ohne die ganze Tabelle anzufassen.
- * Die Rueckmeldung eines Abrufs uebernimmt die Hover-Toolbar (siehe
- * _flashProfilAbruf) - sie liegt ausserhalb der Zeile und uebersteht den
- * Austausch.
+ * Die Rueckmeldung eines Abrufs (Stand-Zeile, gruener Flash, siehe
+ * _flashProfilAbruf) steckt im neuen Markup bzw. wird danach auf den neuen
+ * Button gesetzt.
  */
 export function refreshItemRow(itemId) {
   const row = this._q(`.item-row[data-item-id="${itemId}"]`);

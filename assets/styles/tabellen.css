@@ -233,10 +233,11 @@ span.verknuepfung-pill--statisch:hover {
    der Chip ("Reel · @handle" oder "@handle"), der als Overlay ueber dem
    Eingabefeld liegt - gleiches Prinzip wie bei den Stats-Zahlen darunter. Die
    Roh-URL steckt im Input und erscheint beim Fokussieren. Die Aktionen sitzen
-   in der schwebenden .hover-toolbar, damit die Zellenbreite konstant bleibt.
+   je nach Zelle in der schwebenden .hover-toolbar oder direkt in der Zelle
+   (Casting-Link-Spalte: casting-link-zelle.css), die Zellenbreite bleibt konstant.
 
-   Praefixfrei, weil zwei Tabellen sie nutzen: die Live-Link-Spalte der
-   Kooperationen-Videos und die Instagram-Spalte im Sourcing. --chip-cell-pad-left
+   Praefixfrei, weil mehrere Tabellen sie nutzen: die Live-Link-Spalte der
+   Kooperationen-Videos und die Link-Spalten im Casting. --chip-cell-pad-left
    haelt den Chip deckungsgleich ueber dem Text des Inputs - die beiden Spalten
    bringen unterschiedliche Input-Klassen und damit unterschiedliche Paddings mit. */
 .chip-cell {
@@ -249,14 +250,6 @@ span.verknuepfung-pill--statisch:hover {
 .chip-cell .chip-cell__input {
   width: 100%;
   padding-right: 18px;
-}
-
-.chip-cell--profil-abruf .chip-cell__input {
-  padding-right: 26px;
-}
-
-.chip-cell--profil-abruf .chip-cell__chip {
-  inset: 0 26px 1px var(--chip-cell-pad-left);
 }
 
 /* Solange der Chip liegt, wuerde die URL darunter durchscheinen */

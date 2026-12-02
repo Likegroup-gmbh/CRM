@@ -1,0 +1,165 @@
+/* Casting: Link-Zelle (Instagram, TikTok), src/modules/creator-auswahl/sourcingProfilZelle.js
+
+   Aufbau je Zeile:  [Handle / Stand-Zeile]  [Abrufen] [Profil oeffnen]
+
+   Alle Aktionen sitzen in der Zeile selbst. Frueher schwebte eine Hover-Toolbar ueber der
+   Zelle und verdeckte die Nachbarzeile - TikTok unter Instagram war nicht erreichbar.
+   Basis der Zelle (Chip-Overlay ueber dem Input) steht in tabellen.css (.chip-cell), der
+   Abruf-Button in components.css (.profil-abruf-btn, wird auch im Drawer genutzt). */
+
+.chip-cell--profil-abruf {
+  --profil-btn: 1.75rem;
+  --profil-aktionen-breite: calc(var(--profil-btn) * 2 + var(--space-xxs) * 2);
+}
+
+/* Beim Tippen liegt die URL im Input: sie darf nicht unter die Buttons laufen.
+   Der lange Selektor schlaegt das Padding der Plattform-Zeilen (tables.css). */
+.creator-pool-table td.plattform-zelle .plattform-zeile .chip-cell--profil-abruf .links-compact-input {
+  padding-right: var(--profil-aktionen-breite);
+}
+
+/* Chip: Handle oben, Stand-Zeile darunter */
+.chip-cell--profil-abruf .chip-cell__chip {
+  inset: 0 var(--profil-aktionen-breite) 1px var(--chip-cell-pad-left);
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+}
+
+.chip-cell--profil-abruf:hover .chip-cell__input:not(:focus) {
+  background: var(--gray-50);
+}
+
+/* ===== Stand-Zeile ===== */
+
+.chip-cell__stand {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  line-height: 1rem;
+}
+
+.chip-cell__stand.is-fehler {
+  color: var(--color-error);
+}
+
+.chip-cell__stand-aktion,
+.chip-cell__stand-laden {
+  display: none;
+}
+
+.chip-cell__stand-aktion {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.chip-cell__stand.is-fehler .chip-cell__stand-aktion {
+  color: var(--color-error);
+}
+
+/* Zeiger auf dem Abruf-Button: die Stand-Zeile nennt, was der Klick tut */
+.chip-cell--profil-abruf:has(.profil-abruf-btn:hover:not(:disabled)) .chip-cell__stand-text {
+  display: none;
+}
+
+.chip-cell--profil-abruf:has(.profil-abruf-btn:hover:not(:disabled)) .chip-cell__stand-aktion {
+  display: inline;
+}
+
+.chip-cell--profil-abruf.is-loading .chip-cell__stand-text,
+.chip-cell--profil-abruf.is-loading .chip-cell__stand-aktion {
+  display: none;
+}
+
+.chip-cell--profil-abruf.is-loading .chip-cell__stand-laden {
+  display: inline;
+}
+
+/* ===== Buttons ===== */
+
+.chip-cell--profil-abruf [data-chip-cell-action] {
+  position: absolute;
+  top: 0;
+  right: var(--space-xxs);
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xxs);
+}
+
+/* Der Button ist im Drawer absolut positioniert und 20px gross; hier ein Flex-Kind */
+.chip-cell--profil-abruf .profil-abruf-btn {
+  position: static;
+  flex: 0 0 auto;
+  width: var(--profil-btn);
+  height: var(--profil-btn);
+  margin: 0;
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+}
+
+.chip-cell--profil-abruf .profil-abruf-btn svg,
+.chip-cell--profil-abruf .profil-abruf-btn.is-refresh svg {
+  width: 16px;
+  height: 16px;
+}
+
+.chip-cell--profil-abruf .profil-abruf-btn.is-refresh {
+  color: var(--text-tertiary);
+}
+
+.chip-cell--profil-abruf .profil-abruf-btn.is-error {
+  color: var(--color-error);
+}
+
+.chip-cell--profil-abruf .profil-abruf-btn:hover:not(:disabled) {
+  background: var(--gray-100);
+  color: var(--text-primary);
+}
+
+.chip-cell--profil-abruf .profil-abruf-btn.is-error:hover:not(:disabled) {
+  background: var(--red-50);
+  color: var(--color-error);
+}
+
+.chip-cell--profil-abruf .profil-abruf-btn.is-success {
+  color: var(--color-success);
+}
+
+.chip-cell--profil-abruf .profil-oeffnen-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--profil-btn);
+  height: var(--profil-btn);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.chip-cell--profil-abruf .profil-oeffnen-btn[hidden] {
+  display: none;
+}
+
+.chip-cell--profil-abruf .profil-oeffnen-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.chip-cell--profil-abruf .profil-oeffnen-btn:hover {
+  border-color: var(--gray-400);
+  background: var(--gray-50);
+}
+
+.chip-cell--profil-abruf .profil-oeffnen-btn:focus-visible,
+.chip-cell--profil-abruf .profil-abruf-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}

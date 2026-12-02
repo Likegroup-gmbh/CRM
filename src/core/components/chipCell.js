@@ -2,12 +2,13 @@
 // Tabellenzelle fuer einen Social-Link. Sichtbar ist ein Chip ("Reel · @handle"
 // oder "@handle"), der als Overlay ueber dem Eingabefeld liegt - dasselbe
 // Muster wie bei den Stats-Zahlen. Die Roh-URL steckt im Input und erscheint
-// beim Fokussieren. Rechts sitzt ein Status-Punkt, der zugleich Hinweis darauf
-// ist, dass an der Zelle Aktionen haengen (die schwebende .hover-toolbar).
+// beim Fokussieren. Rechts sitzt entweder ein Status-Punkt, der zugleich Hinweis
+// darauf ist, dass an der Zelle Aktionen haengen (die schwebende .hover-toolbar),
+// oder ein eigener Aktions-Slot (Casting-Link-Spalte: Buttons direkt in der Zelle).
 //
-// Zentral, weil zwei Spalten dieselbe Struktur brauchen: der Live-Link der
-// Kooperationen-Videos und der Instagram-Link im Sourcing. Ohne dieses Modul
-// laege das Muster zweimal im Code und wuerde auseinanderdriften.
+// Zentral, weil mehrere Spalten dieselbe Struktur brauchen: der Live-Link der
+// Kooperationen-Videos und die Link-Spalte im Casting. Ohne dieses Modul
+// laege das Muster mehrfach im Code und wuerde auseinanderdriften.
 //
 // Der Aufbau ist bewusst unabhaengig vom Datensatz: was im Chip steht und
 // welche Farbe der Punkt hat, entscheidet der Aufrufer und uebergibt es als
@@ -83,12 +84,13 @@ function inputAttrs(attrs = {}) {
  * in der Extern-Link und Loesch-Button nur bei gefuellter URL existierten und
  * den Input dabei in der Breite verschoben haben.
  *
- * data-hover-toolbar meldet die Zelle bei der Engine an, data-id ist der Anker,
- * ueber den findChipCell und HoverToolbar.rebind sie nach einem Neuaufbau der
- * Zeile wiederfinden.
+ * data-hover-toolbar meldet die Zelle bei der Engine an (nur mit spec.toolbar),
+ * data-chip-cell + data-id sind der Anker, ueber den findChipCell (und
+ * HoverToolbar.rebind) sie nach einem Neuaufbau der Zeile wiederfinden.
  *
  * @param {object}  spec
- * @param {string}  spec.toolbar         Name der Config in der HoverToolbarRegistry
+ * @param {string}  spec.toolbar         Name der Config in der HoverToolbarRegistry; ohne bleibt die Zelle ohne Toolbar
+ * @param {string}  spec.name            Name fuer findChipCell, Standard: toolbar
  * @param {string}  spec.id              ID des Datensatzes
  * @param {object}  spec.input           { value, placeholder, className, ariaLabel, attrs }
  * @param {string}  spec.chip            HTML des Chip-Inhalts, meist renderPlatformChip
@@ -96,11 +98,12 @@ function inputAttrs(attrs = {}) {
  * @param {string}  spec.action          Optional: ersetzt den Status-Punkt (z.B. Fetch-Button)
  * @param {string}  spec.className       zusaetzliche Klassen am Wrapper
  */
-export function renderChipCell({ toolbar, id, input = {}, chip = '', dot = {}, action, className = '' } = {}) {
+export function renderChipCell({ toolbar, name, id, input = {}, chip = '', dot = {}, action, className = '' } = {}) {
   const inputClass = ['chip-cell__input', input.className].filter(Boolean).join(' ');
+  const zellenName = name || toolbar || '';
 
   return `
-    <div class="chip-cell${className ? ` ${className}` : ''}" data-hover-toolbar="${escapeHtml(toolbar)}" data-id="${escapeHtml(id)}">
+    <div class="chip-cell${className ? ` ${className}` : ''}"${toolbar ? ` data-hover-toolbar="${escapeHtml(toolbar)}"` : ''} data-chip-cell="${escapeHtml(zellenName)}" data-id="${escapeHtml(id)}">
       <input type="text" class="${inputClass}"
         value="${escapeHtml(input.value || '')}"
         placeholder="${escapeHtml(input.placeholder || '')}"${input.ariaLabel ? ` aria-label="${escapeHtml(input.ariaLabel)}"` : ''}${inputAttrs(input.attrs)}/>
@@ -151,20 +154,21 @@ export function applyChipCellState(cell, { value, chip, dot } = {}) {
 }
 
 /**
- * Punkt als Spinner, solange ein Abruf laeuft. Getrennt von
- * applyChipCellState, weil der Ladezustand nicht aus den Daten kommt - er
- * endet mit dem naechsten applyChipCellState von selbst.
+ * Ladezustand, solange ein Abruf laeuft: Punkt als Spinner, an der Zelle die
+ * Klasse is-loading (Zellen mit Aktions-Slot zeigen darueber ihren Hinweis).
+ * Getrennt von applyChipCellState, weil der Ladezustand nicht aus den Daten
+ * kommt - er endet mit dem naechsten Neuaufbau der Zeile von selbst.
  */
 export function setChipCellLoading(cell, loading) {
-  const dot = cell?.querySelector('[data-chip-cell-dot]');
-  if (!dot) return;
-  dot.classList.toggle('is-loading', !!loading);
+  if (!cell) return;
+  cell.classList.toggle('is-loading', !!loading);
+  cell.querySelector('[data-chip-cell-dot]')?.classList.toggle('is-loading', !!loading);
 }
 
-/** Zelle eines Datensatzes ueber Config-Name und ID finden. */
-export function findChipCell(toolbar, id) {
-  if (!toolbar || id == null || id === '') return null;
+/** Zelle eines Datensatzes ueber Zellen-Name und ID finden. */
+export function findChipCell(name, id) {
+  if (!name || id == null || id === '') return null;
   return document.querySelector(
-    `.chip-cell[data-hover-toolbar="${toolbar}"][data-id="${id}"]`
+    `.chip-cell[data-chip-cell="${name}"][data-id="${id}"]`
   );
 }
