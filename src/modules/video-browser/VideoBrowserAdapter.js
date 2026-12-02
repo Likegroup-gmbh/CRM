@@ -25,8 +25,12 @@ const VIDEO_SELECT = 'id, kooperation_id, position, titel, thema, video_name, ca
 // Nur fürs Team: Content-Deadline (Frist-Tag auf Ausstehenden Videos) und Videoidee (Kunden dürfen
 // strategie_items nicht durchgängig lesen) mit Konzept und Produkt.
 const VIDEO_SELECT_TEAM = `${VIDEO_SELECT}, content_deadline, strategie_item_id, strategie_item:strategie_item_id(id, beschreibung, strategie_id, produkt:produkt_id(id, name))`;
+// Übersicht: Content-Art und Freigabe-Häkchen der Kooperationstabelle, dazu der von Hand hinterlegte
+// SharePoint-Link. Getrennt und optional gelesen: fehlt eine Spalte oder das Leserecht, bleibt der Tab heil.
+const VIDEO_EXTRA_SELECT = 'id, content_art, freigabe';
+const VIDEO_LINK_SELECT = 'id, sharepoint_link, sharepoint_item_id';
 const STORY_SELECT = 'id, video_id, slot_index, slot_name, created_at';
-const VIDEO_ASSET_SELECT = mitAblage('id, video_id, file_url, file_path, version_number, variant_name, titel, ad_manager_name, description, is_current, is_final, source_asset_id, created_at');
+const VIDEO_ASSET_SELECT = mitAblage('id, video_id, file_url, file_path, file_size, version_number, variant_name, titel, ad_manager_name, description, is_current, is_final, source_asset_id, created_at');
 const STORY_ASSET_SELECT = mitAblage('id, video_id, story_id, file_url, file_path, file_name, file_size, version_number, is_current, is_final, variant_name, titel, source_asset_id, created_at');
 const STILL_SELECT = mitAblage('id, kooperation_id, video_id, file_url, file_path, file_name, file_size, version_number, is_final, variant_name, titel, source_asset_id, created_at');
 const ROH_SELECT = mitAblage('id, kooperation_id, file_name, file_path, file_url, file_size, folder_url, titel, created_at');
@@ -106,7 +110,7 @@ export async function loadVideoBrowserData({ kampagneId, produktionId = null, br
   ]);
 
   const videoIds = videos.map(v => v.id);
-  const [stories, videoAssets, slotNotes, zeitkommentare, stillNotes, { ideen, produkte }, links] = await Promise.all([
+  const [stories, videoAssets, slotNotes, zeitkommentare, stillNotes, { ideen, produkte }, links, videoExtras] = await Promise.all([
     readIn('kooperation_story', STORY_SELECT, 'video_id', videoIds),
     readIn('kooperation_video_asset', VIDEO_ASSET_SELECT, 'video_id', videoIds),
     readIn('kooperation_video_comment', NOTE_SELECT, 'video_id', videoIds),
@@ -115,7 +119,8 @@ export async function loadVideoBrowserData({ kampagneId, produktionId = null, br
     team ? loadProdukte(videos) : Promise.resolve({ ideen: [], produkte: [] }),
     loadVerknuepfungen({
       client: window.supabase, kampagneId, produktionId, briefingId, kooperationen, videos, team
-    })
+    }),
+    loadVideoExtras(videoIds)
   ]);
 
   const storyAssets = await readIn('kooperation_story_asset', STORY_ASSET_SELECT, 'story_id', stories.map(s => s.id));
@@ -145,7 +150,8 @@ export async function loadVideoBrowserData({ kampagneId, produktionId = null, br
     stillNotes,
     ideen,
     produkte,
-    links
+    links,
+    videoExtras
   };
 }
 
@@ -171,6 +177,17 @@ export async function loadVideoBrowserDataFuerVideo(videoId, { team }) {
   return { ...emptyRaw([]), kooperationen, videos: [video], stories, videoAssets, storyAssets, stillAssets, slotNotes, zeitkommentare, stillNotes };
 }
 
+/** Zusatzfelder der Videos je ID (Übersicht). Fehler = Felder fehlen, die Übersicht zeigt dann Platzhalter. */
+async function loadVideoExtras(videoIds) {
+  const [basis, links] = await Promise.all([
+    readIn('kooperation_videos', VIDEO_EXTRA_SELECT, 'id', videoIds),
+    readIn('kooperation_videos', VIDEO_LINK_SELECT, 'id', videoIds)
+  ]);
+  const map = new Map(basis.map(v => [v.id, { ...v }]));
+  for (const l of links) map.set(l.id, { ...(map.get(l.id) || {}), ...l });
+  return map;
+}
+
 /** Produkt der Videoideen hinter den Videos (Meta-Zeile in Spalte 0). Fehler = keine Produkte. */
 async function loadProdukte(videos) {
   const ideeIds = [...new Set(videos.map(v => v.strategie_item_id).filter(Boolean))];
@@ -184,7 +201,8 @@ function emptyRaw(linien) {
   return {
     kooperationen: [], linien, videos: [], stories: [], videoAssets: [],
     storyAssets: [], stillAssets: [], rohmaterial: [], rohOrdner: [], slotNotes: [], zeitkommentare: [], stillNotes: [],
-    tagTypen: [], varianteTags: [], ...EMPTY_KOOP_TAGS, kundenName: '', ideen: [], produkte: [], links: {}
+    tagTypen: [], varianteTags: [], ...EMPTY_KOOP_TAGS, kundenName: '', ideen: [], produkte: [], links: {},
+    videoExtras: new Map()
   };
 }
 

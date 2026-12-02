@@ -68,6 +68,16 @@ export function videoSelect(isKunde) {
   return isKunde ? VIDEO_SELECT_BASIS : VIDEO_SELECT;
 }
 
+// Eigene Abfrage: fehlt die Spalte (Migration noch nicht eingespielt), bleibt die Tabelle unberührt
+export const VIDEO_SHAREPOINT_SELECT = 'id, sharepoint_link';
+
+/** Hinterlegte SharePoint-Links an die Videos hängen; ohne Ergebnis bleiben die Videos, wie sie sind. */
+export function mitSharePointLinks(videos, links) {
+  if (!links?.length) return videos;
+  const map = new Map(links.map(l => [l.id, l.sharepoint_link || null]));
+  return videos.map(v => (map.has(v.id) ? { ...v, sharepoint_link: map.get(v.id) } : v));
+}
+
 export const CREATOR_SELECT = 'id, vorname, nachname, profilbild_url, profilbild_thumb_url, instagram, instagram_follower, tiktok, tiktok_follower, telefonnummer, lieferadresse_strasse, lieferadresse_hausnummer, lieferadresse_plz, lieferadresse_stadt, lieferadresse_land';
 
 export const VERSAND_SELECT = 'id, kooperation_id, video_id, versendet, tracking_nummer, produkt_name, produkt_link, strasse, hausnummer, plz, stadt, land, creator_adresse_id';

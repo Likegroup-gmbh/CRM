@@ -1,6 +1,6 @@
 // videoBrowserSucheFeld.js
 // Suchfeld des Videos-Tabs (CONTEXT.md "Suche (Videos-Tab)"): sitzt vor dem Ansicht-Umschalter in der
-// Workflow-Tab-Zeile und gilt für Showcase, Ordner und Kalender. Zustand `vb.suche` (nicht in der URL),
+// Workflow-Tab-Zeile und gilt für Showcase, Ordner, Kalender und Übersicht. Zustand `vb.suche` (nicht in der URL),
 // ein Wechsel der Ansicht behält ihn. Tippen filtert live, "/" springt ins Feld, Escape leert es,
 // Enter öffnet den ersten Treffer (Showcase: Vollansicht, Ordner: Kooperation bzw. Video).
 
@@ -8,6 +8,7 @@ import { sucheNormal } from './videoBrowserSuche.js';
 import { oeffneErstenOrdnerTreffer, sucheOrdner } from './videoBrowserSucheAnsicht.js';
 import { openShowcaseVollansicht, sucheShowcase } from './videoBrowserShowcase.js';
 import { renderKalender } from './videoBrowserKalender.js';
+import { renderUebersicht } from './videoBrowserUebersicht.js';
 
 const isTyping = (el) => !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 
@@ -18,7 +19,7 @@ export function sucheAnwenden(vb, { animate = false } = {}) {
   else if (vb.view === 'kalender') {
     renderKalender(vb);
     if (animate) vb.motion?.sucheIn(vb.kalEl?.querySelectorAll('[data-cal-event], [data-vb-kal-card]'));
-  }
+  } else if (vb.view === 'uebersicht') renderUebersicht(vb);
 }
 
 function syncFeld(vb) {

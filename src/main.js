@@ -68,6 +68,8 @@ import '../assets/styles/produkt-doc.css';
 import '../assets/styles/video-browser.css';
 import '../assets/styles/video-browser-kommentare.css';
 import '../assets/styles/video-browser-kalender.css';
+import '../assets/styles/video-browser-uebersicht.css';
+import '../assets/styles/kooperation-sharepoint-link.css';
 import '../assets/styles/video-browser-vollansicht.css';
 import '../assets/styles/video-browser-vollansicht-details.css';
 import '../assets/styles/video-browser-ausstehend.css';
