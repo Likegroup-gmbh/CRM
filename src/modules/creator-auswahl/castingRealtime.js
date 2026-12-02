@@ -7,11 +7,16 @@ import { hasUnsavedTextEdit, rememberTextBaseline } from '../../core/table/textF
 import { plattformenDerEintraege } from './sourcingSpaltenSichtbarkeit.js';
 import { getSourcingTabForItem } from './sourcingTabs.js';
 import { subscribeAnfrageStand } from '../creator-anfrage/creatorAnfrageIndikator.js';
+import { FORMATE, STORY_ZAHL_FELDER } from './castingFormate.js';
 
 const IGNORED_KEYS = new Set(['updated_at']);
-const NUMBER_DISPLAY_KEYS = new Set(['follower_instagram', 'follower_tiktok']);
-// Felder, deren Zelle mehr zeigt als den Input-Wert (Chip, Abruf-Button).
-const ROW_RENDER_KEYS = new Set(['link_instagram', 'link_tiktok']);
+const NUMBER_DISPLAY_KEYS = new Set(['follower_instagram', 'follower_tiktok', ...STORY_ZAHL_FELDER]);
+// Felder, deren Zelle mehr zeigt als den Input-Wert (Chip, Abruf-Button) oder aus
+// denen andere Zellen rechnen (Prognose-CPM, Link-CTR).
+const ROW_RENDER_KEYS = new Set([
+  'link_instagram', 'link_tiktok', 'reichweite_story',
+  ...FORMATE.flatMap(f => [f.preis, f.reichweite, f.klicks]).filter(Boolean)
+]);
 
 function sameValue(a, b) {
   if ((a ?? null) === (b ?? null)) return true;

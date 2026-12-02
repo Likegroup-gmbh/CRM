@@ -10,7 +10,7 @@ import {
   DEAKTIVIERTE_SPALTEN,
   ANKER_ALIASE
 } from './sourcingSpaltenKatalog.js';
-import { renderAddSection, renderItemsTable, updateStickyHeights } from './castingTableRender.js';
+import { renderAddSection, renderCastingActions, renderCastingViewTools, renderItemsTable, updateStickyHeights } from './castingTableRender.js';
 import { CreatorAuswahlAddDrawer } from './CreatorAuswahlAddDrawer.js';
 import { EntityCustomColumnsManager } from '../../core/customColumns/EntityCustomColumnsManager.js';
 import { hoverToolbar } from '../../core/hoverToolbar/HoverToolbar.js';
@@ -31,6 +31,7 @@ import { castingDetailBulkMethods } from './CastingDetailBulk.js';
 import { subscribeCastingRealtime } from './castingRealtime.js';
 import { ladeIndikatorStand } from '../creator-anfrage/creatorAnfrageIndikator.js';
 import { castingDetailQuickAddMethods } from './CastingDetailQuickAdd.js';
+import { castingExcelImportMethods } from './castingExcelImport.js';
 import { castingDetailSpaltenMethods } from './CastingDetailSpalten.js';
 import { parseTeilbereiche } from './castingKategorien.js';
 import { loadBewerbungen } from './bewerbungTab.js';
@@ -43,6 +44,7 @@ export class CreatorAuswahlDetail {
     this._boundEventListeners = new Set();
     this.root = null;
     this.chromeRoot = null;
+    this.viewRoot = null;
     this.embedded = false;
     this.liste = null;
     this.items = [];
@@ -76,17 +78,21 @@ export class CreatorAuswahlDetail {
     return this.root || window.content;
   }
 
+  // Eingebettet liegen Aktionen (chromeRoot) und Suche/Filter (viewRoot) außerhalb von root.
+  _roots() {
+    return [this._getRoot(), this.chromeRoot, this.viewRoot].filter(Boolean);
+  }
+
   _q(selector) {
-    return this._getRoot()?.querySelector(selector)
-      || this.chromeRoot?.querySelector(selector)
-      || null;
+    for (const root of this._roots()) {
+      const hit = root.querySelector(selector);
+      if (hit) return hit;
+    }
+    return null;
   }
 
   _qq(selector) {
-    const root = this._getRoot();
-    const fromRoot = root ? [...root.querySelectorAll(selector)] : [];
-    if (!this.chromeRoot) return fromRoot;
-    return fromRoot.concat([...this.chromeRoot.querySelectorAll(selector)]);
+    return this._roots().flatMap(root => [...root.querySelectorAll(selector)]);
   }
 
   // In der Casting-Shell (standalone und embedded) scrollt .table-container selbst.
@@ -118,7 +124,7 @@ export class CreatorAuswahlDetail {
     showCastingKategorienDrawer(this);
   }
 
-  async init(listeId, { root, chromeRoot, embedded, prefetched } = {}) {
+  async init(listeId, { root, chromeRoot, viewRoot, embedded, prefetched } = {}) {
     // Die Standalone-Route nutzt eine Singleton-Instanz: ohne Reset waere jedes
     // destroy() nach dem ersten Verlassen ein No-op.
     this._tornDown = false;
@@ -130,6 +136,7 @@ export class CreatorAuswahlDetail {
     this.listeId = listeId;
     this.root = root || window.content;
     this.chromeRoot = chromeRoot || null;
+    this.viewRoot = viewRoot || null;
     this.embedded = !!embedded;
     this.isKunde = window.isKunde();
     this.searchQuery = '';
@@ -315,7 +322,12 @@ export class CreatorAuswahlDetail {
     const table = this.tableFilter.renderLayout(renderItemsTable(ctx));
 
     if (this.embedded && this.chromeRoot) {
-      this.chromeRoot.innerHTML = renderAddSection(ctx);
+      if (this.viewRoot) {
+        this.viewRoot.innerHTML = renderCastingViewTools(ctx);
+        this.chromeRoot.innerHTML = renderCastingActions(ctx);
+      } else {
+        this.chromeRoot.innerHTML = renderAddSection(ctx);
+      }
       rootEl.innerHTML = `
         <div class="casting-body">${table}</div>
         <div class="casting-sticky-foot">${renderTabNavigation(ctx)}</div>
@@ -331,7 +343,7 @@ export class CreatorAuswahlDetail {
     }
     this.tableFilter.mount({
       root: rootEl,
-      toggleRoot: this.chromeRoot,
+      toggleRoot: this.viewRoot || this.chromeRoot,
       onChange: () => this.rerenderTable()
     });
     // Eigene Vorschlag-Zeilen ueber der Liste (nie fuer Kunden/Gaeste)
@@ -376,6 +388,7 @@ Object.assign(
   castingDetailLinksMethods,
   castingDetailBulkMethods,
   castingDetailQuickAddMethods,
+  castingExcelImportMethods,
   castingDetailSpaltenMethods,
   castingDetailFreigabeMethods
 );

@@ -5,8 +5,15 @@
  * Spalten, die projektweit abgeschaltet sind: sie werden weder gerendert noch
  * im Sichtbarkeits-Drawer angeboten. Zell-Markup und DB-Felder bleiben
  * erhalten - einen Eintrag hier entfernen und die Spalte ist wieder da.
+ *
+ * Link, TKP-Preis 12/30, Preis Video, Reichweite Story, Preis Story und Gesamtpreis
+ * sind in den Formatzeilen aufgegangen (Plattform, Preis/Stück, Prognose-CPM).
  */
-export const DEAKTIVIERTE_SPALTEN = ['cp-col-ek', 'cp-col-vk'];
+export const DEAKTIVIERTE_SPALTEN = [
+  'cp-col-ek', 'cp-col-vk',
+  'cp-col-link', 'cp-col-cpm-12', 'cp-col-cpm-30',
+  'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing'
+];
 
 /** TikTok-Spalten, in reinen Instagram- und UGC-Listen ausgeblendet */
 export const TIKTOK_SPALTEN = [
@@ -41,6 +48,10 @@ export const BASIS_ZEILEN = Object.freeze({
  * Presets (sourcingSpaltenPreset) gesetzt, ein Eintrag blendet nur diese Zeile aus.
  */
 export const PLATTFORM_ZEILEN = {
+  'cp-col-plattform': [
+    { plattform: 'instagram', key: 'cp-col-link-ig' },
+    { plattform: 'tiktok', key: 'cp-col-link-tt' }
+  ],
   'cp-col-link': [
     { plattform: 'instagram', key: 'cp-col-link-ig' },
     { plattform: 'tiktok', key: 'cp-col-link-tt' }
@@ -111,18 +122,20 @@ export const ANKER_ALIASE = {
 };
 
 /**
- * Alle Standardspalten in Renderreihenfolge. Link, Follower, Engagement,
- * Views und Preis je Fenster (12, 30), Preis Video, Preis Story und Gesamtpreis
- * fassen Instagram und TikTok als Plattformzeilen zusammen.
+ * Alle Standardspalten in Renderreihenfolge. Plattform, Views, Preis/Stück,
+ * Prognose-CPM, Link-Klicks und Link-CTR stehen je Format (castingFormate.js),
+ * Follower und Engagement je Plattform.
  *
- * Nach dem Gesamtpreis folgen Kurzbeschreibung, Kundenfeedback, Rückmeldung Kunde,
- * Status, Location und Mail; Creator Art (standardmaessig ausgeblendet)
- * steht dahinter.
+ * Dahinter Warum passend?, Kundenentscheidung, Rückmeldung Kunde, Buchungsstatus,
+ * Location und Mail; Creator Art (standardmaessig ausgeblendet) steht dahinter.
+ * Die abgeschalteten Spalten (DEAKTIVIERTE_SPALTEN) behalten ihren Platz.
  */
 export const SOURCING_SPALTEN = [
-  'cp-col-drag', 'cp-col-name',
-  'cp-col-link', 'cp-col-follower', 'cp-col-engagement',
+  'cp-col-drag', 'cp-col-name', 'cp-col-einladung',
+  'cp-col-plattform', 'cp-col-link', 'cp-col-follower', 'cp-col-engagement',
   'cp-col-views-12', 'cp-col-cpm-12', 'cp-col-views-30', 'cp-col-cpm-30',
+  'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-prognose-cpm-30',
+  'cp-col-link-klicks', 'cp-col-link-ctr',
   'cp-col-preis-video',
   'cp-col-reichweite-story', 'cp-col-story-preis',
   'cp-col-pricing', 'cp-col-notiz', 'cp-col-kunden-feedback', 'cp-col-feedback', 'cp-col-status',
@@ -147,18 +160,25 @@ export const SOURCING_ANKER_SPALTEN = SOURCING_SPALTEN.filter(
  * als Anker nutzbar.
  */
 export const SOURCING_SPALTEN_LABELS = {
-  'cp-col-notiz': 'Kurzbeschreibung',
+  'cp-col-einladung': 'Einladung (nur intern)',
+  'cp-col-plattform': 'Plattform',
+  'cp-col-preis-stueck': 'Preis/Stück (intern)',
+  'cp-col-prognose-cpm-12': 'Prognose-CPM 12',
+  'cp-col-prognose-cpm-30': 'Prognose-CPM 30',
+  'cp-col-link-klicks': 'Ø Link-Klicks',
+  'cp-col-link-ctr': 'Link-CTR',
+  'cp-col-notiz': 'Warum passend?',
   'cp-col-typ': 'Creator Art',
-  'cp-col-status': 'Status',
-  'cp-col-kunden-feedback': 'Kundenfeedback',
+  'cp-col-status': 'Buchungsstatus',
+  'cp-col-kunden-feedback': 'Kundenentscheidung',
   'cp-col-location': 'Location',
   'cp-col-mail': 'Mail (nur intern)',
   'cp-col-link': 'Link',
   'cp-col-follower': 'Follower',
   'cp-col-engagement': 'Engagement',
-  'cp-col-views-12': 'Ø Views 12 Videos',
+  'cp-col-views-12': 'Ø Views 12 / Reichweite',
   'cp-col-cpm-12': 'Preis 12 Videos',
-  'cp-col-views-30': 'Ø Views 30 Videos',
+  'cp-col-views-30': 'Ø Views 30',
   'cp-col-cpm-30': 'Preis 30 Videos',
   'cp-col-preis-video': 'Preis Video',
   'cp-col-reichweite-story': 'Reichweite Story (Instagram)',

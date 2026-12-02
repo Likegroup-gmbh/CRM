@@ -1,11 +1,13 @@
 // FinalVideoBulkDownload.js
 // Checkbox-Auswahl von Kooperationen in der Kooperationstabelle + Bulk-Download
 // aller finalen Video-Assets (is_final, alle Seitenverhaeltnisse wie 9:16/4:5/1:1).
+// Ausgelöst über die SelectionBar unten, sobald etwas markiert ist.
 // Auswahl ist ephemeral (Set im Speicher), kein BulkActionSystem (das ist Delete).
 
 import { downloadMediaAsset } from '../../core/media/downloadMediaAsset.js';
 import { buildAssetDownloadName } from '../../core/VideoUploadUtils.js';
 import { mitAblage } from '../../core/ablage/ablageLink.js';
+import { SelectionBar } from '../../core/list/SelectionBar.js';
 
 const FINAL_SELECT = mitAblage('id, video_id, file_url, file_path, variant_name, is_final');
 const DOWNLOAD_DELAY_MS = 500;
@@ -36,6 +38,7 @@ export class FinalVideoBulkDownload {
         if (e.target.checked) this.selected.add(id);
         else this.selected.delete(id);
         this._syncHeaderCheckbox(container);
+        this.syncBar();
         return;
       }
       if (e.target.id === 'select-all-koop-finals') {
@@ -46,6 +49,7 @@ export class FinalVideoBulkDownload {
           else this.selected.delete(cb.dataset.kooperationId);
         });
         this._syncHeaderCheckbox(container);
+        this.syncBar();
       }
     }, { signal });
   }
@@ -59,6 +63,39 @@ export class FinalVideoBulkDownload {
       cb.checked = this.selected.has(cb.dataset.kooperationId);
     });
     this._syncHeaderCheckbox(container);
+    this.syncBar();
+  }
+
+  /** Leiste unten mit dem Download. Nur auf dem Kooperationen-Tab und ab einer Markierung sichtbar. */
+  syncBar() {
+    if (!this.enabled || (!this._bar && this.selected.size === 0)) return;
+    if (!this._bar) {
+      this._bar = new SelectionBar({
+        id: 'koop-final-selection-bar',
+        countLabel: 'Kooperationen ausgewählt',
+        onAction: (name) => { if (name === 'finale-download') void this.downloadSelected(); },
+        onDeselect: () => this.clear()
+      });
+      this._bar.mount('<button type="button" class="mdc-btn mdc-btn--sm" data-selection-action="finale-download">Finale Videos downloaden</button>');
+    }
+    const body = document.querySelector('.kampagne-detail-body[data-workflow]');
+    const aufTab = !body || body.dataset.workflow === 'kooperationen';
+    this._bar.update(aufTab ? this.selected.size : 0);
+  }
+
+  clear() {
+    this.selected.clear();
+    const container = document.querySelector('.kooperation-video-grid');
+    if (container) {
+      container.querySelectorAll('.koop-final-check').forEach(cb => { cb.checked = false; });
+      this._syncHeaderCheckbox(container);
+    }
+    this.syncBar();
+  }
+
+  destroy() {
+    this._bar?.destroy();
+    this._bar = null;
   }
 
   _syncHeaderCheckbox(container) {

@@ -171,10 +171,7 @@ export class AuthService {
             window.actionsDropdown?.init?.();
             window.bulkActionSystem?.init?.();
           }
-          
-          // Header-Buttons basierend auf Rolle anpassen (Education, Notifications für Kunden ausblenden)
-          this.updateHeaderForRole(data.rolle);
-          
+
           // Aktuelle Route neu navigieren, damit Berechtigungen greifen.
           // Query mitnehmen, sonst verschwindet eine geteilte Filter-Auswahl beim Laden.
           const currentRoute = location.pathname + location.search;
@@ -621,26 +618,6 @@ export class AuthService {
   // Versuche löschen
   clearAttempts(email) {
     this._loginAttempts.delete(email);
-  }
-
-  // Header-Buttons basierend auf Rolle anpassen
-  updateHeaderForRole(rolle) {
-    const isKunde = window.isKunde();
-    const canViewAccounting = typeof window.canViewAccounting === 'function' && window.canViewAccounting();
-
-    // Education Button ausblenden für Kunden
-    const educationBtn = document.querySelector('.education-btn');
-    if (educationBtn) {
-      educationBtn.style.display = isKunde ? 'none' : '';
-    }
-
-    // Accounting-Button: Admins und Investoren (startet in index.html unsichtbar)
-    const adminBtn = document.querySelector('.admin-btn');
-    if (adminBtn) {
-      adminBtn.style.display = canViewAccounting ? '' : 'none';
-    }
-
-    console.log(`🎨 Header aktualisiert für Rolle: ${rolle}, isKunde: ${isKunde}`);
   }
 }
 

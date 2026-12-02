@@ -289,7 +289,7 @@ export class ProduktService {
 
     let query = window.supabase
       .from('produkt')
-      .select('id, name, kurzbeschreibung')
+      .select('id, name, kurzbeschreibung, url')
       .eq('unternehmen_id', unternehmenId)
       .order('name')
       .limit(limit);

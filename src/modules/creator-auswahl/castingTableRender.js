@@ -2,7 +2,7 @@
 // Kopfzeile, Toolbar und gruppierte Casting-Tabelle
 
 import { SearchInput } from '../../core/components/SearchInput.js';
-import { renderToolbarMenu, renderToolbarMenuItem, renderToolbarListenKopf } from '../../core/components/ToolbarMenu.js';
+import { OVERFLOW_ICON, renderToolbarMenu, renderToolbarMenuItem, renderToolbarListenKopf } from '../../core/components/ToolbarMenu.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { escapeAttr } from '../../core/VideoUploadUtils.js';
@@ -15,9 +15,9 @@ import {
 } from './sourcingSpaltenSichtbarkeit.js';
 import { SOURCING_TABS } from './sourcingTabs.js';
 import { MAIL_ICON, NICHT_UMSETZEN_ICON } from './sourcingIcons.js';
-import { getListenTkp, reelsPreisTooltip, tkpAlsEingabe, viewsTooltip } from './castingPreisZellen.js';
-import { SOURCING_SPALTEN_LABELS } from './sourcingSpaltenKatalog.js';
+import { getListenTkp, tkpAlsEingabe } from './castingPreisZellen.js';
 import { renderItemRow } from './castingItemRow.js';
+import { renderBereichKopf } from './castingFormatBereich.js';
 import { zeigtFreigabeSpalte } from './castingFreigabeLogik.js';
 import { hatEigeneReihenfolge, ordneSourcingTabellenHtml, spaltenfolgeFuerKontext } from './sourcingSpaltenfolge.js';
 import { renderBewerbungTable } from './bewerbungTab.js';
@@ -71,24 +71,31 @@ function renderTkpZeile(ctx) {
     </label>`;
 }
 
-function renderAddSectionActions(ctx = {}) {
-  const kundenCallActive = ctx.kundenCallActive || false;
+/** Ansichts-Steuerung: Suche und Filter. Im Produktionsflow in der Titelzeile. */
+export function renderCastingViewTools(ctx = {}) {
   return `
         ${SearchInput.render('sourcing-item', {
           placeholder: 'Name suchen...',
           currentValue: ctx.searchQuery || ''
         })}
         ${ctx.filterToggleHtml || ''}
+  `;
+}
+
+/** Aktionen: Creator anschreiben (Primär), Vorschlag (Sekundär), Overflow. Im Produktionsflow in der Topbar. */
+export function renderCastingActions(ctx = {}) {
+  const kundenCallActive = ctx.kundenCallActive || false;
+  return `
+        <div id="casting-vorschlag-block"></div>
         ${ctx.canCreate ? `
-        <button type="button" class="mdc-btn mdc-btn--secondary" id="btn-creator-anfrage" title="Alle Creator mit Mail anfragen, mit Management über das Management">
+        <button type="button" class="mdc-btn" id="btn-creator-anfrage" title="Alle Creator mit Mail anfragen, mit Management über das Management">
           ${MAIL_ICON}
           Creator anschreiben
         </button>
-        ` : ''}
-        <div id="casting-vorschlag-block"></div>
-        ${ctx.canCreate ? `
         ${renderToolbarMenu({
           toggleId: 'btn-sourcing-toolbar-menu',
+          toggleIcon: OVERFLOW_ICON,
+          sektion: 'Casting',
           itemsHtml: `
             ${renderTkpZeile(ctx)}
             ${renderToolbarMenuItem({ id: 'btn-management-anfrage', title: 'Managements um Creator-Vorschläge bitten', icon: MANAGEMENT_ANFRAGE_ICON, label: 'Managements anfragen' })}
@@ -104,16 +111,15 @@ function renderAddSectionActions(ctx = {}) {
 }
 
 export function renderAddSection(ctx = {}) {
-  if (ctx.actionsOnly) {
-    return renderAddSectionActions(ctx);
-  }
+  const actions = `${renderCastingViewTools(ctx)}${renderCastingActions(ctx)}`;
+  if (ctx.actionsOnly) return actions;
   return `
     <div class="add-item-section add-item-section--compact">
       <div class="add-item-actions-left">
         ${renderListenKopf(ctx)}
       </div>
       <div class="add-item-actions-right">
-        ${renderAddSectionActions(ctx)}
+        ${actions}
       </div>
     </div>
   `;
@@ -217,33 +223,15 @@ function renderColumnHeaderCells(ctx, { includeSelectAll = true } = {}) {
 
   return `
             ${dragCell}
-            <th class="${sticky.name} cp-col-name">Name</th>
-            <th class="cp-col-link" ${hide('cp-col-link')}>Link</th>
-            ${customAt('cp-col-link')}
-            <th class="cp-col-follower" ${hide('cp-col-follower')}>Follower</th>
-            ${customAt('cp-col-follower')}
-            <th class="cp-col-engagement" ${hide('cp-col-engagement')} title="Likes und Kommentare je Post. Instagram: geteilt durch Follower, zweite Zeile ohne Trial-Reels, wenn das Gate greift. TikTok: geteilt durch Views. Ohne Werbung, Posts jünger als 4 Tage und Ausreißer.">Engagement</th>
-            ${customAt('cp-col-engagement')}
-            ${[12, 30].map(fenster => `
-            <th class="cp-col-views-${fenster}" ${hide(`cp-col-views-${fenster}`)} title="${escapeHtml(viewsTooltip(fenster))}">${SOURCING_SPALTEN_LABELS[`cp-col-views-${fenster}`]}</th>
-            ${customAt(`cp-col-views-${fenster}`)}
-            <th class="cp-col-cpm-${fenster}" ${hide(`cp-col-cpm-${fenster}`)} title="${escapeHtml(reelsPreisTooltip(tkpLabel, fenster))}">${SOURCING_SPALTEN_LABELS[`cp-col-cpm-${fenster}`]}</th>
-            ${customAt(`cp-col-cpm-${fenster}`)}`).join('')}
-            <th class="cp-col-preis-video" ${hide('cp-col-preis-video')} title="Manuell gepflegt – der tatsächlich verhandelte Preis pro Video (Reel bzw. TikTok-Video)">Preis Video</th>
-            ${customAt('cp-col-preis-video')}
-            <th class="cp-col-reichweite-story" ${hide('cp-col-reichweite-story')} title="Manuell gepflegt – Story-Reichweite liefert die Instagram-API für fremde Accounts nicht">Reichweite Story</th>
-            ${customAt('cp-col-reichweite-story')}
-            <th class="cp-col-story-preis" ${hide('cp-col-story-preis')} title="Manuell gepflegt">Preis Story</th>
-            ${customAt('cp-col-story-preis')}
-            <th class="cp-col-pricing" ${hide('cp-col-pricing')} title="Der verhandelte Gesamtpreis">Gesamtpreis</th>
-            ${customAt('cp-col-pricing')}
-            <th class="cp-col-notiz" ${hide('cp-col-notiz')} title="Startet mit der Instagram-Bio, sobald der Creator abgerufen wurde">Kurzbeschreibung</th>
+            <th class="${sticky.name} cp-col-name">Creator</th>
+            ${renderBereichKopf({ hide, customAt, tkpLabel })}
+            <th class="cp-col-notiz" ${hide('cp-col-notiz')} title="Startet mit der Instagram-Bio, sobald der Creator abgerufen wurde">Warum passend?</th>
             ${customAt('cp-col-notiz')}
-            <th class="cp-col-kunden-feedback" ${hide('cp-col-kunden-feedback')} title="Die Bewertung des Kunden: Prio oder Abgelehnt">Kundenfeedback</th>
+            <th class="cp-col-kunden-feedback" ${hide('cp-col-kunden-feedback')} title="Die Entscheidung des Kunden: Freigegeben, Noch unsicher oder Abgelehnt">Kundenentscheidung</th>
             ${customAt('cp-col-kunden-feedback')}
             <th class="cp-col-feedback" ${hide('cp-col-feedback')}>Rückmeldung Kunde</th>
             ${customAt('cp-col-feedback')}
-            <th class="cp-col-status" ${hide('cp-col-status')}>Status</th>
+            <th class="cp-col-status" ${hide('cp-col-status')}>Buchungsstatus</th>
             ${customAt('cp-col-status')}
             <th class="cp-col-location" ${hide('cp-col-location')}>Location</th>
             ${customAt('cp-col-location')}

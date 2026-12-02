@@ -1,153 +1,125 @@
 // videoTabRender.js
-// HTML des Video-Tabs im VideoUploadDrawer: Tab-Gerüst, Warteschlange, vorhandene Videos.
-// Reine Funktionen.
+// Inhalt des Video-Tabs im Upload-Drawer (`h` = VideoTabHandler): Gruppen je Feedbackschleife
+// (neueste oben) und die Finale Version mit einem Slot je Format. Die Zielgruppe trägt Dropzone,
+// Export-Hinweis, Meldungen, laufende Uploads und die gewählten Dateien.
 
-import {
-  MAX_VERSIONS, FINAL_VARIANTS,
-  escapeHtml,
-  mdcBtnIcon,
-} from '../../core/VideoUploadUtils.js';
-import { icon } from '../../core/icons/IconSystem.js';
+import { FINAL_VARIANTS, MAX_VERSIONS } from '../../core/VideoUploadUtils.js';
+import { escapeHtml as esc } from '../../core/format.js';
+import { exportHinweisHtml } from '../../core/media/exportHinweis.js';
+import { aktionsZeileHtml, dropzoneHtml, eintraegeHtml, gruppeHtml } from './upload/uploadBausteine.js';
+import { anzahl, assetName, datumText, groesseText, metaText } from './upload/uploadFormat.js';
+import { jobDateien, jobEintrag } from './upload/uploadFortschritt.js';
+import { istBereit } from './upload/uploadPane.js';
+import { videoChips } from './videoTabQueue.js';
 
-/** Gemeinsames Gerüst: eigener Inhalt, Fehlerzeile, Footer, Liste der vorhandenen Videos. */
-export function videoTabShell(activeTab, innerHtml, { submitIcon, submitLabel }) {
-  return `
-    <div id="upload-tab-video" style="${activeTab !== 'video' ? 'display:none' : ''}">
-      <div class="video-upload-drawer-content">
-        ${innerHtml}
+export const VIDEO_KINDS = ['video', 'video-replace'];
 
-        <div class="upload-error-msg" id="video-upload-error" style="display:none;"></div>
-
-        <div class="drawer-footer video-upload-drawer-footer">
-          <button type="button" class="mdc-btn mdc-btn--cancel" id="video-upload-cancel-btn">Abbrechen</button>
-          <button type="button" class="mdc-btn mdc-btn--create" id="video-upload-submit-btn" disabled>
-            ${mdcBtnIcon(submitIcon)}
-            <span class="mdc-btn__label">${submitLabel}</span>
-          </button>
-        </div>
-
-        <div class="existing-images-section" id="existing-videos-section">
-          <div class="existing-images-header">
-            <span class="existing-images-title">Vorhandene Videos</span>
-            <span class="existing-images-count" id="existing-videos-count"></span>
-          </div>
-          <div class="existing-images-list" id="existing-videos-list">
-            <div class="existing-images-loading">Lade...</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-// ─── Warteschlange ──────────────────────────────────────────
-
-function versionOptions(item, existingVersions) {
-  const allVersions = Array.from({ length: MAX_VERSIONS }, (_, i) => i + 1);
-  let html = allVersions.map(v => {
-    const exists = existingVersions.includes(v);
-    const label = exists ? `Feedbackschleife ${v} (hinzufügen)` : `Feedbackschleife ${v}`;
-    const selected = !item.isFinal && v === item.versionNumber ? ' selected' : '';
-    return `<option value="${v}"${selected}>${label}</option>`;
-  }).join('');
-  html += `<option value="final"${item.isFinal ? ' selected' : ''}>Finale Version</option>`;
-  return html;
-}
-
-// Freitext-Varianten-Name (Feedbackschleifen) bzw. Preset-Select 9:16/4:5/1:1 (Finale)
-function variantField(item, idx) {
-  if (item.isFinal) {
-    const options = FINAL_VARIANTS.map(v =>
-      `<option value="${v}"${v === item.variantName ? ' selected' : ''}>${v}</option>`
-    ).join('');
-    return `<select class="form-input video-final-variant-select" data-idx="${idx}">${options}</select>`;
+function bestandEintrag(h, a) {
+  const key = `video:${a.id}`;
+  const aktionen = [];
+  if (!a.is_final) {
+    aktionen.push({
+      aktion: 'ersetzen', icon: 'arrow-path', titel: 'Ersetzen', klasse: 'existing-video-replace',
+      attrs: ` data-id="${esc(a.id)}" data-version="${a.version_number || 1}" data-variant="${esc(a.variant_name || '')}"`,
+    });
   }
-  return `<input type="text" class="form-input video-variant-name-input" data-idx="${idx}"
-    value="${escapeHtml(item.variantName)}"
-    placeholder="Varianten-Name (z.B. Voice-Over Berlin)" maxlength="120"/>`;
+  aktionen.push({ aktion: 'loeschen', icon: 'trash-alt', titel: 'Löschen', klasse: 'existing-video-delete', attrs: ` data-id="${esc(a.id)}"` });
+  return {
+    art: 'bestand',
+    key,
+    name: assetName(a),
+    metaHtml: esc(metaText(datumText(a.created_at), groesseText(a.file_size))),
+    posterKey: key,
+    poster: h._posterSpeicher.url(key),
+    typIcon: 'film',
+    format: a.is_final ? (a.variant_name || '–') : null,
+    tags: h._istFrisch(a) ? [{ text: 'Hochgeladen', ton: 'success' }] : [],
+    aktionen,
+  };
 }
 
-/** Eine Zeile der Warteschlange. */
-export function queueItemHtml(item, idx, { existingVersions }) {
+function neueEintraege(h) {
+  return h._queue
+    .map((q, i) => ({ q, i }))
+    .filter(({ q }) => istBereit(q))
+    .map(({ q, i }) => h._neuEintrag(q, i, { chips: videoChips(h, q, i), removeKlasse: 'video-file-remove' }));
+}
+
+/** Inhalt der Zielgruppe: Ablage oben, darunter Uploads, neue und vorhandene Dateien. */
+function zielInhalt(h, bestand, ablage) {
+  const jobs = jobDateien(h.drawer.videoId, VIDEO_KINDS, h._eigeneJobs).map(d => jobEintrag(d));
   return `
-    <div class="upload-file-item video-queue-item">
-      <div class="file-info">
-        <span class="file-name">${escapeHtml(item.file.name)}</span>
-        <span class="file-size">${(item.file.size / 1024 / 1024).toFixed(1)} MB</span>
-      </div>
-      <div class="video-queue-variant">
-        ${variantField(item, idx)}
-      </div>
-      <div class="video-queue-selects">
-        <select class="form-input video-version-select" data-idx="${idx}">${versionOptions(item, existingVersions)}</select>
-      </div>
-      <button type="button" class="file-remove-btn video-file-remove" data-idx="${idx}" title="Entfernen">&times;</button>
+    <div class="ud-ablage">
+      ${dropzoneHtml({ id: 'video-upload-dropzone', was: 'Videos', hinweis: `Ablage: ${ablage} · MP4, MOV, MKV · max. 2 GB` })}
+      ${exportHinweisHtml({ kompakt: true })}
     </div>
-  `;
+    ${h._meldungenHtml()}
+    ${eintraegeHtml([...jobs, ...neueEintraege(h), ...bestand], h.ansicht, { id: 'video-upload-queue' })}`;
 }
 
-// ─── Vorhandene Videos ──────────────────────────────────────
-
-function groupHeader(title, count) {
-  return `
-    <div class="existing-storys-slot-item">
-      <div class="existing-storys-slot-header">
-        <span class="existing-storys-slot-title">${title}</span>
-        <span class="existing-storys-slot-meta">${count} Datei${count !== 1 ? 'en' : ''}</span>
-      </div>
-    </div>`;
+function rundeGruppe(h, runde, { max, istZiel, assets }) {
+  const bestand = assets.map(a => bestandEintrag(h, a));
+  const neu = istZiel ? h._queue.filter(istBereit).length : 0;
+  let badge = null;
+  if (runde === max) badge = { text: 'aktuell', ton: 'success' };
+  else if (runde > max) badge = { text: 'neu', ton: 'info' };
+  return gruppeHtml({
+    schluessel: `fs-${runde}`,
+    titel: `Feedbackschleife ${runde}`,
+    punkt: runde >= max ? 'aktuell' : 'alt',
+    badge,
+    zaehler: metaText(assets.length ? anzahl(assets.length, 'Datei', 'Dateien') : '', neu ? `${neu} neu` : ''),
+    offen: h._gruppeOffen(`fs-${runde}`, istZiel || h.ansicht === 'liste'),
+    inhalt: istZiel ? zielInhalt(h, bestand, `Feedbackschleife ${runde}`) : eintraegeHtml(bestand, h.ansicht),
+  });
 }
 
-function existingItem(asset, { fallbackName, suffix, replace }) {
-  const name = asset.variant_name || asset.file_path?.split('/').pop() || fallbackName;
-  const date = asset.created_at ? new Date(asset.created_at).toLocaleDateString('de-DE') : '';
-  const replaceBtn = replace
-    ? `<button type="button" class="existing-video-replace" data-id="${asset.id}" data-version="${asset.version_number}" data-variant="${escapeHtml(asset.variant_name || '')}" title="Ersetzen">${icon('arrow-path')}</button>`
-    : '';
-  return `
-    <div class="existing-image-item existing-storys-asset-item">
-      <div class="existing-image-info">
-        <span class="existing-image-name">${escapeHtml(name)}${date ? ` · ${date}` : ''} · ${suffix}</span>
-      </div>
-      <div class="existing-asset-actions">
-        ${replaceBtn}
-        <button type="button" class="existing-image-delete existing-video-delete" data-id="${asset.id}" title="Löschen">${icon('trash-alt')}</button>
-      </div>
-    </div>`;
-}
-
-/** Vorhandene Dateien je Feedbackschleife, danach die Finale Version. */
-export function existingVideosHtml(assets) {
-  if (!assets?.length) return '<div class="existing-images-empty">Keine Videos vorhanden</div>';
-
-  const grouped = {};
-  for (const asset of assets.filter(a => !a.is_final)) {
-    const v = asset.version_number || 1;
-    if (!grouped[v]) grouped[v] = [];
-    grouped[v].push(asset);
-  }
-  const rounds = Object.keys(grouped).map(Number).sort((a, b) => a - b);
-  const maxRound = rounds.length > 0 ? Math.max(...rounds) : 0;
-  const currentBadge = ' <span class="version-badge version-badge--current">aktuell</span>';
-
-  let html = '';
-  for (const round of rounds) {
-    html += groupHeader(`Feedbackschleife ${round}${round === maxRound ? currentBadge : ''}`, grouped[round].length);
-    for (const asset of grouped[round]) {
-      html += existingItem(asset, {
-        fallbackName: '?',
-        suffix: `FS${asset.version_number}${asset.is_current ? currentBadge : ''}`,
-        replace: true,
+function finaleGruppe(h, finals, { istZiel }) {
+  const eintraege = [];
+  for (const v of FINAL_VARIANTS) {
+    const belegt = finals.filter(a => a.variant_name === v);
+    if (belegt.length) {
+      eintraege.push(...belegt.map(a => bestandEintrag(h, a)));
+    } else {
+      eintraege.push({
+        art: 'leer', key: `leer:${v}`, format: v, name: 'Noch keine Datei',
+        knopf: { aktion: 'finale-waehlen', label: 'Datei wählen', attrs: ` data-variante="${v}"` },
       });
     }
   }
+  eintraege.push(...finals.filter(a => !FINAL_VARIANTS.includes(a.variant_name)).map(a => bestandEintrag(h, a)));
+  const formate = FINAL_VARIANTS.filter(v => finals.some(a => a.variant_name === v)).length;
+  return gruppeHtml({
+    schluessel: 'finale',
+    titel: 'Finale Version',
+    punkt: 'finale',
+    zaehler: `${formate} von ${FINAL_VARIANTS.length} Formaten`,
+    offen: h._gruppeOffen('finale', istZiel || h.ansicht === 'liste'),
+    inhalt: istZiel ? zielInhalt(h, eintraege, 'Finale Version') : eintraegeHtml(eintraege, h.ansicht),
+  });
+}
 
-  const finalAssets = assets.filter(a => a.is_final);
-  if (finalAssets.length > 0) {
-    html += groupHeader('Finale Version', finalAssets.length);
-    for (const asset of finalAssets) {
-      html += existingItem(asset, { fallbackName: 'Final', suffix: 'Finale', replace: false });
-    }
-  }
-  return html;
+function rundenZeile(max, ziel) {
+  if (max === 0) return '';
+  if (ziel > max) return aktionsZeileHtml({ aktion: 'runde-zurueck', iconName: 'undo', text: `Doch in Feedbackschleife ${max} ablegen` });
+  if (max >= MAX_VERSIONS) return '';
+  return aktionsZeileHtml({ aktion: 'runde-starten', iconName: 'plus', text: `Feedbackschleife ${max + 1} starten` });
+}
+
+export function videoTabInhaltHtml(h) {
+  if (!h._geladen) return '<div class="ud-laden">Lade …</div>';
+  const loops = h._existingAssets.filter(a => !a.is_final);
+  const finals = h._existingAssets.filter(a => a.is_final);
+  const finaleOben = !!h.drawer.preselectFinal;
+  const ziel = h._ziel();
+  const runden = new Set(loops.map(a => a.version_number || 1));
+  const max = Math.max(0, ...runden);
+  if (!finaleOben) runden.add(ziel);
+
+  const rundenHtml = [...runden].sort((a, b) => b - a).map(r => rundeGruppe(h, r, {
+    max, istZiel: !finaleOben && r === ziel, assets: loops.filter(a => (a.version_number || 1) === r),
+  }));
+  const finaleHtml = finaleGruppe(h, finals, { istZiel: finaleOben });
+  const gruppen = finaleOben ? [finaleHtml, ...rundenHtml] : [...rundenHtml, finaleHtml];
+  return `${finaleOben ? '' : rundenZeile(max, ziel)}${gruppen.join('')}`;
 }

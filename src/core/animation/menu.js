@@ -9,7 +9,7 @@
 
 import { gsap, prefersReducedMotion, killRunning, trackRunning } from './gsap.js';
 
-const ROW_SELECTOR = '.action-item, .action-separator, .action-submenu';
+const ROW_SELECTOR = '.action-item, .action-separator, .action-section-title, .action-submenu';
 
 // Oeffnen
 const open = ({ menu, items }) => gsap.timeline()
@@ -65,11 +65,18 @@ export function playMenu(portal, opening, onDone) {
   return trackRunning(portal, timeline);
 }
 
+// Geklonte Portale verschwinden, Live-Portale (liveMenuPortal.js) kehren in
+// ihren Container zurueck. Ein bereits zurueckgekehrtes bleibt unangetastet.
+function releasePortal(portal) {
+  if (portal._restore) portal._restore();
+  else if (!portal._live) portal.remove();
+}
+
 /** Schliesst animiert und entfernt das Portal am Ende. Ein zweiter Aufruf startet nichts neu. */
 export function closeMenu(portal) {
   if (!portal || portal.dataset.menuState === 'closing') return;
   portal.dataset.menuState = 'closing';
-  const remove = () => portal.remove();
+  const remove = () => releasePortal(portal);
   if (!playMenu(portal, false, remove)) remove();
 }
 
@@ -77,7 +84,7 @@ export function closeMenu(portal) {
 export function discardMenu(portal) {
   if (!portal) return;
   killRunning(portal);
-  portal.remove();
+  releasePortal(portal);
 }
 
 export function isMenuClosing(portal) {

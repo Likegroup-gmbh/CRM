@@ -229,11 +229,11 @@
   margin-bottom: 0;
 }
 
-.skripte-page .form-group input,
+.skripte-page .form-group input:where(:not([type="checkbox"])),
 .skripte-page .form-group select,
 .skripte-page .form-group textarea,
 .skripte-page .form-input,
-.skripte-drawer .form-group input,
+.skripte-drawer .form-group input:where(:not([type="checkbox"])),
 .skripte-drawer .form-group select,
 .skripte-drawer .form-group textarea,
 .skripte-drawer .form-input {
@@ -249,11 +249,11 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.skripte-page .form-group input:focus,
+.skripte-page .form-group input:where(:not([type="checkbox"])):focus,
 .skripte-page .form-group select:focus,
 .skripte-page .form-group textarea:focus,
 .skripte-page .form-input:focus,
-.skripte-drawer .form-group input:focus,
+.skripte-drawer .form-group input:where(:not([type="checkbox"])):focus,
 .skripte-drawer .form-group select:focus,
 .skripte-drawer .form-group textarea:focus,
 .skripte-drawer .form-input:focus {
@@ -271,11 +271,9 @@
   line-height: 1.5;
 }
 
-/* Radios/Checkboxen nicht auf volle Breite ziehen */
+/* Radios nicht auf volle Breite ziehen (Checkboxen: System-Look aus forms.css) */
 .skripte-page input[type="radio"],
-.skripte-page input[type="checkbox"],
-.skripte-drawer input[type="radio"],
-.skripte-drawer input[type="checkbox"] {
+.skripte-drawer input[type="radio"] {
   width: auto;
 }
 

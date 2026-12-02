@@ -6,7 +6,7 @@ import {
   ersatzSperre, datenSperre, tauschFehlerKey, tauschGrundText
 } from './creatorTauschSperren.js';
 
-const ITEM_COLS = 'id, creator_auswahl_id, creator_id, persona_id, name, prio_1, prio_2, zusage, gebucht, absage, '
+const ITEM_COLS = 'id, creator_auswahl_id, creator_id, persona_id, name, prio_1, prio_2, kunde_freigegeben, zusage, gebucht, absage, '
   + 'creator:creator_id(id, vorname, nachname), persona:persona_id(name, oberbegriff)';
 
 const db = () => window.supabase;

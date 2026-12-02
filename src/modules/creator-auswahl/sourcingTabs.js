@@ -6,13 +6,18 @@ import { SOURCING_STATUS_OPTIONS, getSourcingStatus } from './sourcingStatusOpti
 // "Alle" zeigt die aktiven Eintraege, die Status-Reiter teilen sie nach
 // Prozessstatus auf. "Abgelehnt" sammelt Eintraege mit Kundenfeedback
 // "Abgelehnt" oder Prozessstatus "Abgesagt" - die fehlen in allen anderen Reitern.
+// Reiter ausgeblendeter Status (Altwerte) erscheinen nur, solange sie Eintraege haben.
 export const SOURCING_TABS = [
   { key: 'alle', label: 'Alle' },
   ...SOURCING_STATUS_OPTIONS
     .filter(o => o.value !== 'absage')
-    .map(o => ({ key: o.value, label: o.label })),
+    .map(o => ({ key: o.value, label: o.label, ...(o.ausgeblendet ? { ausgeblendet: true } : {}) })),
   { key: 'abgelehnt', label: 'Abgelehnt' }
 ];
+
+function zeigtReiter(tab, counts, activeTab) {
+  return !tab.ausgeblendet || (counts[tab.key] ?? 0) > 0 || tab.key === activeTab;
+}
 
 /** Abgelehnt (Kundenfeedback) oder Abgesagt (Prozessstatus). */
 export function istAbgelehntOderAbgesagt(item) {
@@ -35,7 +40,7 @@ export function renderTabNavigation(ctx) {
   const counts = ctx.tabCounts || {};
   return `
     <div class="tab-navigation tab-navigation--liste monatsblatt-tabs sourcing-tab-navigation">
-      ${SOURCING_TABS.map(tab => `
+      ${SOURCING_TABS.filter(tab => zeigtReiter(tab, counts, activeTab)).map(tab => `
         <button type="button" class="tab-button${tab.key === activeTab ? ' active' : ''}" data-sourcing-tab="${tab.key}">
           ${tab.label}<span class="tab-count" data-sourcing-tab-count="${tab.key}">${counts[tab.key] ?? 0}</span>
         </button>

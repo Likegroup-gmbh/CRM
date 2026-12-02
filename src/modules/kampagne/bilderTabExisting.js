@@ -1,10 +1,9 @@
 // bilderTabExisting.js
-// Vorhandene Stills im Stills-Tab des VideoUploadDrawers (`h` = BilderTabHandler):
-// laden, anzeigen, einem Video zuordnen, löschen.
+// Vorhandene Stills im Stills-Tab des Upload-Drawers (`h` = BilderTabHandler):
+// laden, einem Video zuordnen, löschen.
 
 import { ablageDateiLoeschen, ablageBildVerschieben } from '../../core/ablage/ablageApi.js';
 import { istSharePoint, mitAblage } from '../../core/ablage/ablageLink.js';
-import { existingImagesHtml } from './bilderTabRender.js';
 
 export function getKoopVideos(h) {
   const videos = h.drawer.metadaten?.videos || [];
@@ -12,80 +11,42 @@ export function getKoopVideos(h) {
 }
 
 export async function loadExistingImages(h) {
-  const listEl = document.getElementById('existing-images-list');
-  const countEl = document.getElementById('existing-images-count');
-  if (listEl) listEl.innerHTML = '<div class="existing-images-loading">Lade...</div>';
-
   try {
     if (!h.drawer.kooperationId) {
       h._existingImages = [];
-      if (countEl) countEl.textContent = '(0)';
-      if (listEl) listEl.innerHTML = '<div class="existing-images-empty">Keine Bilder vorhanden</div>';
-      return;
+    } else {
+      const { data, error } = await window.supabase
+        .from('kooperation_bilder_asset')
+        .select(mitAblage('id, video_id, file_url, file_path, file_name, file_size, titel, version_number, is_current, is_final, variant_name, created_at', 'ablage'))
+        .eq('kooperation_id', h.drawer.kooperationId)
+        .order('file_name', { ascending: true });
+      if (error) throw error;
+      h._existingImages = data || [];
     }
-
-    const { data, error } = await window.supabase
-      .from('kooperation_bilder_asset')
-      .select(mitAblage('id, video_id, file_url, file_path, file_name, file_size, version_number, is_current, is_final, variant_name, created_at', 'ablage'))
-      .eq('kooperation_id', h.drawer.kooperationId)
-      .order('file_name', { ascending: true });
-
-    if (error) throw error;
-    h._existingImages = data || [];
     h._existingVersions = [...new Set(
       h._existingImages
         .filter(a => !a.is_final && a.video_id === h.drawer.videoId)
         .map(a => a.version_number)
         .filter(v => typeof v === 'number')
     )];
-
-    if (countEl) countEl.textContent = `(${h._existingImages.length})`;
-
-    if (!listEl) return;
-
-    if (h._existingImages.length === 0) {
-      listEl.innerHTML = '<div class="existing-images-empty">Keine Bilder vorhanden</div>';
-      return;
-    }
-
-    listEl.innerHTML = existingImagesHtml(h._existingImages, getKoopVideos(h));
   } catch (err) {
     console.error('Bilder laden fehlgeschlagen:', err);
-    if (listEl) listEl.innerHTML = '<div class="existing-images-empty">Fehler beim Laden</div>';
+    h._meldungen.push({ ton: 'fehler', titel: 'Vorhandene Stills', text: 'Konnten nicht geladen werden.' });
   }
-}
-
-export function bindExistingEvents(h) {
-  const existingList = document.getElementById('existing-images-list');
-  existingList?.addEventListener('click', (e) => {
-    const deleteBtn = e.target.closest('.existing-image-delete');
-    if (deleteBtn) {
-      const assetId = deleteBtn.dataset.id;
-      if (assetId) deleteExistingImage(h, assetId);
-    }
-  });
-  existingList?.addEventListener('change', (e) => {
-    const select = e.target.closest('.existing-image-video-select');
-    if (select) {
-      const assetId = select.dataset.id;
-      if (assetId) assignImageToVideo(h, assetId, select.value || null);
-    }
-  });
+  h._initialized = true;
+  h._rendern();
 }
 
 // Ordnet ein Bild einem Video zu (oder hebt die Zuordnung auf). SharePoint-Dateien werden
 // physisch in den Ziel-Unterordner verschoben, Altbestand (nur Link) nur per DB.
-export async function assignImageToVideo(h, assetId, newVideoId) {
+export async function assignImageToVideo(h, assetId, newVideoId, selectEl = null) {
   const img = h._existingImages.find(i => i.id === assetId);
   if (!img) return;
   const currentVideoId = img.video_id || null;
   const targetVideoId = newVideoId || null;
   if (currentVideoId === targetVideoId) return;
 
-  const selectEl = document.querySelector(`.existing-image-video-select[data-id="${assetId}"]`);
   if (selectEl) selectEl.disabled = true;
-  h._hideBilderError();
-
   try {
     let newFilePath = img.file_path || null;
     let videoId = targetVideoId;
@@ -108,19 +69,14 @@ export async function assignImageToVideo(h, assetId, newVideoId) {
     await loadExistingImages(h);
   } catch (err) {
     console.error('Bild-Zuordnung fehlgeschlagen:', err);
-    h._showBilderError(err.message || 'Zuordnung fehlgeschlagen');
-    if (selectEl) {
-      selectEl.disabled = false;
-      selectEl.value = currentVideoId || '';
-    }
+    h.showError(err.message || 'Zuordnung fehlgeschlagen');
   }
 }
 
 export async function deleteExistingImage(h, assetId) {
   if (h._isUploadingImages) return;
-
-  const item = document.querySelector(`.existing-image-delete[data-id="${assetId}"]`)?.closest('.existing-image-item');
-  if (item) item.style.opacity = '0.5';
+  const zeile = h._pane()?.querySelector(`[data-key="still:${assetId}"]`);
+  zeile?.classList.add('is-loeschen');
 
   try {
     if (istSharePoint((h._existingImages || []).find(i => i.id === assetId))) {
@@ -151,7 +107,7 @@ export async function deleteExistingImage(h, assetId) {
     await loadExistingImages(h);
   } catch (err) {
     console.error('Bild löschen fehlgeschlagen:', err);
-    h._showBilderError(err.message || 'Löschen fehlgeschlagen');
-    if (item) item.style.opacity = '';
+    zeile?.classList.remove('is-loeschen');
+    h.showError(err.message || 'Löschen fehlgeschlagen');
   }
 }

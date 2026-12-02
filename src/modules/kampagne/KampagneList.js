@@ -6,8 +6,6 @@ import { filterDropdown } from '../../core/filters/FilterDropdown.js';
 import { KampagneCalendarView } from './KampagneCalendarView.js';
 import { PaginationSystem } from '../../core/PaginationSystem.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
-import { bindToolbarMenu } from '../../core/components/ToolbarMenu.js';
-
 import { debugLog, debounce, bindDragToScroll, destroyDragToScroll } from './KampagneListUtils.js';
 import { loadKampagnenWithRelations, loadUserPermissions } from './KampagneListDataLoader.js';
 import { renderPageHtml, renderTableWrapper, updateTable, renderFolderRows } from './KampagneListRenderers.js';
@@ -743,10 +741,7 @@ export class KampagneList {
   }
 
   _bindToolbarMenu() {
-    const menu = document.querySelector('.kampagne-list-page .toolbar-menu');
-    if (!menu) return;
-    const cleanup = bindToolbarMenu(menu);
-    this._abortController.signal.addEventListener('abort', cleanup, { once: true });
+    if (!document.querySelector('.kampagne-list-page .toolbar-menu')) return;
 
     const toggle = document.getElementById('kampagne-hide-completed');
     if (toggle) {
@@ -760,8 +755,6 @@ export class KampagneList {
       filterBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        menu.querySelector('.toolbar-menu-dropdown')?.classList.remove('show');
-        menu.querySelector('.toolbar-menu-toggle')?.setAttribute('aria-expanded', 'false');
         const plus = document.getElementById('btn-kampagne-list-toolbar-menu');
         if (this.currentView === 'grid') return;
         filterDropdown.openFromAnchor('kampagne', plus || filterBtn);

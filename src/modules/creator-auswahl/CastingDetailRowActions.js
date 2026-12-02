@@ -9,7 +9,14 @@ import { initFreigabeButtonsInRoot } from './castingFreigabeZelle.js';
 import { refreshCastingDrawer } from './castingDetailDrawer.js';
 import { applyProfilZelleState } from './sourcingProfilZelle.js';
 import { linkZiel, plattformDesFelds, profilPlattform } from './sourcingProfilPlattformen.js';
-import { plattformenDerEintraege } from './sourcingSpaltenSichtbarkeit.js';
+import { isColumnVisibleForCustomer, plattformenDerEintraege } from './sourcingSpaltenSichtbarkeit.js';
+import { FORMATE, STORY_ZAHL_FELDER } from './castingFormate.js';
+import { renderFormatKennzahlZellen } from './castingFormatZellen.js';
+
+/** Felder, aus denen Prognose-CPM und Link-CTR rechnen */
+const FORMAT_KENNZAHL_FELDER = new Set(
+  FORMATE.flatMap(f => [f.preis, f.reichweite, f.klicks]).filter(Boolean).concat('reichweite_story')
+);
 import { formatCompactNumber, formatExactNumber, parseCompactNumber } from '../../core/format/compactNumber.js';
 import { verknuepfeEintrag, verknuepfungsText } from './castingCreatorVerknuepfung.js';
 import { absorbEditedTextFields, rememberTextBaseline, shouldPersistTextField } from '../../core/table/textFieldBaseline.js';
@@ -67,7 +74,8 @@ export function refreshItemRow(itemId) {
 
   absorbCastingEdits(this, row);
   const freigabeZelle = row.querySelector('td.cp-col-freigabe');
-  row.outerHTML = renderItemRow(this.getRenderContext(), item, 0);
+  const nr = Number(row.dataset.nr);
+  row.outerHTML = renderItemRow(this.getRenderContext(), item, nr > 0 ? nr - 1 : null);
   const neueZeile = this._q(`.item-row[data-item-id="${itemId}"]`);
   initFreigabeButtonsInRoot(neueZeile);
   this.uebernimmFreigabeZelle?.(neueZeile, freigabeZelle, itemId);
@@ -91,7 +99,7 @@ export async function handleFieldUpdate(element) {
 
   if (element.type === 'checkbox') {
     value = element.checked;
-  } else if (field === 'follower_instagram' || field === 'follower_tiktok') {
+  } else if (field === 'follower_instagram' || field === 'follower_tiktok' || STORY_ZAHL_FELDER.includes(field)) {
     value = parseCompactNumber(element.value);
   } else if (field === 'preis_ek' || field === 'preis_vk') {
     const numValue = element.value?.trim();
@@ -129,9 +137,10 @@ export async function handleFieldUpdate(element) {
 
     await creatorAuswahlService.updateItem(itemId, updates);
 
-    if (field === 'follower_instagram' || field === 'follower_tiktok') {
+    if (field === 'follower_instagram' || field === 'follower_tiktok' || STORY_ZAHL_FELDER.includes(field)) {
       this.refreshNumberCell(element, value);
     }
+    if (FORMAT_KENNZAHL_FELDER.has(field)) this.aktualisiereFormatKennzahlen(itemId);
   } catch (error) {
     if (item) Object.assign(item, previous);
     console.error('Fehler beim Aktualisieren:', error);
@@ -197,8 +206,24 @@ export function refreshNumberCell(element, value) {
   const display = element.parentElement?.querySelector('[data-number-display]');
   if (!display) return;
 
-  display.textContent = formatCompactNumber(value) || '–';
+  const compact = formatCompactNumber(value);
+  display.textContent = compact || display.dataset.numberLeer || '–';
+  display.classList.toggle('is-fehlt', !compact && display.dataset.numberLeer === 'Fehlt');
   display.title = formatExactNumber(value);
+}
+
+/** Prognose-CPM und Link-CTR einer Zeile nach einer Eingabe neu zeichnen; die Zellen haben keine Felder. */
+export function aktualisiereFormatKennzahlen(itemId) {
+  const row = this._q(`.item-row[data-item-id="${itemId}"]`);
+  const item = this.items.find(i => i.id === itemId);
+  if (!row || !item) return;
+  const ctx = this.getRenderContext();
+  const hide = (col) => (isColumnVisibleForCustomer(col, ctx.isKunde, ctx.hiddenColumns) ? '' : ' display:none;');
+  const zellen = renderFormatKennzahlZellen(ctx, item, { hide });
+  for (const [spalte, html] of Object.entries(zellen)) {
+    const alt = row.querySelector(`td.${spalte}`);
+    if (alt) alt.outerHTML = html;
+  }
 }
 
 export async function handleDeleteItem(itemId) {
@@ -230,5 +255,6 @@ export const castingDetailRowActionsMethods = {
   handleFieldUpdate,
   _speichereLink,
   refreshNumberCell,
+  aktualisiereFormatKennzahlen,
   handleDeleteItem
 };

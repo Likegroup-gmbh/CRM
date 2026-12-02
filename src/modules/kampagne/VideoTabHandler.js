@@ -1,177 +1,175 @@
-import { ICON_UPLOAD_16 } from '../../core/VideoUploadUtils.js';
+// VideoTabHandler.js
+// Video-Tab im Upload-Drawer: Videos je Feedbackschleife bzw. als Finale Version (je Format)
+// im Hintergrund hochladen, vorhandene ersetzen oder löschen. Gerüst und Events: upload/uploadPane.js,
+// Inhalt: videoTabRender.js, Warteschlange: videoTabQueue.js, Bestand: videoTabExisting.js.
+
 import { backgroundUploadService, UPLOAD_EVENTS } from '../../core/BackgroundUploadService.js';
-import { icon } from '../../core/icons/IconSystem.js';
-import { videoTabShell } from './videoTabRender.js';
-import { MAX_VIDEO_MB, addFiles, bindQueueEvents, renderQueue } from './videoTabQueue.js';
-import { bindExistingEvents, loadExistingVideoAssets } from './videoTabExisting.js';
+import { installUploadPane, istBereit } from './upload/uploadPane.js';
+import { createLokaleVorschau, createPosterSpeicher, vorschauFreigeben } from './upload/uploadVorschau.js';
+import { fortschrittAbonnieren, fortschrittPatchen, hatAktiveJobs } from './upload/uploadFortschritt.js';
+import { naechstesFormat } from './upload/uploadFormat.js';
+import { VIDEO_KINDS, videoTabInhaltHtml } from './videoTabRender.js';
+import { chipAenderung, dateienAufnehmen, rundeSetzen } from './videoTabQueue.js';
+import { deleteExistingAsset, loadExistingVideoAssets, replaceMitDatei } from './videoTabExisting.js';
 
 export class VideoTabHandler {
   constructor(drawer) {
     this.drawer = drawer;
+    this.tab = 'video';
+    this.prefix = 'video';
+    this.inputId = 'video-upload-file-input';
+    this.accept = 'video/*,.mp4,.mov,.avi,.mkv,.webm';
     this._queue = [];
-    this._isUploading = false;
     this._existingVersions = [];
     this._existingAssets = [];
+    this._geladen = false;
+    this._zielRunde = null;
+    this._posterSpeicher = createPosterSpeicher();
+    this._vorschau = createLokaleVorschau(q => this._vorschauFertig(q));
+    this._paneInit();
     this._onVideoDoneBound = (e) => this._onVideoDoneEvent(e);
   }
 
-  get isUploading() { return this._isUploading; }
+  // Video-Uploads laufen im Hintergrund und blockieren das Schließen nicht
+  get isUploading() { return false; }
+
+  get anzahl() { return this._existingAssets.length; }
 
   reset() {
-    this._queue = [];
-    this._isUploading = false;
+    this._queueLeeren();
     this._existingAssets = [];
+    this._existingVersions = [];
+    this._geladen = false;
+    this._zielRunde = null;
+    this._paneInit();
+    this.abmelden();
     window.removeEventListener(UPLOAD_EVENTS.VIDEO_DONE, this._onVideoDoneBound);
   }
 
-  async _loadExistingVersions() {
-    if (!this.drawer.videoId) return [];
-    try {
-      const { data, error } = await window.supabase
-        .from('kooperation_video_asset')
-        .select('version_number')
-        .eq('video_id', this.drawer.videoId)
-        .eq('is_final', false);
-      if (error) return [];
-      return [...new Set((data || []).map(a => a.version_number).filter(v => typeof v === 'number'))];
-    } catch (err) {
-      console.error('[VideoTabHandler] _loadExistingVersions:', err);
-      return [];
-    }
+  /** Beim Schließen: Fortschritt nicht mehr verfolgen (VIDEO_DONE bleibt, siehe VideoUploadDrawer.destroy). */
+  abmelden() {
+    this._abo?.();
+    this._abo = null;
   }
 
-  _loadExistingVideoAssets() {
+  laden() {
     return loadExistingVideoAssets(this);
   }
 
-  _addFiles(files) {
-    addFiles(this, files);
+  /** Feedbackschleife, in die neue Dateien standardmäßig gehen. */
+  _ziel() {
+    if (this._zielRunde) return this._zielRunde;
+    return this._existingVersions.length ? Math.max(...this._existingVersions) : 1;
   }
 
-  // ─── Render ────────────────────────────────────────────────
+  _addFiles(files) {
+    dateienAufnehmen(this, files);
+  }
 
-  renderTab(activeTab) {
-    const maxSize = MAX_VIDEO_MB >= 1024 ? `${MAX_VIDEO_MB / 1024} GB` : `${MAX_VIDEO_MB} MB`;
-    return videoTabShell(activeTab, `
-      <div class="upload-dropzone" id="video-upload-dropzone">
-        <div class="dropzone-content">
-          ${icon('upload')}
-          <p class="dropzone-text">Videos hierher ziehen oder <button type="button" class="dropzone-browse-btn">Dateien auswählen</button></p>
-          <p class="dropzone-hint">MP4, MOV, AVI, MKV – max. ${maxSize} pro Datei</p>
-        </div>
-        <input type="file" id="video-upload-file-input" accept="video/*,.mp4,.mov,.avi,.mkv,.webm" multiple style="display:none"/>
-      </div>
+  _dateienAufnehmen(files, ziel) {
+    dateienAufnehmen(this, files, ziel);
+  }
 
-      <div class="upload-file-list" id="video-upload-queue"></div>
+  _vorschauFertig(q) {
+    if (q.isFinal && !q.formatManuell) q.variantName = naechstesFormat(q.breite, q.hoehe) || q.variantName;
+    this._rendern();
+  }
 
-      <div class="upload-progress-container" id="video-upload-progress" style="display:none;">
-        <div class="upload-progress-bar">
-          <div class="upload-progress-fill" id="video-upload-progress-fill" style="width:0%"></div>
-        </div>
-        <div class="upload-progress-text" id="video-upload-progress-text">Wird hochgeladen... 0%</div>
-      </div>
-    `, { submitIcon: ICON_UPLOAD_16, submitLabel: 'Hochladen' });
+  _inhaltHtml() {
+    return videoTabInhaltHtml(this);
+  }
+
+  _footerZustand() {
+    return this._footerStandard({
+      aktiv: hatAktiveJobs(this.drawer.videoId, VIDEO_KINDS),
+      frisch: this._existingAssets.filter(a => this._istFrisch(a)).length,
+    });
+  }
+
+  _posterQuellen() {
+    return new Map(this._existingAssets.map(a => [`video:${a.id}`, { typ: 'video', asset: a }]));
   }
 
   // ─── Events ────────────────────────────────────────────────
 
-  bindEvents(panel) {
-    document.getElementById('video-upload-cancel-btn')?.addEventListener('click', () => this.drawer.close());
-    document.getElementById('video-upload-submit-btn')?.addEventListener('click', () => this._submit());
-
-    this._bindDropzone(panel);
-
-    bindQueueEvents(this);
-    bindExistingEvents(this);
-    this._updateSubmitButtonState();
-  }
-
-  _submit() {
-    if (this._isUploading || this._queue.length === 0) return;
-    this.handleUpload();
-  }
-
-  _bindDropzone(panel) {
-    const dropzone = document.getElementById('video-upload-dropzone');
-    const fileInput = document.getElementById('video-upload-file-input');
-    const browseBtn = panel?.querySelector('#upload-tab-video .dropzone-browse-btn');
-
-    browseBtn?.addEventListener('click', () => fileInput?.click());
-    fileInput?.addEventListener('change', (e) => {
-      if (e.target.files?.length) addFiles(this, Array.from(e.target.files));
-      fileInput.value = '';
+  bindEvents() {
+    this._bindPane();
+    this.abmelden();
+    this._abo = fortschrittAbonnieren({
+      videoId: this.drawer.videoId,
+      kinds: VIDEO_KINDS,
+      onStruktur: () => this._rendern(),
+      onFortschritt: (item) => { if (!fortschrittPatchen(this._pane(), item)) this._rendern(); },
     });
-
-    dropzone?.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-    dropzone?.addEventListener('dragleave', () => { dropzone.classList.remove('dragover'); });
-    dropzone?.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      const files = e.dataTransfer.files;
-      if (files?.length) addFiles(this, Array.from(files));
-    });
+    if (hatAktiveJobs(this.drawer.videoId, VIDEO_KINDS)) this._listenForVideoDone();
+    this._rendern();
   }
 
-  _updateSubmitButtonState() {
-    const submitBtn = document.getElementById('video-upload-submit-btn');
-    if (!submitBtn) return;
-    const hasItems = this._queue.length > 0;
-    const allVariantsNamed = this._queue.every(q => q.variantName.trim().length > 0);
-    submitBtn.disabled = !hasItems || !allVariantsNamed;
+  _aktion(name, el) {
+    const max = this._existingVersions.length ? Math.max(...this._existingVersions) : 0;
+    if (name === 'loeschen') {
+      const asset = this._existingAssets.find(a => a.id === el.dataset.id);
+      if (asset) deleteExistingAsset(this, asset);
+    } else if (name === 'ersetzen') {
+      this._waehlen({ ersetzen: el.dataset.id, versionNumber: parseInt(el.dataset.version, 10) || 1, variantName: el.dataset.variant || '' });
+    } else if (name === 'finale-waehlen') {
+      this._waehlen({ isFinal: true, variantName: el.dataset.variante });
+    } else if (name === 'runde-starten') {
+      rundeSetzen(this, max + 1);
+    } else if (name === 'runde-zurueck') {
+      rundeSetzen(this, max || 1);
+    }
   }
 
-  // ─── Upload (Enqueue Background) ───────────────────────────
+  _wechsel(el) {
+    chipAenderung(this, el);
+  }
 
-  /** Abschluss-Event abonnieren (nur Refresh, wenn der Drawer noch offen ist). */
+  _ersetzenMitDatei(ziel, file) {
+    replaceMitDatei(this, ziel, file);
+  }
+
+  // ─── Upload (Hintergrund) ──────────────────────────────────
+
+  /** Abschluss-Event abonnieren (Refresh und Callbacks, auch wenn der Drawer zu ist). */
   _listenForVideoDone() {
     window.removeEventListener(UPLOAD_EVENTS.VIDEO_DONE, this._onVideoDoneBound);
     window.addEventListener(UPLOAD_EVENTS.VIDEO_DONE, this._onVideoDoneBound);
   }
 
-  async handleUpload() {
-    if (this._queue.length === 0 || this._isUploading) return;
-
-    // Re-Entry-Schutz: bereits laufender Job für diese videoId?
-    const active = backgroundUploadService.getActiveJobsForVideo(this.drawer.videoId);
-    if (active.length > 0) {
-      this.showError('Für dieses Video läuft bereits ein Upload im Hintergrund.');
-      return;
-    }
-
-    this.hideError();
-
-    const videoName = this.drawer.metadaten?.videoName || null;
-    const queueSnapshot = this._queue.map(q => ({
-      file: q.file,
-      variantName: q.variantName,
-      versionNumber: q.versionNumber,
-      isFinal: !!q.isFinal,
-    }));
+  /** Bereite Dateien als ein Job; Dateien mit HEVC-Hinweis bleiben in der Warteschlange. */
+  _hochladen() {
+    const bereit = this._queue.filter(istBereit);
+    if (!bereit.length) return null;
 
     this._listenForVideoDone();
-
     const jobId = backgroundUploadService.enqueueVideoJob({
       videoId: this.drawer.videoId,
       metadaten: this.drawer.metadaten,
-      queue: queueSnapshot,
-      videoName,
+      queue: bereit.map(q => ({
+        file: q.file,
+        variantName: q.isFinal ? q.variantName : '',
+        versionNumber: q.isFinal ? 1 : q.versionNumber,
+        isFinal: !!q.isFinal,
+      })),
+      videoName: this.drawer.metadaten?.videoName || null,
     });
-
-    // Queue lokal leeren — der Job ist jetzt der "Source of Truth"
-    this._queue = [];
-    renderQueue(this);
-    this._updateSubmitButtonState();
-
+    this._eigeneJobs.add(jobId);
+    this._seit ||= Date.now();
+    bereit.forEach(vorschauFreigeben);
+    this._queue = this._queue.filter(q => !istBereit(q));
+    this._rendern();
     return jobId;
+  }
+
+  handleUpload() {
+    return this._hochladen();
   }
 
   _onVideoDoneEvent(e) {
     const { videoId } = e.detail || {};
     if (videoId !== this.drawer.videoId) return;
-    // Drawer noch offen? Asset-Liste refreshen
-    if (document.getElementById('existing-videos-list')) {
-      loadExistingVideoAssets(this);
-    }
+    if (this._pane()) loadExistingVideoAssets(this);
     if (typeof this.drawer.onSuccess === 'function') {
       this.drawer.onSuccess(e.detail?.result?.linkContent || null, null,
         e.detail?.result?.videoName || null, e.detail?.result?.folderUrl || null);
@@ -181,18 +179,10 @@ export class VideoTabHandler {
     }
   }
 
-  // ─── Error Helpers ─────────────────────────────────────────
-
-  showError(msg) {
-    const el = document.getElementById('video-upload-error');
-    if (el) {
-      el.textContent = msg;
-      el.style.display = 'block';
-    }
-  }
-
-  hideError() {
-    const el = document.getElementById('video-upload-error');
-    if (el) el.style.display = 'none';
+  showError(text) {
+    this._meldungen.push({ ton: 'fehler', titel: 'Fehler', text });
+    this._rendern();
   }
 }
+
+installUploadPane(VideoTabHandler.prototype);

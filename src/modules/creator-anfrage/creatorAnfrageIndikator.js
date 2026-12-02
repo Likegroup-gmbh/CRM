@@ -11,19 +11,25 @@ const ANTWORT = {
   kein_interesse: { label: 'Kein Interesse', klasse: 'is-kein-interesse' },
 };
 
-export function renderAnfrageIndikator(stand) {
+/** Empfänger, Anzahl der Mails und Antwort, eine Angabe je Zeile. */
+export function anfrageTooltip(stand) {
   if (!stand?.letzte) return '';
   const { letzte, antwort, anzahl } = stand;
   const an = letzte.typ === 'management'
     ? `an Management ${letzte.managementName || ''}`.trim()
     : 'an Creator';
-  const teile = [
+  return [
     `Angeschrieben ${datumKurz(letzte.datum)} ${an} (${letzte.email})`,
     anzahl > 1 ? `${anzahl} Mails` : '',
     antwort ? `Antwort: ${ANTWORT[antwort.antwort]?.label || ''}${antwort.nachricht ? ` – „${antwort.nachricht}“` : ''}` : 'Noch keine Antwort',
-  ].filter(Boolean);
+  ].filter(Boolean).join('\n');
+}
+
+export function renderAnfrageIndikator(stand) {
+  if (!stand?.letzte) return '';
+  const { letzte, antwort } = stand;
   const klasse = antwort ? ANTWORT[antwort.antwort]?.klasse || '' : '';
-  return `<span class="anfrage-indikator ${klasse}" title="${escapeHtml(teile.join('\n'))}">${MAIL_ICON}<span>${escapeHtml(datumKurz(letzte.datum))}</span></span>`;
+  return `<span class="anfrage-indikator ${klasse}" title="${escapeHtml(anfrageTooltip(stand))}">${MAIL_ICON}<span>${escapeHtml(datumKurz(letzte.datum))}</span></span>`;
 }
 
 export async function ladeIndikatorStand(detail) {

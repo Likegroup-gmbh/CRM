@@ -11,20 +11,26 @@ import {
 } from '../../core/ui/verknuepfungPill.js';
 import { renderTabellenSchalter } from './videoTableSchalter.js';
 import { produkteDerVideoideen } from './kooperationProdukte.js';
+import { ZELLEN_PILL_ZEICHEN } from './videoTableMediaCells.js';
 
 export function darfProdukteVerwalten() {
   const ps = window.permissionSystem;
   return !!ps && !ps.isKunde && !ps.isInvestor && (ps.canEdit?.('kooperation') ?? false);
 }
 
-function produktPill(produkt) {
+const BEFUELLUNG_HTML = '<span class="spinner-small verknuepfung-pill__befuellung" role="img" aria-label="Wird aus dem Shop befüllt" title="Wird aus dem Shop befüllt"></span>';
+
+function produktPill(produkt, befuellung = false) {
   const name = (produkt?.name || '').trim() || 'Unbekannt';
-  if (!produkt?.id || window.permissionSystem?.isKunde) return renderVerknuepfungPillStatisch({ kind: 'produkt', label: name });
+  const maxZeichen = ZELLEN_PILL_ZEICHEN;
+  if (!produkt?.id || window.permissionSystem?.isKunde) return renderVerknuepfungPillStatisch({ kind: 'produkt', label: name, maxZeichen });
   const href = `/produkt/${produkt.id}`;
   return renderVerknuepfungPill({
     kind: 'produkt',
     label: name,
+    maxZeichen,
     href,
+    trailingHtml: befuellung ? BEFUELLUNG_HTML : '',
     attrs: `onclick="event.preventDefault(); window.navigateTo('${href}')"`
   });
 }
@@ -40,10 +46,7 @@ function produktZeile(link, verwalten) {
   const loesen = verwalten
     ? `<button type="button" class="produkt-zeile__loesen" data-action="produkt-loesen" data-link-id="${escapeHtml(link.id)}" title="Verknüpfung lösen" aria-label="Verknüpfung lösen">${icon('x-mark')}</button>`
     : '';
-  return `<div class="produkt-zeile" data-link-id="${escapeHtml(link.id)}">
-      <div class="produkt-zeile__kopf">${produktPill(link.produkt)}${loesen}</div>
-      ${schalter}
-    </div>`;
+  return `<div class="produkt-zeile" data-link-id="${escapeHtml(link.id)}">${produktPill(link.produkt, !!link._befuellung)}${schalter}${loesen}</div>`;
 }
 
 export function renderProduktZelle(ctx) {
@@ -57,12 +60,12 @@ export function renderProduktZelle(ctx) {
     : '';
 
   if (links.length) {
-    return `<div class="produkt-zelle">${links.map(l => produktZeile(l, verwalten)).join('')}${hinzufuegen}</div>`;
+    return `<div class="produkt-zelle"><div class="produkt-zelle__liste">${links.map(l => produktZeile(l, verwalten)).join('')}</div>${hinzufuegen}</div>`;
   }
 
   const ausIdee = produkteDerVideoideen(ctx.allVideos || ctx.videos);
   const hinweis = ausIdee.length
-    ? `<div class="produkt-zelle__idee" title="Produkt der Videoidee">${ausIdee.map(p => renderVerknuepfungPillStatisch({ kind: 'produkt', label: p.name || 'Produkt' })).join('')}</div>`
+    ? `<div class="produkt-zelle__liste produkt-zelle__idee" title="Produkt der Videoidee">${ausIdee.map(p => renderVerknuepfungPillStatisch({ kind: 'produkt', label: p.name || 'Produkt', maxZeichen: ZELLEN_PILL_ZEICHEN })).join('')}</div>`
     : '';
   if (!hinweis && !hinzufuegen) return '<span class="strategie-cell-muted">–</span>';
   return `<div class="produkt-zelle">${hinweis}${hinzufuegen}</div>`;

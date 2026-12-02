@@ -309,7 +309,6 @@ SkriptEditorView.prototype.cleanup = async function() {
   this.inlineEdit.detach();
   try { await this._blocks.flush(); } catch (_) { /* Abbau trotzdem */ }
   this._toolbar.destroy();
-  this.unbindKopfMenu();
   this.unbindStatusWahl();
   this.cleanupGenJob();
   this.genStatus = null;

@@ -6,7 +6,7 @@
 import { setSkriptFreigabe } from '../strategie/service/strategieFreigabe.js';
 import { openSkriptCreateDrawer } from '../skripte/SkriptCreateDrawer.js';
 import { openLinkVideoideeDrawer } from './LinkVideoideeDrawer.js';
-import { ideeVon } from './videoTableKonzeptSkriptZellen.js';
+import { ideeVon, kannKonzeptFreigeben } from './videoTableKonzeptSkriptZellen.js';
 import { findeVideo, markiereEigeneAenderung, patchVideo } from './videoTableStorePatch.js';
 
 /** Alle Content-Stücke mit dieser Videoidee bekommen den neuen Stand. */
@@ -42,6 +42,11 @@ function videoideeVerknuepfen(t, btn) {
     kampagneId: t.kampagneId,
     produktionId: t.produktionId || null,
     briefingId: t.briefingId || null,
+    kannFreigeben: kannKonzeptFreigeben(),
+    onFreigabe: (idee) => {
+      patchIdee(t, idee.id, { skript_freigabe: true, ...(idee.produkt ? { produkt: idee.produkt } : {}) });
+      t.refilter();
+    },
     onDone: (idee) => {
       markiereEigeneAenderung(t, treffer.video.id);
       patchVideo(t, treffer.video.id, {

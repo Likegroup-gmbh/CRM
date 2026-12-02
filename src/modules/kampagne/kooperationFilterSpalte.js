@@ -166,7 +166,7 @@ export function mountKooperationFilter(detail) {
   if (!filter) return;
   filter.mount({
     root: document.getElementById('workflow-pane-kooperationen'),
-    toggleRoot: document.querySelector('.kampagne-tab-chrome[data-chrome="kooperationen"]'),
+    toggleRoot: document.querySelector('.kampagne-tab-view[data-chrome="kooperationen"]'),
     onChange: ({ values, sort }) => {
       detail.store?.setColumnFilters(values);
       detail.store?.setKooperationSort(sort);

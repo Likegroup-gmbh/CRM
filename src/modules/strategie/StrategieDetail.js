@@ -16,8 +16,8 @@ import { loadStrategiePersonas, strategiePersonaOptions } from './strategiePerso
 import { EntityCustomColumnsManager } from '../../core/customColumns/EntityCustomColumnsManager.js';
 import { isCustomColumnId, makeCustomColumnId } from '../../core/customColumns/entityColumnUtils.js';
 import { hatEigeneReihenfolge, uebernehmeEigeneReihenfolge } from './strategieSpaltenfolge.js';
-import { renderToolbarMenu, renderToolbarMenuItem, renderToolbarListenKopf, bindToolbarMenu } from '../../core/components/ToolbarMenu.js';
-import { icon } from '../../core/icons/IconSystem.js';
+import { renderToolbarListenKopf } from '../../core/components/ToolbarMenu.js';
+import { renderKonzeptActions, renderKonzeptViewTools } from './strategieToolbarActions.js';
 import { VideoideeVorschlagPanel } from './VideoideeVorschlagPanel.js';
 import { KonzeptLikyPanel } from './KonzeptLikyPanel.js';
 import { isVideoideeVorschlag } from './videoideeVorschlag.js';
@@ -67,6 +67,7 @@ export class StrategieDetail {
     this.konzeptLiky = new KonzeptLikyPanel(this);
     this.root = null;
     this.chromeRoot = null;
+    this.viewRoot = null;
     this.embedded = false;
     this.tableFilter = null;
   }
@@ -75,17 +76,21 @@ export class StrategieDetail {
     return this.root || window.content;
   }
 
+  // Eingebettet liegen Aktionen (chromeRoot) und Filter (viewRoot) außerhalb von root.
+  _roots() {
+    return [this._getRoot(), this.chromeRoot, this.viewRoot].filter(Boolean);
+  }
+
   _q(selector) {
-    return this._getRoot()?.querySelector(selector)
-      || this.chromeRoot?.querySelector(selector)
-      || null;
+    for (const root of this._roots()) {
+      const hit = root.querySelector(selector);
+      if (hit) return hit;
+    }
+    return null;
   }
 
   _qq(selector) {
-    const root = this._getRoot();
-    const fromRoot = root ? [...root.querySelectorAll(selector)] : [];
-    if (!this.chromeRoot) return fromRoot;
-    return fromRoot.concat([...this.chromeRoot.querySelectorAll(selector)]);
+    return this._roots().flatMap(root => [...root.querySelectorAll(selector)]);
   }
 
   _getHScrollTarget(fallback) {
@@ -129,12 +134,13 @@ export class StrategieDetail {
     await this._loadStages(strategieId);
   }
 
-  async init(strategieId, { root, chromeRoot, embedded } = {}) {
+  async init(strategieId, { root, chromeRoot, viewRoot, embedded } = {}) {
     this.strategieId = strategieId;
     this.tableFilter?.destroy();
     this.tableFilter = null;
     this.root = root || window.content;
     this.chromeRoot = chromeRoot || null;
+    this.viewRoot = viewRoot || null;
     this.embedded = !!embedded;
     this._applyCaps();
 
@@ -198,12 +204,17 @@ export class StrategieDetail {
     const table = this.tableFilter.renderLayout(this.renderItemsTable());
     const mountFilter = () => this.tableFilter.mount({
       root: rootEl,
-      toggleRoot: this.chromeRoot,
+      toggleRoot: this.viewRoot || this.chromeRoot,
       onChange: () => this.rerenderItemsTable()
     });
 
     if (this.embedded && this.chromeRoot) {
-      this.chromeRoot.innerHTML = this.renderAddItemActions();
+      if (this.viewRoot) {
+        this.viewRoot.innerHTML = renderKonzeptViewTools(this);
+        this.chromeRoot.innerHTML = renderKonzeptActions(this);
+      } else {
+        this.chromeRoot.innerHTML = this.renderAddItemActions();
+      }
       rootEl.innerHTML = table;
       mountFilter();
       return;
@@ -228,37 +239,7 @@ export class StrategieDetail {
   }
 
   renderAddItemActions() {
-    const toggle = this.tableFilter?.renderToggle() || '';
-    if (!this.canEdit && !this.canCreate) return toggle;
-    const shareIcon = `
-      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 256 256">
-        <path d="M229.66,109.66l-48,48a8,8,0,0,1-11.32-11.32L204.69,112H165a88,88,0,0,0-85.23,66,8,8,0,0,1-15.5-4A103.94,103.94,0,0,1,165,96h39.71L170.34,61.66a8,8,0,0,1-11.32-11.32l48,48A8,8,0,0,1,229.66,109.66ZM192,208H40V88a8,8,0,0,0-16,0V216a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16Z"></path>
-      </svg>`;
-    const kategorienIcon = `${icon('tag')}`;
-    const tabelleAnpassenIcon = `${icon('adjustments-horizontal')}`;
-
-    const primary = this.canEdit ? `
-          <button type="button" class="mdc-btn" id="btn-open-add-drawer">
-            ${icon('plus-lg', { className: 'icon-16' })}
-            Hinzufügen
-          </button>
-    ` : '';
-    const menu = this.canEdit ? renderToolbarMenu({
-      toggleId: 'btn-strategie-toolbar-menu',
-      itemsHtml: `
-              ${renderToolbarMenuItem({ id: 'btn-share-strategie', title: 'Liste per E-Mail teilen', icon: shareIcon, label: 'Teilen' })}
-              ${renderToolbarMenuItem({ id: 'btn-strategie-casting-link', title: this.strategie?.creator_auswahl_id ? 'Casting-Verknüpfung lösen' : 'Casting verknüpfen', icon: icon('link'), label: this.strategie?.creator_auswahl_id ? 'Casting lösen' : 'Casting verknüpfen' })}
-              ${renderToolbarMenuItem({ id: 'btn-manage-kategorien', title: 'Kategorien verwalten', icon: kategorienIcon, label: 'Kategorien' })}
-              ${renderToolbarMenuItem({ id: 'btn-strategie-detail-column-visibility', title: 'Spaltenreihenfolge und Sichtbarkeit', icon: tabelleAnpassenIcon, label: 'Tabelle anpassen' })}
-            `
-    }) : '';
-
-    return `
-          ${toggle}
-          ${primary}
-          <div id="videoidee-vorschlag-block"></div>
-          ${menu}
-    `;
+    return `${renderKonzeptViewTools(this)}${renderKonzeptActions(this)}`;
   }
 
   renderAddItemSection() {
@@ -560,11 +541,6 @@ export class StrategieDetail {
     // Toolbar, Teilen, Drawer und Kategorien sind Write-/Config-Aktionen:
     // nur intern UND mit edit-Recht (Investor ist view-only).
     if (!this.isKunde && this.canEdit) {
-      const toolbarMenu = this._q('.toolbar-menu');
-      if (toolbarMenu) {
-        this._boundEventListeners.add(bindToolbarMenu(toolbarMenu));
-      }
-
       const shareBtn = this._q('#btn-share-strategie');
       if (shareBtn) {
         const handler = () => window.shareListDrawer?.open({

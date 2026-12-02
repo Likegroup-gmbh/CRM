@@ -7,6 +7,7 @@
 import { renderPlatformChip, renderStaticChip } from '../../core/components/chipCell.js';
 import { formatCompactNumber, formatExactNumber } from '../../core/format/compactNumber.js';
 import { escapeHtml } from '../../core/format.js';
+import { renderVerknuepfenPill } from '../../core/ui/verknuepfungPill.js';
 import { istBestaetigt } from './kampagneLivePerformance.js';
 
 export const POST_ZELLE_TITEL = 'Wird in der Auswertung gepflegt';
@@ -24,9 +25,22 @@ export function postsDesVideos(store, videoId) {
   return (store?.livePosts || []).filter(p => p.video_id === videoId);
 }
 
-function linkEingabe(videoId) {
+/** Inline-Eingabe, die der Klick auf „Link hinzufügen“ an Stelle der Pill setzt. */
+export function liveLinkEingabe(videoId) {
   return `<input type="url" class="live-link-eingabe" data-action="live-link" data-video-id="${escapeHtml(videoId)}"
-    placeholder="+ Link" aria-label="Live-Link hinzufügen" autocomplete="off">`;
+    placeholder="https://…" aria-label="Live-Link hinzufügen" autocomplete="off">`;
+}
+
+export function liveLinkHinzufuegenPill(videoId) {
+  return renderVerknuepfenPill({
+    label: 'Link hinzufügen',
+    className: 'verknuepfung-pill--sekundaer',
+    attrs: `data-action="live-link-oeffnen" data-video-id="${escapeHtml(videoId)}"`
+  });
+}
+
+function linkNeu(videoId) {
+  return `<div class="live-link-neu">${liveLinkHinzufuegenPill(videoId)}</div>`;
 }
 
 export function renderLivePostsInner(posts, koop, { videoId = null, bearbeitbar = false } = {}) {
@@ -42,7 +56,7 @@ export function renderLivePostsInner(posts, koop, { videoId = null, bearbeitbar 
       return chip && !istBestaetigt(p) ? `<span class="video-post-entwurf">${chip}</span>` : chip;
     })
     .filter(Boolean);
-  const eingabe = bearbeitbar && videoId ? linkEingabe(videoId) : '';
+  const eingabe = bearbeitbar && videoId ? linkNeu(videoId) : '';
   if (!chips.length && !eingabe) return `<span class="stacked-video-empty" title="${POST_ZELLE_TITEL}">-</span>`;
   return `<div class="video-post-links">${chips.join('')}${eingabe}</div>`;
 }

@@ -172,7 +172,7 @@ describe('Filter-Button in der Toolbar', () => {
 
     expect(doc.getElementById('casting-filter-toggle')).not.toBeNull();
     expect(doc.querySelector('.sourcing-status-filter-submenu')).toBeNull();
-    expect(doc.getElementById('btn-share-sourcing').closest('.toolbar-menu-dropdown')).not.toBeNull();
+    expect(doc.getElementById('btn-share-sourcing').closest('.toolbar-menu .actions-dropdown')).not.toBeNull();
   });
 
   it('zeigt Kunden den Filter-Button, aber kein Plus-Menü', () => {

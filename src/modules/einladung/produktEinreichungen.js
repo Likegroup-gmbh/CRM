@@ -7,13 +7,29 @@
 //    Eingang zeigt nur deren Einreichungen und der Tab bekommt den Zähler.
 
 import { mountEinreichungInbox, istStaff } from './EinreichungInbox.js';
+import { OVERFLOW_ICON, renderToolbarMenu } from '../../core/components/ToolbarMenu.js';
+import { escapeHtml } from '../../core/format.js';
 import {
   KUNDE_EINLADEN_ACTION,
+  KUNDE_EINLADEN_LABEL,
   ohneLinieHinweis,
   oeffneKundeEinladen,
   produktEinladungKontext,
   renderKundeEinladenButton
 } from './kundeEinladen.js';
+
+const KNOPF = `[data-create-action="${KUNDE_EINLADEN_ACTION}"], [data-produkt-kunde-einladen]`;
+
+// Ohne data-create-action: die Topbar delegiert das Attribut an die Briefing-Einladung.
+function renderEinladenOverflow(reason) {
+  if (window.isInternal?.() === false) return '';
+  const sperre = reason ? ` disabled aria-disabled="true" title="${escapeHtml(reason)}"` : '';
+  return renderToolbarMenu({
+    toggleIcon: OVERFLOW_ICON,
+    sektion: 'Produkte',
+    itemsHtml: `<button type="button" class="action-item${reason ? ' action-disabled' : ''}" role="menuitem" data-produkt-kunde-einladen${sperre}>${KUNDE_EINLADEN_LABEL}</button>`
+  });
+}
 
 /** Kontext der Liste: Linie (Produkte-Tab), sonst Marke vor Unternehmen. */
 export function einladungsKontext(list) {
@@ -49,12 +65,15 @@ export async function mountProduktEinladung(list, root = list.mountRoot || docum
   const kontext = einladungsKontext(list);
   const embed = !!list.embedScope;
 
-  const actions = root.querySelector('.table-actions');
-  if (actions && kontext.unternehmenId && !actions.querySelector(`[data-create-action="${KUNDE_EINLADEN_ACTION}"]`)) {
+  // Im Produktionsflow stehen die Aktionen in der Topbar: dort als Overflow neben Sekundär und Primär.
+  const topbar = list.embedChrome?.chromeRoot || null;
+  const actions = topbar || root.querySelector('.table-actions');
+  if (actions && kontext.unternehmenId && !actions.querySelector(KNOPF)) {
     // Auf dem Produkte-Tab braucht die Einladung eine Linie, an die das Produkt kommt.
     const reason = embed && !kontext.briefingId ? ohneLinieHinweis() : '';
-    actions.insertAdjacentHTML('afterbegin', renderKundeEinladenButton({ reason }));
-    actions.querySelector(`[data-create-action="${KUNDE_EINLADEN_ACTION}"]`)?.addEventListener('click', () => {
+    if (topbar) topbar.insertAdjacentHTML('beforeend', renderEinladenOverflow(reason));
+    else actions.insertAdjacentHTML('afterbegin', renderKundeEinladenButton({ reason }));
+    actions.querySelector(KNOPF)?.addEventListener('click', () => {
       oeffneKundeEinladen(produktEinladungKontext({
         unternehmenId: kontext.unternehmenId,
         markeId: kontext.markeId,
@@ -65,14 +84,15 @@ export async function mountProduktEinladung(list, root = list.mountRoot || docum
   }
 
   const anker = root.querySelector('.table-filter-wrapper');
-  if (!anker) return;
+  if (!anker && !topbar) return;
   let host = root.querySelector('[data-produkt-einreichungen]');
   if (!host) {
     host = document.createElement('div');
     host.className = 'einreichung-inbox';
     host.dataset.produktEinreichungen = '';
     host.hidden = true;
-    anker.insertAdjacentElement('afterend', host);
+    if (anker) anker.insertAdjacentElement('afterend', host);
+    else root.prepend(host);
   }
   await mountEinreichungInbox({
     art: 'produkt',

@@ -55,6 +55,25 @@ function renderOption(option, activeValue) {
   `;
 }
 
+function renderCheckOption(option, werte) {
+  const an = werte.includes(String(option.value));
+  return `
+    <label class="table-select__item table-select__item--check${an ? ' is-active' : ''}">
+      <input type="checkbox" value="${escapeHtml(option.value)}"${an ? ' checked' : ''}>
+      <span class="table-select__item-label">${escapeHtml(option.label)}</span>
+    </label>
+  `;
+}
+
+function leseWerte(wrapper) {
+  try {
+    const werte = JSON.parse(wrapper.dataset.value || '[]');
+    return Array.isArray(werte) ? werte.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Ob ein Select fuer den aktuellen Nutzer klickbar ist. Nicht pauschal per
  * Rolle sperren: die Call-Site sagt mit kundeDarfWaehlen explizit, ob der
@@ -89,6 +108,11 @@ export function tableSelectDisabled({ gastReadonly = false, isKunde = false, kun
  *                                       bestehende Tabellen unveraendert bleiben.
  * @param {string}   [config.inputClass] Klassen am hidden input
  * @param {object}   [config.inputData]  data-* am hidden input, Schluessel ohne data-
+ * @param {boolean}  [config.multiple]   Checkbox-Liste, value ist ein Array. Das Panel bleibt
+ *                                       beim Anklicken offen; das Change-Event feuert beim
+ *                                       Schliessen mit dem Array, nur wenn sich etwas geaendert hat.
+ * @param {string}   [config.hinweis]    Zeile oben im Panel (z. B. zu einem Altwert)
+ * @param {string}   [config.variant]    'tag': Trigger als Pille in der Farbe der aktiven Option
  */
 export function renderTableSelect({
   field,
@@ -101,11 +125,17 @@ export function renderTableSelect({
   input = '',
   inputClass = '',
   inputData = null,
-  matchWidth = false
+  matchWidth = false,
+  multiple = false,
+  hinweis = '',
+  variant = ''
 } = {}) {
-  const active = options.find(o => String(o.value) === String(value));
-  const label = active?.label || placeholder;
-  const isEmpty = !active || (Boolean(input) && (value ?? '') === '');
+  const werte = multiple ? (Array.isArray(value) ? value : []).map(String) : null;
+  const active = multiple ? null : options.find(o => String(o.value) === String(value));
+  const label = multiple
+    ? options.filter(o => werte.includes(String(o.value))).map(o => o.label).join(', ') || placeholder
+    : active?.label || placeholder;
+  const isEmpty = multiple ? !werte.length : !active || (Boolean(input) && (value ?? '') === '');
 
   const triggerClasses = [
     'table-select__trigger',
@@ -113,30 +143,36 @@ export function renderTableSelect({
     isEmpty ? 'table-select__trigger--empty' : ''
   ].filter(Boolean).join(' ');
 
+  const title = multiple && !isEmpty ? ` title="${escapeHtml(label)}"` : '';
   const trigger = disabled
-    ? `<span class="${triggerClasses}">
+    ? `<span class="${triggerClasses}"${title}>
          ${renderDot(active)}
          <span class="table-select__label">${escapeHtml(label)}</span>
        </span>`
-    : `<button type="button" class="${triggerClasses}" aria-haspopup="listbox" aria-expanded="false">
+    : `<button type="button" class="${triggerClasses}" aria-haspopup="listbox" aria-expanded="false"${title}>
          ${renderDot(active)}
          <span class="table-select__label">${escapeHtml(label)}</span>
          ${CHEVRON_ICON}
        </button>`;
+  const dataValue = multiple ? JSON.stringify(werte) : (value ?? '');
+  const variantKlasse = variant ? ` table-select--${escapeHtml(variant)}` : '';
+  const farbe = variant && active?.color ? ` style="--table-select-farbe: ${escapeHtml(active.color)}"` : '';
 
   return `
-    <div class="table-select"
+    <div class="table-select${variantKlasse}"${farbe}
          data-table-select
          data-field="${escapeHtml(field)}"
          data-item-id="${escapeHtml(itemId)}"
-         data-value="${escapeHtml(value ?? '')}"
-         ${matchWidth ? 'data-match-width' : ''}>
+         data-value="${escapeHtml(dataValue)}"
+         ${matchWidth ? 'data-match-width' : ''}
+         ${multiple ? 'data-multiple' : ''}>
       ${input ? `<input type="hidden" name="${escapeHtml(input)}" value="${escapeHtml(value ?? '')}" data-table-select-input${inputClass ? ` class="${escapeHtml(inputClass)}"` : ''}${renderInputData(inputData)}>` : ''}
       ${meta ? `<div class="table-select__meta">${escapeHtml(meta)}</div>` : ''}
       ${trigger}
       ${disabled ? '' : `
-        <div class="table-select__panel" role="listbox" aria-label="${escapeHtml(field)}">
-          ${options.map(o => renderOption(o, value)).join('')}
+        <div class="table-select__panel" role="listbox" aria-label="${escapeHtml(field)}"${multiple ? ' aria-multiselectable="true"' : ''}>
+          ${hinweis ? `<p class="table-select__hinweis">${escapeHtml(hinweis)}</p>` : ''}
+          ${options.map(o => (multiple ? renderCheckOption(o, werte) : renderOption(o, value))).join('')}
         </div>
       `}
     </div>
@@ -163,6 +199,9 @@ export class TableSelect {
         return;
       }
 
+      // Mehrfachauswahl: die Checkbox schaltet nativ, das Panel bleibt offen
+      if (e.target.closest('.table-select__portal[data-multiple]')) return;
+
       const item = e.target.closest('.table-select__portal .table-select__item');
       if (item) {
         e.preventDefault();
@@ -186,11 +225,34 @@ export class TableSelect {
   }
 
   closeAll() {
-    document.querySelectorAll('.table-select__portal').forEach(p => p.remove());
+    const aenderungen = [];
+    document.querySelectorAll('.table-select__portal').forEach((p) => {
+      const aenderung = this.mehrfachAenderung(p);
+      if (aenderung) aenderungen.push(aenderung);
+      p.remove();
+    });
     document.querySelectorAll('.table-select.show').forEach(w => {
       w.classList.remove('show');
       w.querySelector('.table-select__trigger')?.setAttribute('aria-expanded', 'false');
     });
+    aenderungen.forEach(detail => {
+      document.dispatchEvent(new CustomEvent('table-select-change', { bubbles: true, detail }));
+    });
+  }
+
+  /** Auswahl eines Mehrfach-Portals; null, wenn nichts geaendert wurde. */
+  mehrfachAenderung(portal) {
+    const wrapper = portal._sourceWrapper;
+    if (!wrapper?.hasAttribute('data-multiple')) return null;
+    const werte = [...portal.querySelectorAll('input[type="checkbox"]:checked')].map(i => i.value);
+    const vorher = leseWerte(wrapper);
+    if (werte.length === vorher.length && werte.every(v => vorher.includes(v))) return null;
+
+    wrapper.dataset.value = JSON.stringify(werte);
+    wrapper.querySelectorAll('.table-select__panel input[type="checkbox"]').forEach((i) => {
+      i.defaultChecked = werte.includes(i.value);
+    });
+    return { field: wrapper.dataset.field, itemId: wrapper.dataset.itemId, value: werte, element: wrapper };
   }
 
   toggle(wrapper) {
@@ -209,6 +271,7 @@ export class TableSelect {
     portal.classList.remove('table-select__panel');
     portal.classList.add('table-select__portal');
     portal._sourceWrapper = wrapper;
+    if (wrapper.hasAttribute('data-multiple')) portal.setAttribute('data-multiple', '');
 
     document.body.appendChild(portal);
     this.position(trigger, portal);

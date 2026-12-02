@@ -119,7 +119,7 @@ export function activeChip(detail, tabId) {
 const CHEVRON = `<span class="linien-switch__chevron">${icon('chevron-down')}</span>`;
 
 /**
- * Linien-Dropdown, fest links in der Tab-Zeile (vor "Briefing").
+ * Linien-Dropdown rechts in der Titelzeile, immer links vor den Werkzeugen des Tabs.
  * Trigger zeigt die aktive Linie, das Menü listet alle Linien, bei Bedarf
  * "Alle Linien" und am Ende "+ Briefing".
  */
@@ -185,9 +185,22 @@ export function renderListenSwitch({ items, activeId, itemAttr, title = 'Liste w
 
 const LISTE_SLOT = '[data-workflow-liste-slot]';
 
-/** Dropdown aus der Tab-Zeile entfernen (Tab verlassen, leerer Tab). */
-export function clearListenSwitch() {
-  const slot = document.querySelector(LISTE_SLOT);
+/**
+ * Rechter Slot der Tab-Zeile. Jeder Tab hat seinen eigenen (data-chrome), das CSS
+ * zeigt nur den des aktiven Tabs. Ohne tab: ein Slot ohne Tab-Zuordnung.
+ */
+export function listeSlot(tab) {
+  if (typeof document === 'undefined') return null;
+  if (tab) {
+    const eigener = document.querySelector(`${LISTE_SLOT}[data-chrome="${tab}"]`);
+    if (eigener) return eigener;
+  }
+  return document.querySelector(`${LISTE_SLOT}:not([data-chrome])`);
+}
+
+/** Dropdown aus der Tab-Zeile entfernen (leerer Tab, Ansicht geschlossen). */
+export function clearListenSwitch(tab) {
+  const slot = listeSlot(tab);
   if (slot) slot.innerHTML = '';
 }
 
@@ -196,8 +209,8 @@ export function clearListenSwitch() {
  * kommt es als Zeile oben ins Pane (inline). html '' leert den Slot.
  * @returns {{ slot: Element|null, inline: string }}
  */
-export function placeListenSwitch(html, fallbackClass) {
-  const slot = document.querySelector(LISTE_SLOT);
+export function placeListenSwitch(html, fallbackClass, tab) {
+  const slot = listeSlot(tab);
   if (slot) {
     slot.innerHTML = html;
     return { slot, inline: '' };

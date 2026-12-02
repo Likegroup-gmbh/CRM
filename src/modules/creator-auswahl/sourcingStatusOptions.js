@@ -1,10 +1,13 @@
 // sourcingStatusOptions.js
 // Die Status-Checkbox-Spalten der Tabelle sind inzwischen zwei Selects:
-//   1. Status          - der interne Prozess (Offen -> Angefragt -> ... -> Gebucht)
-//   2. Kundenfeedback  - die Bewertung durch den Kunden (Prio 1 / Prio 2 / Abgelehnt)
+//   1. Buchungsstatus     - der interne Prozess (Offen -> Angefragt -> ... -> Gebucht)
+//   2. Kundenentscheidung - die Bewertung durch den Kunden (Freigegeben / Noch unsicher / Abgelehnt)
 // In der DB bleiben es weiterhin einzelne Booleans auf creator_auswahl_items -
 // dieses Modul uebersetzt zwischen beiden Welten. Die beiden Selects schreiben
 // disjunkt: ein Statuswechsel laesst das Feedback stehen und umgekehrt.
+//
+// Optionen mit ausgeblendet: true sind Altwerte. Sie werden nicht mehr angeboten,
+// bleiben aber lesbar: ein Eintrag mit Altwert zeigt ihn mit altem Label.
 
 export const SOURCING_STATUS_OFFEN = 'offen';
 
@@ -13,20 +16,36 @@ export const SOURCING_STATUS_OPTIONS = Object.freeze([
   { value: 'offen', label: 'Offen', color: 'var(--gray-300)' },
   { value: 'angefragt', label: 'Angefragt', color: 'var(--color-info)' },
   { value: 'in_verhandlung', label: 'In Verhandlung', color: 'var(--color-info-dark)' },
-  { value: 'preis_zugesagt', label: 'Preis zugesagt', color: 'var(--green-600)' },
-  { value: 'on_hold', label: 'On Hold', color: 'var(--warning)' },
+  { value: 'preis_zugesagt', label: 'Preis zugesagt', color: 'var(--green-600)', ausgeblendet: true },
+  { value: 'on_hold', label: 'On Hold', color: 'var(--warning)', ausgeblendet: true },
   { value: 'zusage', label: 'Zusage', color: 'var(--green-500)' },
   { value: 'gebucht', label: 'Gebucht', color: 'var(--success)' },
-  { value: 'absage', label: 'Abgesagt', color: 'var(--danger)' }
+  { value: 'absage', label: 'Abgesagt', color: 'var(--danger)', ausgeblendet: true }
 ]);
 
-/** Kundenfeedback - eigene Spalte, unabhaengig vom Prozessstatus */
+/** Kundenentscheidung - eigene Spalte, unabhaengig vom Prozessstatus */
 export const KUNDEN_FEEDBACK_OPTIONS = Object.freeze([
-  { value: '', label: '–' },
-  { value: 'prio_1', label: 'Prio 1', color: 'var(--color-info-dark)' },
-  { value: 'prio_2', label: 'Prio 2', color: 'var(--color-info)' },
-  { value: 'abgelehnt', label: 'Abgelehnt', color: 'var(--danger)' }
+  { value: '', label: 'Offen', color: 'var(--gray-300)' },
+  { value: 'kunde_freigegeben', label: 'Freigegeben', color: 'var(--success)' },
+  { value: 'kunde_unsicher', label: 'Noch unsicher', color: 'var(--warning)' },
+  { value: 'abgelehnt', label: 'Abgelehnt', color: 'var(--danger)' },
+  { value: 'prio_1', label: 'Prio 1', color: 'var(--color-info-dark)', ausgeblendet: true },
+  { value: 'prio_2', label: 'Prio 2', color: 'var(--color-info)', ausgeblendet: true }
 ]);
+
+export const ALTWERT_HINWEIS = 'Altwert, bitte neu wählen';
+
+/**
+ * Optionen fuer einen Select: die sichtbaren, dazu ein aktiver Altwert als
+ * gesperrte Option, damit er mit seinem Label angezeigt wird.
+ * @returns {{options: Array, hinweis: string}}
+ */
+export function waehlbareOptionen(options, aktiverWert) {
+  const aktiv = options.find(o => String(o.value) === String(aktiverWert ?? ''));
+  const sichtbar = options.filter(o => !o.ausgeblendet);
+  if (!aktiv?.ausgeblendet) return { options: sichtbar, hinweis: '' };
+  return { options: [...sichtbar, { ...aktiv, disabled: true }], hinweis: ALTWERT_HINWEIS };
+}
 
 /**
  * Rangfolge fuer Altdaten, in denen mehrere Prozess-Flags gleichzeitig gesetzt
@@ -42,7 +61,7 @@ export function getSourcingStatus(item) {
 }
 
 /** Rangfolge bei Altdaten mit mehreren Feedback-Flags: die haertere Bewertung gewinnt */
-const FEEDBACK_PRIORITY = Object.freeze(['abgelehnt', 'prio_1', 'prio_2']);
+const FEEDBACK_PRIORITY = Object.freeze(['abgelehnt', 'kunde_freigegeben', 'kunde_unsicher', 'prio_1', 'prio_2']);
 
 export function getKundenFeedback(item) {
   if (!item) return '';
@@ -65,8 +84,9 @@ export function isKundenFeedback(value) {
   return KUNDEN_FEEDBACK_OPTIONS.some(o => o.value === value);
 }
 
+/** Der Kunde hat den Creator gewaehlt: Freigegeben oder einer der Altwerte Prio 1 / Prio 2. */
 export function hatKundenPrio(item) {
-  return !!(item?.prio_1 || item?.prio_2);
+  return !!(item?.kunde_freigegeben || item?.prio_1 || item?.prio_2);
 }
 
 export function hatZusageOderGebucht(item) {
@@ -89,7 +109,7 @@ export function castingCreatorBadge(item) {
 }
 
 export const CASTING_UMSETZUNG_GATE_ERROR =
-  'Nur Einträge mit Kunden-Prio und Status Zusage oder Gebucht können einer Videoidee zugeordnet werden';
+  'Nur Einträge mit Kundenentscheidung Freigegeben und Status Zusage oder Gebucht können einer Videoidee zugeordnet werden';
 
 export const CASTING_CREATOR_PFLICHT_ERROR = 'Zuerst den Creator anlegen';
 
@@ -168,6 +188,9 @@ export function buildKundenFeedbackUpdates(value, now = new Date()) {
   const timestamp = now instanceof Date ? now.toISOString() : now;
 
   const updates = {
+    kunde_freigegeben: false,
+    kunde_freigegeben_am: null,
+    kunde_unsicher: false,
     prio_1: false,
     prio_2: false,
     abgelehnt: false,
@@ -175,6 +198,13 @@ export function buildKundenFeedbackUpdates(value, now = new Date()) {
   };
 
   switch (value) {
+    case 'kunde_freigegeben':
+      updates.kunde_freigegeben = true;
+      updates.kunde_freigegeben_am = timestamp;
+      break;
+    case 'kunde_unsicher':
+      updates.kunde_unsicher = true;
+      break;
     case 'prio_1':
       updates.prio_1 = true;
       break;
@@ -198,13 +228,15 @@ export function buildKundenFeedbackUpdates(value, now = new Date()) {
  * bleibt so ueber den Filter auffindbar.
  *
  * Die Tags sind die Beschriftungen beider Selects - erst die Prozess-Stufen,
- * dann das Kundenfeedback.
+ * dann das Kundenfeedback, die Altwerte jeweils am Ende.
  */
 const STATUS_FILTER_FELDER = Object.freeze([
-  'angefragt', 'in_verhandlung', 'preis_zugesagt', 'zusage', 'on_hold', 'gebucht', 'absage'
+  'angefragt', 'in_verhandlung', 'zusage', 'gebucht', 'preis_zugesagt', 'on_hold', 'absage'
 ]);
 
-const FEEDBACK_FILTER_FELDER = Object.freeze(['prio_1', 'prio_2', 'abgelehnt']);
+const FEEDBACK_FILTER_FELDER = Object.freeze([
+  'kunde_freigegeben', 'kunde_unsicher', 'abgelehnt', 'prio_1', 'prio_2'
+]);
 
 export const SOURCING_PROZESS_FILTER_TAGS = Object.freeze(
   STATUS_FILTER_FELDER.map(feld => getSourcingStatusOption(feld).label)
@@ -252,9 +284,15 @@ export function getSourcingStatusMeta(item, status = getSourcingStatus(item)) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('de-DE');
 }
 
-/** Datum unter dem Feedback-Select - nur Abgelehnt fuehrt einen Zeitstempel. */
+const FEEDBACK_DATUM_FELD = Object.freeze({
+  abgelehnt: 'abgelehnt_am',
+  kunde_freigegeben: 'kunde_freigegeben_am'
+});
+
+/** Datum unter dem Feedback-Select - nur Abgelehnt und Freigegeben fuehren einen Zeitstempel. */
 export function getKundenFeedbackMeta(item, feedback = getKundenFeedback(item)) {
-  const raw = feedback === 'abgelehnt' ? item?.abgelehnt_am : null;
+  const feld = FEEDBACK_DATUM_FELD[feedback];
+  const raw = feld ? item?.[feld] : null;
   if (!raw) return '';
 
   const date = new Date(raw);

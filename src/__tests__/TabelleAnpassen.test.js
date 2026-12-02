@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VideoTableColumnVisibilityDrawer } from '../modules/kampagne/VideoTableColumnVisibilityDrawer.js';
 import { StrategieDetailColumnVisibilityDrawer } from '../modules/strategie/StrategieDetailColumnVisibilityDrawer.js';
 import { StrategieDetail } from '../modules/strategie/StrategieDetail.js';
-import { renderMainPage } from '../modules/kampagne/KampagneDetailMainRenderer.js';
+import { renderProduktionHeaderActions } from '../modules/kampagne/kampagneHeaderActions.js';
 import {
   baueStrategieSpaltenfolge,
   standardBeweglicheSpalten,
@@ -168,11 +168,7 @@ describe('Menüpunkt Tabelle anpassen', () => {
   it('steht so im Kooperations-Menü', () => {
     window.canFeature = (name) => name === 'kampagneTableLayout';
     window.isInternal = () => false;
-    const html = renderMainPage({
-      mode: 'workflow',
-      kampagneData: { kampagnenname: 'Test' },
-      lineTitle: 'Linie'
-    });
+    const html = renderProduktionHeaderActions({ strategien: [], sourcingListenCount: 0 });
     expect(html).toContain('Tabelle anpassen');
     expect(html).not.toContain('Sichtbarkeit anpassen');
     expect(html).not.toContain('btn-custom-columns');

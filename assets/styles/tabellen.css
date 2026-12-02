@@ -185,14 +185,14 @@ span.verknuepfung-pill--statisch:hover {
 .kooperation-video-grid .col-vertrag { width: 22ch; min-width: 22ch; }
 .kooperation-video-grid .col-nutzungsrechte { width: 18ch; min-width: 18ch; }
 .kooperation-video-grid .col-lieferadresse { width: 24ch; min-width: 24ch; }
-.kooperation-video-grid .col-produkt { width: 26ch; min-width: 26ch; }
+.kooperation-video-grid .col-produkt { width: 34rem; min-width: 34rem; }
 .kooperation-video-grid .col-content-format { width: 20ch; min-width: 20ch; }
 .kooperation-video-grid .col-anzahl-videos { width: 12ch; min-width: 12ch; }
-.kooperation-video-grid .col-upload-feedback { width: 18rem; min-width: 18rem; }
+.kooperation-video-grid .col-upload-feedback { width: 34rem; min-width: 34rem; }
 .kooperation-video-grid .col-paket-tracking { width: 22ch; min-width: 22ch; }
 .kooperation-video-grid .col-thema { width: 18ch; min-width: 18ch; }
-.kooperation-video-grid .col-idee-strategie { width: 20ch; min-width: 20ch; }
-.kooperation-video-grid .col-skript { width: 20ch; min-width: 20ch; }
+.kooperation-video-grid .col-idee-strategie { width: 26rem; min-width: 26rem; }
+.kooperation-video-grid .col-skript { width: 25rem; min-width: 25rem; }
 .kooperation-video-grid .col-drehort { width: 18ch; min-width: 18ch; }
 .kooperation-video-grid .col-link-skript,
   .kooperation-video-grid .col-skript-freigegeben,
@@ -872,7 +872,7 @@ span.verknuepfung-pill--statisch:hover {
 }
 
 /* Zentrierte Spalten (horizontal und vertikal):
-   - Zellen der Kooperation (.cell-centered): Status, Extra Kosten, Vertrag,
+   - Zellen der Kooperation (.cell-centered): Status, Vertrag,
      Creator, Tags, Telefon, Nutzungsrechte
    - Stack-Zellen (.video-stack-cell--center): je Video-Wrapper, dessen
      min-height VideoRowHeightSync setzt, der Inhalt sitzt in der Mitte
@@ -1138,8 +1138,6 @@ span.verknuepfung-pill--statisch:hover {
 
 .grid-checkbox {
   cursor: pointer;
-  width: 18px;
-  height: 18px;
 }
 
 .grid-checkbox.save-success {
@@ -1226,8 +1224,6 @@ span.verknuepfung-pill--statisch:hover {
 
 .stacked-video-checkbox {
   cursor: pointer;
-  width: 18px;
-  height: 18px;
 }
 
 /* Gestapelte Video-Links */
@@ -1650,16 +1646,14 @@ span.verknuepfung-pill--statisch:hover {
   scrollbar-color: var(--gray-400) transparent;
 }
 
-/* Senkrechte Leiste zeigen, waagerechte native Leiste ausblenden
-   (dafür gibt es die schwebende Leiste). height:0 nur an der waagerechten
-   Leiste, sonst verschwindet in WebKit auch die senkrechte. */
-.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar:vertical {
+/* Beide nativen Leisten zeigen: Die waagerechte sitzt unten im grid-wrapper
+   direkt über den Offen/Abgeschlossen-Reitern. Chrome ignoriert ::-webkit-scrollbar
+   ohnehin, sobald scrollbar-width gesetzt ist. Die schwebende Leiste
+   (videoTableFloatingScrollbar.js) springt nur ein, wenn diese verdeckt ist. */
+.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar {
   display: block;
   width: 10px;
-}
-
-.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar:horizontal {
-  height: 0;
+  height: 10px;
 }
 
 .kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar-thumb {
@@ -3099,6 +3093,46 @@ width: 18em;
   flex-wrap: nowrap;
 }
 
+/* Kooperationen-Tab: Offen/Abgeschlossen/Alle als Reiter unten wie im Casting.
+   Bei Kanban (Seite scrollt) klebt die Leiste am unteren Rand. */
+.kampagne-filter-tabs.monatsblatt-tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  flex: 0 0 auto;
+  background: var(--bg-primary);
+}
+
+/* Auch ohne Tabelle (Leerzustand, Kanban, kein Treffer) steht die Leiste ganz unten:
+   Die Kette Wrapper > Body > Section > Pane waechst auf die volle Hoehe, der Inhalt
+   nimmt den Rest. Ist der Inhalt hoeher, scrollt der Wrapper und die Leiste klebt. */
+.main-wrapper:has(> .kampagne-detail-body[data-workflow="kooperationen"]) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.main-wrapper:has(> .kampagne-detail-body[data-workflow="kooperationen"]) > .kampagne-detail-body,
+.kampagne-detail-body[data-workflow="kooperationen"] > .content-section,
+.kampagne-detail-body[data-workflow="kooperationen"] .workflow-pane[data-pane="kooperationen"]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+.kampagne-detail-body[data-workflow="kooperationen"] > .content-section {
+  margin-bottom: 0;
+}
+
+.kampagne-detail-body[data-workflow="kooperationen"] .workflow-pane[data-pane="kooperationen"] > .tab-content {
+  flex: 1 0 auto;
+}
+
+.main-wrapper:has(> .kampagne-detail-body[data-workflow="kooperationen"]) > :not(.kampagne-detail-body) {
+  flex-shrink: 0;
+}
+
 .monatsblatt-tabs .form-select {
   flex-shrink: 0;
   width: auto;
@@ -4106,7 +4140,7 @@ th[draggable="true"]:active {
   display: block;
   pointer-events: none;
 }
-.entity-custom-cell .custom-col-input {
+.entity-custom-cell .custom-col-input:where(:not(.custom-col-checkbox)) {
   width: 100%;
 }
 .entity-custom-cell .custom-col-checkbox {
@@ -4251,17 +4285,12 @@ th[draggable="true"]:active {
   opacity: 1;
 }
 
-/* === LINIEN-DROPDOWN (links in der Workflow-Tab-Zeile, ADR 0045) === */
+/* === LINIEN-DROPDOWN (Titelzeile, ADR 0045) und Listen-Dropdowns (Tab-Zeile) === */
 .linien-switch {
   position: relative;
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  margin-right: var(--space-sm);
-  /* Trennlinie läuft über die volle Höhe der Tab-Zeile: das Padding der Zeile (--space-xs) ausgleichen */
-  margin-block: calc(-1 * var(--space-xs));
-  padding-right: var(--space-sm);
-  border-right: 1px solid var(--border-primary);
 }
 
 /* Slot ganz rechts in der Workflow-Tab-Zeile (Casting-Listen, Konzepte) */
@@ -4271,14 +4300,6 @@ th[draggable="true"]:active {
   gap: var(--space-sm);
   flex-shrink: 0;
   margin-left: auto;
-}
-
-/* Listen-Dropdown (Casting-Listen, Konzepte): ohne Trennstrich der Tab-Zeile */
-.linien-switch--liste {
-  margin-block: 0;
-  margin-right: 0;
-  padding-right: 0;
-  border-right: none;
 }
 
 .linien-switch__trigger {
