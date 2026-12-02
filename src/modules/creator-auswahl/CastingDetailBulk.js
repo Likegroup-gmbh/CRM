@@ -82,8 +82,9 @@ function quickAddPlatzhalter(liste) {
 
 function renderQuickAddIdle(liste) {
   const placeholder = quickAddPlatzhalter(liste);
+  // Ohne Opt-out sperrt der globale SubmitGuard den Button nach dem ersten Anlegen.
   return `
-    <form data-selection-form="${QUICK_ADD_FORM}" autocomplete="off">
+    <form data-selection-form="${QUICK_ADD_FORM}" data-no-submit-guard="true" autocomplete="off">
       <input id="${QUICK_ADD_INPUT}" name="link" type="text" class="form-input"
              placeholder="${placeholder}" aria-label="${placeholder}">
       <button type="submit" class="mdc-btn mdc-btn--sm">Hinzufügen</button>

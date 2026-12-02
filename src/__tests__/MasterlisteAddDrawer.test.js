@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { MasterlisteAddDrawer } from '../modules/creator/masterlisteAddDrawer.js';
 import { linkZaehlerText } from '../modules/creator/masterliste.js';
+import { SubmitGuard } from '../core/SubmitGuard.js';
 
 function detailStub() {
   return {
@@ -117,6 +118,36 @@ describe('Leiste unten in der Masterliste', () => {
     expect(document.querySelector('#masterliste-add-drawer [data-mode="database"]').classList.contains('active')).toBe(true);
     detail.destroy();
     expect(document.getElementById('masterliste-link-bar')).toBeNull();
+  });
+
+  it('lässt Hinzufügen nach dem Anlegen sofort wieder zu', async () => {
+    const { CreatorListDetail } = await import('../modules/creator/CreatorListDetail.js');
+    const guard = new SubmitGuard();
+    guard.init();
+    const detail = new CreatorListDetail();
+    try {
+      detail.mountLinkBar();
+      detail.addLinks = vi.fn().mockResolvedValue(true);
+      const form = document.querySelector('#masterliste-link-bar form');
+      const button = form.querySelector('button[type="submit"]');
+      const send = async (value) => {
+        form.elements.links.value = value;
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+      };
+
+      await send('https://instagram.com/ada');
+      expect(detail.addLinks).toHaveBeenCalledTimes(1);
+      expect(button.classList.contains('is-submit-locked')).toBe(false);
+
+      await send('https://instagram.com/lina');
+      expect(detail.addLinks).toHaveBeenCalledTimes(2);
+    } finally {
+      document.removeEventListener('submit', guard._onFormSubmit, true);
+      document.removeEventListener('click', guard._onButtonClick, true);
+      guard.activeTimeouts.forEach((id) => clearTimeout(id));
+      detail.destroy();
+    }
   });
 
   it('leert das Feld nur, wenn etwas angelegt wurde', async () => {

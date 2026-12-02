@@ -199,8 +199,9 @@ export function installMasterlisteEintraege(proto) {
         }
       });
       this.linkBar.mount('', {
+        // Ohne Opt-out sperrt der globale SubmitGuard den Button nach dem ersten Anlegen.
         idleHtml: `
-          <form data-selection-form="masterliste-links" autocomplete="off" novalidate>
+          <form data-selection-form="masterliste-links" data-no-submit-guard="true" autocomplete="off" novalidate>
             <input id="masterliste-link-input" name="links" type="text" class="form-input"
                    placeholder="Instagram-Link oder @Handle einfügen" aria-label="Instagram-Link oder @Handle einfügen">
             <button type="submit" class="mdc-btn mdc-btn--sm">Hinzufügen</button>
