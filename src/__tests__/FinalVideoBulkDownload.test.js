@@ -56,7 +56,7 @@ describe('FinalVideoBulkDownload', () => {
     expect(toasts[0].msg).toMatch(/markieren/);
   });
 
-  it('laedt beide Final-Varianten (9:16 + 4:5) mit Upload-Namen inkl. Video-Nr', async () => {
+  it('laedt beide Final-Varianten (9:16 + 4:5) unter dem hochgeladenen Namen', async () => {
     mockSupabase([
       { id: 'a1', video_id: 'v2', file_path: '/x/alt1.mp4', variant_name: '9:16', is_final: true },
       { id: 'a2', video_id: 'v2', file_path: '/x/alt2.mp4', variant_name: '4:5', is_final: true },
@@ -68,12 +68,12 @@ describe('FinalVideoBulkDownload', () => {
     expect(downloadMediaAsset).toHaveBeenCalledTimes(2);
     expect(downloadMediaAsset).toHaveBeenNthCalledWith(1,
       expect.objectContaining({ id: 'a1' }),
-      'max_mueller_acme_gmbh_sommer_2025_2_final_9_16.mp4',
+      'alt1.mp4',
       { silent: true, typ: 'video' }
     );
     expect(downloadMediaAsset).toHaveBeenNthCalledWith(2,
       expect.objectContaining({ id: 'a2' }),
-      'max_mueller_acme_gmbh_sommer_2025_2_final_4_5.mp4',
+      'alt2.mp4',
       { silent: true, typ: 'video' }
     );
     expect(toasts.at(-1).msg).toContain('2/2');
@@ -114,7 +114,7 @@ describe('FinalVideoBulkDownload', () => {
     expect(downloadMediaAsset).toHaveBeenCalledTimes(2);
     expect(downloadMediaAsset).toHaveBeenNthCalledWith(2,
       expect.objectContaining({ id: 'a2' }),
-      'anna_schulz_acme_gmbh_sommer_2025_1_final_9_16.mp4',
+      'f3.mp4',
       { silent: true, typ: 'video' }
     );
   });
