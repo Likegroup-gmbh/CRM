@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyLinieWechsel, planLinieWechsel } from '../modules/kampagne/linieVerschieben.js';
+import { applyLinieWechsel, castingDerLinie, planLinieWechsel } from '../modules/kampagne/linieVerschieben.js';
 
 const ziel = {
   briefingId: 'linie-ugc',
@@ -27,6 +27,27 @@ function basis(extra = {}) {
     ...extra
   };
 }
+
+describe('castingDerLinie', () => {
+  const pilot = { id: 'pilot', teilbereich: 'Gesicht', strategie_id: 'konzept-1' };
+  const sourcing = { id: 'sourcing', teilbereich: null, strategie_id: null };
+
+  it('nimmt die Liste, auf die das Konzept zeigt', () => {
+    expect(castingDerLinie([sourcing, pilot], { id: 'konzept-1', creator_auswahl_id: 'pilot' })).toBe(pilot);
+  });
+
+  it('nimmt die einzige Liste', () => {
+    expect(castingDerLinie([pilot], null)).toBe(pilot);
+  });
+
+  it('nimmt die Liste mit der strategie_id des Konzepts, wenn der Zeiger fehlt', () => {
+    expect(castingDerLinie([sourcing, pilot], { id: 'konzept-1', creator_auswahl_id: null })).toBe(pilot);
+  });
+
+  it('lässt zwei Listen ohne Paar offen', () => {
+    expect(castingDerLinie([sourcing, pilot], { id: 'konzept-andere', creator_auswahl_id: null })).toBeNull();
+  });
+});
 
 describe('planLinieWechsel', () => {
   it('zieht exklusive Idee, Skript und Erzeuger-Vertrag mit und den Eintrag selbst', () => {
@@ -119,6 +140,16 @@ describe('planLinieWechsel', () => {
       verbrauch: 1000
     }));
     expect(gleicherTopf.ok).toBe(true);
+  });
+
+  it('lehnt mehrere Castings ohne Paar ab und behält fehlendes Casting', () => {
+    const unklar = planLinieWechsel(basis({
+      ziel: { ...ziel, castingId: null, castingUnklar: true }
+    }));
+    expect(unklar).toEqual({ ok: false, grund: 'ziel_casting_unklar' });
+
+    const ohne = planLinieWechsel(basis({ ziel: { ...ziel, castingId: null } }));
+    expect(ohne).toEqual({ ok: false, grund: 'ziel_ohne_casting' });
   });
 
   it('lehnt andere Kampagne, Entwurf, dieselbe Linie und fehlendes Konzept ab', () => {

@@ -3,7 +3,7 @@
 
 import { openAssignSearchModal, esc } from '../../core/AssignSearchModal.js';
 import { parseTeilbereiche } from '../creator-auswahl/castingKategorien.js';
-import { applyLinieWechsel, grundText, planLinieWechsel } from './linieVerschieben.js';
+import { applyLinieWechsel, castingDerLinie, grundText, planLinieWechsel } from './linieVerschieben.js';
 
 function zeilen(result) {
   if (result?.error) throw new Error(result.error.message);
@@ -100,8 +100,16 @@ async function ladeKontext(db, kooperation, linie) {
     if (!ideen.some(vorhanden => vorhanden.id === idee.id)) ideen.push(idee);
   }
 
-  const casting = eine(await db.from('creator_auswahl').select('id, teilbereich').eq('briefing_id', linie.briefingId).maybeSingle());
-  const konzept = eine(await db.from('strategie').select('id').eq('briefing_id', linie.briefingId).maybeSingle());
+  const castings = zeilen(await db
+    .from('creator_auswahl')
+    .select('id, teilbereich, strategie_id')
+    .eq('briefing_id', linie.briefingId));
+  const konzept = eine(await db
+    .from('strategie')
+    .select('id, creator_auswahl_id')
+    .eq('briefing_id', linie.briefingId)
+    .maybeSingle());
+  const casting = castingDerLinie(castings, konzept);
   const zielEintraege = casting
     ? zeilen(await db.from('creator_auswahl_items').select('id, creator_id').eq('creator_auswahl_id', casting.id))
     : [];
@@ -123,6 +131,7 @@ async function ladeKontext(db, kooperation, linie) {
       kampagneId: linie.kampagneId,
       konzeptId: konzept?.id || null,
       castingId: casting?.id || null,
+      castingUnklar: !casting && castings.length > 1,
       is_draft: false,
       budget: linie.budget
     },

@@ -12,6 +12,7 @@ const GRUND_TEXT = {
   budget: 'Die Verkaufspreise würden das Produktionsbudget überschreiten.',
   ziel_ohne_konzept: 'Die Ziellinie hat kein Konzept.',
   ziel_ohne_casting: 'Die Ziellinie hat kein Casting.',
+  ziel_casting_unklar: 'Die Ziellinie hat mehrere Castings, und keins ist mit dem Konzept verbunden.',
   eintrag_fehlt: 'Ein Casting-Eintrag der Videoidee konnte nicht geladen werden.',
   ziel_unvollstaendig: 'Die Ziel-Linie ist unvollständig.'
 };
@@ -157,6 +158,26 @@ function vertraegeFuer(input) {
     .map(vertrag => ({ id: vertrag.id, produktion_id: input.ziel.produktionId }));
 }
 
+/**
+ * Das Casting der Linie. Zeigt das Konzept auf eine Liste, gilt die.
+ * Sonst die einzige Liste mit seiner strategie_id, sonst die einzige Liste.
+ */
+export function castingDerLinie(castings, konzept) {
+  const liste = (castings || []).filter(casting => casting?.id);
+  if (!liste.length) return null;
+  const paarId = konzept?.creator_auswahl_id;
+  if (paarId) {
+    const paar = liste.find(casting => casting.id === paarId);
+    if (paar) return paar;
+  }
+  if (konzept?.id) {
+    const ueberStrategie = liste.filter(casting => casting.strategie_id === konzept.id);
+    if (ueberStrategie.length === 1) return ueberStrategie[0];
+  }
+  if (liste.length === 1) return liste[0];
+  return null;
+}
+
 export function planLinieWechsel(input) {
   const zielGrund = pruefeZiel(input);
   if (zielGrund) return { ok: false, grund: zielGrund };
@@ -175,7 +196,9 @@ export function planLinieWechsel(input) {
 
   if (ideen.length && !input.ziel.konzeptId) return { ok: false, grund: 'ziel_ohne_konzept' };
   const brauchtCasting = ideen.some(idee => idee.creator_auswahl_item_id);
-  if (brauchtCasting && !input.ziel.castingId) return { ok: false, grund: 'ziel_ohne_casting' };
+  if (brauchtCasting && !input.ziel.castingId) {
+    return { ok: false, grund: input.ziel.castingUnklar ? 'ziel_casting_unklar' : 'ziel_ohne_casting' };
+  }
 
   const casting = planeCasting(ideen, input);
   if (casting.fehler) return { ok: false, grund: casting.fehler };

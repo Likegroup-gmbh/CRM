@@ -8,6 +8,7 @@ Altbestand liegt nach ADR 0058 in Produktionen und Altbestand-Linien. Falsche Ta
 - Die Kooperation bekommt `briefing_id` und `produktion_id` der Ziellinie. Hat die Zielproduktion ein Produktionsbudget und die Verkaufspreise ihrer Videos würden es überschreiten, bleibt sie liegen. Produktionen ohne eigenes Budget teilen den Kampagnen-Topf und haben diese Sperre nicht.
 - Kooperationsvideos und Rechnungen haben keine eigene Produktion. Sie folgen der Kooperation.
 - Skript und Videoidee ziehen mit, wenn nur Videos dieser Kooperation darauf zeigen. Die Videoidee wechselt ins Konzept der Ziellinie. Persona und Produkt bleiben an ihr. Zeigt noch ein Video einer bleibenden Kooperation auf dasselbe Skript oder dieselbe Videoidee, bleiben beide im alten Konzept.
+- Liegen mehrere Listen auf der Linie, gilt die, auf die das Konzept zeigt.
 - Der Casting-Eintrag einer mitziehenden Videoidee zeigt auf den vorhandenen Eintrag derselben Creator-ID im Ziel-Casting. Sonst wird er kopiert, wenn er noch an einer bleibenden Idee hängt, oder er zieht selbst mit. Status und Kunden-Prio bleiben. Die Kategorie wird „Ohne Kategorie“, außer das Ziel-Casting führt denselben Namen. „Nicht umsetzen“ bleibt. Ohne Creator-Datensatz gibt es keine Zuordnung über den Namen. Eine Konzept-Einladung bleibt an dem Eintrag, der liegen bleibt.
 - Die Produktions-Zuordnung eines Vertrags folgt der Erzeuger-Kooperation. Deckung, PDF und Status bleiben. Contracting bleibt außen.
 - Der Vorgang gilt zusammen. Schlägt ein Teil fehl, bleibt der Ausgangsstand.
