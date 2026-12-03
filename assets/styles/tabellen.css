@@ -3292,13 +3292,25 @@ width: 18em;
   margin: auto;
 }
 
+/* Zeile nimmt die Zellenbreite ein. align-items:center am Wrapper würde sie
+   sonst nur so breit wie den Inhalt machen und bei mehreren Formaten nach
+   links und rechts aus der Spalte schieben. */
 .kooperation-video-grid .finale-cell-actions {
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-sm);
-  flex-wrap: nowrap;
 }
 
+.kooperation-video-grid .finale-cell-actions .media-pill-btn,
 .kooperation-video-grid .finale-cell-actions .finale-upload-btn {
-  flex-shrink: 0;
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 auto;
 }
 
 /* === SKELETON LOADING SYSTEM === */
