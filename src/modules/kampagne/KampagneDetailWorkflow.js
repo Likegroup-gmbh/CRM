@@ -16,8 +16,8 @@ import {
   openVertragUploadDrawer
 } from '../vertrag/VertraegeListHandlers.js';
 import { skripteService } from '../skripte/SkripteService.js';
-import { scopeByProduktion, scopeKoopsByLinie } from '../produktion/ProduktionService.js';
 import { effectiveLinie, renderLinienSwitch, syncLinienSwitch } from './linienScope.js';
+import { loadKampagneVertraege } from './kampagneVertraegeLoader.js';
 import { mountVideoBrowserPane, unmountVideoBrowser, clearVideoBrowserUrl } from '../video-browser/VideoBrowser.js';
 import { mountCastingPane, unmountCastingWorksheet, loadCastingPrefetch } from './KampagneDetailCasting.js';
 import { mountSkriptePane, renderSkripteTabelle, unmountSkriptePane } from './KampagneDetailSkripte.js';
@@ -487,43 +487,7 @@ export async function getWorkflowData(detail, key, loader) {
 }
 
 async function loadVertraege(detail) {
-  // Verträge tragen keine Linie; sie hängen über ihre Kooperation daran.
-  // Mit nur einer Linie gehört jeder Vertrag der Produktion dazu, auch ohne Kooperation.
-  const einzigeLinie = (detail.linien || []).length <= 1;
-  const briefingId = einzigeLinie ? null : effectiveLinie(detail, 'vertraege');
-  let koopIds = null;
-  if (briefingId) {
-    let koopQuery = scopeKoopsByLinie(window.supabase.from('kooperationen').select('id'), briefingId);
-    if (detail.produktionId) koopQuery = koopQuery.eq('produktion_id', detail.produktionId);
-    const { data: koops, error: koopError } = await koopQuery;
-    if (koopError) throw new Error(koopError.message);
-    koopIds = (koops || []).map(k => k.id);
-    if (!koopIds.length) return [];
-  }
-  let query = scopeByProduktion(
-    window.supabase
-      .from('vertraege')
-      .select(`
-        id, name, typ, is_draft, status, gesendet_am,
-        datei_url, datei_path,
-        unterschriebener_vertrag_url, unterschriebener_vertrag_path,
-        dropbox_file_url, dropbox_file_path,
-        kooperation_id, created_at,
-        kunde_unternehmen_id, kampagne_id, creator_id, contracting_auftrag_id,
-        kunde:kunde_unternehmen_id (id, firmenname),
-        kampagne:kampagne_id (id, kampagnenname, eigener_name, marke:marke_id (id, markenname)),
-        kooperation:kooperation_id (id, name),
-        creator:creator_id (id, vorname, nachname, mail),
-        contracting_auftrag:contracting_auftrag_id (id, auftragsname, titel)
-      `)
-      .eq('kampagne_id', detail.kampagneId)
-      .order('created_at', { ascending: false }),
-    detail.produktionId
-  );
-  if (koopIds) query = query.in('kooperation_id', koopIds);
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
-  return data || [];
+  return loadKampagneVertraege(detail, window.supabase);
 }
 
 function getKampagneVertragPermissions(detail) {
