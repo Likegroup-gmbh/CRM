@@ -15,6 +15,7 @@ import { ablageLinkKlick } from '../../core/ablage/ablageOrdnerLink.js';
 import { icon, renderPdfLinks } from '../../core/icons/IconSystem.js';
 import { navigateBack, trailProduktion } from '../../core/breadcrumbTrail.js';
 import { mountCreatorSetzen } from './platzhalterSetzen.js';
+import { kooperationRezensionButtonHtml, REZENSION_BUTTON_ID } from './kooperationRezensionAktion.js';
 
 export class KooperationDetail extends PersonDetailBase {
   constructor() {
@@ -60,7 +61,11 @@ export class KooperationDetail extends PersonDetailBase {
       if (window.breadcrumbSystem && this.kooperation) {
         const canEdit = window.currentUser?.permissions?.kooperation?.can_edit || false;
         const label = this.kooperation.name || 'Details';
-        window.breadcrumbSystem.updateDetailLabel(label, { id: 'btn-edit-kooperation', canEdit });
+        window.breadcrumbSystem.updateDetailLabel(label, {
+          id: 'btn-edit-kooperation',
+          canEdit,
+          actionsHtml: kooperationRezensionButtonHtml(this.kooperation)
+        });
       }
 
       this.render();
@@ -682,6 +687,13 @@ export class KooperationDetail extends PersonDetailBase {
     if (e.target.closest('#btn-edit-kooperation')) {
       e.preventDefault();
       await this.showEditForm();
+      return;
+    }
+
+    if (e.target.closest(`#${REZENSION_BUTTON_ID}`)) {
+      e.preventDefault();
+      const { openRezensionDrawer } = await import('../creator/RezensionDrawer.js');
+      await openRezensionDrawer(this.kooperationId, this.kooperation?.creator_id);
       return;
     }
 
