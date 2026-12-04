@@ -94,7 +94,7 @@ describe('UGC Budget-Kacheln', () => {
     // Formel-Tooltips auf den UGC-Kacheln
     expect(html).toContain('card-hint');
     expect(html).toContain('Nettobetrag des Auftrags');
-    expect(html).toContain('Creatoranteil + Agenturanteil + KSK + Zusatzkosten');
+    expect(html).toContain('Creatoranteil + Agenturanteil + KSK + Zusatzkosten + Verkaufspreise ohne Einkaufspreis');
     expect(html).toContain('Auftragsvolumen − Zusatzleistungen − Verbrauchtes Budget');
   });
 
@@ -107,6 +107,21 @@ describe('UGC Budget-Kacheln', () => {
     // EK 1000 + Marge 1000 + KSK 0 (kein KSK-Topf) = 2000 verbraucht, Rest 8000
     expect(html).toContain('2.000,00');
     expect(html).toContain('8.000,00');
+  });
+
+  it('zählt einen Verkaufspreis ohne Einkauf im Verbrauch und zeigt ihn intern', () => {
+    const html = renderSummaryCards(
+      ugcKampagneData, 0, 1, 1, 0, 0, null, 0,
+      {
+        kooperationen: [{ id: 'k1', verkaufspreis_zusatzkosten: 0 }],
+        videos: [{ kooperation_id: 'k1', einkaufspreis_netto: null, verkaufspreis_netto: 3000 }],
+        isKunde: false
+      }
+    );
+
+    expect(html).toContain('Verkaufspreis ohne Einkauf');
+    expect(html).toContain('3.000,00');
+    expect(html).toContain('7.000,00');
   });
 
   it('zeigt Kunde keine Creator-Anteil/Agenturanteil/KSK', () => {

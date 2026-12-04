@@ -1,6 +1,6 @@
 // Kopf, Budgetkacheln und Notizen der Auftragsdetails.
 
-import { renderAgencyFeeCardHtml, renderKskCardHtml, calculateCreatorPaymentSummary, renderCreatorAnteilCardHtml } from '../../core/budget/EkVkAgencyFeeHelper.js';
+import { renderAgencyFeeCardHtml, renderKskCardHtml, calculateCreatorPaymentSummary, renderCreatorAnteilCardHtml, renderVkOhneEkCardHtml } from '../../core/budget/EkVkAgencyFeeHelper.js';
 import { CARD_HINTS, renderSummaryLabelHtml } from '../../core/budget/cardHints.js';
 import { renderAuftragNotizSection } from './AuftragDetailsNotiz.js';
 
@@ -142,6 +142,7 @@ export function renderInformationen(detail) {
             <div class="summary-value">${formatCurrency(detail.budgetSummary.extraKostenVkSum || 0)}</div>
             ${renderSummaryLabelHtml('Zusatzkosten', CARD_HINTS.zusatz)}
           </div>
+          ${renderVkOhneEkCardHtml(detail.budgetSummary.vkOhneEk, formatCurrency)}
           ${zusatzleistungenCardsHtml}`;
 
   return `

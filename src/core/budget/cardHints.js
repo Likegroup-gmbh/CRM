@@ -15,8 +15,12 @@ export const CARD_HINTS = {
     hint: 'was der Kunde beauftragt hat'
   },
   verbraucht: {
-    formula: 'Creatoranteil + Agenturanteil + KSK + Zusatzkosten',
+    formula: 'Creatoranteil + Agenturanteil + KSK + Zusatzkosten + Verkaufspreise ohne Einkaufspreis',
     hint: 'alles, was bereits gebucht ist'
+  },
+  vkOhneEk: {
+    formula: 'Σ Verkaufspreise der Videos ohne Einkaufspreis',
+    hint: 'schon gebucht, ein Einkaufspreis ist nicht vorgesehen oder fehlt noch'
   },
   verfuegbar: {
     formula: 'Auftragsvolumen − Zusatzleistungen − Verbrauchtes Budget',

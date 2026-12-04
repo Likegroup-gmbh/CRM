@@ -58,6 +58,9 @@ export function calculateEkVkTotals(kooperationen, videos) {
   let marginSum = 0;
   let incompleteSum = 0;
   let incompleteRows = 0;
+  // Verkaufspreis ohne Einkauf: die Marge bleibt unbekannt, der Preis ist
+  // aber gebucht. Interne Leistungen haben bewusst keinen EK.
+  let vkOhneEk = 0;
 
   rows.forEach(row => {
     const ek = parseFloat(row.ekNetto) || 0;
@@ -70,10 +73,11 @@ export function calculateEkVkTotals(kooperationen, videos) {
     } else if (ek !== 0 || vk !== 0) {
       incompleteSum += vk - ek;
       incompleteRows += 1;
+      if (!isFilledPrice(row.ekNetto)) vkOhneEk += vk;
     }
   });
 
-  return { ekSum, vkSum, marginSum, incompleteSum, incompleteRows, rows };
+  return { ekSum, vkSum, marginSum, incompleteSum, incompleteRows, vkOhneEk, rows };
 }
 
 /**
@@ -235,6 +239,21 @@ export function filterPaidKooperationen(kooperationen, videos, rechnungStatusMap
     kooperationen: (kooperationen || []).filter(k => paidIds.has(k.id)),
     videos: (videos || []).filter(v => paidIds.has(v.kooperation_id)),
   };
+}
+
+/**
+ * Kachel für gebuchte Verkaufspreise, deren Einkaufspreis fehlt oder nicht
+ * vorgesehen ist. Leer, wenn nichts offen ist oder die Kalkulation verborgen ist.
+ */
+export function renderVkOhneEkCardHtml(betrag, formatCurrency, { canSeePricing = true } = {}) {
+  const n = parseFloat(betrag) || 0;
+  if (!canSeePricing || !(n > 0)) return '';
+
+  return `
+    <div class="summary-card" data-summary-card="vk-ohne-ek">
+      <div class="summary-value" data-summary-value="vk-ohne-ek">${formatCurrency(n)}</div>
+      ${renderSummaryLabelHtml('Verkaufspreis ohne Einkauf', CARD_HINTS.vkOhneEk)}
+    </div>`;
 }
 
 /**

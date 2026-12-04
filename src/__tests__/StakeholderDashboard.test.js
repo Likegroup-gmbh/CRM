@@ -90,6 +90,7 @@ describe('berechneDashboard', () => {
     expect(inf.marke).toEqual({ id: 'm1', markenname: 'Marke 1' });
 
     const ugc = zeile(erg, 'ugc');
+    expect(ugc.vk_ohne_ek).toBe(0);
     expect(ugc.fee_aktiv).toBe(false);
     expect(ugc.fee_roh).toBe(0);
     expect(ugc.zusatz).toBe(100);
@@ -211,9 +212,25 @@ describe('berechneDashboard', () => {
     const mehrjaehrig = berechneDashboard(b);
     const summe = (zeilen, feld) => zeilen.filter(z => z.id === 'inf').reduce((s, z) => s + z[feld], 0);
 
-    for (const feld of ['volumen_netto', 'volumen_bloecke', 'creator', 'fee_roh', 'agentur_marge', 'ksk', 'zusatz', 'ekvk_vk', 'ekvk_realisiert', 'creator_budget', 'vk_voll', 'creator_bezahlt', 'creator_offen']) {
+    for (const feld of ['volumen_netto', 'volumen_bloecke', 'creator', 'fee_roh', 'agentur_marge', 'ksk', 'zusatz', 'vk_ohne_ek', 'ekvk_vk', 'ekvk_realisiert', 'creator_budget', 'vk_voll', 'creator_bezahlt', 'creator_offen']) {
       expect(summe(mehrjaehrig.zeilen, feld)).toBeCloseTo(summe(einjaehrig.zeilen, feld), 6);
     }
+  });
+
+  it('bucht einen Verkaufspreis ohne Einkauf separat, nicht als Marge', () => {
+    const b = bestand();
+    b.videos.push({
+      id: 'v-offen',
+      kooperation_id: 'koop-ugc',
+      einkaufspreis_netto: 0,
+      verkaufspreis_netto: 400,
+      kampagnenart: 'UGC Paid'
+    });
+
+    const ugc = zeile(berechneDashboard(b), 'ugc');
+    expect(ugc.creator).toBe(500);
+    expect(ugc.agentur_marge).toBe(300);
+    expect(ugc.vk_ohne_ek).toBe(400);
   });
 
   it('klemmt Ueberschreitungen nicht (ADR 0007)', () => {
