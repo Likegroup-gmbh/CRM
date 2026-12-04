@@ -209,6 +209,8 @@ export class VideoTableDrawerActions {
       video,
       kooperation: koop,
       kampagneId: t.kampagneId,
+      produktionId: t.produktionId || null,
+      briefingId: t.briefingId || null,
       onSuccess: () => this.reloadAfterSkriptLink(videoId)
     });
   }
