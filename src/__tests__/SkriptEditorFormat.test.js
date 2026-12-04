@@ -131,7 +131,7 @@ describe('SkriptEditorFormat.anwendenShortcut', () => {
 
     expect(zelle.textContent).toBe('Hallo Welt');
     expect(zelle.querySelector('strong em')?.textContent).toBe('Welt');
-    expect(view.skript.hook).toBe('**Hallo *Welt***');
+    expect(view.skript.hook).toBe('**Hallo** ***Welt***');
     expect(window.getSelection().toString()).toBe('Welt');
   });
 });

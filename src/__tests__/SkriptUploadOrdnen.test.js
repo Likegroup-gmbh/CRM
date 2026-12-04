@@ -81,6 +81,11 @@ describe('liesDocx', () => {
     expect(teile[0].zeilen).toEqual([['Hook', '**Hallo**']]);
     expect(teile[1]).toEqual({ typ: 'absatz', md: 'Unten' });
   });
+
+  it('leere Kursiv-Zwischenraeume aus Word bleiben Leerzeichen', () => {
+    const teile = htmlZuTeilen('<p><strong>Hallo</strong><em> </em><strong>Welt</strong></p>');
+    expect(teile[0].md).toBe('**Hallo** **Welt**');
+  });
 });
 
 function dokumentXml() {

@@ -15,14 +15,14 @@ function mdAus(node) {
       text += '\n';
       continue;
     }
-    if (name === 'STRONG' || name === 'B') {
+    if (name === 'STRONG' || name === 'B' || name === 'EM' || name === 'I') {
       const innen = mdAus(child);
-      text += innen ? `**${innen}**` : '';
-      continue;
-    }
-    if (name === 'EM' || name === 'I') {
-      const innen = mdAus(child);
-      text += innen ? `*${innen}*` : '';
+      if (!innen.trim()) {
+        text += innen;
+        continue;
+      }
+      const marker = name === 'STRONG' || name === 'B' ? '**' : '*';
+      text += `${marker}${innen}${marker}`;
       continue;
     }
     if (name === 'IMG') continue;

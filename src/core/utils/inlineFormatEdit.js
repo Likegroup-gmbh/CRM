@@ -237,8 +237,12 @@ function oeffneEm(art) {
   return art === 'bold' ? '**' : '*';
 }
 
-/** Markdown aus Laeufen. Gemeinsames Fett/Kursiv bleibt offen, damit
- *  benachbarte Formate nicht als `****` zusammenkleben. */
+/**
+ * Markdown aus Laeufen. Aendert sich Fett oder Kursiv, werden die Marker
+ * geschlossen und neu geoeffnet (`**Hallo** ***Welt***`). Sonst klebt ein `*`
+ * an Leerzeichen oder an ein Sternchen im Text und bleibt sichtbar, vor allem
+ * in hochgeladenen Word- und PDF-Skripten.
+ */
 function schreibeLaeufe(runs) {
   let out = '';
   let em = [];
@@ -247,9 +251,18 @@ function schreibeLaeufe(runs) {
   let start = null;
   let end = null;
 
+  // Schliesser stehen vor nachfolgendem Leerzeichen, Oeffner dahinter.
+  // Sonst klebt `**` an einem Leerzeichen und wird nicht als Marker gelesen.
+  const schliesseVorLeerzeichen = (marker) => {
+    if (!marker) return;
+    const leer = out.match(/\s+$/);
+    if (!leer) { out += marker; return; }
+    out = out.slice(0, -leer[0].length) + marker + leer[0];
+  };
   const closeEm = () => {
-    for (let i = em.length - 1; i >= 0; i -= 1) out += oeffneEm(em[i]);
+    const zu = em.slice().reverse().map(oeffneEm).join('');
     em = [];
+    schliesseVorLeerzeichen(zu);
   };
   const closeShell = () => {
     if (shell.code) out += '`';
@@ -259,19 +272,50 @@ function schreibeLaeufe(runs) {
     shell = { href: '', highlight: false, code: false };
   };
   const syncEm = (bold, italic) => {
-    const next = [];
-    for (const art of em) {
-      if ((art === 'bold' && bold) || (art === 'italic' && italic)) next.push(art);
-      else break;
+    const gleich = em.includes('bold') === bold && em.includes('italic') === italic;
+    if (gleich) return;
+    const zu = em.slice().reverse().map(oeffneEm).join('');
+    em = [];
+    schliesseVorLeerzeichen(zu);
+    if (bold) { out += '**'; em.push('bold'); }
+    if (italic) { out += '*'; em.push('italic'); }
+  };
+  // Ein * im Text (Preis * Aktion, 100 * 2) darf nicht an Marker kleben,
+  // sonst liest der Parser es als neue Formatierung und Sternchen bleiben stehen.
+  let inhaltVon = null;
+  const schreibeInhalt = (kern, bold, italic) => {
+    for (const stueck of kern.split(/(\*+)/)) {
+      if (!stueck) continue;
+      if (stueck[0] === '*') {
+        closeEm();
+        out += stueck;
+        continue;
+      }
+      const v = /^\s*/.exec(stueck)[0];
+      const n = /\s*$/.exec(stueck)[0];
+      const k = stueck.slice(v.length, stueck.length - n.length);
+      if (v) out += v;
+      if (!k) continue;
+      syncEm(bold, italic);
+      if (inhaltVon == null) inhaltVon = out.length;
+      out += k + n;
     }
-    for (let i = em.length - 1; i >= next.length; i -= 1) out += oeffneEm(em[i]);
-    if (bold && !next.includes('bold')) { out += '**'; next.push('bold'); }
-    if (italic && !next.includes('italic')) { out += '*'; next.push('italic'); }
-    em = next;
   };
 
   for (const run of runs || []) {
     if (!run.text) continue;
+    if (/^\s+$/.test(run.text)) {
+      if (em.length || shell.href || shell.highlight || shell.code) closeShell();
+      bereit = true;
+      if (run.mark && start == null) start = out.length;
+      out += run.text;
+      if (run.mark) end = out.length;
+      continue;
+    }
+    const vor = /^\s*/.exec(run.text)[0];
+    const nach = /\s*$/.exec(run.text)[0];
+    const kern = run.text.slice(vor.length, run.text.length - nach.length);
+    if (vor) out += vor;
     const href = run.href || '';
     const highlight = run.highlight || false;
     const code = !!run.code;
@@ -283,14 +327,18 @@ function schreibeLaeufe(runs) {
       if (code) out += '`';
       shell = { href, highlight, code };
       em = [];
-      if (!code) syncEm(!!run.bold, !!run.italic);
-    } else if (!code) {
-      syncEm(!!run.bold, !!run.italic);
     }
     bereit = true;
-    if (run.mark && start == null) start = out.length;
-    out += run.text;
-    if (run.mark) end = out.length;
+    inhaltVon = null;
+    const vorInhalt = out.length;
+    if (code) out += kern;
+    else schreibeInhalt(kern, !!run.bold, !!run.italic);
+    const bis = out.length;
+    out += nach;
+    if (run.mark) {
+      if (start == null) start = inhaltVon ?? vorInhalt;
+      end = bis + nach.length;
+    }
   }
   if (bereit) closeShell();
   return { text: out, start, end };
