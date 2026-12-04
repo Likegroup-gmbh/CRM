@@ -4,74 +4,91 @@
 import { istHighlightFarbe } from './highlightFarben.js';
 import { istSichereLinkUrl, parseTokens } from './inlineFormatParser.js';
 
-const MARKER = { bold: '**', italic: '*' };
+// ---------- Detect / Toggle auf dem Token-Baum ----------
 
-// ---------- Detect / Toggle auf Raw-String ----------
-
-function runBefore(text, idx) {
-  let n = 0;
-  while (idx - 1 - n >= 0 && text[idx - 1 - n] === '*') n += 1;
-  return n;
+function laeufe(raw, opts) {
+  const { text, tokens } = parseTokens(raw, opts);
+  const runs = [];
+  const walk = (list, fmt) => {
+    for (const t of list) {
+      if (t.type === 'text') {
+        if (t.end > t.start) runs.push({ ...fmt, text: text.slice(t.start, t.end), rawStart: t.start, rawEnd: t.end });
+        continue;
+      }
+      if (t.type === 'code') {
+        runs.push({
+          ...fmt, code: true, text: text.slice(t.contentStart, t.contentEnd), rawStart: t.contentStart, rawEnd: t.contentEnd
+        });
+        continue;
+      }
+      const next = { ...fmt };
+      if (t.type === 'bold' || t.type === 'bolditalic') next.bold = true;
+      if (t.type === 'italic' || t.type === 'bolditalic') next.italic = true;
+      if (t.type === 'highlight') next.highlight = t.farbe || true;
+      if (t.type === 'link') next.href = t.href;
+      walk(t.children || [], next);
+    }
+  };
+  walk(tokens, {});
+  return runs;
 }
 
-function runAfter(text, idx) {
-  let n = 0;
-  while (idx + n < text.length && text[idx + n] === '*') n += 1;
-  return n;
+function schnitt(run, von, bis, mark) {
+  const a = von - run.rawStart;
+  return { ...run, text: run.text.slice(a, bis - run.rawStart), rawStart: von, rawEnd: bis, mark };
 }
 
 /**
- * Prueft, ob die Auswahl [start, end) von Markern umschlossen ist
- * (Marker direkt ausserhalb oder als Teil der Auswahl selbst).
- * Bei *** zaehlt beides: bold (>=2) und italic (ungerade Anzahl).
+ * Ob die sichtbaren Zeichen der Auswahl [start, end) fett bzw. kursiv sind.
+ * Teilauswahl in einem bereits formatierten Wort zaehlt mit, nicht nur der
+ * Fall, in dem die Marker direkt an der Auswahl kleben.
  */
-export function detectInlineFormat(raw, start, end) {
+export function detectInlineFormat(raw, start, end, opts) {
   const text = String(raw ?? '');
   if (start > end) [start, end] = [end, start];
-  const nPre = runBefore(text, start);
-  const nPost = runAfter(text, end);
-  let bold = nPre >= 2 && nPost >= 2;
-  let italic = nPre >= 1 && nPost >= 1 && nPre % 2 === 1 && nPost % 2 === 1;
-
-  const nLeadIn = runAfter(text, start);
-  const nTrailIn = runBefore(text, end);
-  if (!bold && nLeadIn >= 2 && nTrailIn >= 2 && end - start > 4) bold = true;
-  if (!italic && nLeadIn >= 1 && nTrailIn >= 1 && nLeadIn % 2 === 1 && nTrailIn % 2 === 1 && end - start > 2) {
-    italic = true;
+  let bold = null;
+  let italic = null;
+  for (const run of laeufe(text, opts)) {
+    if (!run.text || run.code || run.rawEnd <= start || run.rawStart >= end) continue;
+    bold = bold === null ? !!run.bold : bold && !!run.bold;
+    italic = italic === null ? !!run.italic : italic && !!run.italic;
   }
-  return { bold, italic };
+  return { bold: !!bold, italic: !!italic };
 }
 
 /**
- * Wrap/Unwrap der Auswahl. Rueckgabe: neuer String + Auswahl-Offsets,
- * die den (formatierten) Inhalt ohne Marker umfassen.
+ * Fett/Kursiv auf die Auswahl legen oder abwaehlen. Die Auswahl darf nur
+ * einen Teil eines schon formatierten Stuecks treffen: gemeinsames Format
+ * bleibt aussen, das neue kommt innen dazu. Rueckgabe: neuer String plus
+ * Offsets auf den Inhalt ohne Marker.
  */
-export function toggleInlineFormat(raw, start, end, format) {
+export function toggleInlineFormat(raw, start, end, format, opts) {
   if (format === 'highlight') return toggleHighlight(raw, start, end);
   const text = String(raw ?? '');
-  const m = MARKER[format];
-  if (!m) return { text, start, end };
+  if (format !== 'bold' && format !== 'italic') return { text, start, end };
   if (start > end) [start, end] = [end, start];
   if (start === end) return { text, start, end };
 
-  const { bold, italic } = detectInlineFormat(text, start, end);
-  const active = format === 'bold' ? bold : italic;
-
-  if (active) {
-    const nPre = runBefore(text, start);
-    const nPost = runAfter(text, end);
-    if (nPre >= m.length && nPost >= m.length) {
-      // Marker ausserhalb der Auswahl entfernen
-      const neu = text.slice(0, start - m.length) + text.slice(start, end) + text.slice(end + m.length);
-      return { text: neu, start: start - m.length, end: end - m.length };
+  const teile = [];
+  let getroffen = false;
+  for (const run of laeufe(text, opts)) {
+    if (!run.text || run.rawEnd <= start || run.rawStart >= end) {
+      teile.push(run);
+      continue;
     }
-    // Marker liegen innerhalb der Auswahl
-    const inner = text.slice(start + m.length, end - m.length);
-    return { text: text.slice(0, start) + inner + text.slice(end), start, end: start + inner.length };
+    const von = Math.max(run.rawStart, start);
+    const bis = Math.min(run.rawEnd, end);
+    if (run.rawStart < von) teile.push(schnitt(run, run.rawStart, von, false));
+    teile.push(schnitt(run, von, bis, true));
+    getroffen = true;
+    if (bis < run.rawEnd) teile.push(schnitt(run, bis, run.rawEnd, false));
   }
-
-  const neu = text.slice(0, start) + m + text.slice(start, end) + m + text.slice(end);
-  return { text: neu, start: start + m.length, end: end + m.length };
+  const ziele = teile.filter((run) => run.mark && !run.code && run.text);
+  if (!getroffen || !ziele.length) return { text, start, end };
+  const an = ziele.every((run) => run[format]);
+  for (const run of ziele) run[format] = !an;
+  const geschrieben = schreibeLaeufe(teile);
+  return { text: geschrieben.text, start: geschrieben.start ?? start, end: geschrieben.end ?? end };
 }
 
 // ---------- Erweitert: Highlight und Link (Token-basiert) ----------
@@ -216,20 +233,72 @@ export function inlineMdText(raw, opts = { erweitert: true }) {
   return inlineMdRuns(raw, opts).map((r) => r.text).join('');
 }
 
-/** Laeufe zurueck nach Markdown; jeder Lauf bekommt seine Marker selbst. */
-export function runsZuMd(runs) {
-  return (runs || []).map((r) => {
-    if (!r.text) return '';
-    let out = r.code ? `\`${r.text}\`` : r.text;
-    if (!r.code) {
-      if (r.bold && r.italic) out = `***${out}***`;
-      else if (r.bold) out = `**${out}**`;
-      else if (r.italic) out = `*${out}*`;
+function oeffneEm(art) {
+  return art === 'bold' ? '**' : '*';
+}
+
+/** Markdown aus Laeufen. Gemeinsames Fett/Kursiv bleibt offen, damit
+ *  benachbarte Formate nicht als `****` zusammenkleben. */
+function schreibeLaeufe(runs) {
+  let out = '';
+  let em = [];
+  let shell = { href: '', highlight: false, code: false };
+  let bereit = false;
+  let start = null;
+  let end = null;
+
+  const closeEm = () => {
+    for (let i = em.length - 1; i >= 0; i -= 1) out += oeffneEm(em[i]);
+    em = [];
+  };
+  const closeShell = () => {
+    if (shell.code) out += '`';
+    closeEm();
+    if (shell.highlight) out += '==';
+    if (shell.href) out += `](${shell.href})`;
+    shell = { href: '', highlight: false, code: false };
+  };
+  const syncEm = (bold, italic) => {
+    const next = [];
+    for (const art of em) {
+      if ((art === 'bold' && bold) || (art === 'italic' && italic)) next.push(art);
+      else break;
     }
-    if (r.highlight) out = `==${typeof r.highlight === 'string' ? `{${r.highlight}}` : ''}${out}==`;
-    if (r.href) out = `[${out}](${r.href})`;
-    return out;
-  }).join('');
+    for (let i = em.length - 1; i >= next.length; i -= 1) out += oeffneEm(em[i]);
+    if (bold && !next.includes('bold')) { out += '**'; next.push('bold'); }
+    if (italic && !next.includes('italic')) { out += '*'; next.push('italic'); }
+    em = next;
+  };
+
+  for (const run of runs || []) {
+    if (!run.text) continue;
+    const href = run.href || '';
+    const highlight = run.highlight || false;
+    const code = !!run.code;
+    const gleich = bereit && shell.href === href && shell.highlight === highlight && shell.code === code;
+    if (!gleich) {
+      if (bereit) closeShell();
+      if (href) out += '[';
+      if (highlight) out += `==${typeof highlight === 'string' ? `{${highlight}}` : ''}`;
+      if (code) out += '`';
+      shell = { href, highlight, code };
+      em = [];
+      if (!code) syncEm(!!run.bold, !!run.italic);
+    } else if (!code) {
+      syncEm(!!run.bold, !!run.italic);
+    }
+    bereit = true;
+    if (run.mark && start == null) start = out.length;
+    out += run.text;
+    if (run.mark) end = out.length;
+  }
+  if (bereit) closeShell();
+  return { text: out, start, end };
+}
+
+/** Laeufe zurueck nach Markdown. */
+export function runsZuMd(runs) {
+  return schreibeLaeufe(runs).text;
 }
 
 /**

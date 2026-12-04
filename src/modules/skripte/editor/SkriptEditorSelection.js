@@ -14,7 +14,7 @@ import { openFloatingMenu } from '../../../core/components/FloatingMenu.js';
 import {
   renderInlineMd, htmlToInlineMd, detectInlineFormat, detectErweitert, domSelectionToRaw
 } from '../../../core/utils/inlineFormat.js';
-import { renderBlockMd } from './dokument/blockRenderer.js';
+import { BLOCK_MD, renderBlockMd } from './dokument/blockRenderer.js';
 
 export class SkriptEditorSelection {
   constructor(view) {
@@ -82,7 +82,7 @@ export class SkriptEditorSelection {
       if (offsets && offsets.start !== offsets.end) {
         v.selektion.start = offsets.start;
         v.selektion.end = offsets.end;
-        const { bold, italic } = detectInlineFormat(raw, offsets.start, offsets.end);
+        const { bold, italic } = detectInlineFormat(raw, offsets.start, offsets.end, GRID_MD);
         const { highlight } = detectErweitert(raw, offsets.start, offsets.end);
         const fettId = bold ? 'fett_entfernen' : 'fett';
         const kursivId = italic ? 'kursiv_entfernen' : 'kursiv';
@@ -150,7 +150,7 @@ export class SkriptEditorSelection {
     // Ein offener Grid-Chip gehoert nicht zu dieser Auswahl
     if (v.selektion || v.pendingAktion) this.clearPendingOhneAuswahl();
     v.blockSelektion = { ort: v._blocks.ortVon(zelle), start: offsets.start, end: offsets.end };
-    const { bold, italic } = detectInlineFormat(raw, offsets.start, offsets.end);
+    const { bold, italic } = detectInlineFormat(raw, offsets.start, offsets.end, BLOCK_MD);
     const { highlight } = detectErweitert(raw, offsets.start, offsets.end);
     const ids = [
       bold ? 'fett_entfernen' : 'fett',

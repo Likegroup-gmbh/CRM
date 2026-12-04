@@ -7,6 +7,7 @@
 
 import { icon } from '../../../core/icons/IconSystem.js';
 import { detectInlineFormat, detectErweitert } from '../../../core/utils/inlineFormat.js';
+import { BLOCK_MD } from './dokument/blockRenderer.js';
 import {
   SKRIPT_TABELLE, BILD_BREITEN, istTextBlock, neuerBlock
 } from './dokument/blockModell.js';
@@ -182,7 +183,7 @@ export class SkriptEditorToolbar {
     let format = { bold: false, italic: false, highlight: false, link: '' };
     const s = b.selektionInZelle();
     if (s) {
-      format = { ...detectInlineFormat(s.raw, s.start, s.end), ...detectErweitert(s.raw, s.start, s.end) };
+      format = { ...detectInlineFormat(s.raw, s.start, s.end, BLOCK_MD), ...detectErweitert(s.raw, s.start, s.end) };
     }
     setze('fett', { aktiv: format.bold });
     setze('kursiv', { aktiv: format.italic });

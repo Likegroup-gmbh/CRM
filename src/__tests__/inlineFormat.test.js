@@ -62,6 +62,13 @@ describe('htmlToInlineMd', () => {
   it('Browser-Blockcontainer (div) werden zu Newlines', () => {
     expect(fromHtml('<div>a</div><div>b</div>')).toBe('a\nb');
   });
+
+  it('verschachteltes Fett und Kursiv kommt ohne Sternchen zurueck', () => {
+    expect(renderInlineMd(fromHtml('<strong>Hallo <em>Welt</em></strong>')).html)
+      .toBe('<strong>Hallo <em>Welt</em></strong>');
+    expect(renderInlineMd(fromHtml('<em>Hallo <strong>Welt</strong></em>')).html)
+      .toBe('<em>Hallo <strong>Welt</strong></em>');
+  });
 });
 
 describe('detectInlineFormat', () => {
@@ -111,6 +118,32 @@ describe('toggleInlineFormat', () => {
   it('entfernt nur bold aus ***, italic bleibt', () => {
     const r = toggleInlineFormat('a ***x*** b', 5, 6, 'bold');
     expect(r.text).toBe('a *x* b');
+  });
+
+  it('Kursiv auf das Ende von Fett bleibt fett und wird zusaetzlich kursiv', () => {
+    // **Hallo Welt** — "Welt" beginnt nach "**Hallo "
+    const r = toggleInlineFormat('**Hallo Welt**', 8, 12, 'italic');
+    expect(renderInlineMd(r.text).html).toBe('<strong>Hallo <em>Welt</em></strong>');
+    expect(r.text.slice(r.start, r.end)).toBe('Welt');
+    expect(detectInlineFormat(r.text, r.start, r.end)).toEqual({ bold: true, italic: true });
+  });
+
+  it('Fett auf das Ende von Kursiv bleibt kursiv und wird zusaetzlich fett', () => {
+    const r = toggleInlineFormat('*Hallo Welt*', 7, 11, 'bold');
+    expect(renderInlineMd(r.text).html).toBe('<em>Hallo <strong>Welt</strong></em>');
+    expect(r.text.slice(r.start, r.end)).toBe('Welt');
+    expect(detectInlineFormat(r.text, r.start, r.end)).toEqual({ bold: true, italic: true });
+  });
+
+  it('dieselbe Auswahl traegt Fett und Kursiv, jedes laesst sich einzeln abwaehlen', () => {
+    const fett = toggleInlineFormat('Wort', 0, 4, 'bold');
+    const beides = toggleInlineFormat(fett.text, fett.start, fett.end, 'italic');
+    expect(renderInlineMd(beides.text).html).toBe('<strong><em>Wort</em></strong>');
+    expect(detectInlineFormat(beides.text, beides.start, beides.end)).toEqual({ bold: true, italic: true });
+    const nurKursiv = toggleInlineFormat(beides.text, beides.start, beides.end, 'bold');
+    expect(renderInlineMd(nurKursiv.text).html).toBe('<em>Wort</em>');
+    const wiederBeides = toggleInlineFormat(nurKursiv.text, nurKursiv.start, nurKursiv.end, 'bold');
+    expect(renderInlineMd(wiederBeides.text).html).toBe('<strong><em>Wort</em></strong>');
   });
 
   it('leere Auswahl ist No-Op', () => {
