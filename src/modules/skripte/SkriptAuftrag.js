@@ -109,6 +109,42 @@ export class SkriptAuftrag {
     }
   }
 
+  /**
+   * Laufenden Generate-Job nur beobachten (Reload). Legt keine neue Row an
+   * und triggert die Function nicht noch einmal.
+   */
+  beobachteJob({ art = 'generate', skriptId = null, jobId, onUpdate }) {
+    const key = `${art}:${skriptId || 'global'}`;
+    if (this.inFlight.has(key)) {
+      throw new Error('Dieser Auftrag läuft bereits');
+    }
+    this.inFlight.add(key);
+
+    let channel = null;
+    let poll = null;
+    let beendet = false;
+    const stop = () => {
+      if (beendet) return;
+      beendet = true;
+      if (channel) { window.supabase.removeChannel(channel); channel = null; }
+      if (poll) { clearInterval(poll); poll = null; }
+      this.inFlight.delete(key);
+    };
+    const handle = (j) => {
+      if (beendet || !j) return;
+      onUpdate?.(j);
+      if (END_STATUS.includes(j.status)) stop();
+    };
+
+    channel = this.service.subscribeToJob(jobId, handle);
+    poll = setInterval(async () => {
+      try {
+        handle(await this.service.pollJob(jobId));
+      } catch (_) { /* Poll-Fehler ignorieren, Realtime traegt */ }
+    }, POLL_MS);
+    return { jobId, stop };
+  }
+
   /** Abbruch: Function verwirft den Lauf vor bzw. nach dem Claude-Call. */
   async brichAb(jobId) {
     await this.service.updateJob(jobId, {

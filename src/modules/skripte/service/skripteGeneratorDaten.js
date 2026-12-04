@@ -203,6 +203,19 @@ export const skripteGeneratorDatenMethoden = {
     return data;
   },
 
+  /** Jüngster Generate-Job des Skripts, damit ein Reload keinen zweiten Start auslöst. */
+  async loadLetztenGenerateJob(skriptId) {
+    if (!skriptId) return null;
+    const { data, error } = await this.db.from('skript_generation_jobs')
+      .select('*')
+      .eq('skript_id', skriptId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data;
+  },
+
   /** Client-seitiges Job-Update (z.B. Abbruch). RLS: nur eigene Jobs. */
   async updateJob(jobId, patch) {
     const { error } = await this.db.from('skript_generation_jobs')

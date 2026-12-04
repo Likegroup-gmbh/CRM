@@ -14,6 +14,7 @@ import {
 } from '../master/skriptCreatorFacing.js';
 import { renderToolbarListenKopf } from '../../../core/components/ToolbarMenu.js';
 import { SEKTION_LABELS_KURZ, hatHookVarianten } from './skriptEditorKonstanten.js';
+import { ohneRueckfragen } from '../skriptRueckfragenStart.js';
 import { tauschBannerHtml } from './skriptTauschBanner.js';
 import { uploadHinweisHtml } from './skriptUploadHinweis.js';
 import { dokumentHtml } from './dokument/blockRenderer.js';
@@ -88,6 +89,11 @@ function docHeadHtml(skript, extraHtml = '', fallbackName = 'Skript') {
 export function fragenModusHtml({ skript, genStatus, docHeadActionsHtml, vorgabenPanelHtml }) {
   const payload = skript?.prompt_kontext?.generator_payload || {};
   const laeuft = Boolean(genStatus?.laeuft);
+  const direkt = ohneRueckfragen(skript);
+  const badgeTitel = direkt
+    ? 'Liky schreibt das Skript aus den vorhandenen Angaben'
+    : 'Liky klärt erst offene Fragen, dann wird das Skript geschrieben';
+  const badgeText = direkt ? 'Wird geschrieben' : 'Rückfragen';
   const aufbauToggle = (id, flag, label) => `
       <label class="toggle-label" for="${id}">
         <span class="toggle-text">${label}</span>
@@ -99,13 +105,16 @@ export function fragenModusHtml({ skript, genStatus, docHeadActionsHtml, vorgabe
       </label>`;
   return `
     ${docHeadHtml(skript, `
-      <span class="skripte-badge skripte-badge--info" title="Liky klärt erst offene Fragen, dann wird das Skript geschrieben">Rückfragen</span>
+      <span class="skripte-badge skripte-badge--info" title="${badgeTitel}">${badgeText}</span>
       ${docHeadActionsHtml}
     `, 'Neues Skript')}
     ${vorgabenPanelHtml}
     <div class="skripte-editor-fragen-info">
-      <p>Liky prüft die Vorgaben und stellt dir rechts Rückfragen, bevor das Skript geschrieben wird.</p>
-      <p class="skripte-hint">Antworte rechts im Chat. Sobald die Rückfragen geklärt sind, startest du die Generierung dort.</p>
+      ${direkt
+        ? `<p>Liky schreibt das Skript aus Briefing, Videoidee und Hinweis.</p>
+           <p class="skripte-hint">Danach kannst du rechts im Chat weiterarbeiten.</p>`
+        : `<p>Liky prüft die Vorgaben und stellt dir rechts Rückfragen, bevor das Skript geschrieben wird.</p>
+           <p class="skripte-hint">Antworte rechts im Chat. Sobald die Rückfragen geklärt sind, startest du die Generierung dort.</p>`}
     </div>
     <div class="skripte-editor-aufbau">
       ${aufbauToggle('ed-aufbau-rezept', 'mit_rezept', 'Rezept unter dem CTA')}

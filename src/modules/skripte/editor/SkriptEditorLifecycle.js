@@ -69,9 +69,8 @@ SkriptEditorView.prototype.render = async function(container, skriptId) {
         this.ensurePolling();
         // Laufender Job: Bubble aufmachen, sonst sieht der User den Fortschritt nicht
         this.setLikyOffen(true, { persist: false });
-      } else if (this.sollFragenRundeStarten()) {
-        this.setLikyOffen(true, { persist: false });
-        this.startFragenRunde();
+      } else {
+        this.starteAnlegePhase();
       }
       this.applyOffeneVisuellvorschlaege();
     }
@@ -285,9 +284,8 @@ SkriptEditorView.prototype.switchSkript = async function(skriptId) {
     this.subscribe();
     if (this.messages.some((m) => m.status === 'pending' || m.status === 'running')) {
       this.ensurePolling();
-    } else if (this.sollFragenRundeStarten()) {
-      this.setLikyOffen(true, { persist: false });
-      this.startFragenRunde();
+    } else {
+      this.starteAnlegePhase();
     }
     this.applyOffeneVisuellvorschlaege();
   } catch (err) {

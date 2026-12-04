@@ -77,11 +77,17 @@ export async function submitSkriptCreate(drawer) {
         platform: item.plattform
       }),
       ...(hinweis ? { hinweis } : {}),
-      master_regelwerk: masterAn(drawer)
+      master_regelwerk: masterAn(drawer),
+      ...(rueckfragenAn(drawer) ? {} : { ohne_rueckfragen: true })
     };
 
     const stub = await skripteService.createSkriptStub(payload);
-    return { id: stub.id, meldung: 'Skript angelegt – Liky stellt Rückfragen' };
+    return {
+      id: stub.id,
+      meldung: rueckfragenAn(drawer)
+        ? 'Skript angelegt – Liky stellt Rückfragen'
+        : 'Skript angelegt – Liky schreibt es direkt'
+    };
   } catch (err) {
     window.toastSystem?.show(err.message || 'Skript konnte nicht angelegt werden', 'error');
     if (btn) btn.disabled = false;
@@ -91,6 +97,10 @@ export async function submitSkriptCreate(drawer) {
 
 function masterAn(drawer) {
   return drawer.el('master')?.checked !== false;
+}
+
+function rueckfragenAn(drawer) {
+  return drawer.el('rueckfragen')?.checked !== false;
 }
 
 function mitMaster(drawer, payload) {
