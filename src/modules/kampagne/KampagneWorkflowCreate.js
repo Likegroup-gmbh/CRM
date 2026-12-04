@@ -11,6 +11,7 @@ import {
   oeffneKundeEinladen,
   renderKundeEinladenButton
 } from '../einladung/kundeEinladen.js';
+import { skripteChromeExtrasHtml } from './skripteTabChrome.js';
 const EXISTS_REASON = {};
 
 const ACTION_SPECS = {
@@ -93,12 +94,7 @@ export function renderWorkflowCreateChrome(action, detail) {
     const kundeButton = renderKundeEinladenButton({ permission: ACTION_SPECS.kundeEinladen.permission });
     return `${button}${kundeButton}`;
   }
-  if (action === 'skripte') {
-    const teilen = window.isInternal?.() && window.canEdit?.('skripte')
-      ? '<button type="button" class="mdc-btn mdc-btn--secondary" data-skripte-teilen>Teilen</button>'
-      : '';
-    return `${button}${teilen}`;
-  }
+  if (action === 'skripte') return `${button}${skripteChromeExtrasHtml()}`;
   if (action === 'casting') return `${button}<div id="kampagne-casting-tools"></div>`;
   if (action === 'konzepte') return `${button}<div id="kampagne-konzept-tools"></div>`;
   if (!spec) return '';

@@ -41,6 +41,7 @@ SkriptEditorView.prototype.docHeadActions = function() {
     kannTeilen: this.kannTeilen,
     kannAnschreiben: this.kannAnschreiben,
     kannPdf: Boolean(this.skript?.id),
+    kannPdfAuswahl: this.kannPdfAuswahl(),
     kannZurueck: window.guestShare?.entityType === 'skript_paket',
     kannFreigeben: this.kannFreigeben,
     kannLoeschen: this.kannLoeschen,
@@ -104,24 +105,6 @@ SkriptEditorView.prototype.bindShareButton = function(el) {
       kampagneName: this.skript.kampagne?.kampagnenname || this.skript.kampagne?.eigener_name || ''
     });
   });
-};
-
-SkriptEditorView.prototype.bindPdfButton = function(el) {
-  el.querySelector('#ed-pdf')?.addEventListener('click', () => this.downloadPdf());
-};
-
-SkriptEditorView.prototype.downloadPdf = async function() {
-  if (!this.skript?.id) return;
-  const { downloadSkriptePdf, sanitizeSkriptFilename } = await import('../skriptPdfDownload.js');
-  try {
-    await downloadSkriptePdf([this.skript], {
-      dateiname: sanitizeSkriptFilename(this.skript.titel),
-      verknuepfungenNachId: new Map([[this.skript.id, this.verknuepfungen || []]]),
-      mitHookVarianten: this.kannAiAktionen
-    });
-  } catch (err) {
-    window.toastSystem?.error(err.message || 'PDF konnte nicht erstellt werden.');
-  }
 };
 
 SkriptEditorView.prototype.bindAnschreibenButton = function(el) {
