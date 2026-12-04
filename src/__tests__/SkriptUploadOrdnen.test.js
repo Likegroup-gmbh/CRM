@@ -82,11 +82,34 @@ describe('liesDocx', () => {
     expect(teile[1]).toEqual({ typ: 'absatz', md: 'Unten' });
   });
 
+  it('Absaetze werden Leerzeilen, Label und Liste bleiben zusammen', () => {
+    const teile = htmlZuTeilen(wordZeile(
+      '<p><strong>VoiceOver:</strong></p><p>Jetzt weiß ich es.</p><p>Ich probiere es aus.</p>',
+      '<p><strong>B-Roll (jeweils ca. 10 Sek.):</strong></p><p>1. Küche</p><p>2. Schulter</p><p>3. Ergebnis </p>'
+    ));
+    expect(teile[0].zeilen[0][1]).toBe('**VoiceOver:**\nJetzt weiß ich es.\n\nIch probiere es aus.');
+    expect(teile[0].zeilen[0][2]).toBe('**B-Roll (jeweils ca. 10 Sek.):**\n1. Küche\n2. Schulter\n3. Ergebnis');
+  });
+
+  it('Leerzeilen aus Word (<br>) bleiben stehen', () => {
+    const teile = htmlZuTeilen(wordZeile(
+      '<p><strong>Voiceover:</strong> Früher am Rand. <br /></p><p><br /><strong>Voiceover:</strong> Ich hol mir Hilfe.</p>',
+      '<p><em>Ruhige B-Rolls:</em><br />– Hände halten Jacken.</p><p><strong><em>Text Overlay:</em></strong> <em>Früher</em></p>'
+    ));
+    expect(teile[0].zeilen[0][1]).toBe('**Voiceover:** Früher am Rand.\n\n\n**Voiceover:** Ich hol mir Hilfe.');
+    expect(teile[0].zeilen[0][2]).toBe('*Ruhige B-Rolls:*\n– Hände halten Jacken.\n\n***Text Overlay:*** *Früher*');
+  });
+
   it('leere Kursiv-Zwischenraeume aus Word bleiben Leerzeichen', () => {
     const teile = htmlZuTeilen('<p><strong>Hallo</strong><em> </em><strong>Welt</strong></p>');
     expect(teile[0].md).toBe('**Hallo** **Welt**');
   });
 });
+
+// Mammoth schreibt kein Leerzeichen zwischen die Tags.
+function wordZeile(gesagt, gesehen) {
+  return `<table><tr><td>Hauptteil</td><td>${gesagt}</td><td>${gesehen}</td></tr></table>`;
+}
 
 function dokumentXml() {
   const zelle = (text, fett = false) => `

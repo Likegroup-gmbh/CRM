@@ -162,7 +162,7 @@ describe('SkriptEditorBlocks: Struktur', () => {
     const e = taste(el, 'Enter');
     expect(e.defaultPrevented).toBe(true);
     const absaetze = blocks.bloecke.filter((b) => b.typ === 'absatz');
-    expect(absaetze.map((b) => b.md)).toEqual(['**fett**', '** text**']);
+    expect(absaetze.map((b) => b.md)).toEqual(['**fett**', ' **text**']);
   });
 
   it('Enter auf leerem Listenpunkt verlaesst die Liste', () => {

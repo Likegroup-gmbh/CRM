@@ -4,7 +4,7 @@
 // Background-Functions nehmen höchstens 256 KB Body an.
 export const DOCX_TEXT_MAX = 100000;
 
-const zelle = (text) => String(text || '').replace(/\n/g, ' / ').replace(/\|/g, '\\|');
+const zelle = (text) => String(text || '').replace(/\|/g, '\\|').replace(/\n/g, '<br>');
 
 export function docxAlsText(teile) {
   const zeilen = [];

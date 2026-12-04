@@ -8,6 +8,7 @@ const { callClaude, MODELS } = require('./_shared/anthropic');
 const { withSkriptHandler } = require('./_shared/skript-handler');
 const { starteKiRequest } = require('./_shared/ki-log');
 const { jpegAusPdf, pdfIstGeschuetzt } = require('./_shared/pdf-jpeg');
+const { ordneUmbrueche } = require('./_shared/skript-umbrueche');
 
 const TEXTFELDER = [
   'hook', 'hauptteil', 'cta',
@@ -61,7 +62,11 @@ const SYSTEM = [
   'Formatierung übernimmst du als Markdown: fett als **Text**, kursiv als *Text*, fett und kursiv als ***Text***.',
   'Im PDF erkennst du sie am Schriftbild der Seite. Markiere genau die Wörter, die so gesetzt sind, auch einzelne Wörter mitten im Satz, und keine anderen.',
   'Die Marker stehen direkt am Wort, ohne Leerzeichen dazwischen.',
-  'Word-Text kommt bereits als Markdown: die Sternchen übernimmst du unverändert, Tabellenzeilen stehen als | Zelle | Zelle |.'
+  'Zeilen, die in der Datei ohne Abstand untereinander stehen, trennst du mit einem Zeilenumbruch.',
+  'Zwischen zwei Absätzen mit sichtbarem Abstand steht genau eine Leerzeile, auch wenn die Lücke in der Datei größer ist.',
+  'Ein Label wie **Voiceover:** oder ***Text Overlay:*** bleibt ohne Leerzeile bei dem Text darunter, Listenzeilen ebenso.',
+  'Word-Text kommt bereits als Markdown: die Sternchen übernimmst du unverändert, Tabellenzeilen stehen als | Zelle | Zelle |.',
+  'In einer Zelle steht <br> für einen Zeilenumbruch, zwei <br> hintereinander für eine Leerzeile.'
 ].join(' ');
 
 function liesAuftrag({ text, hinweis }) {
@@ -83,7 +88,7 @@ function wordBildBloecke(skriptId, pfade) {
 }
 
 function textOderNull(wert) {
-  const text = String(wert || '').trim();
+  const text = ordneUmbrueche(wert);
   return text || null;
 }
 
@@ -100,7 +105,7 @@ function restBloecke(rest) {
     bloecke.push({
       id: `b_${crypto.randomUUID()}`,
       typ: eintrag.typ === 'ueberschrift' ? 'h2' : 'absatz',
-      md: text,
+      md: ordneUmbrueche(text),
       intern: false
     });
   }

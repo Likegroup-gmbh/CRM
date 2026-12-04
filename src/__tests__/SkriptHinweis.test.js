@@ -17,6 +17,7 @@ const { skripteUploadDatenMethoden } = await import('../modules/skripte/service/
 const require = createRequire(import.meta.url);
 const { buildKontextText } = require('../../netlify/functions/_shared/skript-context.js');
 const { SYSTEM, liesAuftrag, wordBildBloecke } = require('../../netlify/functions/skript-upload-pdf-background.js');
+const { ordneUmbrueche } = require('../../netlify/functions/_shared/skript-umbrueche.js');
 
 describe('Hinweis in Rückfragen und Erstellung', () => {
   it('steht abgegrenzt im Kontext', () => {
@@ -46,6 +47,17 @@ describe('Hinweis beim Lesen der Datei', () => {
     expect(SYSTEM).toContain('Im PDF erkennst du sie am Schriftbild');
   });
 
+  it('Liky-Umbrüche: Label bleibt beim Text, höchstens eine Leerzeile', () => {
+    expect(ordneUmbrueche('**Talking Head:**\n\n„Dank der Experten.“\n\n\n\n**B-Roll:** Laptop  \r\n\r\nSpricht'))
+      .toBe('**Talking Head:**\n„Dank der Experten.“\n\n**B-Roll:** Laptop\n\nSpricht');
+    expect(ordneUmbrueche('***Text Overlay:***\n\n*Was tun?*\n\n1. Eins\n\n2. Zwei'))
+      .toBe('***Text Overlay:***\n*Was tun?*\n\n1. Eins\n2. Zwei');
+    expect(ordneUmbrueche('Ausschnitte der Screenrecordings in erhöhter Geschwindigkeit einblenden:\n\n**Screen 1:**'))
+      .toBe('Ausschnitte der Screenrecordings in erhöhter Geschwindigkeit einblenden:\n\n**Screen 1:**');
+    expect(ordneUmbrueche('***Text Overlay:*** *Früher: nur zugeschaut*\n\n***B-Roll:*** Tee'))
+      .toBe('***Text Overlay:*** *Früher: nur zugeschaut*\n\n***B-Roll:*** Tee');
+  });
+
   it('übernimmt nur Bilder dieses Skripts', () => {
     const bloecke = wordBildBloecke('sk-1', ['sk-1/a.png', 'sk-2/b.png', 'sk-1/../x.png', 7]);
     expect(bloecke.map((b) => b.pfad)).toEqual(['sk-1/a.png']);
@@ -61,7 +73,7 @@ describe('Word als Text', () => {
   ];
 
   it('behält Fett, Tabellen und Listen', () => {
-    expect(docxAlsText(teile)).toBe('# Skript 2\n\n| Hook | **Achtung** a\\|b / zweite |\n\n- eins\n- zwei');
+    expect(docxAlsText(teile)).toBe('# Skript 2\n\n| Hook | **Achtung** a\\|b<br>zweite |\n\n- eins\n- zwei');
   });
 
   it('sammelt Bilder aus Tabellen und Absätzen', () => {
