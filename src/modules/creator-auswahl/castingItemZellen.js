@@ -11,7 +11,8 @@ import {
   getSourcingStatusMeta,
   getKundenFeedback,
   getKundenFeedbackMeta,
-  castingCreatorBadge
+  castingCreatorBadge,
+  waehlbareOptionen
 } from './sourcingStatusOptions.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { EXTERNAL_LINK_ICON, MAIL_ICON } from './sourcingIcons.js';
@@ -29,19 +30,21 @@ const KONTAKT_FELDER = {
 };
 
 /**
- * Status-Zelle: der interne Prozess (Offen / Angefragt / In Verhandlung /
- * On Hold / Zusage / Gebucht / Abgesagt). Der Status ist intern - Kunden
- * sehen ihn nur, waehlen duerfen sie nicht. Ihr Feedback laeuft ueber die
- * eigene Spalte daneben.
+ * Buchungsstatus-Zelle: der interne Prozess (Offen / Angefragt / In Verhandlung /
+ * Zusage / Gebucht). Der Status ist intern - Kunden sehen ihn nur, waehlen
+ * duerfen sie nicht. Ihre Entscheidung laeuft ueber die eigene Spalte daneben.
+ * Den Anfrage-Stand zeigt die Spalte Einladung; der Indikator hier ist abschaltbar.
  */
-export function renderSourcingStatusCell(ctx, item) {
+export function renderSourcingStatusCell(ctx, item, { mitAnfrageIndikator = false } = {}) {
   const status = getSourcingStatus(item);
+  const { options, hinweis } = waehlbareOptionen(SOURCING_STATUS_OPTIONS, status);
 
   return renderTableSelect({
     field: 'sourcing_status',
     itemId: item.id,
     value: status,
-    options: SOURCING_STATUS_OPTIONS,
+    options,
+    hinweis,
     disabled: tableSelectDisabled({
       gastReadonly: !!ctx.gastReadonly || !!item.isVorschlag,
       isKunde: !!ctx.isKunde,
@@ -52,18 +55,20 @@ export function renderSourcingStatusCell(ctx, item) {
 }
 
 /**
- * Kundenfeedback-Zelle: Prio 1 / Prio 2 / Abgelehnt als eigener Select neben
+ * Kundenentscheidung-Zelle: Freigegeben / Noch unsicher / Abgelehnt als eigener Select neben
  * dem Prozess-Status. Das ist die Bewertung durch den Kunden - Kunden duerfen
  * sie deshalb selbst setzen, nur Gaeste im Readonly-Modus nicht.
  */
 export function renderKundenFeedbackCell(ctx, item) {
   const feedback = getKundenFeedback(item);
+  const { options, hinweis } = waehlbareOptionen(KUNDEN_FEEDBACK_OPTIONS, feedback);
 
   return renderTableSelect({
     field: 'kunden_feedback',
     itemId: item.id,
     value: feedback,
-    options: KUNDEN_FEEDBACK_OPTIONS,
+    options,
+    hinweis,
     disabled: tableSelectDisabled({
       gastReadonly: !!ctx.gastReadonly || !!item.isVorschlag,
       isKunde: !!ctx.isKunde,

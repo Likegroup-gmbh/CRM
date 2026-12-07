@@ -265,10 +265,10 @@
 .actions-dropdown-portal,
 .split-btn__menu-portal {
   position: fixed;
-  background: white;
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  background: var(--bg-primary);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   min-width: min(260px, calc(100vw - 16px));
   max-width: calc(100vw - 16px);
   z-index: 99999;
@@ -364,6 +364,7 @@
 
 /* Zu lang fuer den Viewport: erst dichter setzen, damit Loeschen im Bild bleibt. */
 .actions-dropdown-portal.is-compact .action-item,
+.actions-dropdown-portal.is-compact .action-section-title,
 .actions-dropdown-portal.is-compact .submenu-item {
   padding-top: 4px;
   padding-bottom: 4px;
@@ -390,18 +391,19 @@
 
 .actions-dropdown-portal .action-submenu:hover > .submenu { opacity: 1; visibility: visible; transform: translateY(0); }
 
-.submenu-item { 
-  display: 
-  flex; align-items: 
-  center; 
-  gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-md);
-  color: var(--gray-800); 
-  text-decoration: none; white-space: nowrap;
-  font-weight: 500;
-  font-size: var(--text-sm); }
+.submenu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: calc(var(--space-xs) + var(--space-xxxs)) var(--space-md);
+  color: var(--gray-700);
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: var(--text-sm);
+}
 
-.submenu-item svg { width: var(--icon-sm); height: var(--icon-sm); stroke-width: 2; }
+.submenu-item svg { width: var(--icon-sm); height: var(--icon-sm); stroke-width: var(--icon-stroke, 1.5); }
 
 .submenu-item:hover { background: #f5f7fb; }
 
@@ -410,29 +412,49 @@
 .action-item {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-sm) ;
-  color: var(--gray-800);
+  gap: var(--space-sm);
+  padding: calc(var(--space-xs) + var(--space-xxxs)) var(--space-sm);
+  color: var(--gray-700);
   text-decoration: none;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   font-size: var(--text-sm);
   white-space: nowrap;
-  font-weight: 500;
-  border-radius: var(--radius-md);
+  font-weight: 400;
+  border-radius: var(--radius-lg);
 }
 
-/* Einheitlicher Look für Heroicons in Actions */
+/* Gleiche Strichstaerke wie die Nav-Icons (IconSystem-Default 1.5) */
 
 .action-item svg {
   width: var(--icon-sm);
   height: var(--icon-sm);
+  flex-shrink: 0;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: var(--icon-stroke, 1.5);
 }
 
 .action-item:hover {
-  background-color: var(--gray-50);
+  background-color: var(--bg-tertiary);
   color: var(--text-primary);
+}
+
+/* Zwischenueberschrift einer Gruppe; Typo teilt sie mit .nav-section-title */
+
+.action-section-title {
+  padding: var(--space-xs) var(--space-sm) var(--space-xxs);
+  font-size: var(--text-xsm);
+  /* Auf weissem Grund braucht es mehr Kontrast als in der grauen Sidebar */
+  color: var(--gray-500);
+}
+
+/* Trenner ueber das Portal-Padding hinweg von Kante zu Kante */
+.actions-dropdown-portal .action-separator {
+  margin: var(--space-xxs) calc(-1 * var(--space-xxs));
+}
+
+.action-separator + .action-section-title,
+.action-section-title:first-child {
+  padding-top: var(--space-xxs);
 }
 
 .action-item:active {
@@ -537,41 +559,19 @@
   color: var(--red-700);
 }
 
-.toolbar-menu-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  min-width: 220px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-xs) 0;
-  opacity: 0;
-  visibility: hidden;
-  transform: scale(0.95);
-  transform-origin: top right;
-  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
-  z-index: 30;
-}
-
-.toolbar-menu-dropdown.show {
-  opacity: 1;
-  visibility: visible;
-  transform: scale(1);
-}
-
-.toolbar-menu-dropdown .action-item {
+/* Eintraege als <button> (Plus-Menues der Toolbars): wie die Links im Portal.
+   :where haelt die Spezifitaet unter .action-item:hover. */
+.actions-dropdown-portal :where(button.action-item) {
   width: 100%;
   border: none;
-  background: none;
+  background-color: transparent;
   cursor: pointer;
   text-align: left;
   font-family: inherit;
 }
 
-.toolbar-menu-dropdown .action-item.active {
-  background: var(--gray-100);
+.actions-dropdown-portal .action-item.active {
+  background-color: var(--gray-100);
   color: var(--text-primary);
 }
 
@@ -586,7 +586,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-md);
+  padding: calc(var(--space-xs) + var(--space-xxxs)) var(--space-sm);
 }
 
 .toolbar-completed-toggle-label {
@@ -603,20 +603,21 @@
   flex-shrink: 0;
 }
 
-.toolbar-menu-dropdown .toolbar-tkp-zeile {
+.actions-dropdown-portal .toolbar-tkp-zeile {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-sm);
-  color: var(--gray-800);
+  padding: calc(var(--space-xs) + var(--space-xxxs)) var(--space-sm);
+  border-radius: var(--radius-lg);
+  color: var(--gray-700);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 400;
   cursor: text;
 }
 
-.toolbar-menu-dropdown .toolbar-tkp-zeile:hover {
-  background: var(--gray-50);
+.actions-dropdown-portal .toolbar-tkp-zeile:hover {
+  background-color: var(--bg-tertiary);
   color: var(--text-primary);
 }
 
@@ -677,58 +678,6 @@
 
 .kampagne-list-page .filter-dropdown-toggle {
   display: none;
-}
-
-.toolbar-menu-dropdown .action-submenu {
-  position: relative;
-}
-
-.toolbar-menu-dropdown .action-item.has-submenu::after {
-  content: '›';
-  margin-left: auto;
-  opacity: 0.7;
-  transform: rotate(180deg);
-}
-
-.toolbar-menu-dropdown .submenu {
-  position: absolute;
-  top: 0;
-  right: 100%;
-  margin-right: var(--space-sm);
-  min-width: var(--panel-md);
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
-  border-radius: var(--radius-lg);
-  padding: 6px 0;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(4px);
-  transition: opacity .12s ease, transform .12s ease, visibility .12s ease;
-  z-index: 31;
-}
-
-.toolbar-menu-dropdown .action-submenu:hover > .submenu {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-
-.toolbar-menu-dropdown .submenu-item {
-  width: 100%;
-  border: none;
-  background: none;
-  cursor: pointer;
-  text-align: left;
-  font-family: inherit;
-}
-
-.toolbar-menu-dropdown .sourcing-status-filter-reset,
-.toolbar-menu-dropdown .submenu-reset {
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-primary);
-  margin-bottom: var(--space-xxs);
-  border-radius: 0;
 }
 
 /* --- Pill-Dropdown --- */

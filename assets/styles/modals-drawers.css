@@ -1091,7 +1091,7 @@ span.videoidee-struktur__lock {
 }
 
 .videoidee-props__input,
-.videoidee-props .custom-col-input,
+.videoidee-props .custom-col-input:where(:not(.custom-col-checkbox)),
 .videoidee-props .strategie-textarea {
   width: 100%;
   min-width: 0;
@@ -1110,12 +1110,8 @@ span.videoidee-struktur__lock {
   field-sizing: content;
 }
 
-.videoidee-props .custom-col-checkbox {
-  width: auto;
-}
-
 .videoidee-props__input:focus,
-.videoidee-props .custom-col-input:focus,
+.videoidee-props .custom-col-input:where(:not(.custom-col-checkbox)):focus,
 .videoidee-props .strategie-textarea:focus {
   border: none;
   outline: none;
@@ -1419,35 +1415,7 @@ span.videoidee-struktur__lock {
 
 .video-upload-drawer-footer { padding: var(--space-md) 0 0; }
 
-/* ============================================
-   UPLOAD DRAWER (scoped layout – nur #video-upload-drawer)
-   ============================================ */
-
-#video-upload-drawer.drawer-panel--upload .drawer-body {
-  padding: 0;
-}
-
-#video-upload-drawer .video-upload-active-banner {
-  padding: var(--space-md);
-  margin-bottom: 0;
-}
-
-#video-upload-drawer .export-hinweis {
-  margin: var(--space-md) var(--space-md) 0;
-}
-
-#video-upload-drawer .drawer-tab-nav {
-  width: 100%;
-  margin-bottom: 0;
-  padding: 0 var(--space-md);
-  box-sizing: border-box;
-}
-
-#video-upload-drawer .video-upload-drawer-content,
-#video-upload-drawer .storys-upload-drawer-content,
-#video-upload-drawer .bilder-upload-drawer-content {
-  padding: var(--space-md);
-}
+/* Upload-Drawer (#video-upload-drawer): upload-drawer.css */
 
 /* ============================================
    DRAWER TAB NAVIGATION (Upload-Drawer)

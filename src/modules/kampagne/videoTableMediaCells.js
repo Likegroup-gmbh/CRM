@@ -20,27 +20,21 @@ const STORYS_ICON = `${icon('device-phone')}`;
 const BILDER_ICON = `${icon('photo')}`;
 const GEAR_ICON = `${icon('cog')}`;
 const UPLOAD_ICON = `${icon('upload')}`;
-const IDEE_ICON = `${icon('lightbulb', { className: 'w-4 h-4' })}`;
 const UPLOAD_BTN = 'mdc-btn mdc-btn--secondary mdc-btn--sm video-upload-btn';
 
-function renderIdeeInhalt(ctx, item) {
-  const beschreibung = item.beschreibung || 'Konzept-Idee';
-  const title = escapeHtml(beschreibung);
-  const conceptHref = item.strategie_id
-    ? `/konzepte/${item.strategie_id}`
-    : '';
-  const inner = `${IDEE_ICON}<span class="skript-link-title">${title}</span>`;
+/** Namen in Konzept-, Skript- und Produkt-Pills werden ab hier mit „…“ gekürzt. */
+export const ZELLEN_PILL_ZEICHEN = 28;
 
-  if (!conceptHref) {
-    return `<span class="thema-link-btn skript-link-open" title="${title}">${inner}</span>`;
-  }
-
-  return `<a href="${escapeHtml(conceptHref)}" class="thema-link-btn skript-link-open" title="${title}">${inner}</a>`;
+function renderIdeeInhalt(item) {
+  const label = (item.beschreibung || '').trim() || 'Konzept-Idee';
+  const spec = { kind: 'videoidee', label, maxZeichen: ZELLEN_PILL_ZEICHEN };
+  if (!item.strategie_id) return renderVerknuepfungPillStatisch(spec);
+  return renderVerknuepfungPill({ ...spec, href: `/konzepte/${item.strategie_id}` });
 }
 
 export function renderIdeeStrategieInner(ctx, video) {
   const item = video.strategie_item;
-  if (item) return renderIdeeInhalt(ctx, item);
+  if (item) return renderIdeeInhalt(item);
   return `<span class="no-strategie-hint">Noch kein Thema/Konzept verknüpft</span>`;
 }
 
@@ -54,12 +48,13 @@ export function renderSkriptCell(koop, video, table = null) {
   const titel = (skript?.titel || '').trim() || 'Skript';
 
   if (skriptId) {
-    if (isGast) return renderVerknuepfungPillStatisch({ kind: 'skript', label: titel });
+    if (isGast) return renderVerknuepfungPillStatisch({ kind: 'skript', label: titel, maxZeichen: ZELLEN_PILL_ZEICHEN });
     const href = skriptFlowUrlSync({ produktionId: table?.produktionId, skript: { ...skript, id: skriptId } })
       || `/skripte/${skriptId}`;
     return renderVerknuepfungPill({
       kind: 'skript',
       label: titel,
+      maxZeichen: ZELLEN_PILL_ZEICHEN,
       href,
       attrs: `data-action="open-skript" data-skript-id="${escapeHtml(skriptId)}"`
     });

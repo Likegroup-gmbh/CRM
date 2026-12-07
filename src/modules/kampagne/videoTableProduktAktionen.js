@@ -22,15 +22,39 @@ function oeffneDrawer(t, koopId) {
   openProduktHinzufuegenDrawer({
     kooperationId: koop.id,
     unternehmenId: koop.kampagne?.unternehmen?.id || t.kampagneInfo?.unternehmenId || null,
+    unternehmenName: koop.kampagne?.unternehmen?.firmenname || '',
     markeId: koop.kampagne?.marke?.id || null,
     briefingId: koop.briefing_id || null,
     verknuepftIds: (koop._produkte || []).map(l => l.produkt_id),
-    onDone: (link) => {
-      koop._produkte = [...(koop._produkte || []).filter(l => l.id !== link.id), link];
+    onDone: (links) => {
+      const neu = new Set(links.map(l => l.id));
+      koop._produkte = [...(koop._produkte || []).filter(l => !neu.has(l.id)), ...links];
       t.refilter();
     },
-    onAusgelesen: () => window.toastSystem?.show('Produktdaten aus dem Shop übernommen', 'success')
+    onBefuellt: (link, ergebnis, error) => befuellt(t, link, ergebnis, error)
   });
+}
+
+/** Auslesen fertig: Spinner weg, Namen aus dem Shop übernehmen. Das Schreiben hat der Server erledigt. */
+function befuellt(t, link, ergebnis, error) {
+  delete link._befuellung;
+  if (ergebnis?.produkt?.name && link.produkt) link.produkt.name = ergebnis.produkt.name;
+  t.refilter();
+  if (error) {
+    const zeitlimit = /Zeitlimit/i.test(error.message || '');
+    window.toastSystem?.show(
+      zeitlimit
+        ? 'Das Auslesen dauert länger – das Produkt wird im Hintergrund weiter befüllt'
+        : 'Produktseite konnte nicht ausgelesen werden – Daten bitte am Produkt ergänzen',
+      zeitlimit ? 'info' : 'warning'
+    );
+    return;
+  }
+  if (ergebnis?.angewendet?.grund) {
+    window.toastSystem?.show(`Produktdaten nicht übernommen: ${ergebnis.angewendet.grund}`, 'warning');
+    return;
+  }
+  window.toastSystem?.show('Produktdaten aus dem Shop übernommen', 'success');
 }
 
 async function loesen(t, linkId) {

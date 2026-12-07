@@ -1,12 +1,13 @@
 // bilderTabUpload.js
-// Upload der gewählten Stills im VideoUploadDrawer (`h` = BilderTabHandler):
-// nach SharePoint hochladen und Asset-Zeilen anlegen.
+// Upload der gewählten Stills im Upload-Drawer (`h` = BilderTabHandler): nacheinander nach
+// SharePoint hochladen, Fortschritt je Datei im Tab, danach Asset-Zeilen anlegen.
 
 import {
   buildVersionedFileName, buildFinalFileName, withStillIndex, createStillIndexCounter,
 } from '../../core/VideoUploadUtils.js';
 import { STILL_FINAL_VARIANT, updateStillCurrentFlags } from '../../core/stills/stillAssets.js';
 import { ablageZielHolen, hochladenNachSharePoint, sharePointAssetFelder, uploadVerwerfen } from '../../core/ablage/ablageUpload.js';
+import { titelAusDateiname } from '../../core/uploadJobs/runVideoUploadJob.js';
 
 function stillFileName(metadaten, item, nextStillIndex) {
   const ext = (item.file.name.split('.').pop() || 'jpg');
@@ -43,42 +44,36 @@ function stillZielBody(h, item, fileName) {
   };
 }
 
+/** Balken einer Datei direkt setzen, ohne den Tab neu zu rendern. */
+function balkenSetzen(h, item) {
+  const fuellung = h._pane()?.querySelector(`[data-key="neu:${item.id}"] .ud-balken__fuellung`);
+  if (fuellung) fuellung.style.width = `${Math.round(item.prozent || 0)}%`;
+}
+
 export async function handleBilderUpload(h) {
-  if (h._selectedImages.length === 0 || h._isUploadingImages) return;
+  if (h._queue.length === 0 || h._isUploadingImages) return;
   h._isUploadingImages = true;
-
-  const ui = {
-    submitBtn: document.getElementById('bilder-upload-submit-btn'),
-    cancelBtn: document.getElementById('bilder-upload-cancel-btn'),
-    progressContainer: document.getElementById('bilder-upload-progress'),
-    progressFill: document.getElementById('bilder-upload-progress-fill'),
-    progressText: document.getElementById('bilder-upload-progress-text'),
-  };
-
-  if (ui.submitBtn) ui.submitBtn.disabled = true;
-  if (ui.cancelBtn) ui.cancelBtn.disabled = true;
-  if (ui.progressContainer) ui.progressContainer.style.display = 'block';
-  h._hideBilderError();
+  h._seit ||= Date.now();
+  h._queue.forEach((q) => { q.status = 'wartet'; q.prozent = 0; });
+  h._rendern();
 
   try {
-    // Laufende Nummer pro Basis-Dateiname, damit mehrere Stills derselben
-    // Feedbackschleife unterscheidbare Namen tragen.
-    // Start-Index = bereits belegte Namen aus den existierenden Assets dieses Videos
-    // (plus unzugeordnete, die im selben Video-Ordner landen koennen).
+    // Laufende Nummer pro Basis-Dateiname, damit mehrere Stills derselben Feedbackschleife
+    // unterscheidbare Namen tragen. Start-Index = bereits belegte Namen dieses Videos
+    // (plus unzugeordnete, die im selben Video-Ordner landen können).
     const relevantExisting = (h._existingImages || []).filter(img =>
       !h.drawer.videoId || img.video_id === h.drawer.videoId || img.video_id == null
     );
     const nextStillIndex = createStillIndexCounter(relevantExisting);
-    const fileNames = h._selectedImages.map(item => stillFileName(h.drawer.metadaten, item, nextStillIndex));
+    const fileNames = h._queue.map(item => stillFileName(h.drawer.metadaten, item, nextStillIndex));
 
-    const result = await uploadBilderSharePoint(h, fileNames, ui);
-    await finishBilderUpload(h, result, ui);
+    const result = await uploadBilderSharePoint(h, fileNames);
+    await finishBilderUpload(h, result);
   } catch (err) {
     console.error('Bilder-Upload fehlgeschlagen:', err);
-    h._showBilderError(err.message || 'Upload fehlgeschlagen');
-    if (ui.submitBtn) ui.submitBtn.disabled = false;
-    if (ui.cancelBtn) ui.cancelBtn.disabled = false;
     h._isUploadingImages = false;
+    h._queue.forEach((q) => { delete q.status; });
+    h.showError(err.message || 'Upload fehlgeschlagen');
   }
 }
 
@@ -87,21 +82,29 @@ export async function handleBilderUpload(h) {
  * Bilder liegen dort in der Runde ihres Videos (ohne Video beim ersten), einen Bilder-Ordner
  * der Kooperation gibt es nicht: bilder_folder_url bleibt unberührt.
  */
-async function uploadBilderSharePoint(h, fileNames, { progressFill, progressText }) {
-  const total = h._selectedImages.length;
+async function uploadBilderSharePoint(h, fileNames) {
   const rows = [];
   const uploadIds = [];
 
   try {
-    for (let i = 0; i < total; i++) {
-      const item = h._selectedImages[i];
+    for (let i = 0; i < h._queue.length; i++) {
+      const item = h._queue[i];
       const file = item.file;
-      if (progressFill) progressFill.style.width = `${Math.round((i / total) * 90)}%`;
-      if (progressText) progressText.textContent = `Lade hoch... ${i + 1}/${total}: ${file.name}`;
+      item.status = 'laeuft';
+      h._fortschritt = `Lade hoch … ${i + 1} von ${h._queue.length}`;
+      h._rendern();
 
       const ziel = await ablageZielHolen(stillZielBody(h, item, fileNames[i]));
-      const commit = await hochladenNachSharePoint({ ziel, file });
+      const commit = await hochladenNachSharePoint({
+        ziel,
+        file,
+        onProgress: ({ loaded, total }) => {
+          item.prozent = total ? (loaded / total) * 100 : 0;
+          balkenSetzen(h, item);
+        },
+      });
       uploadIds.push(ziel.upload_id);
+      item.status = 'fertig';
 
       const felder = sharePointAssetFelder(commit);
       rows.push({
@@ -110,6 +113,7 @@ async function uploadBilderSharePoint(h, fileNames, { progressFill, progressText
         ...felder,
         file_name: felder.file_name || fileNames[i],
         file_size: felder.file_size ?? file.size,
+        titel: titelAusDateiname(file.name),
         version_number: item.versionNumber || 1,
         is_current: !item.isFinal,
         is_final: !!item.isFinal,
@@ -119,9 +123,8 @@ async function uploadBilderSharePoint(h, fileNames, { progressFill, progressText
       });
     }
 
-    if (progressFill) progressFill.style.width = '95%';
-    if (progressText) progressText.textContent = 'Speichere in Datenbank...';
-
+    h._fortschritt = 'Speichere …';
+    h._footerAktualisieren();
     const { error: insertErr } = await window.supabase
       .from('kooperation_bilder_asset')
       .insert(rows);
@@ -133,27 +136,15 @@ async function uploadBilderSharePoint(h, fileNames, { progressFill, progressText
 
   const videoIds = [...new Set(rows.map(r => r.video_id).filter(Boolean))];
   for (const videoId of videoIds) await updateStillCurrentFlags(videoId);
-  return { uploaded: rows.length, hasFinal: rows.some(r => r.is_final) };
+  return { hasFinal: rows.some(r => r.is_final) };
 }
 
-async function finishBilderUpload(h, { uploaded, hasFinal }, { submitBtn, cancelBtn, progressContainer, progressFill, progressText }) {
-  if (progressFill) progressFill.style.width = '100%';
-  if (progressText) progressText.textContent = `${uploaded} Bild${uploaded !== 1 ? 'er' : ''} hochgeladen!`;
-
+async function finishBilderUpload(h, { hasFinal }) {
   h._isUploadingImages = false;
-  h._selectedImages = [];
-  h._renderSelectedImagesList();
+  h._queueLeeren();
 
-  if (typeof h.drawer.onBilderSuccess === 'function') {
-    h.drawer.onBilderSuccess(null);
-  }
+  if (typeof h.drawer.onBilderSuccess === 'function') h.drawer.onBilderSuccess(null);
   if (hasFinal) h.drawer.onFinaleChanged?.(h.drawer.videoId);
 
   await h._loadExistingImages();
-
-  setTimeout(() => {
-    if (submitBtn) submitBtn.disabled = true;
-    if (cancelBtn) cancelBtn.disabled = false;
-    if (progressContainer) progressContainer.style.display = 'none';
-  }, 1500);
 }

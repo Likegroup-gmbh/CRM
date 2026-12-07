@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderMainPage } from '../modules/kampagne/KampagneDetailMainRenderer.js';
+import { renderKampagneHeaderActions } from '../modules/kampagne/kampagneHeaderActions.js';
 
 const kampagneData = {
   kampagnenname: 'Burger',
@@ -31,7 +32,8 @@ describe('Kampagne als Überübersicht, Produktion als Workflow', () => {
       }]
     });
 
-    expect(html).toContain('id="btn-new-produktion"');
+    expect(html).not.toContain('id="btn-new-produktion"');
+    expect(renderKampagneHeaderActions()).toContain('id="btn-new-produktion"');
     expect(html).toContain('href="/produktion/p1"');
     expect(html).toContain('Neuer Süßer Senf 2.0');
     expect(html).toContain('summary-cards');
@@ -221,7 +223,7 @@ describe('Kampagne als Überübersicht, Produktion als Workflow', () => {
     expect(html).not.toContain('data-produktion-loeschen');
   });
 
-  it('zeigt das Aktionsmenü mit Löschen auch auf der Produktionsseite', () => {
+  it('hat auf der Produktionsseite keine Dots mehr neben dem Namen (die Aktionen sitzen im ⋯ der Topbar)', () => {
     const html = renderMainPage({
       mode: 'workflow',
       lineTitle: 'SELPHY Drucker',
@@ -230,9 +232,8 @@ describe('Kampagne als Überübersicht, Produktion als Workflow', () => {
       produktion: { id: 'p1', name: 'SELPHY Drucker', koopAnzahl: 0, linien: [{ id: 'b1' }] }
     });
 
-    expect(html).toContain('aria-label="Aktionen"');
-    expect(html).toContain('data-produktion-loeschen="p1"');
-    expect(html).toContain('Löschen');
+    expect(html).not.toContain('aria-label="Aktionen"');
+    expect(html).not.toContain('data-produktion-loeschen');
   });
 
   it('versteckt das Menü vor Kunden und der Finanzen-Sicht', () => {

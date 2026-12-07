@@ -67,7 +67,7 @@ async function zeigeWahl(detail, tab, { linieId, aktivId, aktuell }) {
     leerLabel: art.leerLabel,
     title: art.title
   });
-  const { slot } = placeListenSwitch(html, 'kampagne-katalog-wahl');
+  const { slot } = placeListenSwitch(html, 'kampagne-katalog-wahl', tab);
   if (!slot) return;
   bindListenSwitch(slot, art.attr, (id) => {
     if (id) zeigeImTab(detail, tab, id);
@@ -118,6 +118,6 @@ export function unmountKatalogDetail(detail) {
   detail.katalogForm = null;
   offen.form.destroy();
   markiereAnsicht(offen.tab, false);
-  clearListenSwitch();
+  clearListenSwitch(offen.tab);
   if (detail._isMounted) detail._updateBreadcrumb?.();
 }

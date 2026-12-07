@@ -1,13 +1,13 @@
 // CastingDetailBulk.js
-// Auswahl, Toolbar-Menue und Bulk-Kategorie
+// Auswahl und Bulk-Kategorie
 // (Prototype-Mixin von CreatorAuswahlDetail)
 
 import { creatorAuswahlService } from './CreatorAuswahlService.js';
 import { escapeAttr } from '../../core/VideoUploadUtils.js';
-import { bindToolbarMenu as attachToolbarMenu } from '../../core/components/ToolbarMenu.js';
 import { SelectionBar, bindCheckboxSelection } from '../../core/list/SelectionBar.js';
 import { QUICK_ADD_FORM, QUICK_ADD_INPUT } from './CastingDetailQuickAdd.js';
 import { listeHatInstagram, listeHatTiktok } from './castingDetailDrawerView.js';
+import { EXCEL_IMPORT_ACTION, EXCEL_VORLAGE_ACTION, ladeExcelVorlage } from './castingExcelImport.js';
 import {
   KONZEPT_EINHOLEN_LABEL,
   konzeptEinladungKontext,
@@ -42,6 +42,8 @@ export function renderBulkBar() {
       onAction: (name, event) => {
         if (name === QUICK_ADD_FORM) this.handleQuickAdd(event.target.elements?.link?.value);
         else if (name === 'quick-add-db') this.openAddDrawerFromDatabase();
+        else if (name === EXCEL_IMPORT_ACTION) this.handleExcelImport();
+        else if (name === EXCEL_VORLAGE_ACTION) ladeExcelVorlage();
         else if (name === 'assign') this.handleBulkKategorieAssign();
         else if (name === 'konzept') this.handleKonzeptEinholen(Array.from(this.selectedItems));
         else if (name === 'delete') this.handleBulkDelete();
@@ -89,6 +91,10 @@ function renderQuickAddIdle(liste) {
              placeholder="${placeholder}" aria-label="${placeholder}">
       <button type="submit" class="mdc-btn mdc-btn--sm">Hinzufügen</button>
       <button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm" data-selection-action="quick-add-db">Aus Datenbank</button>
+      <button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm" data-selection-action="${EXCEL_IMPORT_ACTION}"
+              title="Spalten Name, Instagram, TikTok, Mail, Location, Warum passend?, Follower">Aus Excel</button>
+      <button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm" data-selection-action="${EXCEL_VORLAGE_ACTION}"
+              title="Excel-Vorlage mit den erkannten Spalten herunterladen">Vorlage</button>
     </form>
   `;
 }
@@ -207,14 +213,6 @@ export function clearSelection() {
   this.updateBulkBar();
 }
 
-export function bindToolbarMenu() {
-  const menu = this._q('.toolbar-menu');
-  const dropdown = menu?.querySelector('.toolbar-menu-dropdown');
-  if (!menu || !dropdown) return;
-
-  this._boundEventListeners.add(attachToolbarMenu(menu));
-}
-
 export async function handleBulkKategorieAssign() {
   const select = document.getElementById('sourcing-bulk-kategorie');
   if (!select || !select.value) {
@@ -314,7 +312,6 @@ export const castingDetailBulkMethods = {
   updateGroupSelectState,
   updateBulkBar,
   clearSelection,
-  bindToolbarMenu,
   handleBulkKategorieAssign,
   handleBulkDelete
 };

@@ -209,7 +209,7 @@
 
 
 
-.form-field input,
+.form-field input:where(:not([type="checkbox"])),
 .form-field textarea,
 .form-field select {
   padding: var(--space-xs);
@@ -222,7 +222,7 @@
   
 }
 
-.form-field input:focus,
+.form-field input:where(:not([type="checkbox"])):focus,
 .form-field textarea:focus,
 .form-field select:focus {
   outline: none;

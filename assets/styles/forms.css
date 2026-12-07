@@ -106,7 +106,7 @@
   white-space: nowrap;
 }
 
-.form-field--inline input {
+.form-field--inline input:where(:not([type="checkbox"])) {
   flex: 1;
   width: 100%;
 }
@@ -225,7 +225,7 @@
     padding: var(--space-xs);
   }
 
-.filter-group input{
+.filter-group input:where(:not([type="checkbox"])){
     font-size: var(--text-xs);
     width: 10rem;
     padding: var(--space-xs);
@@ -272,62 +272,87 @@
   max-width: 50%;
 }
 
-/* System Checkboxes */
+/* System Checkboxes
+   Einzige Quelle für alle Checkboxen: abgerundetes Quadrat mit hellgrauem Rand,
+   angehakt schwarz gefüllt mit weißem, rund gezeichnetem Haken. Die Größe kommt
+   aus --checkbox-size (Varianten setzen nur die Variable). Breitenregeln für
+   Textfelder (`.form-field input`, `.form-group input` ...) schließen
+   Checkboxen per :where(:not([type="checkbox"])) aus. Der Haken ist eine
+   Maske und passt sich jeder Größe an. */
 
 input[type="checkbox"] {
-    -webkit-appearance: none;
-    appearance: none;
-    width: var(--space-md);
-    height: var(--space-md);
-    border-radius: var(--radius-md);
-    border: 1.5px solid var(--border-secondary);
-    background: var(--bg-primary);
-    display: inline-grid;
-    place-content: center;
-    cursor: pointer;
-    transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
-    position: relative;
-  }
+  --checkbox-size: var(--space-md);
+  --checkbox-haken: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 8.4l2.7 2.7 5.7-6'/%3E%3C/svg%3E");
+  -webkit-appearance: none;
+  appearance: none;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-secondary);
+  background: var(--bg-primary);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+  position: relative;
+}
 
 input[type="checkbox"]:hover {
-    border-color: var(--border-focus);
-  }
+  border-color: var(--border-focus);
+}
 
-input[type="checkbox"]:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(64, 64, 64, 0.15);
-    border-color: var(--border-focus);
-  }
+input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(64, 64, 64, 0.15);
+  border-color: var(--border-focus);
+}
 
 input[type="checkbox"]::after {
-    content: "";
-    position: absolute;
-    top: var(--space-xxxs);
-    left: var(--space-xxs);
-    width: 4px;               /* schlankere Hakenbreite */
-    height: 8px;              /* längerer Schenkel für stimmige Proportionen */
-    border: solid var(--text-inverse);
-    border-width: 0 2px 2px 0; /* nur rechts + unten zeichnen */
-    transform: rotate(45deg) scale(0);
-    transform-origin: 50% 50%;
-    transition: transform 120ms ease-in-out;
-  }
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--text-inverse);
+  -webkit-mask: var(--checkbox-haken) center / 100% 100% no-repeat;
+  mask: var(--checkbox-haken) center / 100% 100% no-repeat;
+  transform: scale(0);
+  transition: transform 120ms ease-in-out;
+}
 
 input[type="checkbox"]:checked {
-    background: var(--color-primary);
-    border-color: var(--color-primary);
-  }
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
 
 input[type="checkbox"]:checked::after {
-    transform: rotate(45deg) scale(1);
-  }
+  transform: scale(1);
+}
+
+/* Teilauswahl ("Alle auswählen" im Tabellenkopf): Strich statt Haken */
+input[type="checkbox"]:indeterminate {
+  --checkbox-haken: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M4.5 8h7'/%3E%3C/svg%3E");
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+input[type="checkbox"]:indeterminate::after {
+  transform: scale(1);
+}
 
 input[type="checkbox"]:disabled {
-    cursor: not-allowed;
-    background: var(--bg-tertiary);
-    border-color: var(--border-secondary);
-    opacity: 0.7;
-  }
+  cursor: not-allowed;
+  background: var(--bg-tertiary);
+  border-color: var(--border-secondary);
+  opacity: 0.7;
+}
+
+/* Gesperrt und angehakt: dunkel bleiben, sonst verschwindet der weiße Haken */
+input[type="checkbox"]:disabled:checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
 
 /* ===== AUTO-SUGGESTION SELECT STYLES ===== */
 
@@ -748,6 +773,22 @@ input.input-error {
   color: var(--success);
 }
 
+/* Mehrfachauswahl: Checkbox vor dem Label, das Panel bleibt offen */
+.table-select__item--check { font-weight: 500; }
+.table-select__item--check:has(input:checked) { font-weight: 600; }
+.table-select__item--check input[type="checkbox"] { flex-shrink: 0; margin: 0; }
+
+.table-select__hinweis {
+  max-width: 16rem;
+  margin: 0 var(--space-xxs) var(--space-xxs);
+  padding: var(--space-xxs) var(--space-xs);
+  font-size: var(--text-xs);
+  white-space: normal;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+}
+
 #campaign-dropdown .dropdown-item {
   padding: var(--space-sm) var(--space-md);
   cursor: pointer;
@@ -832,7 +873,7 @@ input.input-error {
   color: var(--gray-800);
 }
 
-.form-group input,
+.form-group input:where(:not([type="checkbox"])),
 .form-group textarea,
 .form-group select {
   width: 100%;
@@ -843,7 +884,7 @@ input.input-error {
   transition: border-color 0.2s ease;
 }
 
-.form-group input:focus,
+.form-group input:where(:not([type="checkbox"])):focus,
 .form-group textarea:focus,
 .form-group select:focus {
   outline: none;
@@ -856,7 +897,7 @@ input.input-error {
   min-height: 100px;
 }
 
-.form-field input,
+.form-field input:where(:not([type="checkbox"])),
 .form-field textarea {
   padding: var(--space-sm);
   border: var(--border-xs) solid #ced4da;
@@ -864,7 +905,7 @@ input.input-error {
   font-size: 0.9rem;
 }
 
-.form-field input:focus,
+.form-field input:where(:not([type="checkbox"])):focus,
 .form-field textarea:focus {
   border-color: #80bdff;
   outline: none;
@@ -1788,13 +1829,13 @@ width: 100%;
 
 /* Markierung der uebernommenen Felder: gruen = belegbar, orange = Vorschlag */
 
-.form-field.ai-filled input,
+.form-field.ai-filled input:where(:not([type="checkbox"])),
 .form-field.ai-filled textarea,
 .form-field.ai-filled .url-input-field {
   background-color: var(--green-50);
 }
 
-.form-field.ai-filled--guess input,
+.form-field.ai-filled--guess input:where(:not([type="checkbox"])),
 .form-field.ai-filled--guess textarea,
 .form-field.ai-filled--guess .url-input-field {
   background-color: var(--orange-25);
@@ -2491,8 +2532,6 @@ input.readonly-field {
 }
 
 .creator-pool-table .cp-checkbox {
-  width: 20px;
-  height: 20px;
   cursor: pointer;
   display: block;
 }
@@ -2928,8 +2967,7 @@ input.readonly-field {
   background: var(--gray-100);
 }
 
-.radio-option input[type="radio"],
-.checkbox-label input[type="checkbox"] {
+.radio-option input[type="radio"] {
   -webkit-appearance: none;
   appearance: none;
   width: 16px;
@@ -2942,15 +2980,13 @@ input.readonly-field {
   position: relative;
   background: var(--bg-primary);
   border: 1.5px solid var(--border-secondary);
+  border-radius: 50%;
   transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
 }
 
-.radio-option input[type="radio"] {
-  border-radius: 50%;
-}
-
+/* Die Checkbox im Chip kommt aus dem System-Block (input[type="checkbox"]) */
 .checkbox-label input[type="checkbox"] {
-  border-radius: 50%;
+  margin: 0;
 }
 
 .radio-option input[type="radio"]::after {
@@ -2963,36 +2999,12 @@ input.readonly-field {
   transition: transform 120ms ease-in-out;
 }
 
-.checkbox-label input[type="checkbox"]::after {
-  content: "";
-  position: static;
-  top: auto;
-  left: auto;
-  width: 4.5px;
-  height: 8px;
-  margin-top: -1px;
-  border: solid var(--text-inverse);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg) scale(0);
-  transform-origin: 50% 50%;
-  transition: transform 120ms ease-in-out;
-}
-
 .radio-option input[type="radio"]:checked::after {
   transform: scale(1);
 }
 
-.checkbox-label input[type="checkbox"]:checked::after {
-  transform: rotate(45deg) scale(1);
-}
-
 .radio-option input[type="radio"]:checked {
   background: var(--bg-primary);
-  border-color: var(--gray-900);
-}
-
-.checkbox-label input[type="checkbox"]:checked {
-  background: var(--gray-900);
   border-color: var(--gray-900);
 }
 
@@ -3032,8 +3044,7 @@ input.readonly-field {
   box-shadow: var(--shadow-xs), 0 0 0 2px rgba(64, 64, 64, 0.15);
 }
 
-.radio-option input[type="radio"]:focus,
-.checkbox-label input[type="checkbox"]:focus {
+.radio-option input[type="radio"]:focus {
   outline: none;
   box-shadow: 0 0 0 2px rgba(64, 64, 64, 0.15);
   border-color: var(--border-focus);
@@ -3225,10 +3236,7 @@ input.readonly-field {
 }
 
 .checkbox-col input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
   cursor: pointer;
-  accent-color: var(--gray-900);
 }
 
 /* ======================================
@@ -4033,7 +4041,7 @@ input.readonly-field {
   cursor: progress;
 }
 
-.form-field--laedt input,
+.form-field--laedt input:where(:not([type="checkbox"])),
 .form-field--laedt select,
 .form-field--laedt textarea {
   color: transparent;

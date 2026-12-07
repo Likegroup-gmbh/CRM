@@ -2,7 +2,7 @@
    Kooperationstabelle (ADR 0088): Zellen fuer Vertrag mit Nutzungsrechte-Auge,
    Produkt, Content-Format, Anzahl gebuchter Videos, Kosten, Konzept, Skript,
    Upload & Feedback, Finale Freigabe und Live-Link. Dazu die beiden Drawer
-   (Produkt hinzufuegen, Videoidee verknuepfen) und das Mehrfachauswahl-Popover.
+   (Produkt hinzufuegen, Videoidee verknuepfen).
    Spaltenbreiten stehen bei den uebrigen in tabellen.css.
    ========================================================================== */
 
@@ -30,43 +30,65 @@
 }
 .kooperation-video-grid .koop-schalter__label { line-height: 1.2; }
 
-/* Betragsfelder (Kosten, Extrakosten) */
-.kooperation-video-grid .euro-eingabe {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xxs);
+/* Betragsfelder (Kosten, Extrakosten): Eingabe fuellt die ganze Zelle,
+   das Euro-Zeichen liegt innen rechts. Extrakosten ist eine Zelle der
+   Kooperation; height:1px laesst height:100% gegen die Zeilenhoehe aufloesen. */
+.kooperation-video-grid td.koop-eingabe-cell {
+  height: 1px;
+  padding: 0;
+  vertical-align: middle;
 }
-.kooperation-video-grid .euro-eingabe__input {
+.kooperation-video-grid .euro-eingabe {
+  position: relative;
+  display: flex;
   flex: 1 1 auto;
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+}
+.kooperation-video-grid .euro-eingabe .euro-eingabe__input {
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
+  height: 100%;
+  padding-right: calc(var(--space-md) + 1.25ch);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .kooperation-video-grid .euro-eingabe__zeichen {
-  flex: none;
+  position: absolute;
+  top: 50%;
+  right: var(--space-xs);
+  transform: translateY(-50%);
   color: var(--text-tertiary);
   font-size: var(--text-xs);
+  pointer-events: none;
 }
 
-/* Produkt */
+/* Produkt: Liste links, "Produkt hinzufuegen" rechts daneben auf einer Hoehe */
 .kooperation-video-grid .produkt-zelle {
   display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.kooperation-video-grid .produkt-zelle__liste {
+  display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: var(--space-xxs);
   min-width: 0;
 }
+.kooperation-video-grid .produkt-zelle > .verknuepfung-pill--verknuepfen { flex: none; }
+/* Pill, Schalter und Loesen-X in einer Zeile; die Pill gibt bei Platzmangel nach */
 .kooperation-video-grid .produkt-zeile {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-xxxs);
-  min-width: 0;
-}
-.kooperation-video-grid .produkt-zeile__kopf {
-  display: flex;
   align-items: center;
-  gap: var(--space-xxs);
+  gap: var(--space-xs);
   min-width: 0;
 }
+.kooperation-video-grid .produkt-zeile > .verknuepfung-pill { flex: 0 1 auto; }
+.kooperation-video-grid .produkt-zeile > .koop-schalter { flex: none; }
 .kooperation-video-grid .produkt-zeile__loesen {
   flex: none;
   display: inline-flex;
@@ -81,42 +103,11 @@
 .kooperation-video-grid .produkt-zeile:hover .produkt-zeile__loesen,
 .kooperation-video-grid .produkt-zeile__loesen:focus-visible { opacity: 1; }
 .kooperation-video-grid .produkt-zeile__loesen:hover { color: var(--color-error); }
-.kooperation-video-grid .produkt-zelle__idee {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xxs);
-  opacity: 0.7;
-}
+.kooperation-video-grid .produkt-zelle__idee { opacity: 0.7; }
 
-/* Content-Format */
-.kooperation-video-grid .content-format-zelle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xxs);
-  min-width: 0;
-}
-.kooperation-video-grid .content-format-zelle--edit {
-  width: 100%;
-  padding: var(--space-xxs);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-.kooperation-video-grid .content-format-zelle--edit:hover,
-.kooperation-video-grid .content-format-zelle--edit:focus-visible {
-  border-color: var(--border-secondary);
-}
-.kooperation-video-grid .content-format-leer {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-.tag--content-format { white-space: nowrap; }
-.tag--content-format.is-alt {
-  border-style: dashed;
-  color: var(--text-tertiary);
+/* Content-Format: Standard-TableSelect mit Mehrfachauswahl */
+.kooperation-video-grid td.col-content-format .table-select {
+  padding: var(--space-xs) var(--space-sm);
 }
 
 /* Anzahl gebuchter Videos */
@@ -148,87 +139,27 @@
   font-weight: 600;
 }
 
-/* Konzept und Skript: Inhalt oben, Schalter darunter */
+/* Konzept und Skript: Pill und Schalter in einer Zeile, Abstand wie in der
+   Produkt-Zelle. Padding am Inhalt, nicht am Wrapper (der verliert es bei
+   gesperrtem Schalter ueber :has([disabled])). */
 .kooperation-video-grid .konzept-zelle,
 .kooperation-video-grid .skript-zelle {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-xxs);
+  align-items: center;
+  gap: var(--space-xs);
   min-width: 0;
+  padding: var(--space-sm) var(--space-md);
 }
-.kooperation-video-grid .skript-zelle--leer {
-  flex-direction: row;
-  flex-wrap: wrap;
-}
+.kooperation-video-grid .konzept-zelle > .verknuepfung-pill,
+.kooperation-video-grid .skript-zelle > .verknuepfung-pill { flex: 0 1 auto; }
+.kooperation-video-grid .konzept-zelle > .koop-schalter,
+.kooperation-video-grid .skript-zelle > .koop-schalter { flex: none; }
+.kooperation-video-grid .skript-zelle--leer { flex-wrap: wrap; }
+.kooperation-video-grid .col-idee-strategie .video-field-wrapper > .verknuepfung-pill { margin: var(--space-sm) var(--space-md); }
 .kooperation-video-grid .skript-zelle [data-gesperrt] {
   opacity: 0.5;
   cursor: not-allowed;
 }
-
-/* Upload & Feedback */
-.kooperation-video-grid .upload-feedback {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xxs);
-  min-width: 0;
-}
-.kooperation-video-grid .upload-feedback__kopf {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xxs);
-}
-.kooperation-video-grid .upload-feedback__fassung,
-.kooperation-video-grid .upload-feedback__upload {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xxxs);
-  padding: var(--space-xxxs) var(--space-xxs);
-  border: 1px solid var(--border-secondary);
-  border-radius: var(--radius-sm);
-  background: var(--bg-primary);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-.kooperation-video-grid .upload-feedback__upload { margin-left: auto; }
-.kooperation-video-grid .upload-feedback__status {
-  font-size: var(--text-xs);
-  color: var(--text-tertiary);
-  white-space: nowrap;
-}
-.kooperation-video-grid .upload-feedback[data-status="feedback"] .upload-feedback__status { color: var(--color-warning); }
-.kooperation-video-grid .upload-feedback[data-status="freigegeben"] .upload-feedback__status { color: var(--color-success-dark); }
-.kooperation-video-grid .upload-feedback__kommentar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xxxs);
-  padding: var(--space-xxs);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--bg-secondary);
-  text-align: left;
-  cursor: pointer;
-  min-width: 0;
-}
-.kooperation-video-grid .upload-feedback__autor {
-  font-size: var(--text-xxs);
-  color: var(--text-tertiary);
-}
-.kooperation-video-grid .upload-feedback__text {
-  font-size: var(--text-xs);
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.kooperation-video-grid .upload-feedback__eingabe {
-  width: 100%;
-  padding: var(--space-xxxs) var(--space-xxs);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-}
-.kooperation-video-grid .upload-feedback__eingabe:focus { border-color: var(--border-focus); outline: none; }
 
 /* Finale Freigabe */
 .kooperation-video-grid .freigabe-zelle {
@@ -241,103 +172,7 @@
   color: var(--text-tertiary);
 }
 
-/* Live-Link: Eingabe und Entwuerfe (noch nicht bestaetigt, zaehlen nicht mit) */
-.kooperation-video-grid .live-link-eingabe {
-  width: 100%;
-  padding: var(--space-xxxs) var(--space-xxs);
-  border: 1px dashed var(--border-secondary);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  background: transparent;
-}
-.kooperation-video-grid .live-link-eingabe:focus { border-style: solid; border-color: var(--border-focus); outline: none; }
-.kooperation-video-grid .video-post-entwurf {
-  opacity: 0.55;
-  filter: grayscale(1);
-}
-
-/* Mehrfachauswahl-Popover (Portal an body) */
-.mehrfach-popover {
-  position: fixed;
-  z-index: 1100;
-  min-width: 12rem;
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: var(--space-xxs);
-  background: var(--bg-primary);
-  border: 1px solid var(--border-secondary);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-.mehrfach-popover__hinweis {
-  margin: 0 0 var(--space-xxs);
-  padding: var(--space-xxs) var(--space-xs);
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  background: var(--bg-secondary);
-  border-radius: var(--radius-sm);
-}
-.mehrfach-popover__option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-6) var(--space-xs);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.mehrfach-popover__option:hover { background: var(--bg-tertiary); }
-
-/* Drawer: Produkt hinzufuegen, Videoidee verknuepfen */
-.produkt-hinzufuegen {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-}
-.produkt-hinzufuegen__bestand,
-.produkt-hinzufuegen__neu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-.produkt-hinzufuegen__liste,
-.videoidee-liste {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xxs);
-}
-.produkt-hinzufuegen__liste { max-height: 40vh; overflow-y: auto; }
-.produkt-hinzufuegen__treffer,
-.videoidee-liste__item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-xxxs);
-  padding: var(--space-xs) var(--space-sm);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  text-align: left;
-  cursor: pointer;
-}
-.produkt-hinzufuegen__treffer:hover,
-.videoidee-liste__item:hover { border-color: var(--border-secondary); background: var(--bg-secondary); }
-.videoidee-liste__item.is-aktiv { border-color: var(--border-focus); }
-.produkt-hinzufuegen__name { font-weight: 600; font-size: var(--text-sm); }
-.produkt-hinzufuegen__info,
-.videoidee-liste__meta {
-  display: flex;
-  gap: var(--space-xs);
-  font-size: var(--text-xs);
-  color: var(--text-tertiary);
-}
-.videoidee-liste__text { font-size: var(--text-sm); }
-.videoidee-liste__frei {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xxxs);
-  color: var(--color-success-dark);
-}
+/* Drawer Videoidee/Skript verknuepfen und Produkt hinzufuegen: drawer-tabelle.css */
 
 /* Kooperationsformular: Content-Format als Checkboxen */
 .video-field--content-format { grid-column: 1 / -1; }

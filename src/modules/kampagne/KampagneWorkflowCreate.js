@@ -3,6 +3,8 @@
 // Gate ist generisch (CreateActionGate); hier sitzt nur die Kampagnen-Policy.
 
 import { resolveCreateAction, renderCreateButton } from '../../core/actions/CreateActionGate.js';
+import { OVERFLOW_ICON, renderToolbarMenu } from '../../core/components/ToolbarMenu.js';
+import { renderProduktionMenuFallback } from './produktionMenue.js';
 import { openSkriptCreateDrawer } from '../skripte/SkriptCreateDrawer.js';
 import { lineNames } from '../produktion/produktionNames.js';
 import { openProduktionBriefingDrawer } from '../produktion/ProduktionBriefingDrawer.js';
@@ -11,7 +13,7 @@ import {
   oeffneKundeEinladen,
   renderKundeEinladenButton
 } from '../einladung/kundeEinladen.js';
-import { skripteChromeExtrasHtml } from './skripteTabChrome.js';
+import { TAB_TOOLS_ID, renderChromeGeruest } from './workflowChromeGeruest.js';
 const EXISTS_REASON = {};
 
 const ACTION_SPECS = {
@@ -87,16 +89,31 @@ function resolveAction(action, detail) {
   };
 }
 
+/** Inhalt des Topbar-Blocks eines Tabs: Sekundär, Primär, ⋯ (ganz rechts, mit „Produktion“ als Ausweichmenü). */
 export function renderWorkflowCreateChrome(action, detail) {
+  return `${renderCreateButtons(action, detail)}${renderProduktionMenuFallback(detail.produktion)}`;
+}
+
+function renderCreateButtons(action, detail) {
   const { spec, state } = resolveAction(action, detail);
   const button = spec ? renderCreateButton({ action, label: spec.label, state, variant: spec.variant }) : '';
   if (action === 'briefing') {
     const kundeButton = renderKundeEinladenButton({ permission: ACTION_SPECS.kundeEinladen.permission });
-    return `${button}${kundeButton}`;
+    return `${kundeButton}${button}`;
   }
-  if (action === 'skripte') return `${button}${skripteChromeExtrasHtml()}`;
-  if (action === 'casting') return `${button}<div id="kampagne-casting-tools"></div>`;
-  if (action === 'konzepte') return `${button}<div id="kampagne-konzept-tools"></div>`;
+  if (action === 'skripte') {
+    const teilen = window.isInternal?.() && window.canEdit?.('skripte')
+      ? renderToolbarMenu({
+        toggleIcon: OVERFLOW_ICON,
+        itemsHtml: '<button type="button" class="action-item" role="menuitem" data-skripte-teilen>Teilen</button>',
+        sektion: 'Skripte'
+      })
+      : '';
+    return `${button}${teilen}`;
+  }
+  if (action === 'casting' || action === 'konzepte') {
+    return `${button}<div id="${TAB_TOOLS_ID[action]}">${renderChromeGeruest(action, detail)}</div>`;
+  }
   if (!spec) return '';
   return button;
 }
@@ -106,9 +123,7 @@ export function syncWorkflowCreateChrome(detail, action = null) {
   for (const id of ids) {
     const slot = document.querySelector(`.kampagne-tab-chrome[data-chrome="${id}"]`);
     if (!slot) continue;
-    const toolsId = id === 'casting'
-      ? 'kampagne-casting-tools'
-      : (id === 'konzepte' ? 'kampagne-konzept-tools' : null);
+    const toolsId = id === 'casting' || id === 'konzepte' ? TAB_TOOLS_ID[id] : null;
     const liveTools = toolsId ? slot.querySelector(`#${toolsId}`) : null;
     slot.innerHTML = renderWorkflowCreateChrome(id, detail);
     if (liveTools) {

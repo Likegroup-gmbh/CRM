@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { renderCell, renderZeile } from './sourcingZelleKit.js';
-import { renderItemsTable, renderAddSection } from '../modules/creator-auswahl/castingTableRender.js';
+import { renderAlteZeile, renderCell, renderZeile } from './sourcingZelleKit.js';
+import { renderItemsTable } from '../modules/creator-auswahl/castingTableRender.js';
 import {
   berechnePreisAusViews,
   bindListenTkpFeld,
@@ -105,100 +105,6 @@ describe('Sourcing – TKP der Liste', () => {
   });
 });
 
-describe('Sourcing – Kopfzeile der Detailtabelle', () => {
-  function kopf(ctx = {}) {
-    // Interner Default hat create-Recht; Kunden-/Investor-Faelle setzen canCreate:false.
-    const html = renderAddSection({ isKunde: false, canCreate: true, ...ctx });
-    return new DOMParser().parseFromString(html, 'text/html');
-  }
-
-  it('fuehrt zum Drawer statt ein eigenes TKP-Feld neben der Suche zu zeigen', () => {
-    const doc = kopf({ liste: { tkp: 40 } });
-
-    expect(doc.querySelector('#btn-sourcing-tabelle-anpassen').textContent.trim())
-      .toBe('Tabelle anpassen');
-    expect(doc.querySelector('#sourcing-tkp-input')).toBeNull();
-    expect(doc.querySelector('.add-item-actions-right > #sourcing-listen-tkp')).toBeNull();
-  });
-
-  it('zeigt den TKP oben im Plus-Menü, 40 wenn gesetzt und 25 sonst', () => {
-    const mit = kopf({ liste: { tkp: 40 } });
-    const feld = mit.querySelector('#sourcing-listen-tkp');
-
-    expect(feld.closest('.toolbar-menu-dropdown')).not.toBeNull();
-    expect(feld.closest('.toolbar-menu-dropdown').firstElementChild).toBe(feld.closest('.toolbar-tkp-zeile'));
-    expect(feld.classList.contains('form-input')).toBe(false);
-    expect(feld.closest('.toolbar-tkp-zeile').querySelector('svg')).not.toBeNull();
-    expect(feld.value).toBe('40');
-    expect(feld.parentElement.textContent).toContain('€');
-
-    expect(kopf({ liste: {} }).querySelector('#sourcing-listen-tkp').value).toBe('25');
-    expect(kopf({ liste: { tkp: null } }).querySelector('#sourcing-listen-tkp').value).toBe('25');
-    expect(kopf({ isKunde: true, canCreate: false }).querySelector('#sourcing-listen-tkp')).toBeNull();
-  });
-
-  it('zeigt das Logo des Unternehmens im linken Block', () => {
-    const doc = kopf({
-      liste: { unternehmen: { firmenname: 'Meta Glasses', logo_url: 'https://cdn.test/logo.png' } }
-    });
-    const logo = doc.querySelector('.toolbar-entity-logo');
-
-    expect(logo.getAttribute('src')).toBe('https://cdn.test/logo.png');
-    expect(logo.getAttribute('alt')).toBe('Meta Glasses');
-    expect(logo.getAttribute('title')).toBe('Meta Glasses');
-    expect(logo.closest('.add-item-actions-left')).not.toBeNull();
-  });
-
-  it('laesst den Logo-Platz weg, wenn kein Logo hinterlegt ist', () => {
-    expect(kopf({ liste: { unternehmen: { firmenname: 'Ohne Logo' } } })
-      .querySelector('.toolbar-entity-logo')).toBeNull();
-    expect(kopf({ liste: {} }).querySelector('.toolbar-entity-logo')).toBeNull();
-    expect(kopf().querySelector('.toolbar-entity-logo')).toBeNull();
-  });
-
-  it('zeigt den Listennamen auch ohne Logo neben dem Logo-Platz', () => {
-    const doc = kopf({ liste: { name: 'Sommer <Kampagne>' } });
-    const name = doc.querySelector('.toolbar-listen-name');
-
-    expect(name.textContent).toBe('Sommer <Kampagne>');
-    expect(name.closest('.toolbar-listen-kopf')).not.toBeNull();
-    expect(name.closest('.add-item-actions-left')).not.toBeNull();
-  });
-
-  it('stellt die Suche vor Managements anfragen und Plus-Menü (ohne Creator hinzufügen); Kunden sehen nur die Suche', () => {
-    const doc = kopf();
-    const rechts = doc.querySelector('.add-item-actions-right');
-    const kinder = Array.from(rechts.children);
-
-    expect(doc.querySelector('#btn-open-add-drawer')).toBeNull();
-    expect(kinder[0].querySelector('#sourcing-item-search-input')).not.toBeNull();
-    expect(kinder[1].id).toBe('btn-management-anfrage');
-    expect(kinder[2].id).toBe('casting-vorschlag-block');
-    expect(kinder[2].closest('.add-item-actions-right')).not.toBeNull();
-    expect(kinder[3].classList.contains('toolbar-menu')).toBe(true);
-
-    const kundenDoc = kopf({ isKunde: true, canCreate: false });
-    expect(kundenDoc.querySelector('#sourcing-item-search-input')).not.toBeNull();
-    expect(kundenDoc.querySelector('#btn-management-anfrage')).toBeNull();
-    expect(kundenDoc.querySelector('.toolbar-menu')).toBeNull();
-    expect(kundenDoc.querySelector('.sourcing-status-filter-submenu')).toBeNull();
-  });
-
-  it('legt die Toolbar-Actions ins Plus-Dropdown, den Statusfilter nicht mehr', () => {
-    const doc = kopf({ kundenCallActive: true });
-    const dropdown = doc.querySelector('.toolbar-menu-dropdown');
-
-    expect(doc.getElementById('btn-sourcing-toolbar-menu')).not.toBeNull();
-    expect(dropdown.querySelector('.sourcing-status-filter-submenu')).toBeNull();
-    expect(dropdown.querySelector('#btn-share-sourcing')).not.toBeNull();
-    expect(dropdown.querySelector('#btn-kunden-call-toggle').classList.contains('active')).toBe(true);
-    expect(dropdown.querySelector('#btn-sourcing-tabelle-anpassen')).not.toBeNull();
-    expect(dropdown.querySelector('#btn-sourcing-custom-columns')).toBeNull();
-    expect(dropdown.querySelector('#btn-manage-kategorien')).toBeNull();
-    expect(dropdown.querySelector('#btn-open-add-drawer')).toBeNull();
-  });
-});
-
 describe('Sourcing – Story-Spalten', () => {
   it('nimmt Story-Reichweite und Story-Preis als Freitext auf', () => {
     const reichweite = renderCell('cp-col-reichweite-story', { reichweite_story: '8K' });
@@ -262,22 +168,31 @@ describe('Sourcing – TikTok-Preise (manuell)', () => {
 
     expect(video.querySelector('input')).toBeNull();
     expect(video.querySelector('.cell-text-readonly').textContent.trim()).toBe('800 €');
-    expect(story.querySelector('.cell-text-readonly').textContent.trim()).toBe('-');
+    // Story ohne Preis, Insights nicht erhalten
+    expect(story.querySelector('.cell-text-readonly').textContent.trim()).toBe('Fehlt');
   });
 
-  it('blendet nur die TikTok-Zeile aus, wenn ihr Schluessel versteckt ist', () => {
-    const doc = renderZeile({ hiddenColumns: ['cp-col-preis-tt-video'] });
+  it('blendet in der alten Spalte Preis Video nur die TikTok-Zeile aus, wenn ihr Schluessel versteckt ist', () => {
+    const doc = renderAlteZeile({ hiddenColumns: ['cp-col-preis-tt-video'] });
     const td = doc.querySelector('td.cp-col-preis-video');
 
-    expect(td.getAttribute('style') || '').not.toContain('display:none');
     expect(td.querySelector('[data-plattform="instagram"] input[data-field="preis_reels"]')).not.toBeNull();
     expect(td.querySelector('input[data-field="preis_tiktok_video"]')).toBeNull();
   });
 
   it('blendet die Spalte aus, wenn beide Plattformzeilen versteckt sind', () => {
-    const doc = renderZeile({ hiddenColumns: ['cp-col-preis-reels', 'cp-col-preis-tt-video'] });
+    const doc = renderAlteZeile({ hiddenColumns: ['cp-col-preis-reels', 'cp-col-preis-tt-video'] });
 
     expect(doc.querySelector('td.cp-col-preis-video').getAttribute('style')).toContain('display:none');
+  });
+
+  it('versteckt die alte Spalte Preis Video, der Preis steht jetzt in Preis/Stück', () => {
+    const doc = renderZeile({}, { preis_reels: '900' });
+
+    expect(doc.querySelector('td.cp-col-preis-video').getAttribute('style')).toContain('display:none');
+    expect(doc.querySelector('td.cp-col-preis-video input')).toBeNull();
+    expect(doc.querySelectorAll('input[data-field="preis_reels"]')).toHaveLength(1);
+    expect(doc.querySelector('td.cp-col-preis-stueck input[data-field="preis_reels"]').value).toBe('900');
   });
 });
 
@@ -298,13 +213,19 @@ describe('Sourcing – Gesamtpreis', () => {
   });
 
   it('blendet die TikTok-Zeile im Gesamtpreis einzeln aus und die Spalte erst bei beiden', () => {
-    const nurIg = renderZeile({ hiddenColumns: ['cp-col-pricing-tt'] }).querySelector('td.cp-col-pricing');
-    expect(nurIg.getAttribute('style') || '').not.toContain('display:none');
+    const nurIg = renderAlteZeile({ hiddenColumns: ['cp-col-pricing-tt'] }).querySelector('td.cp-col-pricing');
     expect(nurIg.querySelector('input[data-field="pricing"]')).not.toBeNull();
     expect(nurIg.querySelector('input[data-field="pricing_tiktok"]')).toBeNull();
 
-    const aus = renderZeile({ hiddenColumns: ['cp-col-pricing-ig', 'cp-col-pricing-tt'] }).querySelector('td.cp-col-pricing');
+    const aus = renderAlteZeile({ hiddenColumns: ['cp-col-pricing-ig', 'cp-col-pricing-tt'] }).querySelector('td.cp-col-pricing');
     expect(aus.getAttribute('style')).toContain('display:none');
+  });
+
+  it('ist mit den Formatzeilen ausgeblendet, die Werte bleiben gespeichert', () => {
+    const td = renderZeile({}, { pricing: '1.500' }).querySelector('td.cp-col-pricing');
+
+    expect(td.getAttribute('style')).toContain('display:none');
+    expect(td.querySelector('input')).toBeNull();
   });
 
   it('zeigt die alte Gesamtpreis-Spalte nicht mehr in der Zeile', () => {

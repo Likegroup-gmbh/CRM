@@ -7,6 +7,7 @@ import { plattformAusLink } from '../auswertung/auswertungKonfig.js';
 import { abrufGrund } from '../auswertung/auswertungQuellen.js';
 import { bestaetigePost, legePostAn, rufeLinkAb } from '../auswertung/auswertungPostsSpeichern.js';
 import { mitLivePost } from './kampagneLivePerformance.js';
+import { liveLinkEingabe, liveLinkHinzufuegenPill } from './videoTablePostCells.js';
 
 function linkFehler(link) {
   if (!/^https?:\/\/\S+$/i.test(link)) return 'Der Link muss mit https:// beginnen.';
@@ -54,5 +55,32 @@ async function erfasse(t, input) {
 export function liveLinkAenderung(t, e) {
   if (e.target.dataset?.action !== 'live-link') return false;
   void erfasse(t, e.target);
+  return true;
+}
+
+/** Pill „Link hinzufügen“ wird zur Inline-Eingabe, nur für diesen einen Link. */
+export function liveLinkKlick(t, e) {
+  const pill = e.target.closest('[data-action="live-link-oeffnen"]');
+  const platz = pill?.closest('.live-link-neu');
+  if (!platz) return false;
+  e.preventDefault();
+  platz.innerHTML = liveLinkEingabe(pill.dataset.videoId);
+  platz.querySelector('input')?.focus();
+  t._rowHeightSync?.schedule();
+  return true;
+}
+
+function schliesse(input) {
+  const platz = input.closest('.live-link-neu');
+  if (platz) platz.innerHTML = liveLinkHinzufuegenPill(input.dataset.videoId);
+}
+
+/** Leer verlassen oder Escape: zurück zur Pill. Mit Inhalt speichert das change-Event. */
+export function liveLinkVerlassen(e) {
+  const input = e.target;
+  if (input.dataset?.action !== 'live-link' || input.disabled) return false;
+  if (e.type === 'keydown' && e.key !== 'Escape') return false;
+  if (e.type === 'focusout' && input.value.trim()) return false;
+  schliesse(input);
   return true;
 }

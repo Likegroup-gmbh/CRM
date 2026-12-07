@@ -44,8 +44,6 @@ describe('NavigationSystem Accounting-Bereich', () => {
     const main = document.getElementById('main-nav').innerHTML;
     expect(main).toContain('Aufträge');
     expect(main).toContain('Kundenrechnungen');
-    expect(main).toContain('Mitarbeiter');
-    expect(main).toContain('Geteilte Listen');
     expect(main).toContain('Kundendaten');
     expect(main).not.toContain('href="/projekt-erstellen"');
     expect(main).not.toContain('Creatorrechnungen');
@@ -61,7 +59,6 @@ describe('NavigationSystem Accounting-Bereich', () => {
     const back = document.getElementById('main-nav').innerHTML;
     expect(back).toContain('Aufträge');
     expect(back).toContain('Unternehmen');
-    expect(back).toContain('Mitarbeiter');
     expect(back).not.toContain('Creatorrechnungen');
   });
 
@@ -131,22 +128,7 @@ describe('NavigationSystem Accounting-Bereich', () => {
     expect(document.getElementById('main-nav').innerHTML).toContain('/admin/projekt-erstellen');
   });
 
-  it('zeigt Verwaltung und KI in der Hauptnav nur fuer Admins', () => {
-    const nav = new NavigationSystem();
-    nav.renderNavigation('/dashboard');
-    expect(document.getElementById('main-nav').innerHTML).toContain('Mitarbeiter');
-    expect(document.getElementById('main-nav').innerHTML).toContain('KI-Nutzung');
-
-    window.isAdmin = () => false;
-    window.isInternal = () => false;
-    nav.renderNavigation('/dashboard');
-    const html = document.getElementById('main-nav').innerHTML;
-    expect(html).not.toContain('Mitarbeiter');
-    expect(html).not.toContain('KI-Nutzung');
-    expect(html).not.toContain('Geteilte Listen');
-  });
-
-  it('zeigt dem Investor Accounting ohne Datenqualität, Projekt anlegen, Verwaltung, KI und Listen', () => {
+  it('zeigt dem Investor Accounting ohne Datenqualität und Projekt anlegen', () => {
     window.isAdmin = () => false;
     window.isInternal = () => false;
     window.isInvestor = () => true;
@@ -174,10 +156,16 @@ describe('NavigationSystem Accounting-Bereich', () => {
     expect(accounting).not.toContain('/admin/projekt-erstellen');
 
     nav.renderNavigation('/dashboard');
+    expect(document.getElementById('main-nav').innerHTML).toContain('Unternehmen');
+  });
+
+  it('fuehrt Verwaltung, Feedback, Listen und KI nicht mehr in der Hauptnav', () => {
+    const nav = new NavigationSystem();
+    nav.renderNavigation('/dashboard');
     const main = document.getElementById('main-nav').innerHTML;
-    expect(main).toContain('Unternehmen');
     expect(main).not.toContain('Mitarbeiter');
-    expect(main).not.toContain('KI-Nutzung');
     expect(main).not.toContain('Geteilte Listen');
+    expect(main).not.toContain('KI-Nutzung');
+    expect(main).not.toContain('nav-footer');
   });
 });

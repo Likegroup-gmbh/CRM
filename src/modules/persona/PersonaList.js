@@ -6,6 +6,7 @@ import { modularFilterSystem as filterSystem } from '../../core/filters/ModularF
 import { filterDropdown } from '../../core/filters/FilterDropdown.js';
 import { sortDropdown } from '../../core/components/SortDropdown.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
+import { bindEmbedChromeClicks, clearEmbedChrome, embedChromeById, renderEmbedChrome, setEmbedChrome } from '../../core/list/embedChrome.js';
 import { ViewModeToggle } from '../../core/components/ViewModeToggle.js';
 import { actionBuilder } from '../../core/actions/ActionBuilder.js';
 import { avatarBubbles } from '../../core/components/AvatarBubbles.js';
@@ -41,6 +42,7 @@ import {
   renderItemsView, updateItemsTable as _updateItemsTable
 } from './PersonaFolderRenderer.js';
 import { openPersonaCreateDrawer } from './PersonaCreateDrawer.js';
+import { personaListAktionen } from './personaListAktionen.js';
 
 const PERSONA_LIST_SELECT = `
   *,
@@ -49,6 +51,8 @@ const PERSONA_LIST_SELECT = `
   produkte:produkt_persona_vorschlag(status, produkt:produkt_id(id, name)),
   skripte(id, titel)
 `;
+
+const CREATE_BUTTON = personaListAktionen({ canEdit: true });
 
 export class PersonaList extends BasePaginatedList {
   constructor() {
@@ -90,7 +94,7 @@ export class PersonaList extends BasePaginatedList {
       text: canEdit
         ? 'Legen Sie Ihre erste Persona an, um loszulegen.'
         : 'Es sind noch keine Personas für Sie freigegeben.',
-      actionsHtml: canEdit ? '<button id="btn-persona-new" class="mdc-btn">Persona anlegen</button>' : ''
+      actionsHtml: canEdit ? CREATE_BUTTON : ''
     };
   }
 
@@ -148,9 +152,10 @@ export class PersonaList extends BasePaginatedList {
     }));
   }
 
-  async mountEmbedded(root, scope = {}) {
+  async mountEmbedded(root, scope = {}, roots = {}) {
     this.embedded = true;
     this.embedScope = scope || {};
+    setEmbedChrome(this, roots);
     this._embedPersonaIds = null;
     this.mountRoot = root;
     this._destroyed = false;
@@ -540,6 +545,7 @@ export class PersonaList extends BasePaginatedList {
     const canEdit = this.canEdit;
 
     return `
+      ${this.embedChrome ? '' : `
       <div class="table-filter-wrapper">
         <div class="filter-bar">
           <div class="filter-left">
@@ -559,15 +565,15 @@ export class PersonaList extends BasePaginatedList {
           ${canBulkDelete ? `<button id="btn-select-all" class="mdc-btn mdc-btn--secondary">Alle auswählen</button>
           <button id="btn-deselect-all" class="mdc-btn mdc-btn--secondary" style="display:none;">Auswahl aufheben</button>
           <span id="selected-count" style="display:none;">0 ausgewählt</span>` : ''}
-          ${canEdit ? '<button id="btn-persona-new" class="mdc-btn">Persona anlegen</button>' : ''}
+          ${canEdit ? CREATE_BUTTON : ''}
         </div>
-      </div>
+      </div>`}
 
       <div class="table-container">
         <table class="data-table">
           <thead>
             <tr>
-              ${canBulkDelete ? `<th class="col-checkbox"><input type="checkbox" id="select-all-personas"></th>` : ''}
+              ${canBulkDelete ? `<th class="col-checkbox"><input type="checkbox" id="select-all-personas" title="Alle auswählen" aria-label="Alle auswählen"></th>` : ''}
               <th>Oberbegriff</th>
               <th class="col-name">Name</th>
               <th>Unternehmen</th>
@@ -599,7 +605,14 @@ export class PersonaList extends BasePaginatedList {
   }
 
   async initializeFilterBar() {
-    const sortContainer = this.byId('sort-dropdown-container');
+    if (this.embedChrome) {
+      renderEmbedChrome(this, {
+        entity: 'persona',
+        placeholder: 'Persona suchen...',
+        actionsHtml: this.canEdit ? CREATE_BUTTON : ''
+      });
+    }
+    const sortContainer = embedChromeById(this, 'sort-dropdown-container');
     if (sortContainer) {
       sortDropdown.init('persona', sortContainer, {
         nameField: 'name',
@@ -608,7 +621,7 @@ export class PersonaList extends BasePaginatedList {
       });
     }
 
-    const filterContainer = this.byId('filter-dropdown-container');
+    const filterContainer = embedChromeById(this, 'filter-dropdown-container');
     if (filterContainer) {
       await filterDropdown.init('persona', filterContainer, {
         onFilterApply: (filters) => this.onFiltersApplied(filters),
@@ -618,11 +631,11 @@ export class PersonaList extends BasePaginatedList {
   }
 
   bindAdditionalEvents(signal) {
-    if (this.byId('persona-search-input')) {
+    if (embedChromeById(this, 'persona-search-input')) {
       SearchInput.bind('persona', (value) => this.handleSearch(value), signal);
     }
 
-    this.eventRoot().addEventListener('click', (e) => {
+    const onClick = (e) => {
       const listBtn = e.target.closest('#btn-view-list');
       if (listBtn) {
         e.preventDefault();
@@ -678,7 +691,9 @@ export class PersonaList extends BasePaginatedList {
         e.preventDefault();
         this.openCreateDrawer();
       }
-    }, { signal });
+    };
+    this.eventRoot().addEventListener('click', onClick, { signal });
+    bindEmbedChromeClicks(this, onClick, signal);
   }
 
   openPersona(personaId) {
@@ -731,6 +746,7 @@ export class PersonaList extends BasePaginatedList {
 
   destroy() {
     super.destroy();
+    clearEmbedChrome(this);
     this.embedScope = null;
     this._embedPersonaIds = null;
     this._allPersonas = null;

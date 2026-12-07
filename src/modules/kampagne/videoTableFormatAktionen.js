@@ -1,10 +1,10 @@
 // videoTableFormatAktionen.js
-// Content-Format wählen (Popover) und Anzahl gebuchter Videos ändern (Stepper).
+// Content-Format speichern (TableSelect mit Mehrfachauswahl) und Anzahl gebuchter Videos
+// ändern (Stepper).
 
-import { oeffneMehrfachAuswahl } from '../../core/ui/mehrfachAuswahlPopover.js';
-import { CONTENT_FORMATE, normalisiereContentFormat } from '../kooperation/contentFormatOptions.js';
+import { normalisiereContentFormat } from '../kooperation/contentFormatOptions.js';
 import { anzahlErhoehen, anzahlVerringern } from '../kooperation/kooperationAnzahl.js';
-import { altesFormat } from './videoTableFormatZellen.js';
+import { CONTENT_FORMAT_FIELD } from './videoTableFormatZellen.js';
 import {
   findeVideo,
   markiereEigeneAenderung,
@@ -29,17 +29,12 @@ async function speichereFormat(t, videoId, auswahl) {
   }
 }
 
-function oeffneFormat(t, btn) {
-  const video = findeVideo(t, btn.dataset.videoId)?.video;
-  if (!video) return;
-  const alt = altesFormat(video);
-  oeffneMehrfachAuswahl({
-    anker: btn,
-    optionen: CONTENT_FORMATE,
-    auswahl: normalisiereContentFormat(video.content_format),
-    hinweis: alt ? `Bisher „${alt}“ (alte Content-Art). Ab jetzt gelten diese Formate:` : '',
-    onClose: (auswahl) => void speichereFormat(t, video.id, auswahl)
-  });
+/** @returns {boolean} ob das table-select-change-Event das Content-Format dieser Tabelle war */
+export function formatAuswahl(t, container, e) {
+  const { field, itemId, value, element } = e.detail || {};
+  if (field !== CONTENT_FORMAT_FIELD || !container.contains(element)) return false;
+  if (findeVideo(t, itemId)) void speichereFormat(t, itemId, value);
+  return true;
 }
 
 async function aendereAnzahl(t, btn, richtung) {
@@ -72,14 +67,8 @@ async function aendereAnzahl(t, btn, richtung) {
   }
 }
 
-/** @returns {boolean} ob der Klick zu Content-Format oder Anzahl gehörte */
-export function formatKlick(t, e) {
-  const format = e.target.closest('[data-action="content-format"]');
-  if (format) {
-    e.preventDefault();
-    oeffneFormat(t, format);
-    return true;
-  }
+/** @returns {boolean} ob der Klick zum Anzahl-Stepper gehörte */
+export function anzahlKlick(t, e) {
   const plus = e.target.closest('[data-action="anzahl-plus"]');
   if (plus) {
     e.preventDefault();

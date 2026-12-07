@@ -10,6 +10,7 @@ import { effectiveLinie } from './linienScope.js';
 import { bumpPaneGen, isPaneGenCurrent, paneGeneration } from './KampagneDetailWorkflow.js';
 import { mountKatalogDetail, unmountKatalogDetail } from './KampagneDetailKatalogDetail.js';
 import { offeneId } from './produktionTabDetail.js';
+import { TAB_TOOLS_ID, TAB_VIEW_ID, clearTabChrome, restoreTabGeruest } from './workflowChromeGeruest.js';
 
 export function katalogScope(detail) {
   const produktion = detail?.produktion || {};
@@ -30,18 +31,21 @@ export function katalogScope(detail) {
   };
 }
 
-function unmountList(detail, key) {
+// Die Liste leert beim Destroy ihre Werkzeug-Slots, danach steht wieder das Gerüst.
+function unmountList(detail, key, tabId) {
   const list = detail[key];
-  if (!list) return;
-  list.destroy();
-  detail[key] = null;
+  if (list) {
+    list.destroy();
+    detail[key] = null;
+  }
+  restoreTabGeruest(tabId, detail);
 }
 
 export function unmountKatalogPanes(detail) {
   bumpPaneGen(detail, 'produkte');
   bumpPaneGen(detail, 'personas');
-  unmountList(detail, 'produktList');
-  unmountList(detail, 'personaList');
+  unmountList(detail, 'produktList', 'produkte');
+  unmountList(detail, 'personaList', 'personas');
   unmountKatalogDetail(detail);
 }
 
@@ -50,8 +54,9 @@ async function mountList(detail, { tabId, key, List }) {
   if (!pane) return;
   const gen = paneGeneration(detail, tabId);
 
-  unmountList(detail, key);
+  unmountList(detail, key, tabId);
   if (offeneId(detail, tabId)) {
+    clearTabChrome(tabId);
     await mountKatalogDetail(detail, tabId, pane, gen);
     return;
   }
@@ -61,7 +66,10 @@ async function mountList(detail, { tabId, key, List }) {
   detail[key] = list;
 
   try {
-    await list.mountEmbedded(pane, katalogScope(detail));
+    await list.mountEmbedded(pane, katalogScope(detail), {
+      chromeRoot: document.getElementById(TAB_TOOLS_ID[tabId]),
+      viewRoot: document.getElementById(TAB_VIEW_ID[tabId])
+    });
     if (!isPaneGenCurrent(detail, tabId, gen) || !pane.isConnected) {
       list.destroy();
       if (detail[key] === list) detail[key] = null;
@@ -69,6 +77,7 @@ async function mountList(detail, { tabId, key, List }) {
   } catch (error) {
     console.error(`❌ KAMPAGNEDETAIL: ${tabId}-Pane fehlgeschlagen:`, error);
     if (pane.isConnected) {
+      if (isPaneGenCurrent(detail, tabId, gen)) clearTabChrome(tabId);
       pane.innerHTML = renderEmptyState({
         icon: 'info',
         title: 'Fehler beim Laden',

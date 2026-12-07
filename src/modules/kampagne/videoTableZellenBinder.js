@@ -4,13 +4,13 @@
 // zuständig ist; der VideoTableEventBinder bleibt für die bestehenden Felder zuständig.
 
 import { produktKlick, produktAenderung } from './videoTableProduktAktionen.js';
-import { formatKlick } from './videoTableFormatAktionen.js';
+import { anzahlKlick, formatAuswahl } from './videoTableFormatAktionen.js';
 import { konzeptKlick, konzeptAenderung } from './videoTableKonzeptAktionen.js';
 import { feedbackTaste } from './videoTableFeedbackAktion.js';
 import { freigabeAenderung } from './videoTableFreigabeAktion.js';
-import { liveLinkAenderung } from './videoTableLiveLinkAktion.js';
+import { liveLinkAenderung, liveLinkKlick, liveLinkVerlassen } from './videoTableLiveLinkAktion.js';
 
-const KLICKS = [produktKlick, formatKlick, konzeptKlick];
+const KLICKS = [produktKlick, anzahlKlick, konzeptKlick, liveLinkKlick];
 const AENDERUNGEN = [produktAenderung, konzeptAenderung, freigabeAenderung, liveLinkAenderung];
 
 export function bindKooperationsZellen(t, container, signal) {
@@ -21,6 +21,10 @@ export function bindKooperationsZellen(t, container, signal) {
     AENDERUNGEN.some(fn => fn(t, e));
   }, { signal });
   container.addEventListener('keydown', (e) => {
-    feedbackTaste(t, e);
+    if (!liveLinkVerlassen(e)) feedbackTaste(t, e);
+  }, { signal });
+  container.addEventListener('focusout', liveLinkVerlassen, { signal });
+  document.addEventListener('table-select-change', (e) => {
+    formatAuswahl(t, container, e);
   }, { signal });
 }

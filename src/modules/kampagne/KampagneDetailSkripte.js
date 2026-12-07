@@ -114,7 +114,7 @@ function einbettungFuer(detail) {
       setzeOffen(detail, SKRIPTE_TAB, skriptId);
     },
     zeigeListe(items, { aktivId, verknuepfungenFuer }) {
-      const { slot } = placeListenSwitch(renderSkriptWahl({ items, aktivId, verknuepfungenFuer }), 'kampagne-skript-wahl');
+      const { slot } = placeListenSwitch(renderSkriptWahl({ items, aktivId, verknuepfungenFuer }), 'kampagne-skript-wahl', SKRIPTE_TAB);
       if (!slot) return;
       bindListenSwitch(slot, SKRIPT_WAHL_ATTR, (skriptId) => {
         if (!skriptId) {
@@ -178,7 +178,7 @@ export function unmountSkriptePane(detail) {
   detail.skriptEditor = null;
   markiereAnsicht(SKRIPTE_TAB, false);
   if (!view) return Promise.resolve();
-  clearListenSwitch();
+  clearListenSwitch(SKRIPTE_TAB);
   // Status und Titel können sich im Editor geändert haben
   if (detail._workflowData) delete detail._workflowData[SKRIPTE_TAB];
   if (detail._isMounted) detail._updateBreadcrumb?.();

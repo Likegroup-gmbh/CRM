@@ -4,10 +4,10 @@
 
 import { getKundenFeedback, getSourcingStatus } from './sourcingStatusOptions.js';
 
-const FREIGABE_FEEDBACK = new Set(['prio_1', 'prio_2']);
+const FREIGABE_FEEDBACK = new Set(['kunde_freigegeben', 'prio_1', 'prio_2']);
 const FREIGABE_STATUS = new Set(['zusage', 'gebucht']);
 
-/** Kundenfeedback Prio 1/2 und Status Zusage oder Gebucht, so wie die Selects es anzeigen. */
+/** Kundenentscheidung Freigegeben (oder Altwert Prio 1/2) und Status Zusage oder Gebucht, so wie die Selects es anzeigen. */
 export function istFreigabeBereit(item) {
   if (!item || item.isVorschlag) return false;
   return FREIGABE_FEEDBACK.has(getKundenFeedback(item)) && FREIGABE_STATUS.has(getSourcingStatus(item));
@@ -41,7 +41,7 @@ export function freigabeTitel(zustand, { kontextOk = true } = {}) {
   if (zustand === 'done') return 'Kooperation ist angelegt';
   if (zustand === 'ready') return 'Kooperation anlegen';
   if (!kontextOk) return 'Das Casting hängt an keiner Produktion';
-  return 'Ab Kundenfeedback Prio 1 oder 2 und Status Zusage oder Gebucht';
+  return 'Ab Kundenentscheidung Freigegeben und Status Zusage oder Gebucht';
 }
 
 /**

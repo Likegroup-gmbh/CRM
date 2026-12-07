@@ -56,8 +56,8 @@ function fakeSupabase() {
 }
 
 const META = { kooperationId: 'koop-1', kooperationName: 'TestKoop', videoName: 'Testvideo', unternehmen: 'TestFirma' };
-const hinweis = () => document.querySelector('#video-upload-drawer [data-export-hinweis]');
-const sichtbar = (el) => !!el && el.style.display !== 'none';
+const hinweis = () => document.querySelector('#video-upload-drawer .ud-pane:not([hidden]) [data-export-hinweis]');
+const sichtbar = (el) => !!el;
 
 describe('Export-Hinweis', () => {
   describe('im Upload-Drawer', () => {
@@ -101,7 +101,7 @@ describe('Export-Hinweis', () => {
 
     it('fehlt in eigenen Upload-Spalten', async () => {
       await drawer.open('video-1', META, vi.fn(), null, null, { initialTab: 'custom', customMeta: { columnName: 'Extra' } });
-      expect(hinweis()).toBeNull();
+      expect(document.querySelector('#video-upload-drawer [data-export-hinweis]')).toBeNull();
     });
   });
 

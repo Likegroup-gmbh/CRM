@@ -505,28 +505,64 @@ h3.section-title,
   display: none;
 }
 
-/* Page-Header-Actions: pro Workflow-Tab nur der passende Chrome */
-.kampagne-tab-chrome {
+/* Pro Workflow-Tab nur der passende Block: Aktionen (.kampagne-tab-chrome, Topbar)
+   und Ansichts-Steuerung (.kampagne-tab-view, Titelzeile). data-workflow steht
+   auf .kampagne-detail-body und auf .header-page-actions. */
+.kampagne-tab-chrome,
+.kampagne-tab-view {
   display: none;
   align-items: center;
   gap: var(--space-sm);
 }
 
-.kampagne-detail-body[data-workflow="kooperationen"] .kampagne-tab-chrome[data-chrome="kooperationen"],
-.kampagne-detail-body[data-workflow="briefing"] .kampagne-tab-chrome[data-chrome="briefing"],
-.kampagne-detail-body[data-workflow="casting"] .kampagne-tab-chrome[data-chrome="casting"],
-.kampagne-detail-body[data-workflow="konzepte"] .kampagne-tab-chrome[data-chrome="konzepte"],
-.kampagne-detail-body[data-workflow="skripte"] .kampagne-tab-chrome[data-chrome="skripte"],
-.kampagne-detail-body[data-workflow="vertraege"] .kampagne-tab-chrome[data-chrome="vertraege"],
-.kampagne-detail-body[data-workflow="auswertung"] .kampagne-tab-chrome[data-chrome="auswertung"] {
+[data-workflow="kooperationen"] [data-chrome="kooperationen"],
+[data-workflow="briefing"] [data-chrome="briefing"],
+[data-workflow="produkte"] [data-chrome="produkte"],
+[data-workflow="personas"] [data-chrome="personas"],
+[data-workflow="casting"] [data-chrome="casting"],
+[data-workflow="konzepte"] [data-chrome="konzepte"],
+[data-workflow="skripte"] [data-chrome="skripte"],
+[data-workflow="vertraege"] [data-chrome="vertraege"],
+[data-workflow="auswertung"] [data-chrome="auswertung"] {
   display: flex;
 }
 
+.kampagne-tab-slot,
 #kampagne-casting-tools,
 #kampagne-konzept-tools {
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
+}
+
+/* Tab ohne eigenes ⋯-Menü: nur „Produktion“ (produktionMenue.js). Mit eigenem Menü bringt dieses
+   den Abschnitt selbst mit, dann weicht das Ausweichmenü, damit es nur ein ⋯ gibt. */
+.kampagne-tab-chrome:has(.toolbar-menu:not(.toolbar-menu--produktion)) > .toolbar-menu--produktion {
+  display: none;
+}
+
+.kampagne-tab-slot:empty {
+  display: none;
+}
+
+/* Gerüst vor dem Laden (workflowChromeGeruest.js): gleiche Optik, kein eigenes Layout */
+.kampagne-tab-geruest {
+  display: contents;
+}
+
+/* Rechter Slot der Tab-Zeile, je Tab einer: nur der des aktiven Tabs ist sichtbar */
+.kampagne-detail-body .kampagne-workflow-tabs__liste[data-chrome] {
+  display: none;
+}
+
+[data-workflow="produkte"] .kampagne-workflow-tabs__liste[data-chrome="produkte"],
+[data-workflow="personas"] .kampagne-workflow-tabs__liste[data-chrome="personas"],
+[data-workflow="casting"] .kampagne-workflow-tabs__liste[data-chrome="casting"],
+[data-workflow="konzepte"] .kampagne-workflow-tabs__liste[data-chrome="konzepte"],
+[data-workflow="skripte"] .kampagne-workflow-tabs__liste[data-chrome="skripte"],
+[data-workflow="videos"] .kampagne-workflow-tabs__liste[data-chrome="videos"],
+[data-workflow="auswertung"] .kampagne-workflow-tabs__liste[data-chrome="auswertung"] {
+  display: flex;
 }
 
 #kampagne-casting-tools #casting-vorschlag-block,
@@ -4353,12 +4389,11 @@ tr:has(+ .category-header-row) > td {
   margin-left: auto;
 }
 
-/* Toolbar-Plus-Menue: generisches Dropdown neben dem Primaer-Button
-   (Sourcing, Strategie, ...). Markup und Verhalten stecken in
+/* Toolbar-Plus-Menue neben dem Primaer-Button (Sourcing, Strategie, ...).
+   Das Menue selbst ist ein ActionsDropdown (dropdowns.css), Markup in
    src/core/components/ToolbarMenu.js. */
 
-.toolbar-menu {
-  position: relative;
+.toolbar-menu.actions-dropdown-container {
   display: inline-flex;
 }
 

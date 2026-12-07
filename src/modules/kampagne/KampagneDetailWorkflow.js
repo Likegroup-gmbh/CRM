@@ -7,6 +7,7 @@
 
 import { canViewTab, syncTabQueryParam, getTabQueryParam } from '../../core/TabUtils.js';
 import { refreshDocumentTitle } from '../../core/documentTitle.js';
+import { setHeaderPageWorkflow } from '../../core/navigation/headerPageActions.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { renderVertraegeTableBody } from '../vertrag/VertraegeListRenderers.js';
 import {
@@ -18,6 +19,8 @@ import {
 import { skripteService } from '../skripte/SkripteService.js';
 import { effectiveLinie, renderLinienSwitch, syncLinienSwitch } from './linienScope.js';
 import { loadKampagneVertraege } from './kampagneVertraegeLoader.js';
+import { scopeByProduktion, scopeKoopsByLinie } from '../produktion/ProduktionService.js';
+import { effectiveLinie, syncLinienSwitch } from './linienScope.js';
 import { mountVideoBrowserPane, unmountVideoBrowser, clearVideoBrowserUrl } from '../video-browser/VideoBrowser.js';
 import { mountCastingPane, unmountCastingWorksheet, loadCastingPrefetch } from './KampagneDetailCasting.js';
 import { mountSkriptePane, renderSkripteTabelle, unmountSkriptePane } from './KampagneDetailSkripte.js';
@@ -34,6 +37,7 @@ import { syncEinreichungsZaehler } from '../einladung/EinreichungInbox.js';
 import { syncKonzeptZaehler } from '../einladung/konzeptEinreichungen.js';
 import { syncWorkflowCreateChrome } from './KampagneWorkflowCreate.js';
 import { skriptFreigegebenFuerStatus, syncSkriptFreigabeLocal } from './skriptFreigabeSync.js';
+import { renderListeSlots, restoreListeGeruest } from './workflowListeGeruest.js';
 import { renderBudgetTab } from '../produktion/budgetTab.js';
 import { ladeBudgetDaten } from '../produktion/budgetTabModel.js';
 import { aktuelleBudgetTags, mountBudgetFilter, unmountBudgetFilter } from '../produktion/budgetTabFilter.js';
@@ -113,15 +117,15 @@ export function resolveInitialWorkflowTab() {
  * kollidieren. Hier: data-workflow-tab.
  */
 export function renderWorkflowTabBar(activeTab, detail = null) {
-  const buttons = getVisibleWorkflowTabs().map(t => `
+  const visible = getVisibleWorkflowTabs();
+  const buttons = visible.map(t => `
     <button class="tab-button${t.id === activeTab ? ' active' : ''}" data-workflow-tab="${t.id}">
       ${t.label}
     </button>
   `).join('');
-  const linien = detail ? renderLinienSwitch(detail, activeTab) : '';
-  // Slot ganz rechts: Casting und Konzepte setzen hier ihr Listen-Dropdown ein.
-  const listeSlot = '<div class="kampagne-workflow-tabs__liste" data-workflow-liste-slot></div>';
-  return `<div class="tab-navigation kampagne-workflow-tabs">${linien}${buttons}${listeSlot}</div>`;
+  // Slots ganz rechts, je Tab einer: Listen-Dropdown, Ansicht-Umschalter
+  const listeSlots = renderListeSlots(visible.map(t => t.id), detail);
+  return `<div class="tab-navigation kampagne-workflow-tabs">${buttons}${listeSlots}</div>`;
 }
 
 /**
@@ -232,6 +236,7 @@ export function activateWorkflowTab(detail, tabId, { syncUrl = true } = {}) {
 
   const wrapper = document.querySelector('.kampagne-detail-body[data-workflow]');
   if (wrapper) wrapper.dataset.workflow = tabId;
+  setHeaderPageWorkflow(tabId);
 
   document.querySelectorAll('.kampagne-workflow-tabs [data-workflow-tab]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.workflowTab === tabId);
@@ -244,6 +249,7 @@ export function activateWorkflowTab(detail, tabId, { syncUrl = true } = {}) {
   if (syncUrl) syncTabQueryParam(tabId);
   refreshDocumentTitle(tabId);
   syncLinienSwitch(detail, tabId);
+  detail.kooperationenVideoTable?._finalBulkDownload?.syncBar();
 
   if (tabId === KOOPERATIONEN_TAB) {
     // Tabelle/Board wurden nur versteckt, nicht zerstört — Counts auffrischen.
@@ -296,6 +302,7 @@ function unmountPane(detail, tabId, { verlassen = false } = {}) {
     unmountAuswertungPane(detail, { verlassen });
   } else if (tabId === 'videos') {
     unmountVideoBrowser(detail);
+    restoreListeGeruest('videos', detail);
   }
 
   const pane = document.getElementById(`workflow-pane-${tabId}`);

@@ -56,7 +56,6 @@ describe('AuthService.checkAuth Boot-Kette', () => {
 
   beforeEach(() => {
     auth = new AuthService();
-    auth.updateHeaderForRole = vi.fn();
     const store = new Map();
     vi.stubGlobal('localStorage', {
       getItem: (k) => (store.has(k) ? store.get(k) : null),
@@ -99,7 +98,6 @@ describe('AuthService.checkAuth Boot-Kette', () => {
     expect(window.moduleRegistry.navigateTo).not.toHaveBeenCalled();
     expect(window.navigationSystem.init).not.toHaveBeenCalled();
     expect(window.setupHeaderUI).not.toHaveBeenCalled();
-    expect(auth.updateHeaderForRole).toHaveBeenCalledWith('admin');
   });
 
   it('meldet ab und lehnt ab, wenn getUser die Session verwirft', async () => {

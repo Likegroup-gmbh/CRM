@@ -1,0 +1,136 @@
+/* Upload-Drawer: Zeilen der Listenansicht, Vorschau, Fortschrittsbalken, Icon-Knöpfe.
+   Grundlayout: upload-drawer.css */
+
+/* ─── Zeilen (Liste) ──────────────────────────────── */
+
+.ud-zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-height: 52px;
+  padding: var(--space-xs) var(--space-md);
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.ud-ablage + .ud-liste .ud-zeile:first-child,
+.ud-meldungen + .ud-liste .ud-zeile:first-child { border-top: 1px solid var(--border-primary); }
+
+.ud-zeile--neu,
+.ud-zeile--laeuft { background: var(--blue-25); min-height: 56px; }
+
+.ud-zeile--fehler { background: var(--red-50); }
+.ud-zeile--wartet .ud-zeile__name,
+.ud-zeile--leer .ud-zeile__name { color: var(--text-tertiary); }
+
+.ud-zeile.is-loeschen,
+.ud-kachel.is-loeschen { opacity: 0.4; pointer-events: none; }
+
+.ud-vorschau {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--gray-100);
+  color: var(--text-tertiary);
+}
+
+.ud-zeile--neu .ud-vorschau { background: var(--bg-primary); border: 1px solid var(--gray-200); }
+
+.ud-vorschau img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ud-format {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  font-size: var(--text-11);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.ud-zeile__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.ud-zeile__name {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ud-zeile__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  font-size: var(--text-11);
+  line-height: 16px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ud-ok { color: var(--green-600); }
+.ud-warn-text { color: var(--amber-700); font-weight: 500; }
+
+.ud-balken {
+  display: block;
+  height: 4px;
+  margin-block: var(--space-xxs) 2px;
+  border-radius: var(--radius-full);
+  background: var(--gray-200);
+  overflow: hidden;
+}
+
+.ud-balken__fuellung {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gray-900);
+  transition: width 0.3s ease;
+}
+
+.ud-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.ud-icon-btn:hover { background: var(--gray-100); color: var(--text-primary); }
+.ud-icon-btn.existing-video-delete:hover,
+.ud-icon-btn.existing-story-delete:hover,
+.ud-icon-btn.existing-image-delete:hover,
+.ud-icon-btn.existing-story-slot-delete:hover { color: var(--red-600); }
+
+.ud-knopf { flex-shrink: 0; }

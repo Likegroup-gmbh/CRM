@@ -20,18 +20,20 @@ beforeEach(() => { vorher = window.permissionSystem; });
 afterEach(() => { window.permissionSystem = vorher; });
 
 describe('Content-Format-Zelle', () => {
-  it('Chips je Format, Altwert gestrichelt mit Hinweis', () => {
+  it('Standard-Dropdown mit Checkboxen, Altwert als Platzhalter mit Hinweis im Panel', () => {
     const el = dom(renderContentFormatInner(ctx(), { id: 'v1', content_art: 'Paid', content_format: [] }));
-    const alt = el.querySelector('.tag--content-format.is-alt');
-    expect(alt.textContent).toBe('Paid');
-    expect(alt.title).toMatch(/neue Formate/);
-    expect(el.querySelector('[data-action="content-format"]')).not.toBeNull();
+    const select = el.querySelector('.table-select[data-multiple][data-field="content_format"]');
+    expect(select.dataset.itemId).toBe('v1');
+    expect(el.querySelector('.table-select__label').textContent).toBe('Paid (alt)');
+    expect(el.querySelector('.table-select__hinweis').textContent).toMatch(/Ab jetzt gelten/);
+    expect(el.querySelectorAll('.table-select__panel input[type="checkbox"]').length).toBeGreaterThan(1);
   });
 
-  it('ohne Schreibrecht kein Button', () => {
+  it('zeigt die gewählten Formate, ohne Schreibrecht nicht klickbar', () => {
     const el = dom(renderContentFormatInner(ctx(false), { id: 'v1', content_format: ['TikTok', 'UGC'] }));
-    expect([...el.querySelectorAll('.tag--content-format')].map(t => t.textContent)).toEqual(['TikTok', 'UGC']);
+    expect(el.querySelector('.table-select__label').textContent).toBe('TikTok, UGC');
     expect(el.querySelector('button')).toBeNull();
+    expect(el.querySelector('.table-select__panel')).toBeNull();
   });
 });
 

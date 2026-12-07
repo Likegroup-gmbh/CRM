@@ -20,6 +20,13 @@ function pillInhalt(iconHtml, text) {
   return `${iconHtml}<span class="verknuepfung-pill__label">${text}</span>`;
 }
 
+/** Kürzt auf höchstens maxZeichen inklusive „…“; ohne Grenze unverändert. */
+export function kuerzeLabel(text, maxZeichen) {
+  const s = String(text ?? '').trim();
+  if (!maxZeichen || s.length <= maxZeichen) return s;
+  return `${s.slice(0, maxZeichen - 1).trimEnd()}…`;
+}
+
 /**
  * @param {object} spec
  * @param {string} spec.kind        Entity-Key fuer das Icon (briefing, persona, creator ...)
@@ -28,6 +35,8 @@ function pillInhalt(iconHtml, text) {
  * @param {string} [spec.href]      Ziel, Standard '#'
  * @param {string} [spec.attrs]     Weitere Attribute (data-table, data-id, onclick ...)
  * @param {string} [spec.className] Zusaetzliche Klassen
+ * @param {string} [spec.trailingHtml] Nachgestelltes Icon-Markup (z. B. external-link)
+ * @param {number} [spec.maxZeichen] Label kürzen, der Tooltip behält den vollen Text
  */
 export function renderVerknuepfungPill({
   kind,
@@ -35,9 +44,11 @@ export function renderVerknuepfungPill({
   labelHtml,
   href = '#',
   attrs = '',
-  className = ''
+  className = '',
+  trailingHtml = '',
+  maxZeichen = 0
 } = {}) {
-  const text = labelHtml ?? escapeHtml(label ?? '');
+  const text = labelHtml ?? escapeHtml(kuerzeLabel(label, maxZeichen));
   if (!text) return '';
   const title = label ? ` title="${escapeHtml(label)}"` : '';
   const klassen = ['table-link', 'verknuepfung-pill', className].filter(Boolean).join(' ');
@@ -46,11 +57,10 @@ export function renderVerknuepfungPill({
 }
 
 /** Gleiche Optik ohne Ziel, wenn der Betrachter den Datensatz nicht öffnen darf (z. B. Share-Gäste). */
-export function renderVerknuepfungPillStatisch({ kind, label } = {}) {
+export function renderVerknuepfungPillStatisch({ kind, label, maxZeichen = 0 } = {}) {
   if (!label) return '';
-  const safe = escapeHtml(label);
-  return `<span class="verknuepfung-pill verknuepfung-pill--statisch" title="${safe}">`
-    + `${pillInhalt(entityIcon(kind, { className: 'verknuepfung-pill__icon' }), safe)}</span>`;
+  return `<span class="verknuepfung-pill verknuepfung-pill--statisch" title="${escapeHtml(label)}">`
+    + `${pillInhalt(entityIcon(kind, { className: 'verknuepfung-pill__icon' }), escapeHtml(kuerzeLabel(label, maxZeichen)))}</span>`;
 }
 
 /**
