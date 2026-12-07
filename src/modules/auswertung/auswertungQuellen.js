@@ -11,7 +11,7 @@ import { esc } from './auswertungFormat.js';
 const BILD_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
 const SHORTCODE = /instagram\.com\/(?:[^/]+\/)?(?:reels?|p|tv)\/[A-Za-z0-9_-]+/i;
 
-export const HINWEIS_LINK = 'Instagram liefert Aufrufe, Likes und Kommentare. Der Post gilt danach als erfasst.';
+export const HINWEIS_LINK = 'Collab- und organische UGC-Posts: Aufrufe, Likes und Kommentare, danach erfasst. UGC (kein Collab) liegt auf dem Marken-Account, im Link oder im Feld Account.';
 
 /**
  * Warum „Abrufen“ für diesen Link nicht geht, sonst null. Spiegelt abrufSperre in

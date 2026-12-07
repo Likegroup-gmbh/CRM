@@ -36,6 +36,60 @@ function extractShortcode(link) {
 
 const matchesShortcode = (permalink, shortcode) => extractShortcode(permalink) === shortcode;
 
+// Erste Pfadsegmente, die kein Profil sind. Ein organischer UGC-Post nennt den
+// Marken-Account oft im Link: instagram.com/marke/reel/CODE.
+const KEIN_PROFIL = new Set(['p', 'reel', 'reels', 'tv', 'stories', 'explore', 'accounts', 'direct', 'about']);
+
+/** Username aus instagram.com/{name}/reel|p|tv/…, sonst null. */
+function extractOwner(link) {
+  const match = String(link || '').match(/instagram\.com\/([A-Za-z0-9._]{1,30})\/(?:reels?|p|tv)\//i);
+  if (!match) return null;
+  const name = match[1].toLowerCase();
+  if (KEIN_PROFIL.has(name) || /^\.|\.$|\.\./.test(name)) return null;
+  return name;
+}
+
+/**
+ * Shortcode suchen. Collab-Posts stehen auf dem Profil des Creators (Co-Autor).
+ * Organisches UGC ist kein Collab: der Shortcode fehlt dort und liegt auf dem
+ * benannten Account (Handle im Link oder Feld Account, typisch die Marke).
+ * @returns {Promise<object>} Treffer mit username und postArt 'collab'|'ugc', sonst not_found
+ */
+async function findeBeitrag({ creator, benannt, shortcode }, findMedia) {
+  const suche = async (username) => {
+    if (!username) return null;
+    const res = await findMedia(username, shortcode);
+    return { ...res, username };
+  };
+
+  const ersterName = benannt || creator || null;
+  const erster = await suche(ersterName);
+  if (erster && !erster.ok && !erster.not_found) return erster;
+
+  const zweiterName = ersterName && creator && ersterName !== creator
+    ? creator
+    : (benannt && benannt !== ersterName ? benannt : null);
+  const zweiter = await suche(zweiterName);
+  if (zweiter && !zweiter.ok && !zweiter.not_found) return zweiter;
+
+  const treffer = [erster, zweiter].filter((r) => r?.ok);
+  if (treffer.length) {
+    const aufCreator = Boolean(creator) && treffer.some((r) => r.username === creator);
+    const gewaehlt = (benannt && treffer.find((r) => r.username === benannt)) || treffer[0];
+    return { ...gewaehlt, postArt: aufCreator ? 'collab' : 'ugc' };
+  }
+
+  const letzte = zweiter || erster;
+  if (letzte) return { ...letzte, ugcHinweis: !benannt };
+  return {
+    ok: false,
+    not_found: true,
+    ugcHinweis: true,
+    error: 'Kein Instagram-Account für den Abruf',
+    rate_limited: false
+  };
+}
+
 /**
  * Media-Liste des Accounts durchgehen, bis der Shortcode auftaucht.
  * @param {(path: string, params: object) => Promise<object>} [graph] - für Tests
@@ -90,9 +144,13 @@ async function findMediaByShortcode(username, shortcode, graph = graphGet) {
 /** Hinweis für die Oberfläche zu einem fehlgeschlagenen Abruf. */
 function abrufHinweis(res, username) {
   if (res.rate_limited) return 'Meta-Rate-Limit erreicht – später erneut versuchen.';
+  if (res.not_found && res.ugcHinweis) {
+    return 'Beim Creator taucht der Beitrag nicht auf. Organisches UGC ist kein Collab und liegt auf dem '
+      + 'Marken-Account: den Handle in den Link setzen (instagram.com/marke/reel/…) oder ins Feld Account.';
+  }
   if (res.not_found) {
-    return `Bei @${username} taucht der Beitrag nicht auf: entweder liegt er unter einem anderen Profil `
-      + '(z. B. Collab mit der Marke, dann den Account am Post eintragen) oder es ist ein gepinnter, älterer Beitrag. '
+    return `Bei @${username} taucht der Beitrag nicht auf: weder als Collab beim Creator noch als organisches UGC `
+      + 'auf dem genannten Account, oder es ist ein gepinnter, älterer Beitrag. '
       + 'Zahlen dann per Screenshot oder von Hand eintragen.';
   }
   if (res.error_code === 190) return 'META_ACCESS_TOKEN ist abgelaufen oder ungültig – neuen Long-Lived Token hinterlegen.';
@@ -119,6 +177,8 @@ function plattformAusMedia(m, bisher) {
 module.exports = {
   MEDIA_FIELDS,
   extractShortcode,
+  extractOwner,
+  findeBeitrag,
   findMediaByShortcode,
   abrufHinweis,
   kennzahlenAusMedia,

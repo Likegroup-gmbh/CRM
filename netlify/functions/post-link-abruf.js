@@ -7,13 +7,14 @@
 // bestätigt (source api). Felder aus einem Screenshot (sie stehen in confidence) bleiben, denn
 // bei Konflikten gewinnt der Screenshot; ein Entwurf mit noch ungeprüften KI-Werten bleibt Entwurf.
 // Stories und TikTok kennt Business Discovery nicht: der Link bleibt gespeichert, die Antwort
-// sagt warum. Den Account nimmt der Abruf vom Post (Collab unter der Marke), sonst vom Creator.
+// sagt warum. Collab-Posts sucht der Abruf beim Creator. Organisches UGC ist kein Collab
+// und liegt auf dem Account aus dem Link oder aus dem Feld Account.
 //
 // Wer den Post unter RLS sieht, darf abrufen (post-zugriff). Der Meta-Token bleibt serverseitig.
 
 const { normalizeUsername, isValidUsername } = require('./_shared/instagram-graph');
 const {
-  extractShortcode, findMediaByShortcode, abrufHinweis, kennzahlenAusMedia, plattformAusMedia
+  extractShortcode, extractOwner, findeBeitrag, findMediaByShortcode, abrufHinweis, kennzahlenAusMedia, plattformAusMedia
 } = require('./_shared/instagram-post-abruf');
 const {
   TABELLE, POST_SPALTEN, bearer, callerClient, serviceClient, json, postIdAus, liesPostAlsAufrufer
@@ -40,7 +41,7 @@ const screenshotFelder = (post) => Object.keys(post?.confidence || {});
  * Update aus dem Media-Objekt. API-Zahlen ersetzen eigene und manuelle Werte, nie die aus
  * einem Screenshot.
  */
-function apiPatch(post, media, { username, shortcode, userId, jetzt = new Date() }) {
+function apiPatch(post, media, { username, shortcode, userId, jetzt = new Date(), postArt = 'collab' }) {
   const vomScreenshot = new Set(screenshotFelder(post));
   const metrics = { ...(post.metrics || {}) };
   Object.entries(kennzahlenAusMedia(media)).forEach(([key, wert]) => {
@@ -61,6 +62,7 @@ function apiPatch(post, media, { username, shortcode, userId, jetzt = new Date()
       timestamp: media.timestamp || null,
       username,
       shortcode,
+      post_art: postArt,
       abgerufen_at: jetzt.toISOString()
     },
     source: vomScreenshot.size ? 'ki' : 'api',
@@ -68,9 +70,15 @@ function apiPatch(post, media, { username, shortcode, userId, jetzt = new Date()
   };
 }
 
-async function accountFuer(service, post) {
-  const eigener = normalizeUsername(post.account_handle);
-  if (isValidUsername(eigener)) return eigener;
+/** Account aus dem Feld Account, sonst der Handle im Link. Dort liegt organisches UGC. */
+function benannterAccount(post) {
+  const ausPost = normalizeUsername(post.account_handle);
+  if (isValidUsername(ausPost)) return ausPost;
+  const ausLink = extractOwner(post.link);
+  return isValidUsername(ausLink) ? ausLink : null;
+}
+
+async function creatorFuer(service, post) {
   const { data: koop } = await service
     .from('kooperationen')
     .select('creator:creator_id(instagram)')
@@ -104,8 +112,9 @@ function createHandler(deps = {}) {
     const sperre = abrufSperre(post);
     if (sperre) return json(400, { error: sperre, hint: sperre });
 
-    const username = await accountFuer(service, post);
-    if (!username) {
+    const creator = await creatorFuer(service, post);
+    const benannt = benannterAccount(post);
+    if (!creator && !benannt) {
       const hint = 'Beim Creator ist kein Instagram-Profil hinterlegt – Account am Post eintragen oder Screenshot nutzen.';
       return json(400, { error: hint, hint });
     }
@@ -114,17 +123,19 @@ function createHandler(deps = {}) {
     }
 
     const shortcode = extractShortcode(post.link);
-    const res = await d.findMedia(username, shortcode);
+    const res = await findeBeitrag({ creator, benannt, shortcode }, d.findMedia);
     if (!res.ok) {
       return json(res.rate_limited ? 429 : 502, {
         error: res.error,
         error_code: res.error_code,
         retryable: Boolean(res.rate_limited),
-        hint: abrufHinweis(res, username)
+        hint: abrufHinweis(res, res.username || benannt || creator)
       });
     }
 
-    const patch = apiPatch(post, res.media, { username, shortcode, userId: auth.user.id });
+    const patch = apiPatch(post, res.media, {
+      username: res.username, shortcode, userId: auth.user.id, postArt: res.postArt
+    });
     const { data, error } = await service.from(TABELLE).update(patch).eq('id', postId).select(POST_SPALTEN).single();
     if (error) return json(500, { error: `Speichern fehlgeschlagen: ${error.message}` });
     return json(200, { ok: true, post: data });
