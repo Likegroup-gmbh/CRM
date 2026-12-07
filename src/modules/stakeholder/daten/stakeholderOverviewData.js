@@ -61,6 +61,7 @@ export function aggregate(page) {
     agenturVoll: 0,
     ksk: 0,
     zusatz: 0,
+    vkOhneEk: 0,
     extras: 0,
     db: 0,
     festVolumen: 0,
@@ -84,8 +85,9 @@ export function aggregate(page) {
     const agenturMargin = z.agentur_marge;
     const agentur = agenturFest + agenturMargin;
     const agenturVoll = feeRaw + agenturMargin;
+    const vkOhneEk = z.vk_ohne_ek || 0;
 
-    const verbraucht = creator + agentur + ksk + zusatz;
+    const verbraucht = creator + agentur + ksk + zusatz + vkOhneEk;
     // Zusatzleistungen sind reserviertes Volumen, kein Verbrauch. Sie mindern
     // den Rest wie auf Auftragsdetails und Kampagne.
     const extras = z.extras || 0;
@@ -103,6 +105,7 @@ export function aggregate(page) {
     totals.agenturVoll += agenturVoll;
     totals.ksk += ksk;
     totals.zusatz += zusatz;
+    totals.vkOhneEk += vkOhneEk;
     totals.extras += extras;
     totals.db += db;
     totals.creatorPaid += z.creator_bezahlt;
@@ -140,6 +143,7 @@ export function aggregate(page) {
       agenturMargin,
       ksk,
       zusatz,
+      vkOhneEk,
       extras,
       db,
     });

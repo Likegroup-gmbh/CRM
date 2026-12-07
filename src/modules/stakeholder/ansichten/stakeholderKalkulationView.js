@@ -15,8 +15,12 @@ const CARD_HINTS = {
     hint: 'Gestellt, Bezahlt und Unbezahlt aus den Kundenrechnungen. Überfällig steckt in Unbezahlt. Noch nicht gestellt = Auftragsvolumen − Gestellt.'
   },
   verbraucht: {
-    formula: 'Creatoranteil + Agenturanteil + KSK + Zusatzkosten',
+    formula: 'Creatoranteil + Agenturanteil + KSK + Zusatzkosten + Verkaufspreise ohne Einkaufspreis',
     hint: 'alles, was bereits gebucht ist'
+  },
+  vkOhneEk: {
+    formula: 'Σ Verkaufspreise der Videos ohne Einkaufspreis',
+    hint: 'schon gebucht, ein Einkaufspreis ist nicht vorgesehen oder fehlt noch'
   },
   verfuegbar: {
     formula: 'Auftragsvolumen − Zusatzleistungen − Verbrauchtes Budget',
@@ -75,6 +79,7 @@ export function renderCards(page, totals, isInfluencerTab) {
   const creator = totals.creator;
   const ksk = totals.ksk;
   const zusatz = totals.zusatz;
+  const vkOhneEk = totals.vkOhneEk || 0;
   const extras = totals.extras || 0;
 
   // Nenner ist der freie Topf (Volumen minus reservierte Zusatzleistungen),
@@ -249,6 +254,7 @@ export function renderCards(page, totals, isInfluencerTab) {
       <div class="stakeholder-card stakeholder-card--stack">
         ${metricBlock('KSK-Abgabe', ksk, 'Künstlersozialabgabe auf Honorare', `${page.fmtPct(verbraucht > 0 ? (ksk / verbraucht) * 100 : 0)} · gebucht`, { progress: verbraucht > 0 ? (ksk / verbraucht) * 100 : 0, hint: CARD_HINTS.ksk })}
         ${metricBlock('Zusatzkosten', zusatz, 'Reise, Lizenzen, Tools, Versand, Payroll', `${page.fmtPct(verbraucht > 0 ? (zusatz / verbraucht) * 100 : 0)} · gebucht`, { progress: verbraucht > 0 ? (zusatz / verbraucht) * 100 : 0, hint: CARD_HINTS.zusatz })}
+        ${vkOhneEk > 0.005 ? metricBlock('Verkaufspreis ohne Einkauf', vkOhneEk, 'Einkaufspreis fehlt oder ist nicht vorgesehen', 'zählt im verbrauchten Budget', { hint: CARD_HINTS.vkOhneEk }) : ''}
       </div>
     </div>
   `;
@@ -265,6 +271,7 @@ export function renderKundenListe(page, rows, totals, isInfluencerTab) {
 
   const grouped = groupRowsByKundeMarke(rows);
   const hasExtras = (totals.extras || 0) > 0.005;
+  const hasVkOhneEk = (totals.vkOhneEk || 0) > 0.005;
 
   const rowsHtml = grouped.map((g, i) => {
     const unternehmen = page.unternehmenById.get(g.unternehmenId);
@@ -309,6 +316,7 @@ export function renderKundenListe(page, rows, totals, isInfluencerTab) {
         <td>${renderAgenturZelle(page, g.agentur, g.agenturVoll)}</td>
         <td class="stakeholder-num">${page.fmtEuro(g.ksk)}</td>
         <td class="stakeholder-num">${page.fmtEuro(g.zusatz)}</td>
+        ${hasVkOhneEk ? `<td class="stakeholder-num">${page.fmtEuro(g.vkOhneEk || 0)}</td>` : ''}
       </tr>
     `;
   }).join('');
@@ -337,6 +345,7 @@ export function renderKundenListe(page, rows, totals, isInfluencerTab) {
             <th class="stakeholder-num">Agenturanteil</th>
             <th class="stakeholder-num">KSK</th>
             <th class="stakeholder-num">Zusatzkosten</th>
+            ${hasVkOhneEk ? '<th class="stakeholder-num">Verkaufspreis ohne Einkauf</th>' : ''}
           </tr>
         </thead>
         <tbody>
@@ -356,6 +365,7 @@ export function renderKundenListe(page, rows, totals, isInfluencerTab) {
             <td>${renderAgenturZelle(page, totals.agentur, totals.agenturVoll)}</td>
             <td class="stakeholder-num">${page.fmtEuro(totals.ksk)}</td>
             <td class="stakeholder-num">${page.fmtEuro(totals.zusatz)}</td>
+            ${hasVkOhneEk ? `<td class="stakeholder-num">${page.fmtEuro(totals.vkOhneEk)}</td>` : ''}
           </tr>
         </tfoot>
       </table>

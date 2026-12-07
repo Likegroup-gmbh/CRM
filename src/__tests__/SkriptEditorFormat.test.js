@@ -115,6 +115,25 @@ describe('SkriptEditorFormat.anwendenShortcut', () => {
 
     expect(view.saveManuell).not.toHaveBeenCalled();
   });
+
+  it('Kursiv auf das Wortende eines fetten Satzes bleibt fett', async () => {
+    const { view, zelle } = setup('**Hallo Welt**');
+    const format = new SkriptEditorFormat(view);
+    const range = document.createRange();
+    const text = zelle.querySelector('strong').firstChild;
+    range.setStart(text, 6);
+    range.setEnd(text, 10);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+
+    await format.anwendenShortcut(zelle, 'italic');
+
+    expect(zelle.textContent).toBe('Hallo Welt');
+    expect(zelle.querySelector('strong em')?.textContent).toBe('Welt');
+    expect(view.skript.hook).toBe('**Hallo** ***Welt***');
+    expect(window.getSelection().toString()).toBe('Welt');
+  });
 });
 
 describe('SkriptEditorFormat.zelleFuer', () => {

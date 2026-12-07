@@ -2,7 +2,8 @@
 // Mitte: Skript-Dokument, Kopf-Aktionen und Kooperation (Prototype-Mixin).
 
 import { skripteService } from '../SkripteService.js';
-import { PLACEHOLDER_DEFAULT, PLACEHOLDER_FRAGEN } from './skriptEditorKonstanten.js';
+import { PLACEHOLDER_DEFAULT, PLACEHOLDER_FRAGEN, PLACEHOLDER_DIREKT } from './skriptEditorKonstanten.js';
+import { ohneRueckfragen } from '../skriptRueckfragenStart.js';
 import {
   fragenModusHtml, skriptDocHtml, docHeadActionsHtml, vorgabenPanelHtml,
   verknuepfungenHtml, konzeptCreatorFromSkript, creatorsFuerKopf
@@ -30,6 +31,7 @@ SkriptEditorView.prototype.docHeadActions = function() {
     kannTeilen: this.kannTeilen,
     kannAnschreiben: this.kannAnschreiben,
     kannPdf: Boolean(this.skript?.id),
+    kannPdfAuswahl: this.kannPdfAuswahl(),
     kannZurueck: window.guestShare?.entityType === 'skript_paket',
     kannFreigeben: this.kannFreigeben,
     kannLoeschen: this.kannLoeschen,
@@ -95,24 +97,6 @@ SkriptEditorView.prototype.bindShareButton = function(el) {
   });
 };
 
-SkriptEditorView.prototype.bindPdfButton = function(el) {
-  el.querySelector('#ed-pdf')?.addEventListener('click', () => this.downloadPdf());
-};
-
-SkriptEditorView.prototype.downloadPdf = async function() {
-  if (!this.skript?.id) return;
-  const { downloadSkriptePdf, sanitizeSkriptFilename } = await import('../skriptPdfDownload.js');
-  try {
-    await downloadSkriptePdf([this.skript], {
-      dateiname: sanitizeSkriptFilename(this.skript.titel),
-      verknuepfungenNachId: new Map([[this.skript.id, this.verknuepfungen || []]]),
-      mitHookVarianten: this.kannAiAktionen
-    });
-  } catch (err) {
-    window.toastSystem?.error(err.message || 'PDF konnte nicht erstellt werden.');
-  }
-};
-
 SkriptEditorView.prototype.bindAnschreibenButton = function(el) {
   el.querySelector('#ed-anschreiben')?.addEventListener('click', () => {
     if (!this.kannTeilen) return;
@@ -168,13 +152,31 @@ SkriptEditorView.prototype.renderDoc = function() {
     this.bindVerknuepfungen(el);
     bindUploadHinweis(this, el);
     const input = document.getElementById('ed-input');
-    if (input && !input.disabled) input.placeholder = PLACEHOLDER_FRAGEN;
+    if (ohneRueckfragen(this.skript)) {
+      if (input) {
+        input.disabled = true;
+        input.dataset.direktSchreiben = '1';
+        input.placeholder = PLACEHOLDER_DIREKT;
+      }
+      const send = document.getElementById('ed-send');
+      if (send) send.disabled = true;
+    } else if (input && !input.disabled) {
+      input.placeholder = PLACEHOLDER_FRAGEN;
+    }
     this.renderVersionSelect();
     return;
   }
 
   const inputEl = document.getElementById('ed-input');
-  if (inputEl && inputEl.placeholder === PLACEHOLDER_FRAGEN) inputEl.placeholder = PLACEHOLDER_DEFAULT;
+  if (inputEl?.dataset.direktSchreiben) {
+    delete inputEl.dataset.direktSchreiben;
+    inputEl.disabled = false;
+    inputEl.placeholder = PLACEHOLDER_DEFAULT;
+    const send = document.getElementById('ed-send');
+    if (send) send.disabled = false;
+  } else if (inputEl && inputEl.placeholder === PLACEHOLDER_FRAGEN) {
+    inputEl.placeholder = PLACEHOLDER_DEFAULT;
+  }
 
   this._blocks.sync(this.skript);
   const bloeckeEditierbar = this.kannBloeckeEditieren;

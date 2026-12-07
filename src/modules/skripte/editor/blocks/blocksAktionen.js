@@ -13,7 +13,7 @@ import {
   tabelleZeileEinfuegen, tabelleZeileEntfernen, tabelleSpalteEinfuegen,
   tabelleSpalteEntfernen, kopieMitNeuenIds
 } from '../dokument/blockModell.js';
-import { renderBlockMd } from '../dokument/blockRenderer.js';
+import { BLOCK_MD, renderBlockMd } from '../dokument/blockRenderer.js';
 import { FORMAT_AKTIONEN } from '../skriptEditorKonstanten.js';
 import { mitWert, ersteZelleOrt, letzteZelleOrt } from './blockZellen.js';
 
@@ -238,7 +238,7 @@ export const blocksAktionenMethoden = {
   formatiereLive(format) {
     const s = this.selektionInZelle();
     if (!s || s.start === s.end) return false;
-    this.formatiereZelle(s.zelle, s.start, s.end, (raw, a, b) => toggleInlineFormat(raw, a, b, format));
+    this.formatiereZelle(s.zelle, s.start, s.end, (raw, a, b) => toggleInlineFormat(raw, a, b, format, BLOCK_MD));
     return true;
   },
 
@@ -260,7 +260,7 @@ export const blocksAktionenMethoden = {
     v.blockSelektion = null;
     if (!format || !sel) return;
     const zelle = this.zelleFuerOrt(sel.ort);
-    if (zelle) this.formatiereZelle(zelle, sel.start, sel.end, (raw, a, b) => toggleInlineFormat(raw, a, b, format));
+    if (zelle) this.formatiereZelle(zelle, sel.start, sel.end, (raw, a, b) => toggleInlineFormat(raw, a, b, format, BLOCK_MD));
   },
 
   linkSetzen(ort, start, end, url) {

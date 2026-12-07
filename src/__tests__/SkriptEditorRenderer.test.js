@@ -160,6 +160,18 @@ describe('SkriptEditorDocRenderer', () => {
     expect(html).not.toContain('skripte-actions-row--sticky');
   });
 
+  it('fragenModusHtml sagt beim ausgeschalteten Schalter, dass Liky direkt schreibt', () => {
+    const html = fragenModusHtml({
+      skript: { prompt_kontext: { generator_payload: { ohne_rueckfragen: true } } },
+      genStatus: null,
+      docHeadActionsHtml: '',
+      vorgabenPanelHtml: ''
+    });
+    expect(html).toContain('Wird geschrieben');
+    expect(html).toContain('Liky schreibt das Skript aus Briefing, Videoidee und Hinweis.');
+    expect(html).not.toContain('>Rückfragen<');
+  });
+
   it('fragenModusHtml spiegelt gesetzte Aufbau-Flags aus dem generator_payload', () => {
     const html = fragenModusHtml({
       skript: { prompt_kontext: { generator_payload: { mit_rezept: true, mit_text_hook: false } } },

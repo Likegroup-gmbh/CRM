@@ -39,7 +39,7 @@ import {
   videosByKoop,
 } from '../kern/stakeholderOverviewLogic.js';
 
-export const DASHBOARD_VERSION = 2;
+export const DASHBOARD_VERSION = 3;
 
 function zahl(v) {
   return parseFloat(v) || 0;
@@ -211,6 +211,7 @@ export function berechneDashboard(bestand = {}) {
         agentur_marge: mal(summary.agencyFeeSummary?.ekVkMargin || 0),
         ksk: mal(summary.agencyFeeSummary?.kskValue || 0),
         zusatz: mal(summary.extraKostenVkSum || 0),
+        vk_ohne_ek: mal(summary.vkOhneEk || 0),
         // Zusatzleistungen: reserviert, kein Verbrauch, mindern den Rest.
         extras: mal(summary.extraServicesSum || 0),
         ekvk_vk: mal(summary.vkSum || 0),

@@ -6,6 +6,7 @@
 
 import { skripteService } from '../SkripteService.js';
 import { skriptAuftrag } from '../SkriptAuftrag.js';
+import { ohneRueckfragen } from '../skriptRueckfragenStart.js';
 import { pendingThinking } from '../../../core/chat/thinking.js';
 import { chatAcceptMethoden } from './SkriptEditorChatAccept.js';
 import { chatStandMethoden } from './SkriptEditorChatStand.js';
@@ -40,8 +41,10 @@ export class SkriptEditorChatActions {
     const input = document.getElementById('ed-input');
     const text = input?.value.trim() || '';
 
-    // Rueckfragen-Phase: Antwort geht an die Fragen-Function, nicht an den Editor
+    // Rueckfragen-Phase: Antwort geht an die Fragen-Function, nicht an den Editor.
+    // Ausgeschalteter Schalter: hier entsteht das Skript, der Chat wartet auf den Entwurf.
     if (v.istFragenModus()) {
+      if (ohneRueckfragen(v.skript)) return;
       if (!text) return;
       input.value = '';
       v.clearPending();

@@ -94,7 +94,7 @@ export class SkriptEditorFormat {
     if (start > raw.length || end > raw.length) return; // Zelle wurde zwischenzeitlich ersetzt
     const toggled = typeof format === 'function'
       ? format(raw, start, end)
-      : toggleInlineFormat(raw, start, end, format);
+      : toggleInlineFormat(raw, start, end, format, GRID_MD);
     if (toggled.text === raw) return;
 
     const gerendert = renderInlineMd(toggled.text, GRID_MD);

@@ -47,6 +47,11 @@ describe('SkriptCreateDrawer', () => {
     expect(master).not.toBeNull();
     expect(master.checked).toBe(true);
     expect(master.closest('label.toggle-label')?.textContent).toContain('Master-Regelwerk verwenden');
+    const rueckfragen = document.querySelector('#skcreate-rueckfragen');
+    expect(rueckfragen).not.toBeNull();
+    expect(rueckfragen.checked).toBe(true);
+    expect(rueckfragen.closest('.form-field')?.textContent).toContain('Liky stellt Rückfragen');
+    expect(rueckfragen.closest('.form-field')?.textContent).toContain('Gilt nur ohne Skript-Datei');
   });
 
   it('Kampagnen-Prefill: ein Konzept wird gesetzt und gelockt', async () => {

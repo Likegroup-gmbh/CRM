@@ -333,7 +333,7 @@ describe('inlineFormat erweitert (Highlight, Link)', () => {
   });
 
   it('teileInlineMd schliesst und oeffnet Formatierung am Schnitt', () => {
-    expect(teileInlineMd('**fett text**', 4)).toEqual(['**fett**', '** text**']);
+    expect(teileInlineMd('**fett text**', 4)).toEqual(['**fett**', ' **text**']);
     expect(teileInlineMd('ab', 0)).toEqual(['', 'ab']);
     expect(teileInlineMd('ab', 2)).toEqual(['ab', '']);
     expect(runsZuMd(inlineMdRuns('***x*** ==y== [z](https://a.de)'))).toBe('***x*** ==y== [z](https://a.de)');

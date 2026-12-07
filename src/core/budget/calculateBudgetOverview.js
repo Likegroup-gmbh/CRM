@@ -97,13 +97,18 @@ export function calculateBudgetOverview({ auftrag, details, kooperationen = [], 
 
   const agencyFeeSummary = calculateAgencyFeeSummary(details, kooperationen, videos, { variant });
 
-  // Verbrauchtes Budget (EK-basiert): Creator-Anteil + Agenturanteil + KSK + Zusatzkosten
+  // Verbrauchtes Budget: Creator-Anteil + Agenturanteil + KSK + Zusatzkosten
+  // plus Verkaufspreise ohne Einkauf. Die stecken nicht in der Marge (unbekannt,
+  // nicht null), die Produktion bucht sie aber. Ohne den Posten zeigt die
+  // Kampagne mehr frei, als ihre Produktionen noch haben.
   const creatorAnteil = ekSum;
+  const vkOhneEk = ekVk.vkOhneEk || 0;
   const verbrauchtesBudget =
     creatorAnteil +
     (agencyFeeSummary?.total || 0) +
     (agencyFeeSummary?.kskValue || 0) +
-    (extraKostenVkSum || 0);
+    (extraKostenVkSum || 0) +
+    vkOhneEk;
   const auftragsvolumen = parseFloat(auftrag?.nettobetrag) || 0;
 
   // Zusatzleistungen (extra_services) sind reserviertes Auftragsvolumen, kein
@@ -143,6 +148,7 @@ export function calculateBudgetOverview({ auftrag, details, kooperationen = [], 
     ekVkMarginCreatorbudgetPct,
     agencyFeeSummary,
     creatorAnteil,
+    vkOhneEk,
     verbrauchtesBudget,
     verfuegbaresBudget: verfuegbaresBudgetRest,
     auftragsvolumen,

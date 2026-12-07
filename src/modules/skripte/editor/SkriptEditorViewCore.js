@@ -18,6 +18,7 @@ import { SkriptFeedbackPanel } from './SkriptFeedbackPanel.js';
 import { SkriptEditorBlocks } from './SkriptEditorBlocks.js';
 import { SkriptEditorToolbar } from './SkriptEditorToolbar.js';
 import { upsertById } from './skriptEditorMessages.js';
+import { ohneRueckfragen } from '../skriptRueckfragenStart.js';
 
 export class SkriptEditorView {
   /**
@@ -207,9 +208,11 @@ export class SkriptEditorView {
 
   setGenButtonAktiv(aktiv) { this._generation.setGenButtonAktiv(aktiv); }
   startFragenRunde() { return this._generation.startFragenRunde(); }
+  starteAnlegePhase() { return this._generation.starteAnlegePhase(); }
   startGenerationAusFragen() { return this._generation.startGenerationAusFragen(); }
   sollFragenRundeStarten() {
     if (this.skript?.status !== 'fragen') return false;
+    if (ohneRueckfragen(this.skript)) return false;
     return !this.messages.some((m) => m.aktion === 'rueckfrage');
   }
   handleGenJobUpdate(job) { this._generation.handleGenJobUpdate(job); }

@@ -4,6 +4,7 @@
 
 import { skripteService } from '../SkripteService.js';
 import { skriptAuftrag } from '../SkriptAuftrag.js';
+import { anlegeStart, ohneRueckfragen } from '../skriptRueckfragenStart.js';
 import { pendingThinking, renderThinking } from '../../../core/chat/thinking.js';
 
 export class SkriptEditorGeneration {
@@ -24,6 +25,53 @@ export class SkriptEditorGeneration {
   // ------------------------------------------------------------------
   // Rueckfragen-Flow (Slot-Filling vor der Generierung)
   // ------------------------------------------------------------------
+  /**
+   * Stub ohne Inhalt: Rückfragen, oder bei ausgeschaltetem Schalter die
+   * Generierung. Ein Reload hängt sich an den laufenden Job.
+   */
+  async starteAnlegePhase() {
+    const v = this.view;
+    if (v.skript?.status !== 'fragen') return;
+    const skriptId = v.skript.id;
+    const token = Symbol('anlege');
+    v._anlegeToken = token;
+    try {
+      const job = ohneRueckfragen(v.skript)
+        ? await skripteService.loadLetztenGenerateJob(skriptId)
+        : null;
+      if (v._anlegeToken !== token || v.skript?.id !== skriptId) return;
+      const entscheidung = anlegeStart({ skript: v.skript, messages: v.messages, job });
+      if (!entscheidung) return;
+      v.setLikyOffen(true, { persist: false });
+      if (entscheidung === 'fragen') {
+        await this.startFragenRunde();
+        return;
+      }
+      if (entscheidung === 'generieren') {
+        await this.startGenerationAusFragen();
+        return;
+      }
+      if (entscheidung === 'beobachten') {
+        this.uebernimmLaufendenJob(job);
+        return;
+      }
+      if (entscheidung === 'fehler') {
+        v.genStatus = {
+          error: job.error_message || (job.status === 'cancelled' ? 'Abgebrochen' : 'Unbekannt')
+        };
+        v.renderDoc();
+        v.renderChat({ forceScroll: true });
+        v.updateSendButton?.();
+        return;
+      }
+      if (entscheidung === 'fertig') await this.uebernehmeFertigenEntwurf(skriptId);
+    } catch (err) {
+      if (v._anlegeToken === token && v.skript?.id === skriptId) {
+        window.toastSystem?.error(err.message);
+      }
+    }
+  }
+
   /** Neue Rueckfragen-Runde: pending Assistant-Message anlegen und Function triggern. */
   async startFragenRunde() {
     const v = this.view;
@@ -92,6 +140,40 @@ export class SkriptEditorGeneration {
       v.renderChat({ forceScroll: true });
       v.updateSendButton?.();
     }
+  }
+
+  /** Reload: vorhandene Job-Row beobachten, keine zweite Generierung starten. */
+  uebernimmLaufendenJob(job) {
+    const v = this.view;
+    if (!v.skript || !job?.id || v.genStatus?.laeuft) return;
+    this.cleanupGenJob();
+    v.genJobId = job.id;
+    v.genStatus = {
+      laeuft: true,
+      step: job.progress_step || 'pending',
+      progress_steps: Array.isArray(job.progress_steps) && job.progress_steps.length
+        ? job.progress_steps
+        : pendingThinking()
+    };
+    const { stop } = skriptAuftrag.beobachteJob({
+      art: 'generate',
+      skriptId: v.skript.id,
+      jobId: job.id,
+      onUpdate: (j) => this.handleGenJobUpdate(j)
+    });
+    v.genJobStop = stop;
+    v.renderDoc();
+    v.renderChat({ forceScroll: true });
+    v.updateSendButton?.();
+    skripteService.pollJob(job.id).then((aktuell) => this.handleGenJobUpdate(aktuell)).catch(() => {});
+  }
+
+  async uebernehmeFertigenEntwurf(skriptId) {
+    const v = this.view;
+    const fresh = await skripteService.loadSkript(skriptId);
+    if (!fresh || fresh.status === 'fragen' || v.skript?.id !== skriptId) return;
+    v.skript = null;
+    await v.switchSkript(skriptId);
   }
 
   handleGenJobUpdate(job) {

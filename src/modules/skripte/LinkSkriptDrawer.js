@@ -17,12 +17,34 @@ function skripteText(n) {
   return n === 1 ? '1 Skript' : `${n} Skripte`;
 }
 
+/**
+ * Gleicher Ausschnitt wie im Skripte-Tab: Produktion und Linie der Kooperation.
+ * Kooperationen ohne Linie stehen in jeder Linie, für sie gilt die aktive Linie der Tabelle.
+ * Ohne Produktion bleiben alle Skripte der Kampagne.
+ */
+export function skriptAuswahlFilter(kampagneId, kooperation, tabelle = {}) {
+  return {
+    kampagneId,
+    produktionId: kooperation?.produktion_id || tabelle.produktionId || null,
+    briefingId: kooperation?.briefing_id || tabelle.briefingId || null
+  };
+}
+
+/** Ein bereits verknüpftes Skript bleibt wählbar, auch wenn es außerhalb der Linie liegt. */
+export function mitVerknuepftemSkript(skripte, video) {
+  const liste = skripte || [];
+  const verknuepft = video?.skript;
+  if (!video?.skript_id || !verknuepft?.id || liste.some((s) => s.id === video.skript_id)) return liste;
+  return [verknuepft, ...liste];
+}
+
 export class LinkSkriptDrawer {
   constructor() {
     this.drawerId = DRAWER_ID;
     this.video = null;
     this.kooperation = null;
     this.kampagneId = null;
+    this.tabelle = {};
     this.onSuccess = null;
     this.skripte = [];
     this.linkedBySkriptId = new Map();
@@ -32,10 +54,11 @@ export class LinkSkriptDrawer {
     this.speichert = false;
   }
 
-  async open({ video, kooperation, kampagneId, onSuccess }) {
+  async open({ video, kooperation, kampagneId, produktionId = null, briefingId = null, onSuccess }) {
     this.video = video;
     this.kooperation = kooperation;
     this.kampagneId = kampagneId;
+    this.tabelle = { produktionId, briefingId };
     this.onSuccess = onSuccess;
     this.selectedSkriptId = video?.skript_id || null;
     this.suchbegriff = '';
@@ -98,7 +121,8 @@ export class LinkSkriptDrawer {
 
     if (!this.kampagneId) return;
 
-    this.skripte = await skripteService.loadSkripte({ kampagneId: this.kampagneId });
+    const geladen = await skripteService.loadSkripte(skriptAuswahlFilter(this.kampagneId, this.kooperation, this.tabelle));
+    this.skripte = mitVerknuepftemSkript(geladen, this.video);
 
     const { data: kooperationen } = await window.supabase
       .from('kooperationen')
@@ -137,7 +161,7 @@ export class LinkSkriptDrawer {
     const treffer = this.sichtbareSkripte();
     if (this.ladeFehler) liste.innerHTML = leerZeile('Skripte konnten nicht geladen werden.');
     else if (!this.kampagneId) liste.innerHTML = leerZeile('Keine Kampagne zugeordnet.');
-    else if (!this.skripte.length) liste.innerHTML = leerZeile('Keine Skripte für diese Kampagne vorhanden. Lege zuerst ein Skript im Skripte-Modul an.');
+    else if (!this.skripte.length) liste.innerHTML = leerZeile('Keine Skripte im Skripte-Tab dieser Linie vorhanden. Lege zuerst ein Skript im Skripte-Modul an.');
     else if (!treffer.length) liste.innerHTML = leerZeile('Kein Treffer.');
     else liste.innerHTML = zeilenHtml(treffer, { gewaehlt: this.selectedSkriptId, verknuepft: this.linkedBySkriptId });
     panel.querySelector('[data-zaehler]').textContent = this.ladeFehler ? '' : skripteText(treffer.length);

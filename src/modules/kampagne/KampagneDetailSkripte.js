@@ -61,9 +61,11 @@ function skripteTabelleHtml(detail, skripte, filter) {
   // Status inline editierbar (intern + canEdit), sonst Badge.
   const canEditStatus = !detail.isKunde && (window.canEdit?.('skripte') ?? false);
   // Gezogen wird die gespeicherte Reihenfolge, also nur ungefiltert und manuell sortiert
-  const ziehen = canEditStatus && filter.isManualSort() && !filter.hasActiveFilters();
+  const gespeicherteReihenfolge = filter.isManualSort() && !filter.hasActiveFilters();
+  const ziehen = canEditStatus && gespeicherteReihenfolge;
 
-  const rows = skripte.map(s => {
+  const rows = skripte.map((s, index) => {
+    const nr = gespeicherteReihenfolge ? index + 1 : (s.skript_nr || index + 1);
     const titel = (s.titel || s.hook || 'Ohne Titel').toString().slice(0, 80);
     const statusLabel = STATUS_LABELS[s.status] || s.status || '–';
     const statusVariant = STATUS_TAG_VARIANT[s.status] || 'tag--type';
@@ -73,7 +75,7 @@ function skripteTabelleHtml(detail, skripte, filter) {
     return `
       <tr class="skripte-row" data-id="${s.id}" draggable="false">
         ${ziehen ? `<td class="col-drag drag-handle" title="Reihenfolge ändern">${icon('bars-3')}</td>` : ''}
-        <td class="col-nr">${s.skript_nr || '–'}</td>
+        <td class="col-nr">${nr}</td>
         <td class="col-titel">${renderVerknuepfungPill({
           kind: 'skript',
           label: titel,

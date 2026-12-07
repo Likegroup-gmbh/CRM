@@ -2,6 +2,7 @@
 // Raw-String -> Token-Baum mit absoluten Offsets (Grammatik siehe inlineFormat.js).
 
 import { istHighlightFarbe } from './highlightFarben.js';
+import { baueEmphasis, sternLauf } from './inlineFormatEmphasis.js';
 
 const LINK_PROTOKOLL = /^(https?:\/\/|mailto:)/i;
 
@@ -37,63 +38,58 @@ function parseLink(raw, i, end) {
   };
 }
 
+function highlightToken(raw, i, end) {
+  const farbe = parseFarbe(raw, i + 2, end);
+  const contentStart = i + 2 + farbe.len;
+  const closeIdx = raw.indexOf('==', contentStart);
+  if (closeIdx === -1 || closeIdx + 2 > end || closeIdx === contentStart) return null;
+  return {
+    type: 'highlight', start: i, contentStart, contentEnd: closeIdx, end: closeIdx + 2, farbe: farbe.id, children: []
+  };
+}
+
+function codeToken(raw, i, end) {
+  const closeIdx = raw.indexOf('`', i + 1);
+  if (closeIdx === -1 || closeIdx + 1 > end || closeIdx === i + 1) return null;
+  return { type: 'code', start: i, contentStart: i + 1, contentEnd: closeIdx, end: closeIdx + 1, children: [] };
+}
+
 function parseInline(raw, start, end, tokens, opts = {}) {
+  const atoms = [];
+  const delims = [];
   let i = start;
-  let litStart = start;
   while (i < end) {
     if (opts.erweitert || opts.hervorheben) {
       const link = opts.erweitert && raw[i] === '[' ? parseLink(raw, i, end) : null;
       const mark = !link && raw.startsWith('==', i);
       if (link || mark) {
-        const token = link || (() => {
-          const farbe = parseFarbe(raw, i + 2, end);
-          const contentStart = i + 2 + farbe.len;
-          const closeIdx = raw.indexOf('==', contentStart);
-          if (closeIdx === -1 || closeIdx + 2 > end || closeIdx === contentStart) return null;
-          return {
-            type: 'highlight', start: i, contentStart, contentEnd: closeIdx, end: closeIdx + 2, farbe: farbe.id, children: []
-          };
-        })();
+        const token = link || highlightToken(raw, i, end);
         if (!token) {
           i += mark ? 2 : 1;
           continue;
         }
-        if (litStart < i) tokens.push({ type: 'text', start: litStart, end: i });
         parseInline(raw, token.contentStart, token.contentEnd, token.children, opts);
-        tokens.push(token);
+        atoms.push(token);
         i = token.end;
-        litStart = i;
         continue;
       }
     }
-    const three = raw.startsWith('***', i);
-    const two = !three && raw.startsWith('**', i);
-    const one = !three && !two && raw[i] === '*';
-    const code = !three && !two && !one && raw[i] === '`';
-    if (!three && !two && !one && !code) { i += 1; continue; }
-    const marker = three ? '***' : two ? '**' : one ? '*' : '`';
-    const closeIdx = raw.indexOf(marker, i + marker.length);
-    // Kein schliessender Marker oder leerer Inhalt -> Marker ist Literal
-    if (closeIdx === -1 || closeIdx + marker.length > end || closeIdx === i + marker.length) {
-      i += marker.length;
+    if (raw[i] === '`') {
+      const token = codeToken(raw, i, end);
+      if (!token) { i += 1; continue; }
+      atoms.push(token);
+      i = token.end;
       continue;
     }
-    if (litStart < i) tokens.push({ type: 'text', start: litStart, end: i });
-    const type = three ? 'bolditalic' : two ? 'bold' : one ? 'italic' : 'code';
-    const token = {
-      type,
-      start: i,
-      contentStart: i + marker.length,
-      contentEnd: closeIdx,
-      end: closeIdx + marker.length,
-      children: []
-    };
-    if (type !== 'code') parseInline(raw, token.contentStart, token.contentEnd, token.children, opts);
-    tokens.push(token);
-    i = token.end;
-    litStart = i;
+    if (raw[i] === '*') {
+      const lauf = sternLauf(raw, i, start, end);
+      delims.push(lauf);
+      i = lauf.end;
+      continue;
+    }
+    i += 1;
   }
-  if (litStart < end) tokens.push({ type: 'text', start: litStart, end });
+  tokens.push(...baueEmphasis(start, end, delims, atoms));
 }
 
 export function parseTokens(raw, opts) {

@@ -13,6 +13,7 @@ import { closeLinienMenu, koopLinie, toggleLinienMenu } from './linienScope.js';
 import { navigateToNewKooperationFromKampagne } from '../kooperation/kooperationFromKampagne.js';
 import { bindPlatzhalterButton } from '../kooperation/platzhalterAnlegen.js';
 import { handleWorkflowCreate } from './KampagneWorkflowCreate.js';
+import { handleSkripteChromeClick } from './skripteTabChrome.js';
 import { setBudgetTags } from '../produktion/budgetTabFilter.js';
 import { openProduktionBriefingDrawer } from '../produktion/ProduktionBriefingDrawer.js';
 import { VideoTableColumnVisibilityDrawer } from './VideoTableColumnVisibilityDrawer.js';
@@ -109,16 +110,7 @@ export function setupEvents(detail) {
       return;
     }
 
-    const teilenBtn = e.target.closest('[data-skripte-teilen]');
-    if (teilenBtn) {
-      e.preventDefault();
-      const k = detail.kampagneData || {};
-      window.skriptPaketDrawer?.open({
-        kampagneId: detail.kampagneId,
-        kampagneName: k.kampagnenname || k.eigener_name || ''
-      });
-      return;
-    }
+    if (handleSkripteChromeClick(e, detail)) return;
 
     const createBtn = e.target.closest('.kampagne-tab-chrome [data-create-action], .kampagne-tab-aktionen [data-create-action]');
     if (createBtn) {

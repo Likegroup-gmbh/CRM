@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { openRezensionDrawer } from '../modules/creator/RezensionDrawer.js';
 import { renderActionsInner } from '../modules/kampagne/videoTableKoopCells.js';
+import { kooperationRezensionButtonHtml } from '../modules/kooperation/kooperationRezensionAktion.js';
 
 function fakeSupabase(existing = null) {
   const writes = [];
@@ -137,5 +138,24 @@ describe('Aktionsmenü der Kooperation', () => {
     window.isInternal = () => true;
     window.canEdit = () => false;
     expect(renderActionsInner(ctx({ id: 'k1', creator_id: 'c1' }))).not.toContain('data-action="rezension"');
+  });
+});
+
+describe('Rezension auf der Kooperationsseite', () => {
+  it('zeigt den Button mit Creator und Bearbeitungsrecht', () => {
+    const html = kooperationRezensionButtonHtml({ creator_id: 'c1' });
+    expect(html).toContain('id="btn-rezension-kooperation"');
+    expect(html).toContain('Rezension abgeben');
+  });
+
+  it('blendet den Button ohne Creator, für Externe und ohne Bearbeitungsrecht aus', () => {
+    expect(kooperationRezensionButtonHtml({ creator_id: null })).toBe('');
+
+    window.isInternal = () => false;
+    expect(kooperationRezensionButtonHtml({ creator_id: 'c1' })).toBe('');
+
+    window.isInternal = () => true;
+    window.canEdit = () => false;
+    expect(kooperationRezensionButtonHtml({ creator_id: 'c1' })).toBe('');
   });
 });

@@ -5,7 +5,7 @@
 // Gate ist generisch (CreateActionGate); hier sitzt nur die Kampagnen-Policy.
 
 import { resolveCreateAction, renderCreateButton } from '../../core/actions/CreateActionGate.js';
-import { renderSeitenButton } from '../../core/components/SeitenButton.js';
+import { skripteChromeExtrasHtml } from './skripteTabChrome.js';
 import { openSkriptCreateDrawer } from '../skripte/SkriptCreateDrawer.js';
 import { lineNames } from '../produktion/produktionNames.js';
 import { openProduktionBriefingDrawer } from '../produktion/ProduktionBriefingDrawer.js';
@@ -115,9 +115,7 @@ export function renderWorkflowSeitenAktionen(action) {
   if (action === 'briefing') {
     return `<div class="kampagne-tab-slot" id="${TAB_TEILEN_ID.briefing}"></div>${renderKundeEinladenButton({ permission: ACTION_SPECS.kundeEinladen.permission })}`;
   }
-  if (action === 'skripte' && window.isInternal?.() && window.canEdit?.('skripte')) {
-    return renderSeitenButton({ icon: 'teilen', label: 'Teilen', title: 'Skripte teilen', attrs: { 'data-skripte-teilen': '' } });
-  }
+  if (action === 'skripte') return skripteChromeExtrasHtml();
   return '';
 }
 

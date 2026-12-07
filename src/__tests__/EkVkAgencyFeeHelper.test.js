@@ -88,6 +88,7 @@ describe('calculateEkVkTotals', () => {
     expect(result.marginSum).toBe(0);
     expect(result.incompleteSum).toBe(2000);
     expect(result.incompleteRows).toBe(1);
+    expect(result.vkOhneEk).toBe(2000);
   });
 
   it('ignores margin when VK is null', () => {
@@ -101,7 +102,7 @@ describe('calculateEkVkTotals', () => {
   it('returns zeros for empty data', () => {
     const result = calculateEkVkTotals([], []);
     expect(result).toEqual({
-      ekSum: 0, vkSum: 0, marginSum: 0, incompleteSum: 0, incompleteRows: 0, rows: [],
+      ekSum: 0, vkSum: 0, marginSum: 0, incompleteSum: 0, incompleteRows: 0, vkOhneEk: 0, rows: [],
     });
   });
 

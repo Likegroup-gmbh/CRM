@@ -4,7 +4,7 @@
 
 import { describe, it, expect, afterEach } from 'vitest';
 import {
-  renderInlineMd, htmlToInlineMd, detectInlineFormat, toggleInlineFormat,
+  renderInlineMd, htmlToInlineMd, detectInlineFormat, toggleInlineFormat, inlineMdText,
   domSelectionToRaw, selectRawRange
 } from '../core/utils/inlineFormat.js';
 
@@ -62,6 +62,13 @@ describe('htmlToInlineMd', () => {
   it('Browser-Blockcontainer (div) werden zu Newlines', () => {
     expect(fromHtml('<div>a</div><div>b</div>')).toBe('a\nb');
   });
+
+  it('verschachteltes Fett und Kursiv kommt ohne Sternchen zurueck', () => {
+    expect(renderInlineMd(fromHtml('<strong>Hallo <em>Welt</em></strong>')).html)
+      .toBe('<strong>Hallo <em>Welt</em></strong>');
+    expect(renderInlineMd(fromHtml('<em>Hallo <strong>Welt</strong></em>')).html)
+      .toBe('<em>Hallo <strong>Welt</strong></em>');
+  });
 });
 
 describe('detectInlineFormat', () => {
@@ -111,6 +118,48 @@ describe('toggleInlineFormat', () => {
   it('entfernt nur bold aus ***, italic bleibt', () => {
     const r = toggleInlineFormat('a ***x*** b', 5, 6, 'bold');
     expect(r.text).toBe('a *x* b');
+  });
+
+  it('Kursiv auf das Ende von Fett bleibt fett und wird zusaetzlich kursiv', () => {
+    // **Hallo Welt** — "Welt" beginnt nach "**Hallo "
+    const r = toggleInlineFormat('**Hallo Welt**', 8, 12, 'italic');
+    expect(renderInlineMd(r.text).html).toBe('<strong>Hallo</strong> <strong><em>Welt</em></strong>');
+    expect(inlineMdText(r.text)).toBe('Hallo Welt');
+    expect(r.text.slice(r.start, r.end)).toBe('Welt');
+    expect(detectInlineFormat(r.text, r.start, r.end)).toEqual({ bold: true, italic: true });
+  });
+
+  it('Fett auf das Ende von Kursiv bleibt kursiv und wird zusaetzlich fett', () => {
+    const r = toggleInlineFormat('*Hallo Welt*', 7, 11, 'bold');
+    expect(renderInlineMd(r.text).html).toBe('<em>Hallo</em> <strong><em>Welt</em></strong>');
+    expect(inlineMdText(r.text)).toBe('Hallo Welt');
+    expect(r.text.slice(r.start, r.end)).toBe('Welt');
+    expect(detectInlineFormat(r.text, r.start, r.end)).toEqual({ bold: true, italic: true });
+  });
+
+  it('Formatwechsel in bestehendem Fett+Kursiv zeigt keine Sternchen', () => {
+    const roh = ['***Hallo Welt***', '***fett kursiv* und nur fett**', '**Preis * Aktion**', '*100 * 2*'];
+    for (const raw of roh) {
+      const sichtbar = inlineMdText(raw);
+      const { toRaw } = renderInlineMd(raw);
+      const r = toggleInlineFormat(raw, toRaw[0], toRaw[sichtbar.length - 1] + 1, 'bold');
+      expect(inlineMdText(r.text)).toBe(sichtbar);
+      const teil = toggleInlineFormat(raw, toRaw[0], toRaw[Math.min(3, sichtbar.length - 1)] + 1, 'italic');
+      expect(inlineMdText(teil.text).replace(/\*/g, '')).toBe(sichtbar.replace(/\*/g, ''));
+      expect((inlineMdText(teil.text).match(/\*/g) || []).length)
+        .toBe((sichtbar.match(/\*/g) || []).length);
+    }
+  });
+
+  it('dieselbe Auswahl traegt Fett und Kursiv, jedes laesst sich einzeln abwaehlen', () => {
+    const fett = toggleInlineFormat('Wort', 0, 4, 'bold');
+    const beides = toggleInlineFormat(fett.text, fett.start, fett.end, 'italic');
+    expect(renderInlineMd(beides.text).html).toBe('<strong><em>Wort</em></strong>');
+    expect(detectInlineFormat(beides.text, beides.start, beides.end)).toEqual({ bold: true, italic: true });
+    const nurKursiv = toggleInlineFormat(beides.text, beides.start, beides.end, 'bold');
+    expect(renderInlineMd(nurKursiv.text).html).toBe('<em>Wort</em>');
+    const wiederBeides = toggleInlineFormat(nurKursiv.text, nurKursiv.start, nurKursiv.end, 'bold');
+    expect(renderInlineMd(wiederBeides.text).html).toBe('<strong><em>Wort</em></strong>');
   });
 
   it('leere Auswahl ist No-Op', () => {
@@ -169,5 +218,28 @@ describe('DOM-Bruecke', () => {
     const { toRendered } = renderInlineMd(raw);
     selectRawRange(cell, toRendered, 8, 13);
     expect(window.getSelection().toString()).toBe('fette');
+  });
+
+  it('Upload-Zeile: zweimal umformatieren in der Zelle zeigt keine Sternchen', () => {
+    const upload = '*– Blick auf das Klettergerüst.*\n***Text Overlay:*** *Früher: nur zugeschaut*';
+    const sichtbar = '– Blick auf das Klettergerüst.\nText Overlay: Früher: nur zugeschaut';
+    const umschalten = (cell, wort, format) => {
+      const raw = htmlToInlineMd(cell);
+      const a = cell.textContent.indexOf(wort);
+      selectRendered(cell, a, a + wort.length);
+      const o = domSelectionToRaw(cell, renderInlineMd(raw).toRaw);
+      const r = toggleInlineFormat(raw, o.start, o.end, format);
+      cell.innerHTML = renderInlineMd(r.text).html;
+      return r.text;
+    };
+    for (const [erst, dann] of [['bold', 'italic'], ['italic', 'bold'], ['bold', 'bold'], ['italic', 'italic']]) {
+      const cell = zelle(upload);
+      umschalten(cell, 'Text', erst);
+      expect(cell.textContent).toBe(sichtbar);
+      const md = umschalten(cell, 'Text', dann);
+      expect(cell.textContent).toBe(sichtbar);
+      expect(md).not.toMatch(/\*{4,}/);
+      el.remove();
+    }
   });
 });

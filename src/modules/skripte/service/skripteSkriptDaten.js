@@ -3,7 +3,7 @@
 // Kunden-/Gast-Aenderungen und Freigabe (Prototype-Mixin von SkripteService)
 
 import { dropAnschreibenWarm } from '../../../core/anschreiben/openAnschreiben.js';
-import { berechneSkriptNummern, mitSkriptNummern } from '../skriptNummern.js';
+import { berechneSkriptNummern, mitSkriptNummern, nummernNachReihenfolge } from '../skriptNummern.js';
 import { SKRIPT_BILDER_BUCKET, skriptBildPublicUrl } from '../editor/dokument/skriptBild.js';
 
 export const skripteSkriptDatenMethoden = {
@@ -50,7 +50,10 @@ export const skripteSkriptDatenMethoden = {
     const { data, error } = await query;
 
     if (error) throw new Error(error.message);
-    const mitNr = await this.attachSkriptNummern(data || []);
+    // In der Linie zählt die gezogene Reihenfolge (1 oben). Sonst die Konzept-Nummer.
+    const mitNr = briefingId
+      ? nummernNachReihenfolge(data || [])
+      : await this.attachSkriptNummern(data || []);
     return this.attachListeCreators(mitNr);
   },
 

@@ -2,6 +2,12 @@
 // auf die Skript-Tabelle macht ordneSkriptInhalt.
 
 import mammoth from 'mammoth';
+import umbrueche from '../../../../netlify/functions/_shared/skript-umbrueche.js';
+
+// Leerzeichen am Rand weg, Umbrueche aus <br> bleiben: sie sind Leerzeilen der Datei.
+function absatzText(node) {
+  return mdAus(node).replace(/[ \t]+\n/g, '\n').replace(/^[ \t]+|[ \t]+$/g, '');
+}
 
 function mdAus(node) {
   let text = '';
@@ -15,21 +21,24 @@ function mdAus(node) {
       text += '\n';
       continue;
     }
-    if (name === 'STRONG' || name === 'B') {
+    if (name === 'STRONG' || name === 'B' || name === 'EM' || name === 'I') {
       const innen = mdAus(child);
-      text += innen ? `**${innen}**` : '';
-      continue;
-    }
-    if (name === 'EM' || name === 'I') {
-      const innen = mdAus(child);
-      text += innen ? `*${innen}*` : '';
+      if (!innen.trim()) {
+        text += innen;
+        continue;
+      }
+      const marker = name === 'STRONG' || name === 'B' ? '**' : '*';
+      text += `${marker}${innen}${marker}`;
       continue;
     }
     if (name === 'IMG') continue;
     if (name === 'P' || name === 'DIV') {
-      const innen = mdAus(child).trim();
-      if (!innen) continue;
-      text += text && !text.endsWith('\n') ? `\n${innen}` : innen;
+      const innen = absatzText(child);
+      if (!innen.trim()) {
+        if (text) text += '\n';
+        continue;
+      }
+      text += text ? umbrueche.absatzTrenner(text, innen) + innen : innen;
       continue;
     }
     text += mdAus(child);

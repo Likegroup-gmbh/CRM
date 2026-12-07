@@ -91,3 +91,4 @@ export const PLACEHOLDER_DEFAULT = 'Anweisung oder Frage…';
 export const PLACEHOLDER_AKTION = 'Anweisung ergänzen (optional) – Enter startet';
 export const PLACEHOLDER_NEU = 'Erst Skript generieren – danach kannst du hier verfeinern';
 export const PLACEHOLDER_FRAGEN = 'Antwort auf die Rückfrage schreiben…';
+export const PLACEHOLDER_DIREKT = 'Liky schreibt das Skript…';

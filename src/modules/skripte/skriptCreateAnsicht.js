@@ -94,6 +94,25 @@ export function masterSchalterHtml(prefix) {
     </div>`;
 }
 
+export function rueckfragenSchalterHtml(prefix) {
+  return `
+    <div class="form-field">
+      <label class="toggle-label" for="${prefix}-rueckfragen">
+        <span class="toggle-text">Liky stellt Rückfragen</span>
+        <span class="toggle-switch">
+          <input type="checkbox" id="${prefix}-rueckfragen" checked>
+          <span class="toggle-slider"></span>
+        </span>
+      </label>
+      <small class="form-hint">Aus: Liky schreibt das Skript direkt aus Briefing, Videoidee und Hinweis. Im Editor bleibt Liky nutzbar. Gilt nur ohne Skript-Datei.</small>
+    </div>`;
+}
+
+/** Beide Create-Schalter, damit der Drawer selbst keine Zeile dazubekommt. */
+export function createSchalterHtml(prefix) {
+  return masterSchalterHtml(prefix) + rueckfragenSchalterHtml(prefix);
+}
+
 export function renderCreateCreator(drawer, item) {
   const box = drawer.el('kontext');
   const el = drawer.el('creator-anzeige');

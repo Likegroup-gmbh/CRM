@@ -14,6 +14,9 @@
   /* clip ist kein Scroll-Container: ohne min-height: 0 wächst der Wrapper auf Inhaltshöhe
      und der Detailbereich rechts hat nichts mehr zu scrollen. */
   min-height: 0;
+  /* min-width: 0, sonst gibt die Mindestbreite der Spalten die Breite vor und der Clip
+     schneidet die rechte Spalte ab, ohne dass die Seite scrollen kann. */
+  min-width: 0;
   /* clip statt hidden: hidden-Container lassen sich per Fokus/scrollIntoView trotzdem verschieben
      und schieben dann den ganzen Tab nach oben. clip kann nie scrollen. */
   overflow: clip;
@@ -28,6 +31,9 @@ body:has(.kampagne-detail-body[data-workflow="videos"]) {
 
 .main-content:has(.kampagne-detail-body[data-workflow="videos"]) {
   overflow: clip;
+  /* Flex-Item darf schmaler werden als die Spalten. Sonst ragt der Tab über das Fenster,
+     die rechte Spalte ist weg und horizontales Scrollen der Seite ist abgeschaltet. */
+  min-width: 0;
 }
 
 .kampagne-detail-body[data-workflow="videos"] {
@@ -35,6 +41,7 @@ body:has(.kampagne-detail-body[data-workflow="videos"]) {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
 }
 
 .kampagne-detail-body[data-workflow="videos"] > .tab-navigation {
@@ -47,6 +54,7 @@ body:has(.kampagne-detail-body[data-workflow="videos"]) {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   margin-bottom: 0;
 }
 
@@ -183,6 +191,7 @@ body:has(.kampagne-detail-body[data-workflow="videos"]) {
   grid-template-columns: minmax(0, 1fr) var(--vb-detail-w);
   grid-row: 3;
   min-height: 0;
+  min-width: 0;
 }
 
 .vb-cols {
@@ -191,6 +200,23 @@ body:has(.kampagne-detail-body[data-workflow="videos"]) {
   min-height: 0;
   overflow-x: auto;
   overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gray-400) transparent;
+}
+
+/* Overlay-Scrollbars bleiben unsichtbar, bis man schon scrollt. Eine feste Höhe
+   macht die Leiste sichtbar, sobald die rechte Spalte nicht mehr ins Fenster passt. */
+.vb-cols::-webkit-scrollbar {
+  height: 10px;
+}
+
+.vb-cols::-webkit-scrollbar-thumb {
+  background: var(--gray-400);
+  border-radius: var(--radius-lg);
+}
+
+.vb-cols::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .vb-col {
