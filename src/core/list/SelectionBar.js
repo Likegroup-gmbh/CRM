@@ -15,6 +15,8 @@
 //   const sel = bindCheckboxSelection({ root, signal, selected: new Set(), itemSelector: '.row-check',
 //     selectAllSelector: '.select-all', onChange: () => bar.update(selected.size) });
 
+import { icon } from '../icons/IconSystem.js';
+
 const INTERAKTIV = 'a, button, input, select, textarea, label, .avatar-bubble';
 
 function writeSelection(selected, key, checked, snapshot) {
@@ -147,13 +149,18 @@ export class SelectionBar {
    * @param {string} [params.countLabel] - Text hinter der Zahl
    * @param {(name: string, event: Event) => void} [params.onAction] - Klick auf [data-selection-action]
    * @param {() => void} [params.onDeselect] - Klick auf "Auswahl aufheben"
+   * @param {() => void} [params.onIdleClose] - Mit Funktion trägt der Ruhe-Zustand oben rechts ein X.
+   *   Die Liste entscheidet, was danach passiert (meist setIdleOpen(false) plus Merken).
    */
-  constructor({ id, countLabel = 'ausgewählt', onAction = () => {}, onDeselect = () => {} }) {
+  constructor({ id, countLabel = 'ausgewählt', onAction = () => {}, onDeselect = () => {}, onIdleClose = null }) {
     this.id = id;
     this.countLabel = countLabel;
     this.onAction = onAction;
     this.onDeselect = onDeselect;
+    this.onIdleClose = onIdleClose;
     this.hasIdle = false;
+    this.idleOpen = true;
+    this.count = 0;
     this.el = null;
   }
 
@@ -163,6 +170,7 @@ export class SelectionBar {
    * Mit idleHtml bleibt sie immer sichtbar: bei 0 Auswahl steht dieser Ruhe-Inhalt
    * in der Leiste (z. B. ein Eingabefeld), ab einer Auswahl Zähler und Aktionen.
    * Ein <form data-selection-form="name"> im Inhalt meldet submit (Enter) als onAction(name).
+   * Der Ruhe-Zustand lässt sich mit setIdleOpen(false) ausblenden (siehe onIdleClose).
    */
   mount(actionsHtml = '', { idleHtml = '' } = {}) {
     document.getElementById(this.id)?.remove();
@@ -171,8 +179,14 @@ export class SelectionBar {
     bar.id = this.id;
     bar.className = 'selection-bar';
     this.hasIdle = !!idleHtml;
+    this.count = 0;
+    const idleZeigen = this.hasIdle && this.idleOpen;
+    const schliessen = this.hasIdle && this.onIdleClose
+      ? `<button type="button" class="selection-bar__close" data-selection-idle-close title="Schließen" aria-label="Leiste schließen">${icon('x-mark')}</button>`
+      : '';
     bar.innerHTML = `
       ${idleHtml ? `<div class="selection-bar__idle">${idleHtml}</div>` : ''}
+      ${schliessen}
       <span class="bulk-count">0 ${this.countLabel}</span>
       <div class="bulk-bar-actions">
         ${actionsHtml}
@@ -192,9 +206,10 @@ export class SelectionBar {
         return;
       }
       if (e.target.closest('[data-selection-deselect]')) this.onDeselect();
+      else if (e.target.closest('[data-selection-idle-close]')) this.onIdleClose?.();
     });
-    bar.style.display = this.hasIdle ? 'flex' : 'none';
-    bar.classList.toggle('is-idle', this.hasIdle);
+    bar.style.display = idleZeigen ? 'flex' : 'none';
+    bar.classList.toggle('is-idle', idleZeigen);
 
     document.body.appendChild(bar);
     this.el = bar;
@@ -204,12 +219,23 @@ export class SelectionBar {
 
   /** Zähler setzen, Leiste ab einer Auswahl zeigen (mit Ruhe-Inhalt: zwischen beiden Zuständen wechseln). */
   update(count) {
+    this.count = count;
     if (!this.el) return;
-    this.el.style.display = count > 0 || this.hasIdle ? 'flex' : 'none';
-    this.el.classList.toggle('is-idle', this.hasIdle && count === 0);
+    const idleZeigen = this.hasIdle && this.idleOpen && count === 0;
+    this.el.style.display = count > 0 || (this.hasIdle && this.idleOpen) ? 'flex' : 'none';
+    this.el.classList.toggle('is-idle', idleZeigen);
     const countEl = this.el.querySelector('.bulk-count');
     if (countEl) countEl.textContent = `${count} ${this.countLabel}`;
     syncPageClearance();
+  }
+
+  /**
+   * Ruhe-Inhalt ein- oder ausblenden. Zu bleibt die Leiste weg, bis eine Auswahl da ist;
+   * der Zustand überlebt ein erneutes mount().
+   */
+  setIdleOpen(open) {
+    this.idleOpen = !!open;
+    this.update(this.count);
   }
 
   query(selector) {

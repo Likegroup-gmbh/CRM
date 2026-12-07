@@ -1,0 +1,195 @@
+/* ==========================================================================
+   Kooperationstabelle (ADR 0088): Zellen fuer Vertrag mit Nutzungsrechte-Auge,
+   Produkt, Content-Format, Anzahl gebuchter Videos, Kosten, Konzept, Skript,
+   Upload & Feedback, Finale Freigabe und Live-Link. Dazu die beiden Drawer
+   (Produkt hinzufuegen, Videoidee verknuepfen).
+   Spaltenbreiten stehen bei den uebrigen in tabellen.css.
+   ========================================================================== */
+
+/* Vertrag: Status-Pill und Nutzungsrechte-Auge in einer Zeile */
+.kooperation-video-grid .vertrag-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+
+/* Schalter in Zellen */
+.kooperation-video-grid .koop-schalter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.kooperation-video-grid .koop-schalter.is-gesperrt {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.kooperation-video-grid .koop-schalter__label { line-height: 1.2; }
+
+/* Betragsfelder (Kosten, Extrakosten): Eingabe fuellt die ganze Zelle,
+   das Euro-Zeichen liegt innen rechts. Extrakosten ist eine Zelle der
+   Kooperation; height:1px laesst height:100% gegen die Zeilenhoehe aufloesen. */
+.kooperation-video-grid td.koop-eingabe-cell {
+  height: 1px;
+  padding: 0;
+  vertical-align: middle;
+}
+.kooperation-video-grid .euro-eingabe {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+}
+.kooperation-video-grid .euro-eingabe .euro-eingabe__input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding-right: calc(var(--space-md) + 1.25ch);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kooperation-video-grid .euro-eingabe__zeichen {
+  position: absolute;
+  top: 50%;
+  right: var(--space-xs);
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+/* Produkt: Liste links, "Produkt hinzufuegen" rechts daneben auf einer Hoehe */
+.kooperation-video-grid .produkt-zelle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.kooperation-video-grid .produkt-zelle__liste {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+.kooperation-video-grid .produkt-zelle > .verknuepfung-pill--verknuepfen { flex: none; }
+/* Pill, Schalter und Loesen-X in einer Zeile; die Pill gibt bei Platzmangel nach */
+.kooperation-video-grid .produkt-zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.kooperation-video-grid .produkt-zeile > .verknuepfung-pill { flex: 0 1 auto; }
+.kooperation-video-grid .produkt-zeile > .koop-schalter { flex: none; }
+.kooperation-video-grid .produkt-zeile__loesen {
+  flex: none;
+  display: inline-flex;
+  padding: var(--space-xxxs);
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  opacity: 0;
+}
+.kooperation-video-grid .produkt-zeile:hover .produkt-zeile__loesen,
+.kooperation-video-grid .produkt-zeile__loesen:focus-visible { opacity: 1; }
+.kooperation-video-grid .produkt-zeile__loesen:hover { color: var(--color-error); }
+.kooperation-video-grid .produkt-zelle__idee { opacity: 0.7; }
+
+/* Content-Format: Standard-TableSelect mit Mehrfachauswahl */
+.kooperation-video-grid td.col-content-format .table-select {
+  padding: var(--space-xs) var(--space-sm);
+}
+
+/* Anzahl gebuchter Videos */
+.kooperation-video-grid .anzahl-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+}
+.kooperation-video-grid .anzahl-stepper__btn {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1;
+  cursor: pointer;
+}
+.kooperation-video-grid .anzahl-stepper__btn:hover:not(:disabled) { background: var(--bg-tertiary); }
+.kooperation-video-grid .anzahl-stepper__btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.kooperation-video-grid .anzahl-stepper__wert {
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Konzept und Skript: Pill und Schalter in einer Zeile, Abstand wie in der
+   Produkt-Zelle. Padding am Inhalt, nicht am Wrapper (der verliert es bei
+   gesperrtem Schalter ueber :has([disabled])). */
+.kooperation-video-grid .konzept-zelle,
+.kooperation-video-grid .skript-zelle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-sm) var(--space-md);
+}
+.kooperation-video-grid .konzept-zelle > .verknuepfung-pill,
+.kooperation-video-grid .skript-zelle > .verknuepfung-pill { flex: 0 1 auto; }
+.kooperation-video-grid .konzept-zelle > .koop-schalter,
+.kooperation-video-grid .skript-zelle > .koop-schalter { flex: none; }
+.kooperation-video-grid .skript-zelle--leer { flex-wrap: wrap; }
+.kooperation-video-grid .col-idee-strategie .video-field-wrapper > .verknuepfung-pill { margin: var(--space-sm) var(--space-md); }
+.kooperation-video-grid .skript-zelle [data-gesperrt] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Finale Freigabe */
+.kooperation-video-grid .freigabe-zelle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxxs);
+}
+.kooperation-video-grid .freigabe-zelle__formate {
+  font-size: var(--text-xxs);
+  color: var(--text-tertiary);
+}
+
+/* Drawer Videoidee/Skript verknuepfen und Produkt hinzufuegen: drawer-tabelle.css */
+
+/* Kooperationsformular: Content-Format als Checkboxen */
+.video-field--content-format { grid-column: 1 / -1; }
+.video-content-format-optionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xxs) var(--space-sm);
+}
+.video-content-format-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  cursor: pointer;
+}
+.video-content-format-alt {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}

@@ -5,7 +5,7 @@ import { nextFreeIndexedFileName, sanitizeFileName, fileBasename } from '../Vide
 import { ablageZielHolen, hochladenNachSharePoint, sharePointAssetFelder, uploadVerwerfen } from '../ablage/ablageUpload.js';
 import { trackUploadProgress } from './uploadFortschritt.js';
 
-async function updateCurrentFlagsForSlot(slotId) {
+export async function updateCurrentFlagsForSlot(slotId) {
   const { data: assets } = await window.supabase
     .from('kooperation_story_asset')
     .select('id, version_number, is_final')

@@ -24,6 +24,7 @@ export function abrufGrund(link) {
   const plattform = plattformAusLink(text);
   if (plattform === 'ig_story') return 'Stories liefert die Instagram-API nicht. Screenshot der Story-Insights einfügen.';
   if (plattform === 'tiktok') return 'TikTok ist nicht angebunden. Screenshot der Insights einfügen.';
+  if (plattform === 'youtube') return 'YouTube ist nicht angebunden. Screenshot der Insights einfügen.';
   if (!plattform) return 'Abrufen geht nur mit Instagram-Links.';
   if (!SHORTCODE.test(text)) return 'Im Link fehlt der Post (…/reel/… oder …/p/…).';
   return null;

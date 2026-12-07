@@ -17,6 +17,8 @@ const { runExtraction } = require('./site-extract-utils/extract-core');
 const { verifyAuth, authErrorBody } = require('./_shared/verify-auth');
 const { starteKiRequest } = require('./_shared/ki-log');
 const { appendStep } = require('./_shared/thinking');
+const { wendeProduktAuslesenAn } = require('./_shared/produkt-auslesen-anwenden');
+const { bearer, callerClient } = require('./_shared/post-zugriff');
 
 const THINKING_LABELS = {
   start: 'Ich schaue mir die Seite an',
@@ -231,6 +233,18 @@ exports.handler = async (event) => {
     // die Suche kommt dazu
     result.cost = addCosts(result.cost || null, suchKosten);
     await ki.abschliessen({ cost: result.cost || null });
+
+    // Job zeigt auf ein Produkt: direkt dort eintragen, unabhängig davon, ob der Browser noch pollt
+    if (job.entity_type === 'produkt' && job.entity_id) {
+      result.angewendet = await wendeProduktAuslesenAn({
+        caller: callerClient(bearer(event)),
+        service: supabase,
+        produktId: job.entity_id,
+        fields: result.fields,
+        images: result.images
+      });
+      console.log(`[${jobId}] Produkt ${job.entity_id}: ${result.angewendet.felder.length} Felder, ${result.angewendet.bilder} Bilder${result.angewendet.grund ? ` (${result.angewendet.grund})` : ''}`);
+    }
 
     await queue;
     await supabase.from('extract_jobs')

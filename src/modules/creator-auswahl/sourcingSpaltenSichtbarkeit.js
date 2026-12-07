@@ -10,6 +10,7 @@ import {
   TIKTOK_SPALTEN
 } from './sourcingSpaltenKatalog.js';
 import { PROFIL_PLATTFORMEN } from './sourcingProfilPlattformen.js';
+import { formatSpalteHatZeilen, istFormatSpalte } from './castingFormate.js';
 
 /** Spalten, die es in der Tabelle nicht mehr gibt, aber noch in hidden_columns stehen koennen */
 const ENTFERNTE_SPALTEN = [
@@ -118,7 +119,7 @@ export function mitPlattformenDerEintraege(hiddenColumns, items) {
 }
 
 /** Spalten mit internen Daten, die Kunden und Gaeste nie sehen duerfen */
-const NUR_INTERN = ['cp-col-vk', 'cp-col-mail'];
+const NUR_INTERN = ['cp-col-vk', 'cp-col-mail', 'cp-col-preis-stueck', 'cp-col-einladung'];
 
 export function isColumnVisibleForCustomer(columnClass, isKunde, hiddenColumns) {
   if (DEAKTIVIERTE_SPALTEN.includes(columnClass) || ENTFERNTE_SPALTEN.includes(columnClass)) {
@@ -132,6 +133,9 @@ export function isColumnVisibleForCustomer(columnClass, isKunde, hiddenColumns) 
   if (isKunde && NUR_INTERN.includes(columnClass)) return false;
 
   if (hiddenColumns.includes(columnClass)) return false;
+
+  // Formatspalte: sichtbar, solange die Liste ein Format mit Wert in dieser Spalte zeigt
+  if (istFormatSpalte(columnClass)) return formatSpalteHatZeilen(columnClass, hiddenColumns);
 
   // Gemeinsame Spalte: sichtbar, solange mindestens eine Plattformzeile da ist
   const zeilen = PLATTFORM_ZEILEN[columnClass];

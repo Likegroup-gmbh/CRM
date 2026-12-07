@@ -5,6 +5,7 @@
 import { createTableFilter } from '../../core/filterColumn/tableFilterColumn.js';
 import { customColumnFilterDefs, customColumnFilterGroup } from '../../core/filterColumn/customColumnFilters.js';
 import { optionsFromRows } from '../../core/filterColumn/filterRows.js';
+import { usableFilters } from '../../core/filterColumn/usableFilters.js';
 import { STRATEGIE_PRIO_OPTIONS, getStrategiePrio } from './strategiePrioOptions.js';
 import { FUNNEL_LABELS, FUNNEL_WERTE, getStrategieFunnel } from './strategieFunnelOptions.js';
 import { getStrategiePersona, personaLabel } from './strategiePersonaOptions.js';
@@ -153,11 +154,8 @@ export function syncKonzeptTableFilter(detail) {
     personaById: detail.personaById || new Map(),
     customManager: detail.customColumns || null
   };
-  if (!detail.tableFilter) {
-    detail.tableFilter = createKonzeptTableFilter(ctx);
-    return detail.tableFilter;
-  }
-  const filters = konzeptFilterDefs(ctx);
+  if (!detail.tableFilter) detail.tableFilter = createKonzeptTableFilter(ctx);
+  const filters = usableFilters(konzeptFilterDefs(ctx), ctx.items, detail.tableFilter.getValues());
   detail.tableFilter.setFilters(filters, konzeptFilterGroups(filters));
   return detail.tableFilter;
 }

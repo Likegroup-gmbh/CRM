@@ -10,8 +10,10 @@ import {
   KUNDEN_FEEDBACK_OPTIONS,
   SOURCING_STATUS_OPTIONS,
   getKundenFeedback,
-  getSourcingStatus
+  getSourcingStatus,
+  waehlbareOptionen
 } from './sourcingStatusOptions.js';
+import { FORMATE, STORY_STATUS_OPTIONS, storyStatus } from './castingFormate.js';
 import { renderAbrufButton } from './sourcingProfilZelle.js';
 import { profilHandle } from './sourcingProfilPlattformen.js';
 import { renderMatchingCell } from './sourcingMatching.js';
@@ -76,7 +78,7 @@ function linkFeld(item, { label, plattform, field, schreiben, placeholder }) {
   </div>`);
 }
 
-function auswahlFeld(item, { label, field, value, options, disabled, meta = '' }) {
+function auswahlFeld(item, { label, field, value, options, disabled, meta = '', hinweis = '' }) {
   return feld(label, renderTableSelect({
     field,
     itemId: item.id,
@@ -84,6 +86,7 @@ function auswahlFeld(item, { label, field, value, options, disabled, meta = '' }
     options,
     disabled,
     meta,
+    hinweis,
     matchWidth: true
   }));
 }
@@ -182,6 +185,42 @@ function tiktokPreisBlock(detail, item) {
   `;
 }
 
+/** Story-Werte je Plattform: Status (nur intern), Reichweite und Link-Klicks aus den Story-Insights */
+function storyBlock(detail, item, schreiben, plattformen) {
+  const formate = FORMATE.filter(f => f.status && plattformen.includes(f.plattform));
+  if (!formate.length) return '';
+  const statusGesperrt = tableSelectDisabled({
+    gastReadonly: !!detail.gastReadonly || !!item.isVorschlag,
+    isKunde: !!detail.isKunde,
+    canEdit: detail.canEdit ?? true
+  });
+  return `
+    <section class="casting-detail-section">
+      <h4 class="drawer-section-title">Story-Werte</h4>
+      ${formate.map(format => {
+        const name = `${format.plattform === 'tiktok' ? 'TikTok' : 'Instagram'} Stories`;
+        return `
+        ${detail.isKunde ? '' : auswahlFeld(item, {
+          label: `Status ${name}`,
+          field: format.status,
+          value: storyStatus(item, format),
+          options: STORY_STATUS_OPTIONS,
+          disabled: statusGesperrt
+        })}
+        ${textFeld(item, { label: `Reichweite ${name}`, field: format.reichweite, value: item[format.reichweite] ?? '', schreiben, placeholder: 'z.B. 10K' })}
+        ${textFeld(item, { label: `Ø Link-Klicks ${name}`, field: format.klicks, value: item[format.klicks] ?? '', schreiben, placeholder: 'z.B. 250' })}
+      `;
+      }).join('')}
+    </section>
+  `;
+}
+
+/** Buchungsstatus und Kundenentscheidung zeigen einen Altwert mit Hinweis, waehlbar sind nur die neuen Werte */
+function statusFeld(item, { label, field, value, options, disabled }) {
+  const { options: waehlbar, hinweis } = waehlbareOptionen(options, value);
+  return auswahlFeld(item, { label, field, value, options: waehlbar, disabled, hinweis });
+}
+
 function customBlock(detail, item, schreiben) {
   const manager = detail.customColumns;
   if (!manager?.hasColumns) return '';
@@ -216,9 +255,9 @@ export function renderBody(detail, item) {
   return `
     ${profilBlock(detail, item)}
     <section class="casting-detail-section">
-      <h4 class="drawer-section-title">Kurzbeschreibung</h4>
+      <h4 class="drawer-section-title">Warum passend?</h4>
       ${textFeld(item, {
-        label: 'Kurzbeschreibung',
+        label: 'Warum passend?',
         field: 'notiz',
         value: item.notiz,
         schreiben,
@@ -235,8 +274,8 @@ export function renderBody(detail, item) {
         options: CREATOR_TYP_SELECT_OPTIONS,
         disabled: !schreiben
       })}
-      ${auswahlFeld(item, {
-        label: 'Status',
+      ${statusFeld(item, {
+        label: 'Buchungsstatus',
         field: 'sourcing_status',
         value: getSourcingStatus(item),
         options: SOURCING_STATUS_OPTIONS,
@@ -246,8 +285,8 @@ export function renderBody(detail, item) {
           canEdit: detail.canEdit ?? true
         })
       })}
-      ${auswahlFeld(item, {
-        label: 'Kundenfeedback',
+      ${statusFeld(item, {
+        label: 'Kundenentscheidung',
         field: 'kunden_feedback',
         value: getKundenFeedback(item),
         options: KUNDEN_FEEDBACK_OPTIONS,
@@ -281,7 +320,7 @@ export function renderBody(detail, item) {
         ${preisBlock(detail, item)}
       </div>
       ${textFeld(item, { label: 'Preis Reels', field: 'preis_reels', value: item.preis_reels, schreiben, placeholder: 'Preis…' })}
-      ${textFeld(item, { label: 'Reichweite Story', field: 'reichweite_story', value: item.reichweite_story, schreiben, placeholder: 'z.B. 10K' })}
+      ${item.reichweite_story ? textFeld(item, { label: 'Reichweite Story (alt)', field: 'reichweite_story', value: item.reichweite_story, schreiben, placeholder: 'z.B. 10K' }) : ''}
       ${textFeld(item, { label: 'Preis Story', field: 'preis_story', value: item.preis_story, schreiben, placeholder: 'Preis…' })}
       ${textFeld(item, { label: tiktok ? 'Gesamtpreis Instagram' : 'Gesamtpreis', field: 'pricing', value: item.pricing, schreiben, placeholder: 'Preis…' })}
       ${tiktok ? `
@@ -299,6 +338,7 @@ export function renderBody(detail, item) {
       ${textFeld(item, { label: 'Reichweitengarantie', field: 'reichweite_garantie', value: item.reichweite_garantie, schreiben, placeholder: 'z.B. 50K' })}
       ${feld('Matching', renderMatchingCell(item.matching_score, item.matching_scores || item.scores || {}))}
     </section>
+    ${storyBlock(detail, item, schreiben, tiktok ? ['instagram', 'tiktok'] : ['instagram'])}
     ${customBlock(detail, item, schreiben)}
   `;
 }

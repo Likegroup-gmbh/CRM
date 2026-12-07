@@ -109,7 +109,13 @@ describe('Plattform aus dem Link', () => {
   it('ohne erkennbaren Link keine Plattform', () => {
     expect(plattformAusLink('')).toBeNull();
     expect(plattformAusLink(null)).toBeNull();
-    expect(plattformAusLink('https://youtube.com/watch?v=1')).toBeNull();
+    expect(plattformAusLink('https://example.com/watch?v=1')).toBeNull();
+  });
+
+  it('YouTube-Links (youtube.com, youtu.be) sind youtube', () => {
+    expect(plattformAusLink('https://youtube.com/watch?v=1')).toBe('youtube');
+    expect(plattformAusLink('https://www.youtube.com/shorts/abc')).toBe('youtube');
+    expect(plattformAusLink('https://youtu.be/abc')).toBe('youtube');
   });
 });
 

@@ -1,6 +1,8 @@
 // VideoTableUIHelpers.js
 // UI-Helpers fuer die Kampagnen-Video-Tabelle:
-// Floating Scrollbar, Spalten-Resize, Performance-Tracking
+// Spalten-Resize, Performance-Tracking (Floating Scrollbar: videoTableFloatingScrollbar.js)
+
+import { installFloatingScrollbar } from './videoTableFloatingScrollbar.js';
 
 export class VideoTableUIHelpers {
   constructor(table) {
@@ -272,116 +274,11 @@ export class VideoTableUIHelpers {
     } catch { /* ignore */ }
   }
 
-  // --- Floating Scrollbar ---
-
-  initFloatingScrollbar() {
-    if (this.table.cleanupFloatingScrollbar) {
-      this.table.cleanupFloatingScrollbar();
-      this.table.cleanupFloatingScrollbar = null;
-    }
-    this._scrollbarAbort?.abort();
-    this._scrollbarAbort = new AbortController();
-    const abortSignal = this._scrollbarAbort.signal;
-
-    let floatingScrollbar = document.getElementById('floating-scrollbar-kampagne');
-    if (!floatingScrollbar) {
-      floatingScrollbar = document.createElement('div');
-      floatingScrollbar.id = 'floating-scrollbar-kampagne';
-      floatingScrollbar.className = 'floating-scrollbar-kampagne';
-      const inner = document.createElement('div');
-      inner.className = 'floating-scrollbar-inner';
-      floatingScrollbar.appendChild(inner);
-      document.body.appendChild(floatingScrollbar);
-    }
-
-    const gridWrapper = document.querySelector('.grid-wrapper');
-    const tableEl = document.querySelector('.kooperation-video-grid');
-    const mainWrapper = document.querySelector('.main-wrapper');
-    if (!gridWrapper || !tableEl || !mainWrapper) return;
-
-    const inner = floatingScrollbar.querySelector('.floating-scrollbar-inner');
-    const updateWidth = () => { inner.style.width = tableEl.scrollWidth + 'px'; };
-    const updatePosition = () => {
-      const rect = gridWrapper.getBoundingClientRect();
-      floatingScrollbar.style.left = rect.left + 'px';
-      floatingScrollbar.style.width = rect.width + 'px';
-    };
-
-    updateWidth();
-    updatePosition();
-
-    const resizeObserver = new ResizeObserver(() => { updateWidth(); updatePosition(); });
-    resizeObserver.observe(tableEl);
-    resizeObserver.observe(mainWrapper);
-
-    let syncFromFloating = false;
-    let syncFromTable = false;
-
-    const onFloatingScroll = () => {
-      if (syncFromTable) return;
-      syncFromFloating = true;
-      gridWrapper.scrollLeft = floatingScrollbar.scrollLeft;
-      requestAnimationFrame(() => { syncFromFloating = false; });
-    };
-    floatingScrollbar.addEventListener('scroll', onFloatingScroll);
-
-    const onTableScroll = () => {
-      if (syncFromFloating) return;
-      syncFromTable = true;
-      floatingScrollbar.scrollLeft = gridWrapper.scrollLeft;
-      requestAnimationFrame(() => { syncFromTable = false; });
-    };
-    gridWrapper.addEventListener('scroll', onTableScroll);
-
-    const toggleVisibility = () => {
-      const tableRect = gridWrapper.getBoundingClientRect();
-      const isOnPage = gridWrapper.isConnected;
-      const needsScroll = tableEl.scrollWidth > gridWrapper.clientWidth;
-      const isVisible = tableRect.top < window.innerHeight && tableRect.bottom > 0;
-
-      if (isOnPage && needsScroll && isVisible) {
-        updatePosition();
-        floatingScrollbar.classList.add('visible');
-      } else {
-        floatingScrollbar.classList.remove('visible');
-      }
-    };
-
-    toggleVisibility();
-
-    const onScroll = () => toggleVisibility();
-    const onResize = () => { updatePosition(); toggleVisibility(); };
-    window.addEventListener('scroll', onScroll, { signal: abortSignal });
-    window.addEventListener('resize', onResize, { signal: abortSignal });
-
-    const cleanup = () => {
-      floatingScrollbar.classList.remove('visible');
-      resizeObserver.disconnect();
-      floatingScrollbar.removeEventListener('scroll', onFloatingScroll);
-      gridWrapper.removeEventListener('scroll', onTableScroll);
-    };
-
-    document.addEventListener('tab-changed', cleanup, { signal: abortSignal });
-
-    const navCleanup = () => {
-      if (!gridWrapper.isConnected) {
-        cleanup();
-        floatingScrollbar.remove();
-      }
-    };
-    window.addEventListener('popstate', navCleanup, { signal: abortSignal });
-
-    this.table.cleanupFloatingScrollbar = cleanup;
-  }
-
   destroy() {
     this._resizeAbort?.abort();
     this._resizeAbort = null;
-    this._scrollbarAbort?.abort();
-    this._scrollbarAbort = null;
-    if (this.table.cleanupFloatingScrollbar) {
-      this.table.cleanupFloatingScrollbar();
-      this.table.cleanupFloatingScrollbar = null;
-    }
+    this.destroyFloatingScrollbar();
   }
 }
+
+installFloatingScrollbar(VideoTableUIHelpers.prototype);

@@ -831,7 +831,7 @@
 
 /* Im Dokument wuerde ein farbiger Feld-Hintergrund den Textfluss zerschneiden.
    Stattdessen markiert ein Randstrich links den uebernommenen Abschnitt. */
-.doc .form-field.ai-filled input,
+.doc .form-field.ai-filled input:where(:not([type="checkbox"])),
 .doc .form-field.ai-filled textarea,
 .doc .form-field.ai-filled .url-input-field {
   background-color: transparent;

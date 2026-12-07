@@ -29,6 +29,7 @@ function displayIdee(idee) {
     beschreibung: idee.beschreibung || null,
     strategie_id: idee.strategie_id || null,
     video_link: idee.video_link || null,
+    skript_freigabe: idee.skript_freigabe === true,
     produkt: idee.produkt ? { id: idee.produkt.id, name: idee.produkt.name } : null
   };
 }
@@ -154,7 +155,7 @@ export async function loadKonzeptInhalte(client, { kampagneId, produktionId = nu
 
   const { data: items, error: itemsError } = await client
     .from('strategie_items')
-    .select('id, beschreibung, screenshot_url, video_link, strategie_id, sortierung, video_umgesetzt, ist_vorschlag, creator_id, produkt:produkt_id(id, name), casting_eintrag:creator_auswahl_item_id(creator_id)')
+    .select('id, beschreibung, screenshot_url, video_link, skript_freigabe, strategie_id, sortierung, video_umgesetzt, ist_vorschlag, creator_id, produkt:produkt_id(id, name), casting_eintrag:creator_auswahl_item_id(creator_id)')
     .in('strategie_id', liste.map(s => s.id))
     .eq('video_umgesetzt', true)
     .order('sortierung', { ascending: true });

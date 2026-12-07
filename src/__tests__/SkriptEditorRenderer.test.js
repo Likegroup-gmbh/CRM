@@ -528,7 +528,7 @@ describe('docHeadActionsHtml', () => {
   const menuDrin = (html, id) => {
     const div = document.createElement('div');
     div.innerHTML = html;
-    return Boolean(div.querySelector(`.toolbar-menu-dropdown #${id}`));
+    return Boolean(div.querySelector(`.toolbar-menu .actions-dropdown #${id}`));
   };
 
   it('zeigt Senden sichtbar und Teilen im Menü unter demselben Gate', () => {

@@ -9,30 +9,37 @@ import { VIDEO_FEEDBACK_FIELDS } from '../../../core/VideoFeedbackBuckets.js';
 const DEFAULT_COLUMNS = [
   { id: 'col-nr', label: 'Nr', dataCol: '0', configurable: false },
   { id: 'col-creator', label: 'Creator', dataCol: '1', configurable: false },
-  { id: 'col-koop-name', label: 'Kooperation', dataCol: '1a', configurable: true },
   { id: 'col-status', label: 'Status', dataCol: '1b', configurable: true },
-  { id: 'col-tags', label: 'Tags', dataCol: '1c', configurable: true },
-  { id: 'col-extra-kosten', label: 'Extra Kosten', dataCol: '1d', configurable: true },
   { id: 'col-vertrag', label: 'Vertrag', dataCol: '4', configurable: true },
+  { id: 'col-produkt', label: 'Produkt', dataCol: '13', configurable: true },
+  { id: 'col-content-format', label: 'Content-Format', dataCol: '10f', configurable: true },
+  { id: 'col-anzahl-videos', label: 'Anzahl gebuchter Videos', dataCol: '1e', configurable: true },
+  { id: 'col-video-name', label: 'Videoname', dataCol: '18b', configurable: true },
+  { id: 'col-vk-video', label: 'Kosten', dataCol: '10b', configurable: true },
+  { id: 'col-extra-kosten', label: 'Extrakosten', dataCol: '1d', configurable: true },
+  { id: 'col-idee-strategie', label: 'Konzept', dataCol: '11b', configurable: true },
+  { id: 'col-skript', label: 'Skript', dataCol: '11c', configurable: true },
+  { id: 'col-video-content-deadline', label: 'Content-Abgabe', dataCol: '10e', configurable: true },
+  { id: 'col-posting-datum', label: 'Posting-Datum', dataCol: '29', configurable: true },
+  { id: 'col-upload-feedback', label: 'Upload & Feedback', dataCol: '19c', configurable: true },
+  { id: 'col-freigabe', label: 'Finale Content-Freigabe', dataCol: '26', configurable: true },
+  { id: 'col-link-live', label: 'Live-Link', dataCol: '29b', configurable: true },
+  // Ab hier standardmäßig ausgeblendet (DEFAULT_HIDDEN_COLUMNS)
+  { id: 'col-koop-name', label: 'Kooperation', dataCol: '1a', configurable: true },
+  { id: 'col-tags', label: 'Tags', dataCol: '1c', configurable: true },
   { id: 'col-nutzungsrechte', label: 'Nutzungsrechte', dataCol: '5', configurable: true },
   { id: 'col-start-datum', label: 'Erstellt', dataCol: '6', configurable: true },
   { id: 'col-video-nr', label: 'Video-Nr', dataCol: '10', configurable: true },
-  { id: 'col-vk-video', label: 'Kosten', dataCol: '10b', configurable: true },
   { id: 'col-video-script-deadline', label: 'Script Deadline', dataCol: '10d', configurable: true },
-  { id: 'col-video-content-deadline', label: 'Content Deadline', dataCol: '10e', configurable: true },
   { id: 'col-video-typ', label: 'Typ', dataCol: '10c', configurable: true },
   { id: 'col-thema', label: 'Thema', dataCol: '11', configurable: true },
-  { id: 'col-idee-strategie', label: 'Idee/Konzept', dataCol: '11b', configurable: true },
-  { id: 'col-skript', label: 'Skript', dataCol: '11c', configurable: true },
-  { id: 'col-organic-paid', label: 'Content/Art', dataCol: '12', configurable: true },
-  { id: 'col-produkt', label: 'Produkt', dataCol: '13', configurable: true },
+  { id: 'col-organic-paid', label: 'Content/Art (alt)', dataCol: '12', configurable: true },
   { id: 'col-lieferadresse', label: 'Lieferadresse', dataCol: '14', configurable: true },
   { id: 'col-telefon', label: 'Telefonnummer', dataCol: '14b', configurable: true },
   { id: 'col-paket-tracking', label: 'Tracking', dataCol: '15', configurable: true },
   { id: 'col-drehort', label: 'Drehort', dataCol: '16', configurable: true },
   { id: 'col-link-skript', label: 'Link Skript / Briefing', dataCol: '17', configurable: true },
   { id: 'col-skript-freigegeben', label: 'Skript freigegeben', dataCol: '18', configurable: true },
-  { id: 'col-video-name', label: 'Video-Name', dataCol: '18b', configurable: true },
   { id: 'col-link-content', label: 'Content', dataCol: '19', configurable: true },
   { id: 'col-stills', label: 'Stills', dataCol: '19b', configurable: true },
   ...VIDEO_FEEDBACK_FIELDS.map((slot, idx) => ({
@@ -42,11 +49,8 @@ const DEFAULT_COLUMNS = [
     configurable: true,
     feedbackSlot: slot
   })),
-  { id: 'col-freigabe', label: 'Freigabe', dataCol: '26', configurable: true },
   { id: 'col-caption', label: 'Caption', dataCol: '27', configurable: true },
   { id: 'col-finale-version', label: 'Finale Version', dataCol: '28', configurable: true },
-  { id: 'col-posting-datum', label: 'Posting Datum', dataCol: '29', configurable: true },
-  { id: 'col-link-live', label: 'Live Link', dataCol: '29b', configurable: true },
   { id: 'col-stats-views', label: 'Views', dataCol: '29c', configurable: true },
   { id: 'col-stats-likes', label: 'Likes', dataCol: '29d', configurable: true },
   { id: 'col-stats-comments', label: 'Kommentare', dataCol: '29e', configurable: true },
@@ -57,10 +61,20 @@ const BUILTIN_MAP = new Map(DEFAULT_COLUMNS.map(c => [c.id, c]));
 
 // Ohne Eintrag ausgeblendet. Sichtbar nur mit `show:${id}` in hidden_columns,
 // damit eine leere Liste sie nicht wieder aufblendet.
-const DEFAULT_HIDDEN_COLUMNS = new Set(['col-idee-strategie', 'col-skript', 'col-tags', 'col-thema', 'col-link-skript']);
+const DEFAULT_HIDDEN_COLUMNS = new Set([
+  'col-koop-name', 'col-tags', 'col-nutzungsrechte', 'col-start-datum', 'col-video-nr',
+  'col-video-script-deadline', 'col-video-typ', 'col-thema', 'col-organic-paid',
+  'col-lieferadresse', 'col-telefon', 'col-paket-tracking', 'col-drehort', 'col-link-skript',
+  'col-skript-freigegeben', 'col-link-content', 'col-stills',
+  ...VIDEO_FEEDBACK_FIELDS.map(slot => slot.colClass),
+  'col-caption', 'col-finale-version', 'col-stats-views', 'col-stats-likes', 'col-stats-comments'
+]);
 
 // Lesen aus kooperation_post, das Kunden per RLS nicht sehen.
 export const TEAM_ONLY_COLUMNS = new Set(['col-link-live', 'col-stats-views', 'col-stats-likes', 'col-stats-comments']);
+
+// Preise und Vertrag: Kunden nie, auch nicht über "Tabelle anpassen".
+const KUNDE_HIDDEN_COLUMNS = new Set(['col-vertrag', 'col-nutzungsrechte', 'col-vk-video', 'col-extra-kosten', 'col-actions']);
 
 export function showColumnKey(colId) {
   return `show:${colId}`;
@@ -218,12 +232,7 @@ export function isColumnVisible(colId, hiddenColumns, isKunde) {
   // Nr, Creator und Status immer sichtbar
   if (colId === 'col-nr' || colId === 'col-creator' || colId === 'col-status') return true;
 
-  // Kosten/EK-Video/Aktionen/Vertrag fuer Kunden nie sichtbar
-  if (isKunde) {
-    if (colId === 'col-kosten' || colId === 'col-ek-video') return false;
-    if (colId === 'col-actions' || colId === 'col-vertrag') return false;
-    if (TEAM_ONLY_COLUMNS.has(colId)) return false;
-  }
+  if (isKunde && (KUNDE_HIDDEN_COLUMNS.has(colId) || TEAM_ONLY_COLUMNS.has(colId))) return false;
 
   // Aktionen/Vertrag sind Write-UI: view-only Rollen (Investor) sehen sie nicht
   const canEdit = window.permissionSystem?.canEdit('kooperation') ?? false;

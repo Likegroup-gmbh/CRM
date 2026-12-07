@@ -20,18 +20,11 @@ import { VideoTableColumnVisibilityDrawer } from './VideoTableColumnVisibilityDr
 import { CustomColumnsDrawer } from './columns/CustomColumnsDrawer.js';
 import { ablageCascade } from '../../core/VideoDeleteHelper.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
-import { bindToolbarMenu } from '../../core/components/ToolbarMenu.js';
-import { bindKampagnenAuswertung } from '../auswertung/auswertungKampagne.js';
+import { bindKampagneSicht } from './kampagneSicht.js';
 import { resetKooperationFilter } from './kooperationFilterSpalte.js';
 import { skriptGeloescht } from './KampagneDetailSkripte.js';
 import { detailOffen } from './produktionTabDetail.js';
-
-function initToolbarMenu(signal) {
-  document.querySelectorAll('.page-header-right .toolbar-menu').forEach(menu => {
-    const cleanup = bindToolbarMenu(menu);
-    signal.addEventListener('abort', cleanup, { once: true });
-  });
-}
+import { bindProduktionEvents } from './kampagneProduktionEvents.js';
 
 function refreshKooperationenView(detail) {
   if (detail.currentView === 'table') {
@@ -62,92 +55,17 @@ function clearKooperationenSearch(detail) {
 
 let _abortController = null;
 
-async function aktualisiereProduktionen(detail) {
-  await detail.loadCriticalData();
-  if (!detail._isMounted) return;
-  await detail.render();
-}
-
 export function setupEvents(detail) {
   teardownEvents();
   _abortController = new AbortController();
   const signal = _abortController.signal;
 
-  initToolbarMenu(signal);
   initKooperationenSearch(detail, signal);
-  bindKampagnenAuswertung(detail, signal);
+  bindKampagneSicht(detail, signal);
+  bindProduktionEvents(detail, signal);
 
-  document.getElementById('btn-new-produktion')?.addEventListener('click', async (e) => {
-    const button = e.currentTarget;
-    button.disabled = true;
-    try {
-      const { createProduktion } = await import('../produktion/ProduktionService.js');
-      const created = await createProduktion({ kampagneId: detail.kampagneId });
-      window.toastSystem?.show('Produktion angelegt', 'success');
-      if (created?.id) window.navigateTo(`/produktion/${created.id}`);
-    } catch (error) {
-      console.error('Produktion konnte nicht angelegt werden:', error);
-      window.toastSystem?.show(error.message || 'Produktion konnte nicht angelegt werden', 'error');
-      button.disabled = false;
-    }
-  }, { signal });
-
-  // Linien-Dropdown in der Tab-Zeile: Eintrag wechselt die Linie, "+ Briefing" legt eine weitere an.
-  document.addEventListener('click', async (e) => {
-    const nameAction = e.target.closest('[data-action="produktion-name"]');
-    if (nameAction) {
-      e.preventDefault();
-      const produktion = (detail.produktionen || []).find(row => row.id === nameAction.dataset.id);
-      if (!produktion) return;
-      const { openProduktionName } = await import('../produktion/produktionBearbeitenDrawer.js');
-      openProduktionName(produktion, () => aktualisiereProduktionen(detail));
-      return;
-    }
-
-    const budgetAction = e.target.closest('[data-action="produktion-budget"]');
-    if (budgetAction) {
-      e.preventDefault();
-      const produktion = (detail.produktionen || []).find(row => row.id === budgetAction.dataset.id);
-      if (!produktion) return;
-      const { openProduktionBudget } = await import('../produktion/produktionBearbeitenDrawer.js');
-      openProduktionBudget({
-        produktion,
-        produktionen: detail.produktionen || [],
-        kampagne: detail.kampagneData,
-        onSaved: () => aktualisiereProduktionen(detail)
-      });
-      return;
-    }
-
-    const loeschen = e.target.closest('[data-produktion-loeschen]');
-    if (loeschen) {
-      e.preventDefault();
-      const produktionId = loeschen.dataset.produktionLoeschen;
-      const produktion = (detail.produktionen || []).find(row => row.id === produktionId)
-        || (detail.produktion?.id === produktionId ? detail.produktion : null);
-      const hatLinien = (produktion?.linien || []).length > 0;
-      const { deleteProduktion } = await import('../produktion/ProduktionService.js');
-      const { confirmDanger } = await import('../../core/actions/actionDelete.js');
-      if (!await confirmDanger({
-        title: 'Produktion löschen',
-        message: hatLinien
-          ? 'Möchten Sie diese Produktion wirklich löschen? Briefing, Casting, Konzept und Skripte werden mit gelöscht.'
-          : 'Möchten Sie diese leere Produktion wirklich löschen?'
-      })) return;
-      try {
-        await deleteProduktion(produktionId);
-        window.toastSystem?.show('Produktion gelöscht', 'success');
-        if (detail.mode === 'workflow') {
-          window.navigateTo(`/kampagne/${detail.kampagneId}`);
-          return;
-        }
-        await detail.loadCriticalData();
-        detail.render();
-      } catch (error) {
-        window.toastSystem?.show(error.message || 'Produktion konnte nicht gelöscht werden', 'warning');
-      }
-      return;
-    }
+  // Linien-Dropdown in der Titelzeile: Eintrag wechselt die Linie, "+ Briefing" legt eine weitere an.
+  document.addEventListener('click', (e) => {
     const toggle = e.target.closest('[data-linien-toggle]');
     if (toggle) {
       e.preventDefault();
@@ -175,13 +93,6 @@ export function setupEvents(detail) {
   }, { signal });
   window.addEventListener('resize', closeLinienMenu, { signal });
 
-  document.querySelectorAll('a[data-table="produktion"]').forEach(link => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (link.dataset.id) window.navigateTo(`/produktion/${link.dataset.id}`);
-    }, { signal });
-  });
-
   // Ein document-Click statt einem Listener pro Aktion. Reihenfolge wie vorher,
   // erster Treffer gewinnt. Selektoren überlappen sich nicht.
   document.addEventListener('click', (e) => {
@@ -201,7 +112,7 @@ export function setupEvents(detail) {
 
     if (handleSkripteChromeClick(e, detail)) return;
 
-    const createBtn = e.target.closest('.kampagne-tab-chrome [data-create-action]');
+    const createBtn = e.target.closest('.kampagne-tab-chrome [data-create-action], .kampagne-tab-aktionen [data-create-action]');
     if (createBtn) {
       e.preventDefault();
       if (createBtn.disabled || createBtn.getAttribute('aria-disabled') === 'true') return;
@@ -242,12 +153,6 @@ export function setupEvents(detail) {
       resetKooperationFilter(detail);
       clearKooperationenSearch(detail);
       refreshKooperationenView(detail);
-      return;
-    }
-
-    if (e.target.closest('#btn-download-finale')) {
-      e.preventDefault();
-      detail.kooperationenVideoTable?._finalBulkDownload?.downloadSelected();
       return;
     }
 

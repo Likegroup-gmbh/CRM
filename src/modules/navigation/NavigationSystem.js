@@ -5,102 +5,15 @@ import { bindCollapsible, SIDEBAR_NARROW_QUERY } from '../../core/collapsiblePan
 import { entityIcon } from '../../core/icons/entityIcons.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { startHoverPrefetch } from '../../core/budget/finanzbestandBoot.js';
+import { NAV_SECTIONS, ADMIN_SECTIONS } from './navigationSections.js';
+import { canViewNavItem } from './navigationRechte.js';
+import { renderUserMenu, bindUserMenu, visibleUserMenuRoutes } from './userMenu.js';
 
 export class NavigationSystem {
   constructor() {
     this.currentRoute = '/';
-    this.navSections = [
-      {
-        title: 'Dashboard',
-        items: [
-          { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', url: '/dashboard' }
-          // Ausgeblendet, kommt später wieder:
-          // { id: 'tasks', label: 'Aufgaben', icon: 'tasks', url: '/tasks' }
-        ]
-      },
-      {
-        title: 'Kundendaten',
-        items: [
-          { id: 'unternehmen', label: 'Unternehmen', icon: 'unternehmen', url: '/unternehmen' },
-          { id: 'ansprechpartner', label: 'Ansprechpartner', icon: 'ansprechpartner', url: '/ansprechpartner' }
-        ]
-      },
-      {
-        title: 'Creatordaten',
-        items: [
-          { id: 'creator', label: 'Creator', icon: 'creator', url: '/creator' },
-          { id: 'creator-casting', label: 'Creator Casting', icon: 'sourcing', url: '/creator-casting' },
-          { id: 'creator-lists', label: 'Masterlisten', icon: 'listen', url: '/creator-lists' },
-          { id: 'management', label: 'Management', icon: 'management', url: '/management' }
-        ]
-      },
-      {
-        title: 'Projektmanagement',
-        items: [
-          { id: 'auftrag', label: 'Aufträge', icon: 'auftrag', url: '/auftrag' },
-          { id: 'ausgangsrechnungen', label: 'Kundenrechnungen', icon: 'ausgangsrechnungen', url: '/ausgangsrechnungen' },
-          { id: 'auftragsdetails', label: 'Auftragsdetails', icon: 'auftragsdetails', url: '/auftragsdetails' },
-          { id: 'kampagne', label: 'Kampagnen', icon: 'kampagne', url: '/kampagne' }
-        ]
-      },
-      {
-        title: 'Kampagnenmanagement',
-        items: [
-          { id: 'briefing', label: 'Briefings', icon: 'briefing', url: '/briefing' },
-          { id: 'produkt', label: 'Produkte', icon: 'produkt', url: '/produkt' },
-          { id: 'persona', label: 'Personas', icon: 'persona', url: '/persona' },
-          { id: 'sourcing', label: 'Castings', icon: 'sourcing', url: '/castings' },
-          { id: 'strategie', label: 'Konzepte', icon: 'strategie', url: '/konzepte' },
-          { id: 'skripte', label: 'Skripte', icon: 'skripte', url: '/skripte' },
-          { id: 'kooperation', label: 'Produktion', icon: 'kooperation', url: '/produktionen' },
-          { id: 'vertraege', label: 'Verträge', icon: 'vertraege', url: '/vertraege' },
-          { id: 'rechnung', label: 'Rechnung', icon: 'rechnung', url: '/rechnung' },
-          { id: 'videos', label: 'Videos', icon: 'videos', url: '/videos' }
-        ]
-      },
-      {
-        title: 'Verwaltung',
-        items: [
-          { id: 'mitarbeiter', label: 'Mitarbeiter', icon: 'mitarbeiter', url: '/mitarbeiter' },
-          { id: 'kunden-admin', label: 'Kunden', icon: 'kunden-admin', url: '/kunden-admin' }
-        ]
-      },
-      {
-        title: 'Feedback',
-        items: [
-          { id: 'feedback', label: 'Feedback', icon: 'feedback', url: '/feedback' },
-          { id: 'shares', label: 'Geteilte Listen', icon: 'shares', url: '/shares' },
-          { id: 'ki-usage', label: 'KI-Nutzung', icon: 'ki-usage', url: '/ki-usage' }
-        ]
-      }
-    ];
-
-    // Accounting-Bereich: reduzierte Navigation fuer Zahlen und Auftrag.
-    // Aktiv auf /admin-Routen; die volle App liegt in der Hauptnav.
-    this.adminSections = [
-      {
-        title: 'Accounting',
-        items: [
-          { id: 'stakeholder', label: 'Dashboard', icon: 'stakeholder', url: '/admin' },
-          { id: 'admin-datenqualitaet', label: 'Datenqualität', icon: 'admin-datenqualitaet', url: '/admin/datenqualitaet' },
-          { id: 'admin-medienablage', label: 'Medienablage', icon: 'admin-medienablage', url: '/admin/medienablage' },
-          { id: 'admin-teams-kanaele', label: 'Teams-Kanäle', icon: 'admin-teams-kanaele', url: '/admin/teams-kanaele' },
-          { id: 'admin-pdf-vorlagen', label: 'PDF-Vorlagen', icon: 'admin-pdf-vorlagen', url: '/admin/pdf-vorlagen' },
-          { id: 'admin-tiktok-api', label: 'TikTok-API', icon: 'admin-tiktok-api', url: '/admin/tiktok-api' },
-          { id: 'admin-instagram-cpm', label: 'Instagram-CPM', icon: 'admin-instagram-cpm', url: '/admin/instagram-cpm' },
-          { id: 'projekt-erstellen', label: 'Projekt anlegen', icon: 'projekt-erstellen', url: '/admin/projekt-erstellen' },
-          { id: 'auftrag', label: 'Aufträge', icon: 'auftrag', url: '/admin/auftrag' },
-          { id: 'ausgangsrechnungen', label: 'Kundenrechnungen', icon: 'ausgangsrechnungen', url: '/admin/ausgangsrechnungen' },
-          { id: 'rechnung', label: 'Creatorrechnungen', icon: 'rechnung', url: '/admin/rechnung' }
-        ]
-      },
-      {
-        title: null,
-        items: [
-          { id: 'dashboard', label: 'Zurück zur App', icon: 'dashboard', url: '/dashboard' }
-        ]
-      }
-    ];
+    this.navSections = NAV_SECTIONS;
+    this.adminSections = ADMIN_SECTIONS;
 
     // 'main' | 'admin' — welcher Navigationsbereich gerade gerendert ist.
     this.area = 'main';
@@ -145,117 +58,7 @@ export class NavigationSystem {
     this.area = NavigationSystem.areaForRoute(route);
     const sections = this.area === 'admin' ? this.adminSections : this.navSections;
 
-    // Sichtbarkeit anhand Berechtigungen filtern (Page-Scoped, dann Entity)
-    const perms = window.currentUser?.permissions || {};
-    const canView = (id) => {
-      // Dashboard ist immer für alle eingeloggten User sichtbar
-      if (id === 'dashboard') {
-        return true;
-      }
-
-      // Accounting-Nav (ausser Zurück zur App): nur Admins und Investoren.
-      // Datenqualität, Medienablage, Teams-Kanäle, PDF-Vorlagen, TikTok-API und Instagram-CPM bleiben Admin.
-      // Projekt anlegen nur, wer Accounting sehen darf und anlegen kann — nicht jeder interne Mitarbeiter.
-      if (this.area === 'admin') {
-        const accounting = (typeof window.canViewAccounting === 'function' && window.canViewAccounting())
-          || (typeof window.isAdmin === 'function' && window.isAdmin());
-        if (!accounting) return false;
-        if (id === 'admin-datenqualitaet' || id === 'admin-medienablage' || id === 'admin-teams-kanaele'
-          || id === 'admin-pdf-vorlagen' || id === 'admin-tiktok-api' || id === 'admin-instagram-cpm') {
-          return typeof window.isAdmin === 'function' && window.isAdmin();
-        }
-        if (id === 'projekt-erstellen') {
-          return (typeof window.canCreateProject === 'function' && window.canCreateProject())
-            || (typeof window.isAdmin === 'function' && window.isAdmin());
-        }
-        return true;
-      }
-      
-      // Nicht freigeschaltete Benutzer dürfen nur das Dashboard sehen
-      if (window.currentUser?.isBlocked === true) {
-        return false;
-      }
-
-      // "Projekt anlegen" nur für interne Mitarbeiter, nicht für Kunden
-      if (id === 'projekt-erstellen') {
-        if (typeof window.canCreateProject === 'function' && !window.canCreateProject()) return false;
-        if (typeof window.canCreateProject !== 'function') return false;
-      }
-
-      // Geteilte Listen: nur intern (Admin + Mitarbeiter)
-      if (id === 'shares') {
-        return typeof window.isInternal === 'function' && window.isInternal();
-      }
-
-      // KI-Nutzung: nur Admins (RLS laesst ohnehin nur Admins lesen)
-      if (id === 'ki-usage') {
-        return typeof window.isAdmin === 'function' && window.isAdmin();
-      }
-
-      // Stakeholder-Uebersicht: Admins und Investoren
-      if (id === 'stakeholder') {
-        return (typeof window.canViewAccounting === 'function' && window.canViewAccounting())
-          || (typeof window.isAdmin === 'function' && window.isAdmin());
-      }
-
-      // 1) Page-Scoped Check (DB-Overrides)
-      if (window.canViewPage && typeof window.canViewPage === 'function') {
-        const allowed = window.canViewPage(id);
-        if (allowed === false) return false;
-        if (allowed === true) return true;
-      }
-      // 2) Fallback: Entity-Mapping
-      const map = {
-        dashboard: 'dashboard',
-        unternehmen: 'unternehmen',
-        marke: 'marke',
-        produkt: 'produkt',
-        persona: 'persona',
-        auftrag: 'auftrag',
-        'projekt-erstellen': 'auftrag',
-        auftragsdetails: 'auftragsdetails',
-        ansprechpartner: 'ansprechpartner',
-        'management-ansprechpartner': 'ansprechpartner',
-        kampagne: 'kampagne',
-        strategie: 'strategie',
-        briefing: 'briefing',
-        skripte: 'skripte',
-        kooperation: 'kooperation',
-        rechnung: 'rechnung',
-        videos: 'videos', // Eigene Videos-Berechtigung
-        vertraege: 'vertraege',
-        creator: 'creator',
-        'creator-lists': 'creator',
-        'creator-casting': 'creator',
-        'management-creator': 'creator',
-        management: 'management',
-        'sourcing': 'sourcing',
-        mitarbeiter: 'mitarbeiter',
-        'kunden-admin': 'kunden-admin',
-        tasks: 'tasks',
-        tabellen: 'dashboard',
-        feedback: 'feedback',
-        contracts: 'contracts',
-        ausgangsrechnungen: 'auftrag',
-        stakeholder: 'stakeholder'
-      };
-      
-      const entity = map[id] || id;
-      const canViewResult = perms?.[entity]?.can_view || window.isAdmin();
-      
-      // Debug-Log für Tasks
-      if (id === 'tasks') {
-        console.debug('🔍 Navigation Debug - Tasks:', {
-          id, entity, perms, canView: canViewResult
-        });
-      }
-      
-      return canViewResult;
-    };
-
-    // Feedback separat rendern (für Footer)
-    const feedbackSection = sections.find(s => s.title === 'Feedback');
-    const feedbackItems = feedbackSection ? feedbackSection.items.filter(it => canView(it.id)) : [];
+    const canView = (id) => canViewNavItem(id, this.area);
 
     const renderNavItem = (item) => `
       <li class="nav-item">
@@ -297,9 +100,7 @@ export class NavigationSystem {
       return renderNavItem(item);
     }).join('');
 
-    // Alle anderen Sections (ohne Feedback)
     const sectionsHtml = sections
-      .filter(section => section.title !== 'Feedback')
       .map(section => {
         const visibleItems = section.items.filter(it => {
           if (Array.isArray(it.children) && it.children.length > 0) {
@@ -331,31 +132,31 @@ export class NavigationSystem {
           </div>`;
       }).join('');
 
-    // Feedback Footer HTML
-    const feedbackHtml = feedbackItems.length > 0 ? `
-      <div class="nav-footer">
-        <ul class="nav-list nav-list-standalone">
-          ${feedbackItems.map(item => `
-            <li class="nav-item">
-              <a href="${item.url}" class="nav-link" data-route="${item.url}">
-                <span class="nav-icon">${this.getIcon(item.icon)}</span>
-                <span class="nav-label">${item.label}</span>
-              </a>
-            </li>
-          `).join('')}
-        </ul>
-      </div>
-    ` : '';
-
     const navHtml = `
       <div class="nav-sections">
         ${sectionsHtml}
       </div>
-      ${feedbackHtml}
     `;
 
     navElement.innerHTML = navHtml;
     this.bindNavigationEvents();
+    this.renderUserMenu();
+  }
+
+  // User-Menü unten in der Sidebar (#sidebar-user). Neu rendern nach Login,
+  // Rollenwechsel oder Profiländerung (Avatar, E-Mail, sichtbare Punkte).
+  renderUserMenu() {
+    const host = document.getElementById('sidebar-user');
+    if (!host) return;
+    host.innerHTML = renderUserMenu(window.currentUser);
+    this._unbindUserMenu ??= bindUserMenu({
+      onNavigate: (route) => this.navigateTo(route),
+      commands: {
+        'cpm-rechner': () => import('../creator/CpmRechner.js').then((m) => m.openCpmRechner()),
+        logout: () => window.handleLogout?.()
+      }
+    });
+    this._markUserMenuTrigger();
   }
 
   // Navigation-Events binden
@@ -429,6 +230,15 @@ export class NavigationSystem {
         link.classList.remove('active');
       }
     });
+
+    this._activeRoute = route;
+    this._markUserMenuTrigger();
+  }
+
+  // Trigger des User-Menüs leuchtet, wenn die Seite aus dem Menü stammt
+  _markUserMenuTrigger() {
+    document.querySelector('.sidebar-user-toggle')
+      ?.classList.toggle('active', visibleUserMenuRoutes().includes(this._activeRoute));
   }
 
   // Icon basierend auf Icon-Name zurückgeben (über zentrales IconSystem)
@@ -508,6 +318,8 @@ export class NavigationSystem {
     }
     this._sidebarCollapse?.destroy();
     this._sidebarCollapse = null;
+    this._unbindUserMenu?.();
+    this._unbindUserMenu = null;
     console.log('🗑️ NavigationSystem: Destroy aufgerufen');
   }
 }

@@ -1,141 +1,114 @@
 // storysTabRender.js
-// HTML des Storys-Tabs im VideoUploadDrawer: Tab-Gerüst, Warteschlange und Story-Slots.
-// Reine Funktionen.
+// Inhalt des Storys-Tabs im Upload-Drawer (`h` = StorysTabHandler): Gruppen je Feedbackschleife
+// über alle Storys, danach die Finale Version je Story. Aufbau wie im Video-Tab.
 
-import { MAX_VERSIONS, FINAL_VARIANTS, escapeHtml, mdcBtnIcon, ICON_UPLOAD_16 } from '../../core/VideoUploadUtils.js';
-import { icon } from '../../core/icons/IconSystem.js';
+import { MAX_VERSIONS } from '../../core/VideoUploadUtils.js';
+import { escapeHtml as esc } from '../../core/format.js';
+import { exportHinweisHtml } from '../../core/media/exportHinweis.js';
+import { aktionsZeileHtml, dropzoneHtml, eintraegeHtml, gruppeHtml } from './upload/uploadBausteine.js';
+import { anzahl, datumText, groesseText, metaText } from './upload/uploadFormat.js';
+import { jobDateien, jobEintrag } from './upload/uploadFortschritt.js';
+import { istBereit } from './upload/uploadPane.js';
+import { storyChips } from './storysTabQueue.js';
 
-export function storysTabHtml(activeTab, maxLabel) {
+export const STORY_KINDS = ['storys'];
+
+function bestandEintrag(h, slot, a) {
+  const key = `story:${a.id}`;
+  return {
+    art: 'bestand',
+    key,
+    name: a.titel || a.file_name || `Story ${slot.slot_index}`,
+    metaHtml: esc(metaText(`Story ${slot.slot_index}`, datumText(a.created_at), groesseText(a.file_size))),
+    posterKey: key,
+    poster: h._posterSpeicher.url(key),
+    typIcon: 'film',
+    format: a.is_final ? (a.variant_name || '–') : null,
+    tags: h._istFrisch(a) ? [{ text: 'Hochgeladen', ton: 'success' }] : [],
+    aktionen: [{ aktion: 'loeschen', icon: 'trash-alt', titel: 'Löschen', klasse: 'existing-story-delete', attrs: ` data-id="${esc(a.id)}"` }],
+  };
+}
+
+const sortiert = slots => [...slots].sort((a, b) => (a.slot_index || 0) - (b.slot_index || 0));
+
+function zielInhalt(h, bestand, runde) {
+  const jobs = jobDateien(h.drawer.videoId, STORY_KINDS, h._eigeneJobs).map(d => jobEintrag(d));
+  const neu = h._queue
+    .map((q, i) => ({ q, i }))
+    .filter(({ q }) => istBereit(q))
+    .map(({ q, i }) => h._neuEintrag(q, i, { chips: storyChips(h, q, i), removeKlasse: 'storys-file-remove' }));
   return `
-      <div id="upload-tab-storys" style="${activeTab !== 'storys' ? 'display:none' : ''}">
-        <div class="storys-upload-drawer-content">
-          <div class="existing-storys-section" id="existing-storys-section">
-            <div class="existing-images-header">
-              <span class="existing-images-title">Story-Slots</span>
-              <span class="existing-images-count" id="existing-storys-count"></span>
-            </div>
-            <div class="existing-images-list" id="existing-storys-list">
-              <div class="existing-images-loading">Lade...</div>
-            </div>
-          </div>
-
-          <div class="upload-dropzone" id="storys-upload-dropzone">
-            <div class="dropzone-content">
-              ${icon('upload')}
-              <p class="dropzone-text">Story-Videos hierher ziehen oder <button type="button" class="dropzone-browse-btn" id="storys-browse-btn">Dateien auswählen</button></p>
-              <p class="dropzone-hint">MP4, MOV, AVI, MKV, WebM – max. ${maxLabel} pro Video</p>
-            </div>
-            <input type="file" id="storys-upload-file-input" accept="video/*,.mp4,.mov,.avi,.mkv,.webm" multiple style="display:none"/>
-          </div>
-
-          <div class="upload-file-list" id="storys-preview-list"></div>
-
-          <div class="upload-progress-container" id="storys-upload-progress" style="display:none;">
-            <div class="upload-progress-bar">
-              <div class="upload-progress-fill" id="storys-upload-progress-fill" style="width:0%"></div>
-            </div>
-            <div class="upload-progress-text" id="storys-upload-progress-text">Wird hochgeladen...</div>
-          </div>
-
-          <div class="upload-error-msg" id="storys-upload-error" style="display:none;"></div>
-
-          <div class="drawer-footer storys-upload-drawer-footer">
-            <button type="button" class="mdc-btn mdc-btn--cancel" id="storys-upload-cancel-btn">Abbrechen</button>
-            <button type="button" class="mdc-btn mdc-btn--create" id="storys-upload-submit-btn" disabled>
-              ${mdcBtnIcon(ICON_UPLOAD_16)}
-              <span class="mdc-btn__label">Hochladen</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
+    <div class="ud-ablage">
+      ${dropzoneHtml({ id: 'storys-upload-dropzone', was: 'Story-Videos', hinweis: `Ablage: Feedbackschleife ${runde} · Story wählbar je Datei · max. 2 GB` })}
+      ${exportHinweisHtml({ kompakt: true })}
+    </div>
+    ${h._meldungenHtml()}
+    ${eintraegeHtml([...jobs, ...neu, ...bestand], h.ansicht, { id: 'storys-preview-list' })}`;
 }
 
-function slotOptions(slots, selectedSlotId) {
-  let html = `<option value="__new__" ${selectedSlotId === '__new__' ? 'selected' : ''}>Neue Story</option>`;
-  for (const slot of slots) {
-    const label = `Story ${slot.slot_index}${slot.currentVersion ? ` (FS${slot.currentVersion})` : ''}`;
-    html += `<option value="${slot.id}" ${selectedSlotId === slot.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-  }
-  return html;
+function rundeGruppe(h, runde, { max, istZiel }) {
+  const bestand = sortiert(h._storySlots).flatMap(slot => slot.assets
+    .filter(a => !a.is_final && a.version_number === runde)
+    .map(a => bestandEintrag(h, slot, a)));
+  const neu = istZiel ? h._queue.filter(istBereit).length : 0;
+  let badge = null;
+  if (runde === max) badge = { text: 'aktuell', ton: 'success' };
+  else if (runde > max) badge = { text: 'neu', ton: 'info' };
+  return gruppeHtml({
+    schluessel: `fs-${runde}`,
+    titel: `Feedbackschleife ${runde}`,
+    punkt: runde >= max ? 'aktuell' : 'alt',
+    badge,
+    zaehler: metaText(bestand.length ? anzahl(bestand.length, 'Datei', 'Dateien') : '', neu ? `${neu} neu` : ''),
+    offen: h._gruppeOffen(`fs-${runde}`, istZiel || h.ansicht === 'liste'),
+    inhalt: istZiel ? zielInhalt(h, bestand, runde) : eintraegeHtml(bestand, h.ansicht),
+  });
 }
 
-function versionOptions(slots, item) {
-  const slot = item.slotId !== '__new__' ? slots.find(s => s.id === item.slotId) : null;
-  const allVersions = Array.from({ length: MAX_VERSIONS }, (_, i) => i + 1);
-  let html = allVersions.map(v => {
-    const exists = slot?.existingVersions?.includes(v);
-    const label = exists ? `Feedbackschleife ${v} (hinzufügen)` : `Feedbackschleife ${v}`;
-    const selected = !item.isFinal && v === item.versionNumber ? ' selected' : '';
-    return `<option value="${v}"${selected}>${label}</option>`;
-  }).join('');
-  html += `<option value="final"${item.isFinal ? ' selected' : ''}>Finale Version</option>`;
-  return html;
+function finaleGruppe(h) {
+  const slots = sortiert(h._storySlots);
+  const eintraege = slots.flatMap((slot) => {
+    const finals = slot.assets.filter(a => a.is_final);
+    if (finals.length) return finals.map(a => bestandEintrag(h, slot, a));
+    const ohneDateien = slot.assets.length === 0;
+    return [{
+      art: 'leer',
+      key: `leer:${slot.id}`,
+      typIcon: 'film',
+      name: `Story ${slot.slot_index}`,
+      metaHtml: esc(ohneDateien ? 'Keine Dateien' : 'Noch keine Finale Version'),
+      knopf: { aktion: 'finale-waehlen', label: 'Datei wählen', attrs: ` data-slot="${esc(slot.id)}"` },
+      aktionen: ohneDateien
+        ? [{ aktion: 'slot-loeschen', icon: 'trash-alt', titel: 'Story löschen', klasse: 'existing-story-slot-delete', attrs: ` data-slot="${esc(slot.id)}"` }]
+        : [],
+    }];
+  });
+  const mitFinale = slots.filter(s => s.assets.some(a => a.is_final)).length;
+  return gruppeHtml({
+    schluessel: 'finale',
+    titel: 'Finale Version',
+    punkt: 'finale',
+    zaehler: slots.length ? `${mitFinale} von ${anzahl(slots.length, 'Story', 'Storys')}` : '',
+    offen: h._gruppeOffen('finale', h.ansicht === 'liste'),
+    inhalt: slots.length
+      ? eintraegeHtml(eintraege, h.ansicht)
+      : '<p class="ud-leer-text">Finale Versionen gibt es, sobald eine Story hochgeladen ist.</p>',
+  });
 }
 
-// Freitext-Varianten-Name (Feedbackschleifen) bzw. Preset-Select 9:16/4:5/1:1 (Finale)
-function variantField(item, idx) {
-  if (item.isFinal) {
-    const options = FINAL_VARIANTS.map(v =>
-      `<option value="${v}"${v === item.variantName ? ' selected' : ''}>${v}</option>`
-    ).join('');
-    return `<select class="form-input storys-final-variant-select" data-idx="${idx}">${options}</select>`;
-  }
-  return `<input type="text" class="form-input storys-variant-name-input" data-idx="${idx}"
-      value="${escapeHtml(item.variantName || '')}"
-      placeholder="Varianten-Name (optional)" maxlength="120"/>`;
+function rundenZeile(max, ziel) {
+  if (max === 0) return '';
+  if (ziel > max) return aktionsZeileHtml({ aktion: 'runde-zurueck', iconName: 'undo', text: `Doch in Feedbackschleife ${max} ablegen` });
+  if (max >= MAX_VERSIONS) return '';
+  return aktionsZeileHtml({ aktion: 'runde-starten', iconName: 'plus', text: `Feedbackschleife ${max + 1} starten` });
 }
 
-export function storysQueueHtml(queue, slots) {
-  return queue.map((item, i) => `
-        <div class="upload-file-item storys-queue-item">
-          <div class="file-info">
-            <span class="file-name">${escapeHtml(item.file.name)}</span>
-            <span class="file-size">${(item.file.size / 1024 / 1024).toFixed(1)} MB</span>
-          </div>
-          <div class="storys-queue-variant">
-            ${variantField(item, i)}
-          </div>
-          <div class="storys-queue-selects">
-            <select class="form-input storys-slot-select" data-idx="${i}">${slotOptions(slots, item.slotId)}</select>
-            <select class="form-input storys-version-select" data-idx="${i}">${versionOptions(slots, item)}</select>
-          </div>
-          <button type="button" class="file-remove-btn storys-file-remove" data-idx="${i}" title="Entfernen">&times;</button>
-        </div>
-      `).join('');
-}
-
-function assetHtml(asset) {
-  const sizeMB = asset.file_size ? (asset.file_size / 1024 / 1024).toFixed(1) + ' MB' : '';
-  const currentBadge = asset.is_current && !asset.is_final ? ' <span class="version-badge version-badge--current">aktuell</span>' : '';
-  const versionLabel = asset.is_final ? 'Finale' : `FS${asset.version_number}`;
-  return `
-          <div class="existing-image-item existing-storys-asset-item">
-            <div class="existing-image-info">
-              <span class="existing-image-name">${escapeHtml(asset.file_name || '?')}${asset.variant_name ? ` · ${escapeHtml(asset.variant_name)}` : ''} · ${versionLabel}${currentBadge}</span>
-              ${sizeMB ? `<span class="existing-image-size">${sizeMB}</span>` : ''}
-            </div>
-          </div>
-        `;
-}
-
-export function storySlotsHtml(slots) {
-  return slots.map(slot => {
-    const versionLabel = slot.currentVersion ? `FS${slot.currentVersion}` : '—';
-    const fileName = slot.currentAsset?.file_name || '—';
-    const versionsStr = (slot.existingVersions || []).map(v => `FS${v}`).join(', ');
-    return `
-        <div class="existing-storys-slot-item">
-          <div class="existing-storys-slot-header">
-            <span class="existing-storys-slot-title">Story ${slot.slot_index}</span>
-            <span class="existing-storys-slot-meta">${escapeHtml(fileName)} · ${versionLabel} ${versionsStr ? `(Feedbackschleifen: ${versionsStr})` : ''}</span>
-          </div>
-          <div class="existing-storys-slot-actions">
-            <button type="button" class="existing-story-slot-delete" data-slot-id="${slot.id}" title="Slot löschen">
-              ${icon('trash-alt')}
-            </button>
-          </div>
-        </div>
-      ${slot.assets.map(assetHtml).join('')}`;
-  }).join('');
+export function storysTabInhaltHtml(h) {
+  if (!h._initialized) return '<div class="ud-laden">Lade …</div>';
+  const max = h._maxRunde();
+  const ziel = h._ziel();
+  const runden = new Set(h._storySlots.flatMap(s => s.existingVersions || []));
+  runden.add(ziel);
+  const gruppen = [...runden].sort((a, b) => b - a).map(r => rundeGruppe(h, r, { max, istZiel: r === ziel }));
+  return `${rundenZeile(max, ziel)}${gruppen.join('')}${finaleGruppe(h)}`;
 }

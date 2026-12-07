@@ -1,4 +1,26 @@
+import { CONTENT_FORMATE, normalisiereContentFormat } from '../../../../modules/kooperation/contentFormatOptions.js';
+import { escapeHtml as escAttr } from '../../../format.js';
+
 export function setupVideosFields(form) {}
+
+/** Content-Format als Checkboxen (ADR 0089). content_art bleibt als verstecktes Altfeld erhalten. */
+export function contentFormatFeld(itemId, initial = {}) {
+  const gewaehlt = normalisiereContentFormat(initial.content_format);
+  const alt = !gewaehlt.length && initial.content_art
+    ? `<span class="video-content-format-alt" title="Altwert aus Content-Art">Bisher: ${escAttr(initial.content_art)}</span>`
+    : '';
+  return `<div class="video-field video-field--content-format">
+          <label>Content-Format</label>
+          <input type="hidden" name="video_content_art_${itemId}" class="video-content-select" value="${escAttr(initial.content_art || '')}">
+          <div class="video-content-format-optionen">
+            ${CONTENT_FORMATE.map(f => `<label class="video-content-format-option">
+              <input type="checkbox" name="video_content_format_${itemId}" class="video-content-format-input" value="${escAttr(f)}"${gewaehlt.includes(f) ? ' checked' : ''}>
+              <span>${escAttr(f)}</span>
+            </label>`).join('')}
+          </div>
+          ${alt}
+        </div>`;
+}
 
 export function buildVideoSelectOptions(options = [], selectedValue = '') {
   const normalizedOptions = Array.from(new Set((options || []).filter(Boolean)));
@@ -21,13 +43,14 @@ function inputValue(row, selector) {
   return row?.querySelector(selector)?.value ?? '';
 }
 
-/** Kampagnenart, Content-Art, EK und VK der untersten Zeile. Deadlines bleiben außen vor. */
+/** Kampagnenart, Content-Format, EK und VK der untersten Zeile. Deadlines bleiben außen vor. */
 export function carryOverFromLastVideo(list) {
   const last = list?.querySelector('.video-item:last-of-type');
   if (!last) return {};
   return {
     kampagnenart: inputValue(last, '.video-kampagnenart-select'),
     content_art: inputValue(last, '.video-content-select'),
+    content_format: [...last.querySelectorAll('.video-content-format-input:checked')].map(i => i.value),
     einkaufspreis_netto: inputValue(last, '.video-ek-input'),
     verkaufspreis_netto: inputValue(last, '.video-vk-input')
   };
@@ -45,7 +68,6 @@ export function addVideoRow(list, contentArtOptions = [], initial = {}, kampagne
   const videoNum = list.querySelectorAll('.video-item').length + 1;
 
   const kampagnenartHtml = buildVideoSelectOptions(kampagnenartenOpts, initial.kampagnenart || '');
-  const contentArtHtml = buildVideoSelectOptions(contentArtOptions, initial.content_art || '');
   const ekValue = numericFieldValue(initial.einkaufspreis_netto);
   const vkValue = numericFieldValue(initial.verkaufspreis_netto);
   const skriptDeadlineValue = initial.skript_deadline || '';
@@ -64,12 +86,7 @@ export function addVideoRow(list, contentArtOptions = [], initial = {}, kampagne
             ${kampagnenartHtml}
           </select>
         </div>
-        <div class="video-field">
-          <label>Content Art</label>
-          <select name="video_content_art_${itemId}" class="video-content-select" data-initial-value="${initial.content_art || ''}">
-            ${contentArtHtml}
-          </select>
-        </div>
+        ${contentFormatFeld(itemId, initial)}
         <div class="video-field">
           <label>EK Netto (€)</label>
           <input type="number" name="video_ek_netto_${itemId}" class="video-ek-input" min="0" step="0.01" value="${ekValue}" placeholder="0,00">

@@ -6,11 +6,16 @@
 import { hasUnsavedTextEdit, rememberTextBaseline } from '../../core/table/textFieldBaseline.js';
 import { plattformenDerEintraege } from './sourcingSpaltenSichtbarkeit.js';
 import { getSourcingTabForItem } from './sourcingTabs.js';
+import { FORMATE, STORY_ZAHL_FELDER } from './castingFormate.js';
 
 const IGNORED_KEYS = new Set(['updated_at']);
-const NUMBER_DISPLAY_KEYS = new Set(['follower_instagram', 'follower_tiktok']);
-// Felder, deren Zelle mehr zeigt als den Input-Wert (Chip, Abruf-Button).
-const ROW_RENDER_KEYS = new Set(['link_instagram', 'link_tiktok']);
+const NUMBER_DISPLAY_KEYS = new Set(['follower_instagram', 'follower_tiktok', ...STORY_ZAHL_FELDER]);
+// Felder, deren Zelle mehr zeigt als den Input-Wert (Chip, Abruf-Button) oder aus
+// denen andere Zellen rechnen (Prognose-CPM, Link-CTR).
+const ROW_RENDER_KEYS = new Set([
+  'link_instagram', 'link_tiktok', 'reichweite_story',
+  ...FORMATE.flatMap(f => [f.preis, f.reichweite, f.klicks]).filter(Boolean)
+]);
 
 function sameValue(a, b) {
   if ((a ?? null) === (b ?? null)) return true;
@@ -97,6 +102,37 @@ export function rerenderUnlessTyping(detail) {
   if (isTypingIn(table)) return false;
   detail.rerenderTable();
   return true;
+}
+
+/** Live-Abo der Casting-Zeilen und eigenen Spaltenwerte; liefert die Abmelde-Funktion. */
+export function subscribeCastingRealtime(detail, { loadItems } = {}) {
+  if (!window.supabase?.channel || !detail.listeId) return () => {};
+  const listeId = detail.listeId;
+  const onItem = (payload) => handleCastingRealtime(detail, payload, { loadItems })
+    .catch(err => console.warn('Casting-Realtime fehlgeschlagen:', err));
+
+  const channel = window.supabase
+    .channel(`casting-items-${listeId}`)
+    .on('postgres_changes', {
+      event: 'INSERT', schema: 'public', table: 'creator_auswahl_items',
+      filter: `creator_auswahl_id=eq.${listeId}`
+    }, onItem)
+    .on('postgres_changes', {
+      event: 'UPDATE', schema: 'public', table: 'creator_auswahl_items',
+      filter: `creator_auswahl_id=eq.${listeId}`
+    }, onItem)
+    // DELETE laesst sich nicht nach Nicht-PK-Spalten filtern. Fremde IDs fallen
+    // in handleCastingRealtime raus.
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'creator_auswahl_items' }, onItem)
+    .subscribe();
+  const releaseValues = detail.customColumns.subscribeValues({
+    root: () => detail._getRoot(),
+    onRerender: () => rerenderUnlessTyping(detail)
+  });
+  return () => {
+    window.supabase.removeChannel(channel);
+    releaseValues();
+  };
 }
 
 export async function handleCastingRealtime(detail, payload, { loadItems } = {}) {

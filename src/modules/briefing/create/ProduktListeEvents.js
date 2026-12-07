@@ -11,7 +11,7 @@ import { addBriefingProdukte, removeBriefingProdukt, loadBriefingProduktDetails 
 import {
   PRODUKT_EINGABE,
   syncEintrag,
-  liesProduktAus,
+  liesProduktAusMitBildern,
   wendeAuslesenAn,
   ladeProdukt,
   istPlatzhalter,
@@ -188,7 +188,7 @@ BriefingCreate.prototype.syncProduktZeileJetzt = async function(row, { auslesen 
 BriefingCreate.prototype.produktAuslesen = async function(row, { url = null, file = null }) {
   setzeStatus(row, file ? 'Liest Unterlagen …' : 'Liest Produktseite …');
   try {
-    const fields = await liesProduktAus({ url, file });
+    const { fields, images } = await liesProduktAusMitBildern({ url, file });
     const werte = Object.fromEntries(Object.entries(fields).map(([k, e]) => [k, e?.value]));
     const zeile = aktuelleZeile(row);
     if (zeile) fuelleLeere(zeile, werte);
@@ -198,7 +198,7 @@ BriefingCreate.prototype.produktAuslesen = async function(row, { url = null, fil
       setzeStatus(zeile || row, 'Ausgelesen. Zum Anlegen fehlen Name, Link oder Unternehmen.');
       return;
     }
-    const patch = await wendeAuslesenAn(id, fields);
+    const patch = await wendeAuslesenAn(id, fields, images);
     setzeStatus(zeile || row, Object.keys(patch).length ? 'Ausgelesen, leere Felder ergänzt' : 'Ausgelesen');
     if (zeile) this.saveCurrentStepData();
     else this.ergaenzeProduktEintrag(id, werte);

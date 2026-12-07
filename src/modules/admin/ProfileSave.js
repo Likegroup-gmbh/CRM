@@ -94,7 +94,7 @@ export async function handleProfileSave(detail, closeDrawer) {
       canEdit: true
     });
 
-    // Header UI aktualisieren (Initialen etc.)
+    // User-Menü in der Sidebar aktualisieren (Avatar, Name)
     window.setupHeaderUI?.();
   } catch (error) {
     console.error('❌ handleProfileSave: Fehler beim Speichern:', error);

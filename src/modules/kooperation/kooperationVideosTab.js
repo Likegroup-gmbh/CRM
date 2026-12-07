@@ -119,7 +119,7 @@ function videoZeile(detail, v, rolle, kampagneId) {
     <tr>
       <td>${v.position || '-'}</td>
       <td>${detail.sanitize(v.kampagnenart || '-')}</td>
-      <td>${detail.sanitize(v.content_art || '-')}</td>
+      <td>${detail.sanitize((v.content_format || []).join(', ') || v.content_art || '-')}</td>
       <td>${datum(v.skript_deadline)}</td>
       <td>${datum(v.content_deadline)}</td>
       <td class="text-right">${euro(v.verkaufspreis_netto)}</td>
@@ -156,7 +156,7 @@ export function renderKooperationVideos(detail) {
           <tr>
             <th>#</th>
             <th>Kampagnenart</th>
-            <th>Content Art</th>
+            <th>Content-Format</th>
             <th>Skript Deadline</th>
             <th>Content Deadline</th>
             <th class="text-right">VK Netto</th>

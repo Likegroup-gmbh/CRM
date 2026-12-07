@@ -1,258 +1,176 @@
 // StorysTabHandler.js
-// Storys-Tab im VideoUploadDrawer: Story-Videos auswählen, Slot und Feedbackschleife je Datei
-// wählen, im Hintergrund nach SharePoint hochladen. Slots: storysTabSlots.js, HTML: storysTabRender.js.
+// Storys-Tab im Upload-Drawer: Story-Videos auswählen, Story und Feedbackschleife je Datei
+// wählen, im Hintergrund nach SharePoint hochladen. Gerüst und Events: upload/uploadPane.js,
+// Inhalt: storysTabRender.js, Warteschlange: storysTabQueue.js, Slots: storysTabSlots.js.
 
-import {
-  getAvailableVersions, MAX_VERSIONS, FINAL_VARIANTS,
-  VIDEO_EXTENSIONS, VIDEO_MIME_TYPES, MAX_STORY_SIZE,
-} from '../../core/VideoUploadUtils.js';
 import { backgroundUploadService, UPLOAD_EVENTS } from '../../core/BackgroundUploadService.js';
-import { storysQueueHtml, storysTabHtml } from './storysTabRender.js';
+import { installUploadPane, istBereit } from './upload/uploadPane.js';
+import { createLokaleVorschau, createPosterSpeicher, vorschauFreigeben } from './upload/uploadVorschau.js';
+import { fortschrittAbonnieren, fortschrittPatchen, hatAktiveJobs } from './upload/uploadFortschritt.js';
+import { naechstesFormat } from './upload/uploadFormat.js';
+import { STORY_KINDS, storysTabInhaltHtml } from './storysTabRender.js';
+import { NEUE_STORY, chipAenderung, dateienAufnehmen } from './storysTabQueue.js';
 import { installStorysTabSlots } from './storysTabSlots.js';
-
-const MAX_STORY_MB = Math.round(MAX_STORY_SIZE / (1024 * 1024));
-const MAX_STORY_LABEL = MAX_STORY_MB >= 1024 ? `${MAX_STORY_MB / 1024} GB` : `${MAX_STORY_MB} MB`;
 
 export class StorysTabHandler {
   constructor(drawer) {
     this.drawer = drawer;
+    this.tab = 'storys';
+    this.prefix = 'storys';
+    this.inputId = 'storys-upload-file-input';
+    this.accept = 'video/*,.mp4,.mov,.avi,.mkv,.webm';
     this._queue = [];
     this._storySlots = [];
-    this._isUploadingStorys = false;
     this._initialized = false;
+    this._zielRunde = null;
+    this._posterSpeicher = createPosterSpeicher();
+    this._vorschau = createLokaleVorschau(q => this._vorschauFertig(q));
+    this._paneInit();
     this._onStorysDoneBound = (e) => this._onStorysDoneEvent(e);
   }
 
-  get isUploading() { return this._isUploadingStorys; }
+  get isUploading() { return false; }
 
-  async init() {
-    this._storySlots = await this._loadStorySlots();
-    this._initialized = true;
-  }
+  get anzahl() { return this._storySlots.length; }
 
   async ensureInitialized() {
-    if (!this._initialized) await this.init();
+    if (this._initialized) return;
+    await this._loadExistingStorys();
   }
 
   reset() {
-    this._queue = [];
+    this._queueLeeren();
     this._storySlots = [];
-    this._isUploadingStorys = false;
     this._initialized = false;
+    this._zielRunde = null;
+    this._paneInit();
+    this.abmelden();
     window.removeEventListener(UPLOAD_EVENTS.STORYS_DONE, this._onStorysDoneBound);
   }
 
-  // ─── Render ────────────────────────────────────────────────
+  abmelden() {
+    this._abo?.();
+    this._abo = null;
+  }
 
-  renderTab(activeTab) {
-    return storysTabHtml(activeTab, MAX_STORY_LABEL);
+  _maxRunde() {
+    return Math.max(0, ...this._storySlots.flatMap(s => s.existingVersions || []));
+  }
+
+  _ziel() {
+    return this._zielRunde || this._maxRunde() || 1;
+  }
+
+  _dateienAufnehmen(files, ziel) {
+    dateienAufnehmen(this, files, ziel);
+  }
+
+  _vorschauFertig(q) {
+    if (q.isFinal && !q.formatManuell) q.variantName = naechstesFormat(q.breite, q.hoehe) || q.variantName;
+    this._rendern();
+  }
+
+  _inhaltHtml() {
+    return storysTabInhaltHtml(this);
+  }
+
+  _footerZustand() {
+    const aktiv = hatAktiveJobs(this.drawer.videoId, STORY_KINDS);
+    // Neue Storys bekommen ihre Nummer beim Start des Jobs: ein zweiter Job darf erst danach laufen
+    return this._footerStandard({
+      aktiv,
+      sperre: aktiv ? 'startet nach dem laufenden Upload' : '',
+      frisch: this._storySlots.flatMap(s => s.assets).filter(a => this._istFrisch(a)).length,
+    });
+  }
+
+  _posterQuellen() {
+    return new Map(this._storySlots.flatMap(s => s.assets).map(a => [`story:${a.id}`, { typ: 'story', asset: a }]));
   }
 
   // ─── Events ────────────────────────────────────────────────
 
-  bindEvents(_panel) {
-    const cancelBtn = document.getElementById('storys-upload-cancel-btn');
-    const submitBtn = document.getElementById('storys-upload-submit-btn');
-
-    cancelBtn?.addEventListener('click', () => this.drawer.close());
-    submitBtn?.addEventListener('click', () => {
-      if (this._queue.length > 0 && !this._isUploadingStorys) this._handleStorysUpload();
+  bindEvents() {
+    this._bindPane();
+    this.abmelden();
+    this._abo = fortschrittAbonnieren({
+      videoId: this.drawer.videoId,
+      kinds: STORY_KINDS,
+      onStruktur: () => this._rendern(),
+      onFortschritt: (item) => { if (!fortschrittPatchen(this._pane(), item)) this._rendern(); },
     });
-
-    const dropzone = document.getElementById('storys-upload-dropzone');
-    const fileInput = document.getElementById('storys-upload-file-input');
-    const browseBtn = document.getElementById('storys-browse-btn');
-
-    browseBtn?.addEventListener('click', () => fileInput?.click());
-    fileInput?.addEventListener('change', (e) => {
-      if (e.target.files?.length) this._addStorys(Array.from(e.target.files));
-      fileInput.value = '';
-    });
-
-    dropzone?.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-    dropzone?.addEventListener('dragleave', () => { dropzone.classList.remove('dragover'); });
-    dropzone?.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      const files = e.dataTransfer.files;
-      if (files?.length) this._addStorys(Array.from(files));
-    });
-
-    const previewList = document.getElementById('storys-preview-list');
-    previewList?.addEventListener('click', (e) => {
-      const removeBtn = e.target.closest('.storys-file-remove');
-      if (removeBtn) this._removeQueueItem(parseInt(removeBtn.dataset.idx, 10));
-    });
-    previewList?.addEventListener('change', (e) => {
-      const slotSelect = e.target.closest('.storys-slot-select');
-      const versionSelect = e.target.closest('.storys-version-select');
-      const finalVariantSelect = e.target.closest('.storys-final-variant-select');
-      if (slotSelect) this._onSlotChange(parseInt(slotSelect.dataset.idx, 10), slotSelect.value);
-      if (versionSelect) this._onVersionChange(parseInt(versionSelect.dataset.idx, 10), versionSelect.value);
-      if (finalVariantSelect) {
-        const idx = parseInt(finalVariantSelect.dataset.idx, 10);
-        if (this._queue[idx]) this._queue[idx].variantName = finalVariantSelect.value;
-      }
-    });
-    previewList?.addEventListener('input', (e) => {
-      const variantInput = e.target.closest('.storys-variant-name-input');
-      if (!variantInput) return;
-      const idx = parseInt(variantInput.dataset.idx, 10);
-      if (this._queue[idx]) this._queue[idx].variantName = variantInput.value;
-      this._updateSubmitState();
-    });
-
-    const existingList = document.getElementById('existing-storys-list');
-    existingList?.addEventListener('click', (e) => {
-      const deleteSlotBtn = e.target.closest('.existing-story-slot-delete');
-      if (deleteSlotBtn?.dataset.slotId) this._deleteSlot(deleteSlotBtn.dataset.slotId);
-    });
+    if (hatAktiveJobs(this.drawer.videoId, STORY_KINDS)) this._listenForStorysDone();
+    this._rendern();
   }
 
-  // ─── File Selection / Queue ────────────────────────────────
-
-  _addStorys(files) {
-    this._hideStorysError();
-    const rejected = [];
-
-    for (const file of files) {
-      if (file.size > MAX_STORY_SIZE) {
-        rejected.push(`${file.name}: zu groß (${(file.size / 1024 / 1024).toFixed(1)} MB, max. ${MAX_STORY_LABEL})`);
-        continue;
-      }
-
-      const isVideo = VIDEO_MIME_TYPES.includes(file.type) || VIDEO_EXTENSIONS.test(file.name);
-      if (!isVideo) {
-        rejected.push(`${file.name}: kein unterstütztes Videoformat`);
-        continue;
-      }
-
-      const alreadyQueued = this._queue.some(q => q.file.name === file.name && q.file.size === file.size);
-      if (!alreadyQueued) {
-        this._queue.push({ file, slotId: '__new__', versionNumber: 1, variantName: '' });
-      }
-    }
-
-    if (rejected.length) this._showStorysError(rejected.join('\n'));
-    this._renderQueue();
-    this._updateSubmitState();
+  _aktion(name, el) {
+    const max = this._maxRunde();
+    if (name === 'loeschen') this._deleteAsset(el.dataset.id);
+    else if (name === 'slot-loeschen') this._deleteSlot(el.dataset.slot);
+    else if (name === 'finale-waehlen') this._waehlen({ isFinal: true, slotId: el.dataset.slot });
+    else if (name === 'runde-starten') this._rundeSetzen(max + 1);
+    else if (name === 'runde-zurueck') this._rundeSetzen(max || 1);
   }
 
-  _removeQueueItem(idx) {
-    this._queue.splice(idx, 1);
-    this._renderQueue();
-    this._updateSubmitState();
+  _rundeSetzen(runde) {
+    const alt = this._ziel();
+    this._zielRunde = runde;
+    this._queue.forEach((q) => {
+      if (!q.isFinal && q.slotId !== NEUE_STORY && q.versionNumber === alt) q.versionNumber = runde;
+    });
+    this._rendern();
   }
 
-  _onSlotChange(idx, value) {
-    const item = this._queue[idx];
-    if (!item) return;
-    item.slotId = value;
-    if (!item.isFinal) {
-      // Finale-Auswahl bleibt beim Slot-Wechsel erhalten
-      const slot = value === '__new__' ? null : this._storySlots.find(s => s.id === value);
-      item.versionNumber = this._getNextVersionForSlot(slot);
-    }
-    this._renderQueue();
-  }
-
-  _onVersionChange(idx, value) {
-    const item = this._queue[idx];
-    if (!item) return;
-    if (value === 'final') {
-      item.isFinal = true;
-      item.versionNumber = 1;
-      item.variantName = FINAL_VARIANTS[0];
-    } else {
-      if (item.isFinal) item.variantName = '';
-      item.isFinal = false;
-      item.versionNumber = parseInt(value, 10) || 1;
-    }
-    this._renderQueue();
-    this._updateSubmitState();
-  }
-
-  _getNextVersionForSlot(slot) {
-    if (!slot) return 1;
-    const available = getAvailableVersions(slot.existingVersions || [], MAX_VERSIONS);
-    return available[0] || 1;
-  }
-
-  _renderQueue() {
-    const list = document.getElementById('storys-preview-list');
-    if (!list) return;
-    list.innerHTML = this._queue.length ? storysQueueHtml(this._queue, this._storySlots) : '';
-  }
-
-  _updateSubmitState() {
-    const btn = document.getElementById('storys-upload-submit-btn');
-    if (btn) btn.disabled = this._queue.length === 0;
+  _wechsel(detail) {
+    chipAenderung(this, detail);
   }
 
   // ─── Upload ────────────────────────────────────────────────
 
-  async _handleStorysUpload() {
-    if (this._queue.length === 0 || this._isUploadingStorys) return;
-
-    // Re-Entry-Schutz: läuft schon ein Job für dieses Video?
-    const active = backgroundUploadService.getActiveJobsForVideo(this.drawer.videoId)
-      .filter(j => j.kind === 'storys');
-    if (active.length > 0) {
-      this._showStorysError('Für dieses Video läuft bereits ein Storys-Upload im Hintergrund.');
-      return;
-    }
-
-    this._hideStorysError();
-
-    const queueSnapshot = this._queue.map(q => ({
-      file: q.file,
-      slotId: q.slotId,
-      versionNumber: q.versionNumber,
-      variantName: q.variantName,
-      isFinal: !!q.isFinal,
-    }));
-
+  _listenForStorysDone() {
     window.removeEventListener(UPLOAD_EVENTS.STORYS_DONE, this._onStorysDoneBound);
     window.addEventListener(UPLOAD_EVENTS.STORYS_DONE, this._onStorysDoneBound);
+  }
 
+  _hochladen() {
+    const bereit = this._queue.filter(istBereit);
+    if (!bereit.length || hatAktiveJobs(this.drawer.videoId, STORY_KINDS)) return null;
+
+    this._listenForStorysDone();
     const jobId = backgroundUploadService.enqueueStorysJob({
       videoId: this.drawer.videoId,
       metadaten: this.drawer.metadaten,
-      queue: queueSnapshot,
+      queue: bereit.map(q => ({
+        file: q.file,
+        slotId: q.slotId,
+        versionNumber: q.versionNumber,
+        variantName: q.isFinal ? q.variantName : '',
+        isFinal: !!q.isFinal,
+      })),
       storySlots: this._storySlots,
     });
-
-    this._queue = [];
-    this._renderQueue();
-    this._updateSubmitState();
+    this._eigeneJobs.add(jobId);
+    this._seit ||= Date.now();
+    bereit.forEach(vorschauFreigeben);
+    this._queue = this._queue.filter(q => !istBereit(q));
+    this._rendern();
     return jobId;
   }
 
   _onStorysDoneEvent(e) {
     const { videoId } = e.detail || {};
     if (videoId !== this.drawer.videoId) return;
-    if (document.getElementById('existing-storys-list')) {
-      this._loadExistingStorys();
-    }
+    if (this._pane()) this._loadExistingStorys();
     if (typeof this.drawer.onStorysSuccess === 'function') {
       this.drawer.onStorysSuccess(e.detail?.result?.storysFolderUrl || null);
     }
   }
 
-  // ─── Error Helpers ─────────────────────────────────────────
-
-  _showStorysError(msg) {
-    const el = document.getElementById('storys-upload-error');
-    if (el) {
-      el.textContent = msg;
-      el.style.display = 'block';
-    }
-  }
-
-  _hideStorysError() {
-    const el = document.getElementById('storys-upload-error');
-    if (el) el.style.display = 'none';
+  showError(text) {
+    this._meldungen.push({ ton: 'fehler', titel: 'Fehler', text });
+    this._rendern();
   }
 }
 
+installUploadPane(StorysTabHandler.prototype);
 installStorysTabSlots(StorysTabHandler.prototype);

@@ -23,7 +23,7 @@ describe('ActionsDropdown – .submenu-item Isolation', () => {
   it('laesst fremde .submenu-item-Klicks (Toolbar-Plus-Menü) zu spaeter registrierten document-Handlern durch', () => {
     document.body.innerHTML = `
       <div class="toolbar-menu">
-        <div class="toolbar-menu-dropdown show">
+        <div class="actions-dropdown-portal">
           <div class="action-submenu" data-filter-submenu="status">
             <div class="submenu">
               <button type="button" class="submenu-item" data-filter-key="status" data-filter-value="Aktiv">Aktiv</button>
@@ -95,7 +95,7 @@ describe('ActionsDropdown – .submenu-item Isolation', () => {
   it('blockt .action-item-Klicks ohne data-action (Teilen/Spalten im Plus-Menü) nicht', () => {
     document.body.innerHTML = `
       <div class="toolbar-menu">
-        <div class="toolbar-menu-dropdown show">
+        <div class="actions-dropdown-portal">
           <button type="button" class="action-item" id="btn-share-kampagne">Teilen</button>
         </div>
       </div>`;

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../core/media/downloadMediaAsset.js', () => ({
   downloadMediaAsset: vi.fn(async () => true),
@@ -117,5 +117,70 @@ describe('FinalVideoBulkDownload', () => {
       'anna_schulz_acme_gmbh_sommer_2025_1_final_9_16.mp4',
       { silent: true, typ: 'video' }
     );
+  });
+});
+
+describe('FinalVideoBulkDownload – SelectionBar', () => {
+  let bulk;
+
+  function haken(id, checked = true) {
+    const cb = document.querySelector(`.koop-final-check[data-kooperation-id="${id}"]`);
+    cb.checked = checked;
+    cb.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  beforeEach(() => {
+    window.canFeature = () => true;
+    document.body.innerHTML = `
+      <div class="kampagne-detail-body" data-workflow="kooperationen">
+        <div class="kooperation-video-grid">
+          <input type="checkbox" id="select-all-koop-finals">
+          <input type="checkbox" class="koop-final-check" data-kooperation-id="k1">
+          <input type="checkbox" class="koop-final-check" data-kooperation-id="k2">
+        </div>
+      </div>`;
+    bulk = new FinalVideoBulkDownload(makeTable());
+    bulk.bind(document.querySelector('.kooperation-video-grid'));
+  });
+
+  afterEach(() => {
+    bulk.destroy();
+    document.body.innerHTML = '';
+  });
+
+  it('erscheint erst mit einer Markierung und zählt mit', () => {
+    expect(document.getElementById('koop-final-selection-bar')).toBeNull();
+
+    haken('k1');
+    const bar = document.getElementById('koop-final-selection-bar');
+    expect(bar.style.display).toBe('flex');
+    expect(bar.querySelector('.bulk-count').textContent).toContain('1');
+    expect(bar.querySelector('[data-selection-action="finale-download"]').textContent).toContain('Finale Videos downloaden');
+
+    haken('k1', false);
+    expect(bar.style.display).toBe('none');
+  });
+
+  it('startet den Download über die Leiste und hebt die Auswahl auf', () => {
+    const spy = vi.spyOn(bulk, 'downloadSelected').mockResolvedValue();
+    haken('k1');
+    haken('k2');
+
+    document.querySelector('[data-selection-action="finale-download"]').click();
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    document.querySelector('[data-selection-deselect]').click();
+    expect(bulk.selected.size).toBe(0);
+    expect(document.querySelectorAll('.koop-final-check:checked')).toHaveLength(0);
+    expect(document.getElementById('koop-final-selection-bar').style.display).toBe('none');
+  });
+
+  it('versteckt sich auf anderen Tabs und behält die Auswahl', () => {
+    haken('k1');
+    document.querySelector('.kampagne-detail-body').dataset.workflow = 'casting';
+    bulk.syncBar();
+
+    expect(document.getElementById('koop-final-selection-bar').style.display).toBe('none');
+    expect(bulk.selected.has('k1')).toBe(true);
   });
 });

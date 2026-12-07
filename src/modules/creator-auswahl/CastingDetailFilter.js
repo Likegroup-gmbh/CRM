@@ -4,6 +4,7 @@
 import { getSourcingTabForItem, itemImReiter, SOURCING_TABS } from './sourcingTabs.js';
 import { vorschlagToItem } from './CastingVorschlagService.js';
 import { castingFilterDefs, castingFilterGroups, createCastingTableFilter } from './castingFilterSpalte.js';
+import { usableFilters } from '../../core/filterColumn/usableFilters.js';
 
 export function kannVorschlaegeSehen() {
   if (this.isKunde) return false;
@@ -62,11 +63,8 @@ export function syncTableFilter() {
     hiddenColumns: this.hiddenColumns,
     customManager: this.customColumns
   };
-  if (!this.tableFilter) {
-    this.tableFilter = createCastingTableFilter(ctx);
-    return;
-  }
-  const filters = castingFilterDefs(ctx);
+  if (!this.tableFilter) this.tableFilter = createCastingTableFilter(ctx);
+  const filters = usableFilters(castingFilterDefs(ctx), this.getDisplayItems(), this.tableFilter.getValues());
   this.tableFilter.setFilters(filters, castingFilterGroups(filters));
 }
 

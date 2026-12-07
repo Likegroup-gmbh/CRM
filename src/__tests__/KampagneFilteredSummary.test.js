@@ -123,9 +123,21 @@ describe('Live-Performance aus der Auswertung', () => {
     };
     expect(mitLivePost([], post)).toEqual([{
       id: 'p5', kooperation_id: 'k1', video_id: 'v1', plattform: 'ig_reel', account_handle: 'lena',
-      link: 'https://www.instagram.com/reel/ABC/', measured_at: '2026-11-20', metrics: { views: 10 }
+      link: 'https://www.instagram.com/reel/ABC/', measured_at: '2026-11-20', metrics: { views: 10 },
+      status: 'confirmed'
     }]);
     expect(mitLivePost([], { ...post, einheitId: 'story:s1' })[0].video_id).toBeNull();
+  });
+
+  it('Entwurf mit Link bleibt in der Liste, zählt aber nicht', () => {
+    const entwurf = {
+      id: 'p6', einheitId: 'video:v1', kooperationId: 'k1', status: 'draft',
+      plattform: 'tiktok', link: 'https://www.tiktok.com/@lena/video/1', metrics: { views: 99 }
+    };
+    const liste = mitLivePost([], entwurf);
+    expect(liste).toHaveLength(1);
+    expect(liste[0].status).toBe('draft');
+    expect(summiereLivePerformance(liste)).toEqual({ views: 0, likes: 0, comments: 0, posts: 0 });
   });
 
   it('ignoriert fehlende oder kaputte Werte', () => {

@@ -81,11 +81,12 @@ export function pickVertragForAnzeige(vertraege) {
  * Pure rendering function für die Vertrag-Zelle in der Kampagnen-Tabelle.
  * Zeigt den Vertrag-Status im TableSelect-Look (nicht klickbar: der Status
  * entsteht aus dem Vertragslauf und wird nicht von Hand gesetzt, ADR 0026).
+ * Daneben das Auge der Nutzungsrechte, sobald ein Vertrag ohne Entwurf da ist.
  */
 export function renderVertragCell(koop) {
   const vertrag = pickVertragForAnzeige(koop._vertraege);
 
-  return renderTableSelect({
+  const status = renderTableSelect({
     field: 'koop_vertrag',
     itemId: koop.id,
     value: vertrag ? getVertragStatus(vertrag) : '',
@@ -93,6 +94,8 @@ export function renderVertragCell(koop) {
     placeholder: 'Noch nicht erstellt',
     disabled: true
   });
+  const auge = renderNutzungsrechteCell(koop);
+  return auge ? `<div class="vertrag-cell">${status}${auge}</div>` : status;
 }
 
 /**

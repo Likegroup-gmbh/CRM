@@ -223,6 +223,75 @@ describe('TableSelect im Formular-Modus (input)', () => {
   });
 });
 
+describe('TableSelect: Trigger und Eintraege anpassen', () => {
+  let select;
+
+  beforeEach(() => {
+    select = new TableSelect();
+    select.init();
+  });
+
+  afterEach(() => {
+    select.destroy();
+    document.body.innerHTML = '';
+  });
+
+  const rendere = (extra = {}) => {
+    document.body.innerHTML = renderTableSelect({
+      field: 'fs', itemId: '1', value: '2', options: [
+        { value: '1', label: 'Feedbackschleife 1 · 2 Dateien' },
+        { value: '2', label: 'Feedbackschleife 2 · neu', triggerLabel: 'FS 2' },
+      ], ...extra
+    });
+  };
+
+  it('triggerLabel kuerzt nur den Trigger, das Menue behaelt den langen Text', () => {
+    rendere();
+
+    expect(document.querySelector('.table-select__label').textContent.trim()).toBe('FS 2');
+    const eintrag = document.querySelector('.table-select__panel [data-value="2"] .table-select__item-label');
+    expect(eintrag.textContent.trim()).toBe('Feedbackschleife 2 · neu');
+  });
+
+  it('triggerIcon steht im Trigger vor dem Label', () => {
+    rendere({ triggerIcon: '<svg data-test-icon></svg>' });
+
+    const trigger = document.querySelector('.table-select__trigger');
+    expect(trigger.firstElementChild.hasAttribute('data-test-icon')).toBe(true);
+  });
+
+  it('pille und zusatz werden im Eintrag gerendert, zusatzTon als Modifier', () => {
+    rendere({
+      options: [{ value: 'a', label: 'datei.mp4', pille: '9:16', zusatz: 'wird ergänzt', zusatzTon: 'warnung' }],
+    });
+
+    const eintrag = document.querySelector('.table-select__panel [data-value="a"]');
+    expect(eintrag.querySelector('.table-select__pille').textContent).toBe('9:16');
+    expect(eintrag.querySelector('.table-select__zusatz--warnung').textContent).toBe('wird ergänzt');
+  });
+
+  it('Escape bei offenem Menue schliesst es und setzt defaultPrevented (Drawer bleiben offen)', () => {
+    rendere();
+    document.querySelector('.table-select__trigger').click();
+    expect(document.querySelector('.table-select__portal')).not.toBeNull();
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+    document.dispatchEvent(escape);
+
+    expect(escape.defaultPrevented).toBe(true);
+    expect(document.querySelector('.table-select__portal')).toBeNull();
+  });
+
+  it('Escape ohne offenes Menue bleibt unberuehrt', () => {
+    rendere();
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+    document.dispatchEvent(escape);
+
+    expect(escape.defaultPrevented).toBe(false);
+  });
+});
+
 describe('tableSelectDisabled', () => {
   it('sperrt immer fuer Gaeste im Readonly-Modus', () => {
     expect(tableSelectDisabled({ gastReadonly: true })).toBe(true);

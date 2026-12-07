@@ -5,16 +5,22 @@
 // das Modul ohne Zyklus nutzen kann.
 
 // video_id, plattform, account_handle, link und measured_at für Live Link und Zahlen in der Kooperationstabelle
-export const LIVE_POST_SELECT = 'id, kooperation_id, video_id, plattform, account_handle, link, measured_at, metrics';
+export const LIVE_POST_SELECT = 'id, kooperation_id, video_id, plattform, account_handle, link, measured_at, metrics, status';
 
-/** Bestätigte Posts der Kampagne; der Scope (Produktion, Linie, Tags) filtert später über die Kooperationen. */
+/** Nur bestätigte Posts zählen. Entwürfe mit Link zeigt die Kooperationstabelle grau als Live-Link. */
+export const istBestaetigt = (p) => (p?.status ?? 'confirmed') === 'confirmed';
+
+/**
+ * Bestätigte Posts und Entwürfe mit Link; der Scope (Produktion, Linie, Tags) filtert später über
+ * die Kooperationen.
+ */
 export async function ladeLivePosts(kampagneId, { isKunde = false } = {}) {
   if (isKunde || !kampagneId) return [];
   const { data, error } = await window.supabase
     .from('kooperation_post')
     .select(LIVE_POST_SELECT)
     .eq('kampagne_id', kampagneId)
-    .eq('status', 'confirmed');
+    .or('status.eq.confirmed,and(status.eq.draft,link.not.is.null)');
   if (error) throw error;
   return data || [];
 }
@@ -25,7 +31,7 @@ const zahl = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 export function summiereLivePerformance(posts, koopIds = null) {
   const ids = koopIds ? new Set(koopIds) : null;
   return (posts || [])
-    .filter(p => !ids || ids.has(p.kooperation_id))
+    .filter(p => istBestaetigt(p) && (!ids || ids.has(p.kooperation_id)))
     .reduce((s, p) => ({
       views: s.views + zahl(p.metrics?.views),
       likes: s.likes + zahl(p.metrics?.likes),
@@ -34,10 +40,11 @@ export function summiereLivePerformance(posts, koopIds = null) {
     }), { views: 0, likes: 0, comments: 0, posts: 0 });
 }
 
-/** Post aus der Auswertung einrechnen: bestätigt rein, Entwurf oder gelöscht raus. */
+/** Post aus der Auswertung einrechnen: bestätigt oder Entwurf mit Link rein, sonst raus. */
 export function mitLivePost(posts, post, { weg = false } = {}) {
   const rest = (posts || []).filter(p => p.id !== post.id);
-  if (weg || post.status !== 'confirmed') return rest;
+  const sichtbar = post.status === 'confirmed' || (post.status === 'draft' && post.link);
+  if (weg || !sichtbar) return rest;
   const [art, ankerId] = String(post.einheitId || '').split(':');
   return [...rest, {
     id: post.id,
@@ -47,6 +54,7 @@ export function mitLivePost(posts, post, { weg = false } = {}) {
     account_handle: post.accountHandle || null,
     link: post.link || null,
     measured_at: post.measuredAt || null,
-    metrics: post.metrics || {}
+    metrics: post.metrics || {},
+    status: post.status
   }];
 }

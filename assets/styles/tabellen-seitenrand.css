@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Seitenrand der Tabellen im Kampagnen-Flow (Paper „Seitenrand: links und rechts gleich")
+
+   Pfad, Logo, Tabs, Filter und Seitenaktionen sitzen auf 24 px (produktion-zonen.css).
+   Die Tabellen laufen randlos bis zur Kante, damit die Zeilenlinien durchgehen.
+   Nur ihr Inhalt rückt auf denselben Rand:
+
+   - Auswahl-Zelle (Checkbox, Griff): 53 breit, links 24, rechts 12, linksbündig.
+   - Aktionen-Zelle: 80 breit, links 4, rechts 24, rechtsbündig. Der Text „Aktionen" und
+     das ⋯ enden so auf der Kante der Buttons darüber (Produkt anlegen, Linien-Select).
+   - Alle anderen ersten und letzten Zellen: links bzw. rechts 24.
+
+   Die Spezifität ist bewusst höher als die der Einzelregeln in tables.css, tabellen.css
+   und forms.css, die diese Zellen sonst mit 12 bis 16 px belassen.
+   ========================================================================== */
+
+.kampagne-detail-body {
+  --tabelle-rand: var(--space-lg);
+  --tabelle-auswahl-breite: 53px;
+  --tabelle-aktionen-breite: 80px;
+}
+
+/* --- Erste und letzte Zelle jeder Tabelle --- */
+
+.kampagne-detail-body .data-table.data-table th:first-child,
+.kampagne-detail-body .data-table.data-table td:first-child {
+  padding-left: var(--tabelle-rand);
+}
+
+.kampagne-detail-body .data-table.data-table th:last-child,
+.kampagne-detail-body .data-table.data-table td:last-child {
+  padding-right: var(--tabelle-rand);
+}
+
+/* --- Auswahl-Zelle (Checkbox, Griff) --- */
+
+.kampagne-detail-body .data-table.data-table th.col-checkbox:first-child,
+.kampagne-detail-body .data-table.data-table td.col-checkbox:first-child,
+.kampagne-detail-body .data-table.data-table--skripte th.col-drag:first-child,
+.kampagne-detail-body .data-table.data-table--skripte td.col-drag:first-child {
+  width: var(--tabelle-auswahl-breite);
+  min-width: var(--tabelle-auswahl-breite);
+  max-width: var(--tabelle-auswahl-breite);
+  padding-left: var(--tabelle-rand);
+  padding-right: var(--space-sm);
+  text-align: left;
+}
+
+/* Casting: Checkbox 16 + Gap 8 + Griff 20 plus 24 und 8. Die Breite ist zugleich der
+   left-Offset des Namens (--cp-sticky-2-left), er folgt der Variable. */
+.kampagne-detail-body .creator-pool-table.has-bulk-select {
+  --cp-w-drag: 76px;
+}
+
+/* Konzepte: Nummer und Vergrößern-Button linksbündig auf dem Rand */
+.kampagne-detail-body .strategie-items-table th.col-number,
+.kampagne-detail-body .strategie-items-table td.col-number {
+  padding-right: var(--space-xs);
+  text-align: left;
+}
+
+.kampagne-detail-body .strategie-items-table .col-number__stack {
+  align-items: flex-start;
+}
+
+/* Kooperationen: --grid-col-check und --grid-col-nr sind zugleich die left-Offsets der
+   sticky Spalten Nr und Creator. Die Zellen bekommen genau diese Breite, sonst schiebt sich
+   beim Querscrollen eine Spalte über die vorige. */
+.kampagne-detail-body .kooperation-video-grid {
+  --grid-col-nr: 41px;
+}
+
+.kampagne-detail-body .kooperation-video-grid.has-final-check {
+  --grid-col-check: var(--tabelle-auswahl-breite);
+}
+
+.kampagne-detail-body .kooperation-video-grid:not(.has-final-check) {
+  --grid-col-nr: var(--tabelle-auswahl-breite);
+}
+
+.kampagne-detail-body .kooperation-video-grid thead th.col-header.col-final-check,
+.kampagne-detail-body .kooperation-video-grid tbody td.grid-cell.col-final-check {
+  width: var(--tabelle-auswahl-breite);
+  min-width: var(--tabelle-auswahl-breite);
+  max-width: var(--tabelle-auswahl-breite);
+  padding-left: var(--tabelle-rand);
+  padding-right: var(--space-sm);
+  text-align: left;
+}
+
+.kampagne-detail-body .kooperation-video-grid thead th.col-header.col-nr,
+.kampagne-detail-body .kooperation-video-grid tbody td.grid-cell.col-nr {
+  max-width: var(--grid-col-nr);
+  padding-inline: 0;
+}
+
+.kampagne-detail-body .kooperation-video-grid:not(.has-final-check) thead th.col-header.col-nr,
+.kampagne-detail-body .kooperation-video-grid:not(.has-final-check) tbody td.grid-cell.col-nr {
+  padding-left: var(--tabelle-rand);
+  padding-right: var(--space-sm);
+  text-align: left;
+}
+
+/* Auswertung: Titel, Kacheln und Posts stehen auf demselben Rand wie die Tabelle darunter */
+.kampagne-detail-body .budget-tab.auswertung {
+  --auswertung-inset: var(--tabelle-rand);
+}
+
+.kampagne-detail-body .auswertung .budget-tab__section-head {
+  padding-right: var(--auswertung-inset);
+}
+
+/* --- Aktionen-Zelle --- */
+
+.kampagne-detail-body .data-table.data-table th.col-actions,
+.kampagne-detail-body .data-table.data-table td.col-actions,
+.kampagne-detail-body .kooperation-video-grid thead th.col-header.col-actions,
+.kampagne-detail-body .kooperation-video-grid tbody td.grid-cell.col-actions {
+  width: var(--tabelle-aktionen-breite);
+  min-width: var(--tabelle-aktionen-breite);
+  padding-left: var(--space-xxs);
+  padding-right: var(--tabelle-rand);
+  text-align: right;
+}
+
+.kampagne-detail-body .kooperation-video-grid td.col-actions .actions-dropdown-container {
+  justify-content: flex-end;
+}
+
+/* Casting: Freigabe sitzt direkt links der Aktionen */
+.kampagne-detail-body .creator-pool-table thead th.cp-col-freigabe,
+.kampagne-detail-body .creator-pool-table tbody tr.kategorie-col-header-row > th.cp-col-freigabe,
+.kampagne-detail-body .creator-pool-table tbody td.cp-col-freigabe {
+  right: var(--tabelle-aktionen-breite);
+}
+
+/* --- Pagination (Zeige 1-3 von 3 / Eintraege pro Seite) auf derselben Kante --- */
+
+.kampagne-detail-body .pagination-wrapper {
+  padding-left: var(--tabelle-rand);
+  padding-right: var(--tabelle-rand);
+}

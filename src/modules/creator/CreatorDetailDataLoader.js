@@ -190,7 +190,7 @@ CreatorDetail.prototype.loadCastings = async function() {
           id,
           created_at,
           angefragt, in_verhandlung, preis_zugesagt, zusage, on_hold, gebucht, absage,
-          prio_1, prio_2, abgelehnt,
+          prio_1, prio_2, abgelehnt, kunde_freigegeben, kunde_unsicher,
           liste:creator_auswahl_id (
             id,
             name,

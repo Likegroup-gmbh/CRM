@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { handleAction } from '../core/ActionsDropdownHandlers.js';
-import { renderVertraegePane } from '../modules/kampagne/KampagneDetailWorkflow.js';
+import { renderVertraegePane } from '../modules/kampagne/KampagneDetailVertraege.js';
+import { vertraegeFilterDefs } from '../modules/kampagne/vertraegeFilterSpalte.js';
+import { usableFilters } from '../core/filterColumn/usableFilters.js';
 
 const baseVertrag = {
   id: 'v1',
@@ -79,6 +81,21 @@ describe('Kampagne Vertraege-Pane', () => {
     expect(html).toContain('data-action="generate-pdf"');
     expect(html).toContain('PDF erzeugen');
     expect(html).not.toContain('data-action="anschreiben"');
+  });
+
+  it('legt die Filterspalte um die Tabelle und bietet nur Filter an, die sich unterscheiden', async () => {
+    const zweiter = { ...baseVertrag, id: 'v2', typ: 'Influencer', dropbox_file_url: 'https://x/signed.pdf' };
+    const rows = [baseVertrag, zweiter];
+    const d = detail(rows);
+    const html = await renderVertraegePane(d);
+    expect(html).toContain('data-filter-layout="vertraege"');
+    expect(html).toContain('data-pane-tabelle');
+    // Creator und Erstellt sind bei beiden gleich
+    expect(usableFilters(vertraegeFilterDefs(rows), rows).map((f) => f.id)).toEqual(['status', 'typ', 'unterschrieben']);
+
+    d._paneFilter.vertraege.setValues({ typ: ['UGC'] });
+    expect(d._paneFilter.vertraege.apply(rows).map((v) => v.id)).toEqual(['v1']);
+    d._paneFilter.vertraege.setValues({});
   });
 
   it('dispatcht vertrag-list-action fuer view, download, delete und generate-pdf', async () => {

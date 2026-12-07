@@ -1,13 +1,15 @@
 // auswertungPane.js
 // Tab „Auswertung“ der Produktion. Rendert über den generischen Pane-Lader (renderAuswertungPane),
-// bindet danach Ansicht und Ebenen-Umschalter „Linie | Produktion | Gesamte Kampagne“ im Slot der
-// Tab-Zeile. Welche Linie, wählt das Linien-Dropdown; es steht nur auf Ebene Linie da.
+// bindet danach Ansicht und Ebenen-Umschalter „Linie | Produktion | Gesamte Kampagne“ rechts in der
+// Werkzeugleiste. Welche Linie, wählt das Linien-Dropdown; es steht nur auf Ebene Linie da.
 // Ansicht und Ebene stehen in der URL (?ansicht=erfassen, ?ebene=linie|kampagne), Standardwerte fehlen dort.
 // Das Team sieht live und erfasst; Kunde und Gast sehen den Platzhalter, bis es die Report-Freigabe gibt.
 
 import { renderEmptyState } from '../../core/components/EmptyState.js';
+import { OVERFLOW_ICON, renderToolbarMenu } from '../../core/components/ToolbarMenu.js';
+import { renderSeitenButton } from '../../core/components/SeitenButton.js';
 import { bindSegmentSwitches, renderSegmentSwitch } from '../../core/components/SegmentSwitch.js';
-import { clearListenSwitch, effectiveLinie, placeListenSwitch } from '../kampagne/linienScope.js';
+import { effectiveLinie, placeListenSwitch } from '../kampagne/linienScope.js';
 import { selectionToSearch } from '../video-browser/videoBrowserSelection.js';
 import { FINAL_ID } from '../video-browser/videoBrowserFormat.js';
 import { ladeAuswertung, vergiss } from './auswertungDaten.js';
@@ -25,17 +27,45 @@ const EBENEN = [
 ];
 const EBENE_ATTR = 'data-auswertung-ebene-seg';
 const BODY = '.kampagne-detail-body[data-workflow]';
+const TAB = 'auswertung';
 
 export const zeigtAuswertung = () => window.isAdmin?.() === true || window.isMitarbeiter?.() === true;
 export const darfErfassen = () => zeigtAuswertung() && window.isInvestor?.() !== true;
 /** Karte „Kosten pro 1.000 Aufrufe“. Dieselbe Preis-Sicht wie Budget: intern und Investor ja, Kunde und Gast nie. */
 export const darfKostenSehen = () => window.canSeePricing?.() === true;
 
-/** Aktionen im Seitenkopf. Bis zur echten Freigabe ohne Funktion. */
-export function renderAuswertungChrome() {
+// Bis zur echten Report-Freigabe ohne Funktion.
+const FREIGABE_HINWEIS = 'Folgt mit der Report-Freigabe';
+
+// Slot rechts in der Werkzeugleiste für den Ebenen-Umschalter, vor der Freigabe
+const EBENE_SLOT_ID = 'kampagne-auswertung-ebene';
+
+/** Rechte Seite der Werkzeugleiste: Ebenen-Umschalter (Slot) und Primär „Für Kunden freigeben“. */
+export function renderAuswertungAktion() {
   if (!zeigtAuswertung()) return '';
-  const knopf = (label, haupt = false) => `<button type="button" class="mdc-btn${haupt ? '' : ' mdc-btn--secondary'}" disabled title="Folgt mit der Report-Freigabe">${label}</button>`;
-  return `<div class="kampagne-tab-chrome" data-chrome="auswertung">${knopf('CSV')}${knopf('PDF')}${knopf('Teilen')}${knopf('Für Kunden freigeben', true)}</div>`;
+  return `<div class="kampagne-tab-slot" id="${EBENE_SLOT_ID}"></div>
+    <button type="button" class="mdc-btn" disabled title="${FREIGABE_HINWEIS}">Für Kunden freigeben</button>`;
+}
+
+/** Ebenen-Umschalter setzen ('' leert). Ohne Werkzeugleiste (Tests, alte Seiten) im Slot der Tab-Zeile. */
+function platziereEbene(html) {
+  const eigener = document.getElementById(EBENE_SLOT_ID);
+  if (!eigener) return placeListenSwitch(html, 'auswertung-ebene', TAB).slot;
+  eigener.innerHTML = html;
+  return eigener;
+}
+
+/** Teilen als Ghost-Button der Topbar. */
+export function renderAuswertungSeitenAktionen() {
+  if (!zeigtAuswertung()) return '';
+  return renderSeitenButton({ icon: 'teilen', label: 'Teilen', title: FREIGABE_HINWEIS, disabled: true });
+}
+
+/** Export im ⋯-Menü der Topbar. */
+export function renderAuswertungMenu() {
+  if (!zeigtAuswertung()) return '';
+  const eintrag = (label) => `<button type="button" class="action-item action-disabled" role="menuitem" disabled title="${FREIGABE_HINWEIS}">${label}</button>`;
+  return renderToolbarMenu({ toggleIcon: OVERFLOW_ICON, sektion: 'Auswertung', itemsHtml: `${eintrag('CSV')}${eintrag('PDF')}` });
 }
 
 /** Mit nur einer Linie ist die Linie die Produktion, dann gibt es die Ebene nicht. */
@@ -165,9 +195,9 @@ function setzeEbenenSchalter(detail) {
   const s = detail._auswertung;
   s.loeseEbene?.();
   s.loeseEbene = null;
-  if (s.zustand.ansicht !== 'report') { clearListenSwitch(); return; }
+  if (s.zustand.ansicht !== 'report') { platziereEbene(''); return; }
   const html = renderSegmentSwitch({ id: 'ebene', options: ebenenVon(detail), value: s.zustand.ebene, attr: EBENE_ATTR });
-  const { slot } = placeListenSwitch(html, 'auswertung-ebene');
+  const slot = platziereEbene(html);
   if (slot) s.loeseEbene = bindSegmentSwitches(slot, (_id, ebene) => { void setze(detail, { ebene }); }, { attr: EBENE_ATTR });
 }
 
@@ -279,7 +309,7 @@ export function unmountAuswertungPane(detail, { verlassen = false } = {}) {
     s.zaehler = new Map([...s.root.querySelectorAll('[data-count]')].map(el => [el.dataset.count, parseFloat(el.dataset.countValue)]));
   }
   s.root = null;
-  clearListenSwitch();
+  platziereEbene('');
   if (verlassen) {
     const body = document.querySelector(BODY);
     if (body) delete body.dataset.auswertungEbene;

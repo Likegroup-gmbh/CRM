@@ -368,10 +368,10 @@ export class KampagneKooperationenVideoTable {
     this._uploadDrawer?.destroy();
     this._linkSkriptDrawer?.destroy?.();
     this._settingsDrawer?.removeDrawer();
+    this._finalBulkDownload?.destroy();
 
     const container = document.querySelector('.kooperation-video-grid');
     if (container) CustomDatePicker.destroy(container);
-
 
     this.uiHelpers.destroy();
     this.columnDragHandler.destroy();

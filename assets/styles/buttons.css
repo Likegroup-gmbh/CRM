@@ -136,6 +136,24 @@ button.is-submit-locked,
   border: 1px solid var(--gray-400);
 }
 
+/* ===== MDC GHOST BUTTON =====
+   Ohne Rahmen und Fläche, für Seitenaktionen (Teilen, Spalten). Icon gray-600, Text gray-700. */
+
+.mdc-btn--ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--gray-700);
+}
+
+.mdc-btn--ghost svg {
+  color: var(--gray-600);
+}
+
+.mdc-btn--ghost:hover:not([disabled]),
+.mdc-btn--ghost[aria-expanded="true"] {
+  background: var(--gray-100);
+}
+
 /* ===== MDC DISABLED (Combo-Class) =====
    Ausgegraut fuer jede Variante: .mdc-btn .mdc-btn--secondary .mdc-btn--disabled.
    Optik nur ueber die Klasse; das disabled-Attribut sperrt den Klick zusaetzlich. */

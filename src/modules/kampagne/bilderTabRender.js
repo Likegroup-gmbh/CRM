@@ -1,138 +1,142 @@
 // bilderTabRender.js
-// HTML des Stills-Tabs im VideoUploadDrawer: Upload-Pane, Warteschlange
-// und die Liste vorhandener Stills (gruppiert nach Video).
+// Inhalt des Stills-Tabs im Upload-Drawer (`h` = BilderTabHandler): Stills dieses Videos je
+// Feedbackschleife und Finale, danach unzugeordnete Stills und die anderer Videos der Kooperation
+// (mit Zuordnung). Raster mit quadratischen Kacheln.
 
-import {
-  escapeHtml, MAX_VERSIONS, mdcBtnIcon, ICON_UPLOAD_16,
-} from '../../core/VideoUploadUtils.js';
-import { icon } from '../../core/icons/IconSystem.js';
-
-function existingSection() {
-  return `
-          <div class="existing-images-section" id="existing-images-section">
-            <div class="existing-images-header">
-              <span class="existing-images-title">Vorhandene Stills</span>
-              <span class="existing-images-count" id="existing-images-count"></span>
-            </div>
-            <div class="existing-images-list" id="existing-images-list">
-              <div class="existing-images-loading">Lade...</div>
-            </div>
-          </div>`;
-}
-
-function footer() {
-  return `
-          <div class="drawer-footer bilder-upload-drawer-footer">
-            <button type="button" class="mdc-btn mdc-btn--cancel" id="bilder-upload-cancel-btn">Abbrechen</button>
-            <button type="button" class="mdc-btn mdc-btn--create" id="bilder-upload-submit-btn" disabled>
-              ${mdcBtnIcon(ICON_UPLOAD_16)}
-              <span class="mdc-btn__label">Hochladen</span>
-            </button>
-          </div>`;
-}
-
-export function bilderUploadPane(activeTab) {
-  return `
-      <div id="upload-tab-bilder" style="${activeTab !== 'bilder' ? 'display:none' : ''}">
-        <div class="bilder-upload-drawer-content">
-          <div class="upload-dropzone" id="bilder-upload-dropzone">
-            <div class="dropzone-content">
-              ${icon('photo')}
-              <p class="dropzone-text">Stills hierher ziehen oder <button type="button" class="dropzone-browse-btn" id="bilder-browse-btn">Dateien auswählen</button></p>
-              <p class="dropzone-hint">Alle Bildformate – max. 50 MB pro Bild</p>
-            </div>
-            <input type="file" id="bilder-upload-file-input" accept="image/*" multiple style="display:none"/>
-          </div>
-
-          <div class="upload-file-list" id="bilder-preview-list"></div>
-
-          <div class="upload-progress-container" id="bilder-upload-progress" style="display:none;">
-            <div class="upload-progress-bar">
-              <div class="upload-progress-fill" id="bilder-upload-progress-fill" style="width:0%"></div>
-            </div>
-            <div class="upload-progress-text" id="bilder-upload-progress-text">Wird hochgeladen...</div>
-          </div>
-
-          <div class="upload-error-msg" id="bilder-upload-error" style="display:none;"></div>
-${footer()}
-${existingSection()}
-        </div>
-      </div>
-    `;
-}
-
-function versionOptionsHtml(item, existingVersions) {
-  const allVersions = Array.from({ length: MAX_VERSIONS }, (_, i) => i + 1);
-  let html = allVersions.map(v => {
-    const exists = existingVersions.includes(v);
-    const label = exists ? `Feedbackschleife ${v} (hinzufügen)` : `Feedbackschleife ${v}`;
-    const selected = !item.isFinal && v === item.versionNumber ? ' selected' : '';
-    return `<option value="${v}"${selected}>${label}</option>`;
-  }).join('');
-  html += `<option value="final"${item.isFinal ? ' selected' : ''}>Finale Version</option>`;
-  return html;
-}
-
-export function fileQueueHtml(queue, existingVersions) {
-  return queue.map((item, i) => `
-      <div class="upload-file-item video-queue-item">
-        <div class="file-info">
-          <span class="file-name">${escapeHtml(item.file.name)}</span>
-          <span class="file-size">${(item.file.size / 1024 / 1024).toFixed(1)} MB</span>
-        </div>
-        <div class="video-queue-variant">
-          <input type="text" class="form-input bilder-variant-name-input" data-idx="${i}"
-            value="${escapeHtml(item.variantName || '')}" placeholder="Varianten-Name" maxlength="120"/>
-        </div>
-        <div class="video-queue-selects">
-          <select class="form-input bilder-version-select" data-idx="${i}">${versionOptionsHtml(item, existingVersions)}</select>
-        </div>
-        <button type="button" class="file-remove-btn bilder-file-remove" data-idx="${i}" title="Entfernen">&times;</button>
-      </div>
-    `).join('');
-}
+import { MAX_VERSIONS } from '../../core/VideoUploadUtils.js';
+import { escapeHtml as esc } from '../../core/format.js';
+import { aktionsZeileHtml, dropzoneHtml, eintraegeHtml, gruppeHtml } from './upload/uploadBausteine.js';
+import { anzahl, assetName, datumText, groesseText, metaText, rundeKurz } from './upload/uploadFormat.js';
 
 const videoLabel = v => `Video ${v.position || 1}${v.thema ? ` – ${v.thema}` : ''}`;
 
-function existingImageHtml(img, videos, trashIcon) {
-  const sizeMB = img.file_size ? (img.file_size / 1024 / 1024).toFixed(1) + ' MB' : '';
-  const name = img.file_name || img.file_path?.split('/').pop() || '?';
-  const versionLabel = img.is_final ? 'Finale' : `FS${img.version_number || 1}`;
-  const currentBadge = img.is_current && !img.is_final ? ' <span class="version-badge version-badge--current">aktuell</span>' : '';
-  const videoSelect = videos.length > 0 ? `
-              <select class="existing-image-video-select" data-id="${img.id}" title="Video zuordnen">
-                <option value="">Nicht zugeordnet</option>
-                ${videos.map(v => `<option value="${v.id}" ${img.video_id === v.id ? 'selected' : ''}>${escapeHtml(videoLabel(v))}</option>`).join('')}
-              </select>` : '';
-  return `
-          <div class="existing-image-item existing-storys-asset-item">
-            <div class="existing-image-info">
-              <span class="existing-image-name">${escapeHtml(name)}${img.variant_name ? ` · ${escapeHtml(img.variant_name)}` : ''} · ${versionLabel}${currentBadge}${sizeMB ? ` · ${sizeMB}` : ''}</span>
-            </div>
-            <div class="existing-asset-actions">
-              ${videoSelect}
-              <button type="button" class="existing-image-delete" data-id="${img.id}" title="Löschen">${trashIcon}</button>
-            </div>
-          </div>`;
+function videoChip(h, img) {
+  const videos = h._koopVideos();
+  if (!videos.length) return [];
+  return [{
+    feld: 'bilder-video-select',
+    itemId: img.id,
+    titel: 'Video zuordnen',
+    label: videos.find(v => v.id === img.video_id) ? videoLabel(videos.find(v => v.id === img.video_id)) : 'Video zuordnen',
+    optionen: [{ value: '', label: 'Nicht zugeordnet', selected: !img.video_id }]
+      .concat(videos.map(v => ({ value: v.id, label: videoLabel(v), selected: img.video_id === v.id }))),
+  }];
 }
 
-/** Vorhandene Stills; mit Videos gruppiert, Unzugeordnete zuletzt. */
-export function existingImagesHtml(images, videos) {
-  const trashIcon = icon('trash-alt');
-  const item = (img) => existingImageHtml(img, videos, trashIcon);
-  if (videos.length === 0) return images.map(item).join('');
+function bestandEintrag(h, img, { zuordnen = false } = {}) {
+  const key = `still:${img.id}`;
+  return {
+    art: 'bestand',
+    key,
+    name: assetName(img),
+    metaHtml: esc(metaText(datumText(img.created_at), groesseText(img.file_size))),
+    posterKey: key,
+    poster: h._posterSpeicher.url(key),
+    typIcon: 'photo',
+    tags: h._istFrisch(img) ? [{ text: 'Hochgeladen', ton: 'success' }] : [],
+    chips: zuordnen ? videoChip(h, img) : [],
+    aktionen: [{ aktion: 'loeschen', icon: 'trash-alt', titel: 'Löschen', klasse: 'existing-image-delete', attrs: ` data-id="${esc(img.id)}"` }],
+  };
+}
 
-  const groups = [];
-  for (const v of videos) {
-    const imgs = images.filter(i => i.video_id === v.id);
-    if (imgs.length) groups.push({ label: videoLabel(v), imgs });
-  }
-  const unassigned = images.filter(i => !i.video_id || !videos.some(v => v.id === i.video_id));
-  if (unassigned.length) groups.push({ label: 'Nicht zugeordnet', imgs: unassigned });
+function versionChip(h, q, idx) {
+  const optionen = Array.from({ length: MAX_VERSIONS }, (_, k) => k + 1).map(v => ({
+    value: String(v),
+    label: `Feedbackschleife ${v}`,
+    zusatz: h._existingVersions.includes(v) ? 'hinzufügen' : 'neu',
+    selected: !q.isFinal && q.versionNumber === v,
+  }));
+  optionen.push({ trenner: true }, { value: 'final', label: 'Finale Version', selected: !!q.isFinal });
+  return { feld: 'bilder-version-select', itemId: idx, label: q.isFinal ? 'Finale' : rundeKurz(q.versionNumber), titel: 'Ablage', optionen };
+}
 
-  return groups.map(g => `
-          <div class="existing-images-group">
-            <div class="existing-images-group-title">${escapeHtml(g.label)}</div>
-            ${g.imgs.map(item).join('')}
-          </div>`).join('');
+function neuEintrag(h, q, idx) {
+  const z = h._neuEintrag(q, idx, { chips: h._isUploadingImages ? [] : [versionChip(h, q, idx)], typIcon: 'photo', removeKlasse: 'bilder-file-remove' });
+  z.format = null;
+  if (!h._isUploadingImages) return z;
+  z.aktionen = [];
+  z.chips = [];
+  if (q.status === 'laeuft') z.fortschritt = { prozent: q.prozent || 0, text: 'Wird hochgeladen …' };
+  else z.metaHtml = esc(metaText(groesseText(q.file.size), q.status === 'fertig' ? 'Fertig' : 'Wartet'));
+  z.art = q.status === 'laeuft' ? 'laeuft' : (q.status === 'fertig' ? 'fertig' : 'wartet');
+  return z;
+}
+
+function zielInhalt(h, bestand, ablage) {
+  const neu = h._queue.map((q, i) => neuEintrag(h, q, i));
+  return `
+    <div class="ud-ablage">
+      ${dropzoneHtml({ id: 'bilder-upload-dropzone', was: 'Bilder', iconName: 'photo', hinweis: `Ablage: ${ablage} · JPG, PNG, WebP, HEIC · max. 50 MB pro Bild` })}
+    </div>
+    ${h._meldungenHtml()}
+    ${eintraegeHtml([...neu, ...bestand], h.ansicht, { id: 'bilder-preview-list', quadrat: true })}`;
+}
+
+const FINALE_LEER = {
+  art: 'leer',
+  key: 'leer:finale',
+  typIcon: 'photo',
+  name: 'Finales Still',
+  metaHtml: 'Noch keine Datei',
+  knopf: { aktion: 'finale-waehlen', label: 'Datei wählen' },
+};
+
+function gruppe(h, { schluessel, titel, punkt, badge = null, bilder, zuordnen = false, standardOffen, ziel = null, leer = null }) {
+  const bestand = bilder.map(img => bestandEintrag(h, img, { zuordnen }));
+  if (!bestand.length && !ziel && leer) bestand.push(leer);
+  const neu = ziel ? h._queue.length : 0;
+  return gruppeHtml({
+    schluessel,
+    titel,
+    punkt,
+    badge,
+    zaehler: metaText(bilder.length ? anzahl(bilder.length, 'Bild', 'Bilder') : '', neu ? `${neu} neu` : ''),
+    offen: h._gruppeOffen(schluessel, ziel ? true : standardOffen),
+    inhalt: ziel ? zielInhalt(h, bestand, ziel) : eintraegeHtml(bestand, h.ansicht, { quadrat: true }),
+  });
+}
+
+function rundenZeile(max, ziel) {
+  if (max === 0) return '';
+  if (ziel > max) return aktionsZeileHtml({ aktion: 'runde-zurueck', iconName: 'undo', text: `Doch in Feedbackschleife ${max} ablegen` });
+  if (max >= MAX_VERSIONS) return '';
+  return aktionsZeileHtml({ aktion: 'runde-starten', iconName: 'plus', text: `Feedbackschleife ${max + 1} starten` });
+}
+
+export function bilderTabInhaltHtml(h) {
+  if (!h._initialized) return '<div class="ud-laden">Lade …</div>';
+  const liste = h.ansicht === 'liste';
+  const videoId = h.drawer.videoId;
+  const eigene = h._existingImages.filter(i => videoId && i.video_id === videoId);
+  const loops = eigene.filter(i => !i.is_final);
+  const finals = eigene.filter(i => i.is_final);
+  const max = Math.max(0, ...h._existingVersions);
+  const ziel = h._ziel();
+  const finaleOben = !!h.drawer.preselectFinal;
+  const runden = new Set(loops.map(i => i.version_number || 1));
+  if (!finaleOben) runden.add(ziel);
+
+  const rundenHtml = [...runden].sort((a, b) => b - a).map(r => gruppe(h, {
+    schluessel: `fs-${r}`,
+    titel: `Feedbackschleife ${r}`,
+    punkt: r >= max ? 'aktuell' : 'alt',
+    badge: r === max ? { text: 'aktuell', ton: 'success' } : (r > max ? { text: 'neu', ton: 'info' } : null),
+    bilder: loops.filter(i => (i.version_number || 1) === r),
+    standardOffen: liste || r === max,
+    ziel: !finaleOben && r === ziel ? `Feedbackschleife ${r}` : null,
+  }));
+  const finaleHtml = gruppe(h, {
+    schluessel: 'finale', titel: 'Finale Version', punkt: 'finale', bilder: finals,
+    standardOffen: true, ziel: finaleOben ? 'Finale Version' : null, leer: FINALE_LEER,
+  });
+
+  const fremd = h._existingImages.filter(i => !eigene.includes(i));
+  const ohneVideo = fremd.filter(i => !i.video_id);
+  const andere = fremd.filter(i => i.video_id);
+  const rest = [
+    ohneVideo.length ? gruppe(h, { schluessel: 'ohne', titel: 'Nicht zugeordnet', punkt: 'alt', bilder: ohneVideo, zuordnen: true, standardOffen: true }) : '',
+    andere.length ? gruppe(h, { schluessel: 'andere', titel: 'Andere Videos', punkt: 'alt', bilder: andere, zuordnen: true, standardOffen: false }) : '',
+  ];
+  const gruppen = finaleOben ? [finaleHtml, ...rundenHtml] : [...rundenHtml, finaleHtml];
+  return `${finaleOben ? '' : rundenZeile(max, ziel)}${gruppen.join('')}${rest.join('')}`;
 }

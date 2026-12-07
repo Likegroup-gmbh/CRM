@@ -32,7 +32,8 @@ describe('Link: was „Abrufen“ kann', () => {
     ['instagram.com/reel/abc', 'Der Link muss mit https:// beginnen.'],
     ['https://www.instagram.com/stories/creator1/3456789/', /Stories liefert die Instagram-API nicht/],
     ['https://www.tiktok.com/@creator1/video/123', /TikTok ist nicht angebunden/],
-    ['https://youtu.be/abc', 'Abrufen geht nur mit Instagram-Links.'],
+    ['https://youtu.be/abc', /YouTube ist nicht angebunden/],
+    ['https://example.com/post/1', 'Abrufen geht nur mit Instagram-Links.'],
     ['https://www.instagram.com/creator1/', /Im Link fehlt der Post/]
   ])('%s → gesperrt', (link, grund) => {
     expect(abrufGrund(link)).toEqual(typeof grund === 'string' ? grund : expect.stringMatching(grund));

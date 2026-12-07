@@ -1,10 +1,18 @@
 // storysTabSlots.js
-// Story-Slots im Storys-Tab des VideoUploadDrawers: laden, anzeigen, Slot löschen.
+// Story-Slots im Storys-Tab des Upload-Drawers: laden, einzelne Datei löschen, leeren Slot löschen.
 // Mixin über installStorysTabSlots(proto).
 
 import { ablageDateiLoeschen } from '../../core/ablage/ablageApi.js';
 import { istSharePoint, mitAblage } from '../../core/ablage/ablageLink.js';
-import { storySlotsHtml } from './storysTabRender.js';
+import { updateCurrentFlagsForSlot } from '../../core/uploadJobs/runStorysUploadJob.js';
+
+async function zeileLoeschen(asset) {
+  // SharePoint: Zeile direkt nach ihrer Datei löschen. Quelle und Finale teilen die Datei,
+  // der Server löscht sie erst, wenn keine andere Zeile mehr auf sie zeigt.
+  if (istSharePoint(asset)) await ablageDateiLoeschen('story', asset.id);
+  const { error } = await window.supabase.from('kooperation_story_asset').delete().eq('id', asset.id);
+  if (error) throw error;
+}
 
 export function installStorysTabSlots(proto) {
   proto._loadStorySlots = async function () {
@@ -22,7 +30,7 @@ export function installStorysTabSlots(proto) {
       if (slotIds.length > 0) {
         const { data: assetData } = await window.supabase
           .from('kooperation_story_asset')
-          .select(mitAblage('id, story_id, file_url, file_path, file_name, file_size, version_number, is_current, is_final, variant_name', 'ablage'))
+          .select(mitAblage('id, story_id, file_url, file_path, file_name, file_size, version_number, is_current, is_final, variant_name, created_at', 'ablage'))
           .in('story_id', slotIds);
         assets = assetData || [];
       }
@@ -46,41 +54,38 @@ export function installStorysTabSlots(proto) {
     }
   };
 
-  proto._refreshStoryVersionDropdown = function () {
-    this._renderExistingSlots();
-  };
-
   proto._loadExistingStorys = async function () {
     this._storySlots = await this._loadStorySlots();
-    this._renderExistingSlots();
+    this._initialized = true;
+    this._rendern();
   };
 
-  proto._renderExistingSlots = function () {
-    const listEl = document.getElementById('existing-storys-list');
-    const countEl = document.getElementById('existing-storys-count');
-
-    if (countEl) countEl.textContent = `(${this._storySlots.length})`;
-    if (!listEl) return;
-
-    listEl.innerHTML = this._storySlots.length
-      ? storySlotsHtml(this._storySlots)
-      : '<div class="existing-images-empty">Keine Storys vorhanden</div>';
+  /** Eine Datei löschen; war es die letzte des Slots, verschwindet der Slot mit. */
+  proto._deleteAsset = async function (assetId) {
+    const slot = this._storySlots.find(s => s.assets.some(a => a.id === assetId));
+    const asset = slot?.assets.find(a => a.id === assetId);
+    if (!asset) return;
+    const zeile = this._pane()?.querySelector(`[data-key="story:${assetId}"]`);
+    zeile?.classList.add('is-loeschen');
+    try {
+      await zeileLoeschen(asset);
+      if (slot.assets.length === 1) {
+        await this._deleteSlot(slot.id);
+        return;
+      }
+      if (!asset.is_final) await updateCurrentFlagsForSlot(slot.id);
+      await this._loadExistingStorys();
+    } catch (err) {
+      console.error('Story löschen fehlgeschlagen:', err);
+      zeile?.classList.remove('is-loeschen');
+      this.showError(err.message || 'Löschen fehlgeschlagen');
+    }
   };
 
   proto._deleteSlot = async function (slotId) {
-    const slotEl = document.querySelector(`.existing-story-slot-delete[data-slot-id="${slotId}"]`)?.closest('.existing-storys-slot-item');
-    if (slotEl) slotEl.style.opacity = '0.5';
-
     try {
       const slot = this._storySlots.find(s => s.id === slotId);
-
-      // SharePoint: Zeile direkt nach ihrer Datei löschen. Quelle und Finale teilen die Datei,
-      // der Server löscht sie erst, wenn keine andere Zeile mehr auf sie zeigt.
-      for (const asset of (slot?.assets || []).filter(istSharePoint)) {
-        await ablageDateiLoeschen('story', asset.id);
-        const { error } = await window.supabase.from('kooperation_story_asset').delete().eq('id', asset.id);
-        if (error) throw error;
-      }
+      for (const asset of (slot?.assets || []).filter(istSharePoint)) await zeileLoeschen(asset);
 
       // Slot weg, restliche Zeilen (Altbestand) per CASCADE
       await window.supabase
@@ -100,13 +105,10 @@ export function installStorysTabSlots(proto) {
           .eq('id', this.drawer.videoId);
         this.drawer.onStorysCleared?.();
       }
-
-      this._storySlots = await this._loadStorySlots();
-      this._renderExistingSlots();
+      await this._loadExistingStorys();
     } catch (err) {
       console.error('Story-Slot löschen fehlgeschlagen:', err);
-      this._showStorysError(err.message || 'Löschen fehlgeschlagen');
-      if (slotEl) slotEl.style.opacity = '';
+      this.showError(err.message || 'Löschen fehlgeschlagen');
     }
   };
 }

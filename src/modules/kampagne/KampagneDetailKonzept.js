@@ -1,57 +1,45 @@
 // KampagneDetailKonzept.js
 // Mountet das volle Konzept-Worksheet in den Kampagnen-Workflow-Pane.
 
-import { effectiveLinie, leerHinweis, renderListenSwitch, bindListenSwitch, placeListenSwitch, clearListenSwitch } from './linienScope.js';
+import { effectiveLinie, leerHinweis, renderListenSwitch, bindListenSwitch, placeListenSwitch, clearListenSwitch, listeSlot } from './linienScope.js';
 import { StrategieDetail } from '../strategie/StrategieDetail.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { mountKonzeptEinreichungen } from '../einladung/konzeptEinreichungen.js';
-import { istStaff } from '../einladung/EinreichungInbox.js';
-import { ViewModeToggle } from '../../core/components/ViewModeToggle.js';
 import { bumpPaneGen, isPaneGenCurrent, paneGeneration } from './KampagneDetailWorkflow.js';
 import { offeneId, setzeOffen } from './produktionTabDetail.js';
 import { scopeKoopsByLinie as scopeMitAltbestand } from '../produktion/ProduktionService.js';
+import { ANSICHT_IDEEN, ANSICHT_KONZEPT, aktuelleAnsicht, renderKonzeptAnsichtSwitch } from './konzeptAnsicht.js';
+import { TAB_MENU_ID, TAB_TOOLS_ID, TAB_VIEW_ID, clearTabChrome, einfrieren, restoreTabGeruest } from './workflowChromeGeruest.js';
 
 const LISTE_ATTR = 'data-konzept-liste';
-const ANSICHT_KONZEPT = 'konzept';
-const ANSICHT_IDEEN = 'ideen';
+const TAB = 'konzepte';
 const SPINNER = '<div class="table-loading-container"><div class="table-loading-spinner"></div></div>';
 
 function getKonzeptTools() {
-  return document.getElementById('kampagne-konzept-tools');
+  return document.getElementById(TAB_TOOLS_ID[TAB]);
+}
+
+function getKonzeptView() {
+  return document.getElementById(TAB_VIEW_ID[TAB]);
+}
+
+function getKonzeptMenu() {
+  return document.getElementById(TAB_MENU_ID[TAB]);
 }
 
 export function unmountKonzeptWorksheet(detail) {
-  bumpPaneGen(detail, 'konzepte');
+  bumpPaneGen(detail, TAB);
   if (detail.konzeptWorksheet) {
     detail.konzeptWorksheet.destroy();
     detail.konzeptWorksheet = null;
   }
-  const tools = getKonzeptTools();
-  if (tools) {
-    tools.innerHTML = '';
-    tools.style.display = '';
+  restoreTabGeruest(TAB, detail);
+  const sichtbar = aktuelleAnsicht(detail) !== ANSICHT_IDEEN;
+  for (const slot of [getKonzeptTools(), getKonzeptView(), getKonzeptMenu()]) {
+    if (slot) slot.hidden = !sichtbar;
   }
-  clearListenSwitch();
-}
-
-/** Aktive Ansicht: „Creator-Ideen“ gibt es nur für Staff, sonst immer das Konzept. */
-function aktuelleAnsicht(detail) {
-  return detail._konzeptAnsicht === ANSICHT_IDEEN && istStaff() ? ANSICHT_IDEEN : ANSICHT_KONZEPT;
-}
-
-/** Switch „Konzept | Creator-Ideen“ (gleiche Optik wie Liste/Grid-Switch). */
-function renderAnsichtSwitch(detail) {
-  if (!istStaff()) return '';
-  const ideen = aktuelleAnsicht(detail) === ANSICHT_IDEEN;
-  return ViewModeToggle.render([
-    { buttonId: 'btn-konzept-ansicht-konzept', label: 'Konzept', title: 'Videoideen des Konzepts', active: !ideen },
-    {
-      buttonId: 'btn-konzept-ansicht-ideen',
-      label: 'Creator-Ideen <span class="tab-count" data-ideen-zaehler style="display:none"></span>',
-      title: 'Von Creatorn eingereichte Ideen',
-      active: ideen
-    }
-  ]);
+  // Ansicht-Switch und Konzept-Dropdown bleiben bis zum nächsten Mounten stehen, nur ohne Klicks
+  einfrieren(listeSlot(TAB));
 }
 
 /** Zeigt je nach Ansicht Worksheet (samt Add-Buttons) oder die Ideen-Tabelle. */
@@ -60,7 +48,10 @@ function applyAnsicht(detail, pane) {
   const show = (el, on) => { if (el) el.style.display = on ? '' : 'none'; };
   show(pane.querySelector('.kampagne-konzept-worksheet'), !ideen);
   show(pane.querySelector('[data-konzept-ideen]'), ideen);
-  show(getKonzeptTools(), !ideen);
+  // Tab-Slots per hidden: die :has()-Regel in components.css liest kein style-Attribut
+  for (const slot of [getKonzeptTools(), getKonzeptView(), getKonzeptMenu()]) {
+    if (slot) slot.hidden = ideen;
+  }
   document.querySelectorAll('#btn-konzept-ansicht-konzept, #btn-konzept-ansicht-ideen').forEach((btn) => {
     btn.classList.toggle('active', (btn.id === 'btn-konzept-ansicht-ideen') === ideen);
   });
@@ -157,6 +148,7 @@ export async function mountKonzeptPane(detail) {
 
     if (!listen.length) {
       dropWorksheet(prefetched?.worksheet, detail);
+      clearTabChrome(TAB);
       // Ohne Konzept bleiben die Creator-Ideen trotzdem sichtbar (Prüfen weist auf das fehlende Konzept hin).
       const shell = renderKonzeptShell(detail, [], null, renderEmptyKonzept(detail));
       pane.innerHTML = shell.html;
@@ -186,7 +178,8 @@ export async function mountKonzeptPane(detail) {
   } catch (error) {
     console.error('❌ KAMPAGNEDETAIL: Konzept-Pane fehlgeschlagen:', error);
     if (pane.isConnected) {
-      clearListenSwitch();
+      clearListenSwitch(TAB);
+      if (isPaneGenCurrent(detail, TAB, gen)) clearTabChrome(TAB);
       pane.innerHTML = renderEmptyState({
         icon: 'info',
         title: 'Fehler beim Laden',
@@ -227,7 +220,7 @@ function renderKonzeptShell(detail, listen, selectedId, worksheetHtml = '') {
   const dropdown = listen.length > 1
     ? renderListenSwitch({ items: listen, activeId: selectedId, itemAttr: LISTE_ATTR, title: 'Konzept wechseln' })
     : '';
-  const { slot, inline } = placeListenSwitch(`${renderAnsichtSwitch(detail)}${dropdown}`, 'kampagne-konzept-listen-switcher');
+  const { slot, inline } = placeListenSwitch(`${renderKonzeptAnsichtSwitch(detail)}${dropdown}`, 'kampagne-konzept-listen-switcher', TAB);
 
   return {
     slot,
@@ -250,6 +243,9 @@ function bindSwitcher(detail, pane, slot) {
       detail.konzeptWorksheet.destroy();
       detail.konzeptWorksheet = null;
     }
+    einfrieren(getKonzeptTools());
+    einfrieren(getKonzeptView());
+    einfrieren(getKonzeptMenu());
     await mountWorksheet(detail, root, strategieId);
   });
 }
@@ -263,6 +259,8 @@ async function mountWorksheet(detail, root, strategieId, existing) {
     await worksheet.init(strategieId, {
       root,
       chromeRoot: getKonzeptTools(),
+      viewRoot: getKonzeptView(),
+      menuRoot: getKonzeptMenu(),
       embedded: true
     });
   } catch (error) {

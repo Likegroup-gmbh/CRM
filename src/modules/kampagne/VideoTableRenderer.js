@@ -8,9 +8,7 @@ import {
   escapeHtml,
   renderVideoFieldStack,
   renderVideoDatePicker,
-  renderExtraKostenInner,
   renderVideoNrInner,
-  renderVkInner,
   renderVideoTypInner,
   renderThemaInner,
   renderOrganicPaidInner,
@@ -24,8 +22,6 @@ import {
   renderFeedbackInner
 } from './videoTableFieldCells.js';
 import {
-  renderIdeeStrategieInner,
-  renderSkriptCell,
   renderContentCell,
   renderStillsCell,
   renderFinaleVersionCell
@@ -36,12 +32,12 @@ import {
   renderCreatorInner,
   renderKoopNameInner,
   renderTagsInner,
-  renderProduktInner,
   renderLieferadresseInner,
   renderActionsInner,
   renderStatusSelect as renderStatusSelectCell
 } from './videoTableKoopCells.js';
-import { POST_ZAHL_SPALTEN, postsDesVideos, renderLivePostsInner, renderPostZahlInner } from './videoTablePostCells.js';
+import { POST_ZAHL_SPALTEN, postsDesVideos, renderPostZahlInner } from './videoTablePostCells.js';
+import { neueSpaltenRenderer } from './videoTableNeueSpalten.js';
 
 export { COPY_ICON, CHECK_ICON };
 
@@ -208,7 +204,7 @@ export class VideoTableRenderer {
     // der Reihenfolge aus getOrderedColumns (Custom Columns stehen mitten
     // drin, nicht als Block vor den Aktionen). Sonst wandert beim
     // Spalten-Drag nur der Header und der Body bleibt in der alten Reihenfolge.
-    const ctx = { t, koop, videos, allVideosCount: allVideos.length, creator, canViewCreator, formatDate, rowNumber, hinweis };
+    const ctx = { t, koop, videos, allVideos, allVideosCount: allVideos.length, creator, canViewCreator, formatDate, rowNumber, hinweis };
     const cells = getOrderedColumns(t.store)
       .map(col => this._renderBodyCell(col, ctx))
       .join('\n');
@@ -257,20 +253,15 @@ export class VideoTableRenderer {
       'col-koop-name': (c) => this._td(c, 'col-koop-name', renderKoopNameInner(c.koop), 'read-only cell-centered'),
       'col-status': (c) => this._td(c, 'col-status', renderStatusSelectCell(c.t, c.koop), 'cell-centered'),
       'col-tags': (c) => this._td(c, 'col-tags', renderTagsInner(c.koop), 'cell-centered'),
-      'col-extra-kosten': (c) => this._td(c, 'col-extra-kosten', renderExtraKostenInner(c.koop), 'read-only cell-centered'),
       'col-vertrag': (c) => this._td(c, 'col-vertrag', renderVertragCell(c.koop), 'cell-centered'),
       'col-nutzungsrechte': (c) => this._td(c, 'col-nutzungsrechte', renderNutzungsrechteCell(c.koop), 'cell-centered'),
       'col-start-datum': (c) => this._td(c, 'col-start-datum', c.formatDate(c.koop.created_at), 'read-only cell-centered'),
       'col-video-nr': (c) => this._stackTd(c, 'col-video-nr', (video, index) => renderVideoNrInner(c, video, index), 'video-stack-cell video-stack-cell--center'),
-      'col-vk-video': (c) => this._stackTd(c, 'col-vk-video', (video) => renderVkInner(video), 'video-stack-cell video-stack-cell--center'),
       'col-video-script-deadline': (c) => this._stackTd(c, 'col-video-script-deadline', (video) => renderVideoDatePicker(c.t, video, 'skript_deadline', 'Script Deadline'), 'video-stack-cell video-stack-cell--center'),
       'col-video-content-deadline': (c) => this._stackTd(c, 'col-video-content-deadline', (video) => renderVideoDatePicker(c.t, video, 'content_deadline', 'Content Deadline'), 'video-stack-cell video-stack-cell--center'),
       'col-video-typ': (c) => this._stackTd(c, 'col-video-typ', (video) => renderVideoTypInner(video), 'video-stack-cell video-stack-cell--center'),
       'col-thema': (c) => this._stackTd(c, 'col-thema', (video) => renderThemaInner(c, video)),
-      'col-idee-strategie': (c) => this._stackTd(c, 'col-idee-strategie', (video) => renderIdeeStrategieInner(c, video), 'video-stack-cell video-stack-cell--center'),
-      'col-skript': (c) => this._stackTd(c, 'col-skript', (video) => renderSkriptCell(c.koop, video, c.t), 'video-stack-cell video-stack-cell--center'),
       'col-organic-paid': (c) => this._stackTd(c, 'col-organic-paid', (video) => renderOrganicPaidInner(c, video), 'video-stack-cell video-stack-cell--center'),
-      'col-produkt': (c) => this._stackTd(c, 'col-produkt', (video) => renderProduktInner(c, video), 'video-stack-cell video-stack-cell--center'),
       'col-lieferadresse': (c) => this._stackTd(c, 'col-lieferadresse', (video) => renderLieferadresseInner(c, video), 'video-stack-cell video-stack-cell--center'),
       'col-telefon': (c) => this._td(c, 'col-telefon', renderTelefonInner(c), 'read-only cell-centered'),
       'col-paket-tracking': (c) => this._stackTd(c, 'col-paket-tracking', (video) => renderTrackingInner(c, video)),
@@ -280,11 +271,9 @@ export class VideoTableRenderer {
       'col-video-name': (c) => this._stackTd(c, 'col-video-name', (video) => renderVideoNameInner(c, video)),
       'col-link-content': (c) => this._stackTd(c, 'col-link-content', (video) => renderContentCell(c.koop, video), 'video-stack-cell video-stack-cell--center'),
       'col-stills': (c) => this._stackTd(c, 'col-stills', (video) => renderStillsCell(c.koop, video), 'video-stack-cell video-stack-cell--center'),
-      'col-freigabe': (c) => this._stackTd(c, 'col-freigabe', (video) => renderCheckboxStackInner(c, video, 'freigabe'), 'video-stack-cell checkbox-stack'),
       'col-caption': (c) => this._stackTd(c, 'col-caption', (video) => renderCaptionInner(c, video), 'video-stack-cell wide-field'),
       'col-finale-version': (c) => this._stackTd(c, 'col-finale-version', (video) => renderFinaleVersionCell(c.koop, video), 'video-stack-cell video-stack-cell--center'),
       'col-posting-datum': (c) => this._stackTd(c, 'col-posting-datum', (video) => renderVideoDatePicker(c.t, video, 'posting_datum', 'Posting Datum'), 'video-stack-cell video-stack-cell--center'),
-      'col-link-live': (c) => this._stackTd(c, 'col-link-live', (video) => renderLivePostsInner(postsDesVideos(c.t.store, video.id), c.koop), 'video-stack-cell read-only'),
       'col-actions': (c) => this._td(c, 'col-actions', renderActionsInner(c))
     };
 
@@ -296,6 +285,8 @@ export class VideoTableRenderer {
         'video-stack-cell wide-field'
       );
     }
+
+    Object.assign(map, neueSpaltenRenderer(this));
 
     for (const [colId, key] of Object.entries(POST_ZAHL_SPALTEN)) {
       map[colId] = (c) => this._stackTd(

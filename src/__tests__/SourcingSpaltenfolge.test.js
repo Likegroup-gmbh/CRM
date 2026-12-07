@@ -12,9 +12,9 @@ function spalte(id, anchor) {
 }
 
 describe('Sourcing-Spaltenfolge', () => {
-  it('beginnt ohne gespeicherte Folge mit Link, Follower, Engagement', () => {
+  it('beginnt ohne gespeicherte Folge mit Einladung, Plattform, Follower', () => {
     expect(baueBeweglicheSpalten().slice(0, 3)).toEqual([
-      'cp-col-link', 'cp-col-follower', 'cp-col-engagement'
+      'cp-col-einladung', 'cp-col-plattform', 'cp-col-follower'
     ]);
   });
 
@@ -28,17 +28,26 @@ describe('Sourcing-Spaltenfolge', () => {
 
   it('haelt eine gespeicherte Folge, laesst die alte Bild-Spalte weg und haengt neue Spalten an der Vorlage ein', () => {
     const folge = baueBeweglicheSpalten({
-      columnOrder: ['cp-col-status', 'cp-col-bild', 'cp-col-link'],
+      columnOrder: ['cp-col-status', 'cp-col-bild', 'cp-col-follower'],
       customColumns: [spalte('a', 'cp-col-status')]
     });
 
-    expect(folge.slice(0, 3)).toEqual(['cp-col-status', 'custom:a', 'cp-col-link']);
+    expect(folge.filter(id => ['cp-col-status', 'custom:a', 'cp-col-follower'].includes(id)))
+      .toEqual(['cp-col-status', 'custom:a', 'cp-col-follower']);
+    expect(folge[folge.indexOf('cp-col-status') + 1]).toBe('custom:a');
     expect(folge).not.toContain('cp-col-bild');
+  });
+
+  it('nimmt Einladung und Plattform in eine gespeicherte Folge vorn auf, der alte Link faellt weg', () => {
+    const folge = baueBeweglicheSpalten({ columnOrder: ['cp-col-link', 'cp-col-follower', 'cp-col-status'] });
+
+    expect(folge.slice(0, 3)).toEqual(['cp-col-einladung', 'cp-col-plattform', 'cp-col-follower']);
+    expect(folge).not.toContain('cp-col-link');
   });
 
   it('stellt den Namen fest hinter Drag, auch bei eigener Reihenfolge', () => {
     expect(baueSourcingSpaltenfolge().slice(0, 3)).toEqual([
-      'cp-col-drag', 'cp-col-name', 'cp-col-link'
+      'cp-col-drag', 'cp-col-name', 'cp-col-einladung'
     ]);
 
     const umsortiert = baueSourcingSpaltenfolge({

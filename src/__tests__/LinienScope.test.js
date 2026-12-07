@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALLE, effectiveLinie, koopLinie, linieRueckkehr, renderLinienSwitch, renderListenSwitch, placeListenSwitch, clearListenSwitch, resolveLinie, tabHatAlleLinien
+  ALLE, effectiveLinie, koopLinie, linieRueckkehr, renderLinienSwitch, renderListenSwitch, placeListenSwitch, clearListenSwitch, listeSlot, resolveLinie, tabHatAlleLinien
 } from '../modules/kampagne/linienScope.js';
 import { findKooperationForCreator } from '../modules/kooperation/produktionStart.js';
 import { getSwitcherConfig, loadSwitcherItems } from '../core/breadcrumbSwitcher.js';
@@ -186,6 +186,20 @@ describe('placeListenSwitch', () => {
     expect(slot.querySelector('[data-liste-switch]')).not.toBeNull();
     clearListenSwitch();
     expect(slot.innerHTML).toBe('');
+    document.body.innerHTML = '';
+  });
+
+  it('nimmt mit Tab dessen eigenen Slot und lässt die anderen stehen', () => {
+    document.body.innerHTML = `
+      <div data-workflow-liste-slot data-chrome="casting"><i>c</i></div>
+      <div data-workflow-liste-slot data-chrome="konzepte"><i>k</i></div>`;
+    const { slot } = placeListenSwitch('<b>x</b>', 'fallback', 'konzepte');
+    expect(slot.dataset.chrome).toBe('konzepte');
+    expect(slot.innerHTML).toBe('<b>x</b>');
+    clearListenSwitch('konzepte');
+    expect(slot.innerHTML).toBe('');
+    expect(listeSlot('casting').innerHTML).toBe('<i>c</i>');
+    expect(listeSlot()).toBeNull();
     document.body.innerHTML = '';
   });
 

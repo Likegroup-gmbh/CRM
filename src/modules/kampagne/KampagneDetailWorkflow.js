@@ -5,22 +5,17 @@
 // Der Tab „Kooperationen“ ist die Kooperationstabelle. Auf der Kampagne gibt es diese Tabs nicht.
 // „Budget“ zeigt Preise und ist nur für Rollen mit Preis-Sicht da. „Videos“ sehen auch Gäste (ADR 0072).
 
-import { canViewTab, syncTabQueryParam, getTabQueryParam } from '../../core/TabUtils.js';
+import { syncTabQueryParam, getTabQueryParam } from '../../core/TabUtils.js';
+import { WORKFLOW_TABS, KOOPERATIONEN_TAB, DEFAULT_WORKFLOW_TAB, getVisibleWorkflowTabs } from './workflowTabs.js';
 import { refreshDocumentTitle } from '../../core/documentTitle.js';
+import { setHeaderPageWorkflow } from '../../core/navigation/headerPageActions.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
-import { renderVertraegeTableBody } from '../vertrag/VertraegeListRenderers.js';
-import {
-  bindTableDelegation,
-  downloadVertrag,
-  deleteVertrag,
-  openVertragUploadDrawer
-} from '../vertrag/VertraegeListHandlers.js';
+import { mountVertraegePane, renderVertraegePane, unmountVertraegePane } from './KampagneDetailVertraege.js';
 import { skripteService } from '../skripte/SkripteService.js';
-import { effectiveLinie, renderLinienSwitch, syncLinienSwitch } from './linienScope.js';
-import { loadKampagneVertraege } from './kampagneVertraegeLoader.js';
+import { effectiveLinie, syncLinienSwitch } from './linienScope.js';
 import { mountVideoBrowserPane, unmountVideoBrowser, clearVideoBrowserUrl } from '../video-browser/VideoBrowser.js';
 import { mountCastingPane, unmountCastingWorksheet, loadCastingPrefetch } from './KampagneDetailCasting.js';
-import { mountSkriptePane, renderSkripteTabelle, unmountSkriptePane } from './KampagneDetailSkripte.js';
+import { mountSkripteFilter, mountSkriptePane, renderSkripteTabelle, unmountSkriptePane } from './KampagneDetailSkripte.js';
 import { detailOffen, syncDetailParam } from './produktionTabDetail.js';
 import { mountKonzeptPane, unmountKonzeptWorksheet, loadKonzeptPrefetch } from './KampagneDetailKonzept.js';
 import {
@@ -34,28 +29,13 @@ import { syncEinreichungsZaehler } from '../einladung/EinreichungInbox.js';
 import { syncKonzeptZaehler } from '../einladung/konzeptEinreichungen.js';
 import { syncWorkflowCreateChrome } from './KampagneWorkflowCreate.js';
 import { skriptFreigegebenFuerStatus, syncSkriptFreigabeLocal } from './skriptFreigabeSync.js';
+import { restoreListeGeruest } from './workflowListeGeruest.js';
 import { renderBudgetTab } from '../produktion/budgetTab.js';
 import { ladeBudgetDaten } from '../produktion/budgetTabModel.js';
 import { aktuelleBudgetTags, mountBudgetFilter, unmountBudgetFilter } from '../produktion/budgetTabFilter.js';
 import { mountAuswertungPane, renderAuswertungPane, unmountAuswertungPane } from '../auswertung/auswertungPane.js';
 
-export const WORKFLOW_TABS = [
-  { id: 'budget', label: 'Budget', preise: true },
-  { id: 'briefing', label: 'Briefing' },
-  { id: 'produkte', label: 'Produkte' },
-  { id: 'personas', label: 'Personas' },
-  { id: 'casting', label: 'Casting' },
-  { id: 'konzepte', label: 'Konzepte' },
-  { id: 'skripte', label: 'Skripte' },
-  { id: 'vertraege', label: 'Verträge' },
-  { id: 'kooperationen', label: 'Kooperationen' },
-  { id: 'videos', label: 'Videos', gast: true },
-  { id: 'auswertung', label: 'Auswertung' }
-];
-
-export const KOOPERATIONEN_TAB = 'kooperationen';
-
-export const DEFAULT_WORKFLOW_TAB = KOOPERATIONEN_TAB;
+export { WORKFLOW_TABS, KOOPERATIONEN_TAB, DEFAULT_WORKFLOW_TAB, getVisibleWorkflowTabs };
 
 // Alte Deeplinks, bevor der Tab Kooperationen hieß.
 const WORKFLOW_TAB_ALIASES = {
@@ -91,10 +71,6 @@ export function getWorkflowTableRoute(table, id) {
 /* Shell                                                               */
 /* ------------------------------------------------------------------ */
 
-export function getVisibleWorkflowTabs() {
-  return WORKFLOW_TABS.filter(t => (!t.preise || window.canSeePricing?.() === true) && (canViewTab(t.id) || (t.gast && window.isGast?.() === true)));
-}
-
 /**
  * Initialen Tab bestimmen: ?tab= wenn bekannt + erlaubt, sonst Kooperationen
  * (oder der erste sichtbare Tab, falls Kooperationen nicht erlaubt ist).
@@ -112,16 +88,13 @@ export function resolveInitialWorkflowTab() {
  * schreibt data-tab und würde mit den Offen/Abgeschlossen-Filter-Tabs
  * kollidieren. Hier: data-workflow-tab.
  */
-export function renderWorkflowTabBar(activeTab, detail = null) {
+export function renderWorkflowTabBar(activeTab) {
   const buttons = getVisibleWorkflowTabs().map(t => `
     <button class="tab-button${t.id === activeTab ? ' active' : ''}" data-workflow-tab="${t.id}">
       ${t.label}
     </button>
   `).join('');
-  const linien = detail ? renderLinienSwitch(detail, activeTab) : '';
-  // Slot ganz rechts: Casting und Konzepte setzen hier ihr Listen-Dropdown ein.
-  const listeSlot = '<div class="kampagne-workflow-tabs__liste" data-workflow-liste-slot></div>';
-  return `<div class="tab-navigation kampagne-workflow-tabs">${linien}${buttons}${listeSlot}</div>`;
+  return `<div class="tab-navigation kampagne-workflow-tabs">${buttons}</div>`;
 }
 
 /**
@@ -232,6 +205,7 @@ export function activateWorkflowTab(detail, tabId, { syncUrl = true } = {}) {
 
   const wrapper = document.querySelector('.kampagne-detail-body[data-workflow]');
   if (wrapper) wrapper.dataset.workflow = tabId;
+  setHeaderPageWorkflow(tabId);
 
   document.querySelectorAll('.kampagne-workflow-tabs [data-workflow-tab]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.workflowTab === tabId);
@@ -244,6 +218,7 @@ export function activateWorkflowTab(detail, tabId, { syncUrl = true } = {}) {
   if (syncUrl) syncTabQueryParam(tabId);
   refreshDocumentTitle(tabId);
   syncLinienSwitch(detail, tabId);
+  detail.kooperationenVideoTable?._finalBulkDownload?.syncBar();
 
   if (tabId === KOOPERATIONEN_TAB) {
     // Tabelle/Board wurden nur versteckt, nicht zerstört — Counts auffrischen.
@@ -296,6 +271,7 @@ function unmountPane(detail, tabId, { verlassen = false } = {}) {
     unmountAuswertungPane(detail, { verlassen });
   } else if (tabId === 'videos') {
     unmountVideoBrowser(detail);
+    restoreListeGeruest('videos', detail);
   }
 
   const pane = document.getElementById(`workflow-pane-${tabId}`);
@@ -445,12 +421,20 @@ export async function patchWorkflowItem(detail, cacheKey, itemId, updates) {
   // Offene Ansicht (Skript-Editor …): die Tabelle kommt erst beim Schließen wieder
   if (detailOffen(detail)) return;
 
-  const pane = document.getElementById(`workflow-pane-${detail.activeWorkflowTab}`);
-  const renderer = PANE_RENDERERS[detail.activeWorkflowTab];
+  const tab = detail.activeWorkflowTab;
+  const pane = document.getElementById(`workflow-pane-${tab}`);
+  const renderer = PANE_RENDERERS[tab];
   if (pane && renderer) {
     pane.innerHTML = await renderer(detail);
+    NACH_PATCH[tab]?.(detail);
   }
 }
+
+// Panes mit Filterspalte oder Tabellen-Handlern hängen sie nach dem Neuschreiben wieder an
+const NACH_PATCH = {
+  skripte: mountSkripteFilter,
+  vertraege: mountVertraegePane
+};
 
 /**
  * Zentraler Handler für table-select-change aus den Workflow-Panes.
@@ -486,100 +470,9 @@ export async function getWorkflowData(detail, key, loader) {
   return detail._workflowData[key];
 }
 
-async function loadVertraege(detail) {
-  return loadKampagneVertraege(detail, window.supabase);
-}
-
-function getKampagneVertragPermissions(detail) {
-  const isKunde = Boolean(detail.isKunde);
-  const isAdmin = !isKunde && window.isAdmin?.() === true;
-  const canEdit = !isKunde && (isAdmin || window.currentUser?.permissions?.vertraege?.can_edit === true);
-  const canDelete = !isKunde && window.canBulkDelete?.() === true;
-  return { isKunde, isAdmin, canEdit, canDelete };
-}
-
-export function createKampagneVertragListAdapter(detail) {
-  const adapter = {
-    get vertraege() { return detail._workflowData?.vertraege || []; },
-    get currentUnternehmenName() { return detail.kampagneData?.unternehmen?.firmenname || ''; },
-    _boundEventListeners: new Set(),
-    reloadData: () => reloadWorkflowPane(detail, 'vertraege'),
-    getVertragPermissions() {
-      const { isAdmin, canEdit, canDelete } = getKampagneVertragPermissions(detail);
-      return {
-        isAdmin,
-        canBulkDelete: canDelete,
-        canView: !detail.isKunde,
-        canEdit
-      };
-    },
-    downloadVertrag(id) { downloadVertrag(adapter, id); },
-    deleteVertrag(id) { return deleteVertrag(adapter, id); },
-    openVertragUploadDrawer(id) { return openVertragUploadDrawer(adapter, id); }
-  };
-  return adapter;
-}
-
-export function unmountVertraegePane(detail) {
-  const adapter = detail._vertragListAdapter;
-  if (!adapter) return;
-  adapter._boundEventListeners.forEach((cleanup) => cleanup());
-  adapter._boundEventListeners.clear();
-  detail._vertragListAdapter = null;
-}
-
-export function mountVertraegePane(detail) {
-  unmountVertraegePane(detail);
-  const adapter = createKampagneVertragListAdapter(detail);
-  detail._vertragListAdapter = adapter;
-  bindTableDelegation(adapter);
-}
-
 /* ------------------------------------------------------------------ */
 /* Pane-Renderer                                                       */
 /* ------------------------------------------------------------------ */
-
-export async function renderVertraegePane(detail) {
-  const vertraege = await getWorkflowData(detail, 'vertraege', () => loadVertraege(detail));
-
-  if (!vertraege.length) {
-    return renderEmptyState({
-      icon: 'document',
-      title: 'Keine Verträge vorhanden',
-      text: `Für ${effectiveLinie(detail, 'vertraege') ? 'diese Linie' : 'diese Produktion'} wurden noch keine Verträge erfasst.`
-    });
-  }
-
-  const { isAdmin, canEdit, canDelete } = getKampagneVertragPermissions(detail);
-  const rows = renderVertraegeTableBody(vertraege, {
-    canBulkDelete: false,
-    canEdit,
-    isAdmin,
-    canDelete,
-    canCreate: canEdit
-  });
-
-  return `
-    <div class="data-table-container">
-      <table class="data-table data-table--vertraege">
-        <thead>
-          <tr>
-            <th class="col-name">Name</th>
-            <th class="col-kampagne">Kontext</th>
-            <th class="col-status">Status</th>
-            <th class="col-typ">Typ</th>
-            <th class="col-creator">Creator</th>
-            <th class="col-datei">Datei</th>
-            <th class="col-signed">Unterschrieben</th>
-            <th class="col-erstellt-am">Erstellt am</th>
-            <th class="col-actions">Aktionen</th>
-          </tr>
-        </thead>
-        <tbody id="vertraege-table-body">${rows}</tbody>
-      </table>
-    </div>
-  `;
-}
 
 // Budget gilt für die ganze Produktion; die gewählte Linie wird nur hervorgehoben.
 // Mit nur einer Linie gibt es nichts zu unterscheiden.

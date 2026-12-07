@@ -6,7 +6,6 @@ import { initListenerMonitor } from './core/dev/ListenerMonitor.js';
 initListenerMonitor();
 
 import { initVersionCheck } from './core/VersionCheck.js';
-import { bindCpmRechner } from './modules/creator/CpmRechner.js';
 initVersionCheck();
 import { initChannelBadge } from './core/parallelbetrieb/ChannelBadge.js';
 initChannelBadge();
@@ -35,6 +34,9 @@ import '../assets/styles/domain-profile.css';
 import '../assets/styles/betreuung.css';
 import '../assets/styles/profile-secondary-nav.css';
 import '../assets/styles/domain-calendar.css';
+import '../assets/styles/calendar-band.css';
+import '../assets/styles/kampagne-kalender.css';
+import '../assets/styles/kampagne-kalender-weitere.css';
 import '../assets/styles/domain-queue.css';
 import '../assets/styles/domain-projekt.css';
 import '../assets/styles/domain-education.css';
@@ -43,8 +45,13 @@ import '../assets/styles/global-search.css';
 import '../assets/styles/dashboard.css';
 import '../assets/styles/addresses.css';
 import '../assets/styles/tabellen.css';
+import '../assets/styles/produktion-zonen.css';
 import '../assets/styles/casting-link-zelle.css';
 import '../assets/styles/kampagne-tabellen.css';
+import '../assets/styles/kooperationstabelle-zellen.css';
+import '../assets/styles/produkt-hinzufuegen.css';
+import '../assets/styles/drawer-tabelle.css';
+import '../assets/styles/kooperationstabelle-feedback.css';
 import '../assets/styles/tabelle-identitaet.css';
 import '../assets/styles/segment-switch.css';
 import '../assets/styles/toast.css';
@@ -81,6 +88,11 @@ import '../assets/styles/auftrag-notiz.css';
 import '../assets/styles/regelwerk-dokument.css';
 import '../assets/styles/briefing-doc.css';
 import '../assets/styles/anschreiben.css';
+import '../assets/styles/casting-formate.css';
+import '../assets/styles/tabellen-seitenrand.css';
+import '../assets/styles/upload-drawer.css';
+import '../assets/styles/upload-drawer-zeilen.css';
+import '../assets/styles/upload-drawer-raster.css';
 import '../assets/styles/utilities.css';
 import '../assets/styles/icons.css';
 import '../assets/styles/motion.css';
@@ -143,8 +155,6 @@ import { rechnungList } from './modules/rechnung/RechnungList.js';
 import { rechnungDetail } from './modules/rechnung/RechnungDetail.js';
 import { actionsDropdown } from './core/ActionsDropdown.js';
 import { splitButton } from './core/components/SplitButton.js';
-import { hoverToolbar } from './core/hoverToolbar/HoverToolbar.js';
-import { tableSelect } from './core/components/TableSelect.js';
 import { mitarbeiterList } from './modules/admin/MitarbeiterList.js';
 import { mitarbeiterDetail } from './modules/admin/MitarbeiterDetail.js';
 import { kundenList } from './modules/admin/KundenList.js';
@@ -156,7 +166,6 @@ import { AvatarBubbles } from './core/components/AvatarBubbles.js';
 import { dashboardModule } from './modules/dashboard/DashboardModule.js';
 import { breadcrumbSystem } from './core/BreadcrumbSystem.js';
 import { navigateBack } from './core/breadcrumbTrail.js';
-import { TaskDetailDrawer } from './modules/tasks/TaskDetailDrawer.js';
 import { taskListPage } from './modules/tasks/TaskListPage.js';
 import { tabellenModule } from './modules/tabellen/TabellenModule.js';
 import { strategieList } from './modules/strategie/StrategieList.js';
@@ -183,16 +192,14 @@ import { sharesAdminPage } from './modules/shares/SharesAdminPage.js';
 import { kiUsagePage } from './modules/ki-usage/KiUsagePage.js';
 import './core/components/ShareListDrawer.js';
 import './modules/skripte/SkriptPaketDrawer.js';
-import { globalSearch } from './core/components/GlobalSearch.js';
-import { backgroundUploadPanel } from './core/components/BackgroundUploadPanel.js';
-import { backgroundUploadService } from './core/BackgroundUploadService.js';
+// Globale Dienste der eingeloggten App (Dropdowns, Submit-Schutz, ...), einmal pro Seitenaufruf
+import { startAppServices } from './core/appShell.js';
 // Zentrales Bestätigungs-Modal (side-effect Import, hängt window.confirmationModal an)
 import './core/ConfirmationModal.js';
 // Duplicate Checker für Creator, Marke, Unternehmen
 import { DuplicateChecker } from './core/validation/DuplicateChecker.js';
 // SubmitGuard für globalen Doppelklick-Schutz + Navigation
 import { submitGuard } from './core/SubmitGuard.js';
-import { enableManualScrollRestoration } from './core/NavigationScroll.js';
 import { parseAuthCallbackParams, isPasswordRecoveryCallback, buildPasswordResetUrl } from './auth/authCallbackParams.js';
 import './modules/kooperation/kooperationFromKampagne.js';
 // App Service Locator
@@ -420,7 +427,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.loginRoot = document.getElementById('login-root');
   window.content = document.getElementById('dashboard-content');
   window.nav = document.getElementById('main-nav');
-  bindCpmRechner();
 
   // App Bridge: DOM-Refs registrieren
   App.set('content', window.content);
@@ -505,46 +511,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Icon-Sprite einmal mounten, bevor Navigation/Tabs Icons referenzieren
     ensureSpriteMounted();
 
-    // Globale Suche (nur für Mitarbeiter/Admin) – vor Navigation, damit Sidebar-Button sichtbar ist
-    window.globalSearch = globalSearch;
-    document.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        if (window.globalSearch?.isAllowed?.()) window.globalSearch.open();
-      }
-    });
-    
+    // Globale Dienste (Suche, Dropdowns, Submit-Schutz, ...) vor der Sidebar.
+    // Nach einem Login per Formular startet AuthService sie über dieselbe Funktion.
+    startAppServices();
+
     // Navigation initialisieren
     navigationSystem.init();
-
-    // Background Upload Panel (global, rechts unten)
-    backgroundUploadPanel.init();
-    window.backgroundUploadService = backgroundUploadService;
-    
-    // ActionsDropdown initialisieren
-    actionsDropdown.init();
-    splitButton.init();
-
-    // Hover-Toolbars in Tabellenzellen (data-hover-toolbar)
-    hoverToolbar.init();
-
-    // Table-Select (Spaltentyp "Select" in Tabellenzellen)
-    tableSelect.init();
-    
-    // BulkActionSystem initialisieren
-    bulkActionSystem.init();
-    
-    // TaskDetailDrawer initialisieren (global)
-    const taskDetailDrawer = new TaskDetailDrawer();
-    taskDetailDrawer.bindEvents();
-    window.taskDetailDrawer = taskDetailDrawer;
-    
-    // BreadcrumbSystem initialisieren
-    breadcrumbSystem.init();
-    
-    // SubmitGuard initialisieren (globaler Doppelklick-Schutz + Navigation)
-    submitGuard.init();
-    enableManualScrollRestoration();
     
     // App anzeigen
     window.appRoot.style.display = '';
@@ -589,7 +561,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       moduleRegistry.navigateTo(initialRoute);
     }
 
-    // Header/UI-Setup (Initialen, Quick-Menu etc.)
+    // User-Menü mit dem geladenen Profil rendern
     window.setupHeaderUI?.();
     const { takeAccountNotice } = await import('./modules/share/accountReturn.js');
     const hinweis = takeAccountNotice();
@@ -608,7 +580,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 }); 
 
-// Einheitlicher Logout-Handler für die Topbar
+// Einheitlicher Logout-Handler (User-Menü in der Sidebar)
 window.handleLogout = async () => {
   try {
     await authService.signOut();
@@ -652,178 +624,8 @@ window.handleLogout = async () => {
   }
 };
 
-// Kapselt das Header/Quick-Menu Setup, damit es nach Login sofort läuft
-window.setupHeaderUI = () => {
-  try {
-    const profileImg = document.querySelector('.profile-img');
-    const profileInitials = document.querySelector('.profile-initials');
-    const userName = (window.currentUser?.name || '').trim();
-    
-    // Initialen berechnen und setzen
-    if (userName && profileInitials) {
-      const parts = userName.split(/\s+/).filter(Boolean);
-      const initials = (parts[0]?.[0] || '').toUpperCase() + (parts[1]?.[0] || '').toUpperCase();
-      profileInitials.textContent = initials || (userName[0] || '?').toUpperCase();
-    }
-    
-    // Profilbild anzeigen falls vorhanden (profile_image_url hat Priorität über avatar_url)
-    const imageUrl = window.currentUser?.profile_image_url || window.currentUser?.avatar_url;
-    if (imageUrl && profileImg) {
-      profileImg.src = imageUrl;
-      profileImg.style.display = '';
-      if (profileInitials) profileInitials.style.display = 'none';
-    } else {
-      // Kein Bild vorhanden - zeige Initialen
-      if (profileImg) profileImg.style.display = 'none';
-      if (profileInitials) profileInitials.style.display = 'flex';
-    }
+// Nach Login und Profiländerung: Avatar, E-Mail und Menüpunkte unten in der Sidebar auffrischen
+window.setupHeaderUI = () => navigationSystem.renderUserMenu();
 
-    // Education Button setup
-    const educationBtn = document.querySelector('.education-btn');
-    if (educationBtn && !educationBtn.dataset.bound) {
-      educationBtn.dataset.bound = 'true';
-      educationBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        moduleRegistry.navigateTo('/education');
-      });
-    }
-
-    // Accounting-Button: Admins und Investoren,
-    // steht in index.html links vom Education-Button.
-    const adminBtn = document.querySelector('.admin-btn');
-    if (adminBtn) {
-      adminBtn.style.display = window.canViewAccounting?.() ? '' : 'none';
-      if (!adminBtn.dataset.bound) {
-        adminBtn.dataset.bound = 'true';
-        adminBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          moduleRegistry.navigateTo('/admin');
-        });
-      }
-    }
-
-    // Kick-Off Button entfernt — Kick-Off wird jetzt über Unternehmen/Marke Create-Flow oder Detail-Seite erstellt
-
-    // Profile dropdown setup
-    const profileBtn = document.querySelector('.profile-btn');
-    const profileDropdown = document.querySelector('.profile-dropdown');
-    if (profileBtn && profileDropdown && !profileBtn.dataset.bound) {
-      profileBtn.dataset.bound = 'true';
-      
-      // Toggle dropdown
-      profileBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = profileDropdown.getAttribute('aria-hidden') === 'false';
-        profileDropdown.setAttribute('aria-hidden', isOpen ? 'true' : 'false');
-        profileBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
-      });
-
-      // Profile actions
-      profileDropdown.addEventListener('click', (e) => {
-        const action = e.target.closest('[data-action]')?.dataset.action;
-        if (!action) return;
-        
-        e.preventDefault();
-        profileDropdown.setAttribute('aria-hidden', 'true');
-        profileBtn.setAttribute('aria-expanded', 'false');
-        
-        if (action === 'view-profile') {
-          moduleRegistry.navigateTo('/profile');
-        }
-      });
-
-      // Close on outside click
-      document.addEventListener('click', () => {
-        profileDropdown.setAttribute('aria-hidden', 'true');
-        profileBtn.setAttribute('aria-expanded', 'false');
-      });
-    }
-
-    const quickBtn = document.querySelector('.quick-menu-btn');
-    const quickDropdown = document.querySelector('.quick-menu-dropdown');
-    const quickMenuContainer = document.querySelector('.quick-menu-container');
-    
-    // Quick-Menu temporär komplett ausgeblendet (kann später wieder aktiviert werden)
-    // Um wieder zu aktivieren: diese Zeile entfernen und den else-Block unten einkommentieren
-    if (quickMenuContainer) {
-      quickMenuContainer.style.display = 'none';
-    }
-    // Ursprüngliche Logik (auskommentiert):
-    // if (quickMenuContainer && window.currentUser?.rolle === 'kunde') {
-    //   quickMenuContainer.style.display = 'none';
-    // } else if (quickMenuContainer) {
-    //   quickMenuContainer.style.display = '';
-    // }
-    
-    if (quickBtn && quickDropdown && !quickBtn.dataset.bound) {
-      const closeAll = () => {
-        quickDropdown.classList.remove('show');
-        quickBtn.setAttribute('aria-expanded', 'false');
-      };
-      quickBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const open = quickDropdown.classList.toggle('show');
-        quickBtn.setAttribute('aria-expanded', String(open));
-      });
-      document.addEventListener('click', (e) => {
-        if (!quickDropdown.contains(e.target) && !quickBtn.contains(e.target)) {
-          closeAll();
-        }
-      });
-      // Sichtbarkeit der Einträge gemäß can_edit prüfen
-      const map = {
-        unternehmen: 'unternehmen',
-        marke: 'marke',
-        auftrag: 'auftrag',
-        ansprechpartner: 'ansprechpartner',
-        kampagne: 'kampagne',
-        briefing: 'briefing',
-        kooperation: 'kooperation',
-        creator: 'creator'
-      };
-      quickDropdown.querySelectorAll('.quick-menu-item').forEach(btn => {
-        const entity = btn.getAttribute('data-entity');
-        const permKey = map[entity];
-        const canEdit = permKey ? !!window.permissionSystem?.getEntityPermissions(permKey)?.can_edit : false;
-        btn.style.display = canEdit || window.isAdmin() ? '' : 'none';
-      });
-
-      quickDropdown.addEventListener('click', (e) => {
-        const item = e.target.closest('.quick-menu-item');
-        if (!item) return;
-        const entity = item.getAttribute('data-entity');
-        if (!entity) return;
-        switch (entity) {
-          case 'unternehmen':
-            window.navigateTo('/unternehmen/new');
-            break;
-          case 'marke':
-            window.navigateTo('/marke/new');
-            break;
-          case 'auftrag':
-            window.navigateTo('/auftrag/new');
-            break;
-          case 'ansprechpartner':
-            window.navigateTo('/ansprechpartner/new');
-            break;
-          case 'kampagne':
-            window.navigateTo('/kampagne/new');
-            break;
-          case 'briefing':
-            window.navigateTo('/briefing/new');
-            break;
-          case 'kooperation':
-            window.navigateTo('/kooperation/new');
-            break;
-          case 'creator':
-            window.navigateTo('/creator/new');
-            break;
-        }
-        closeAll();
-      });
-      quickBtn.dataset.bound = 'true';
-    }
-  } catch (err) {
-    console.warn('Header/Quick-Menu setup warn:', err);
-  }
-};
+// Nach Login per Formular (kein Reload): die Dienste, die der Boot sonst startet
+window.startAppServices = startAppServices;

@@ -69,7 +69,7 @@ export class VideoideeVorschlagPanel {
     const holenBtn = canCreate
       ? `<button type="button" class="mdc-btn mdc-btn--secondary" id="btn-videoidee-vorschlag-holen"
            ${hatBriefing ? '' : 'disabled title="Konzept ohne Briefing: ohne Briefing kein Lauf"'}>
-          ${icon('sparkles', { className: 'icon-16' })}
+          ${icon('ideen-vorschlagen')}
           ${holenLabel}
         </button>`
       : '';

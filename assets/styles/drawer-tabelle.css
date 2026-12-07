@@ -1,0 +1,179 @@
+/* =====================================================
+   Auswahl-Tabelle im Drawer (Produkt hinzufügen, Videoidee
+   und Skript verknüpfen). Läuft randlos von Kante zu Kante
+   des Drawers, Linien wie in kampagne-tabellen.css: jede
+   Zelle zeichnet border-right + border-bottom.
+   ===================================================== */
+
+/* Kombi-Klasse zu .drawer-panel: breiter, damit lange Namen lesbar bleiben */
+.drawer-panel.drawer-panel--tabelle {
+  width: min(1040px, 94vw);
+  max-width: min(1040px, 94vw);
+}
+
+.drawer-tabelle {
+  margin-inline: calc(-1 * var(--space-md));
+  border-top: 1px solid var(--border-primary);
+}
+
+.drawer-tabelle table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.drawer-tabelle th,
+.drawer-tabelle td {
+  height: 44px;
+  padding: 0 var(--space-sm);
+  /* globales td/th (components.css) rahmt alle vier Seiten; bei border-collapse: separate
+     ergäbe das 2px zwischen Zellen, daher nur rechts und unten */
+  border: none;
+  border-right: 1px solid var(--border-primary);
+  border-bottom: 1px solid var(--border-primary);
+  font-size: var(--text-xsm);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drawer-tabelle th:last-child,
+.drawer-tabelle td:last-child {
+  border-right: none;
+}
+
+.drawer-tabelle thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 36px;
+  background: var(--bg-primary);
+  color: var(--gray-500);
+}
+
+/* Checkbox-Spalte: mittig, ohne Linie zur Namensspalte (wie .col-checkbox) */
+.drawer-tabelle .drawer-tabelle__auswahl {
+  width: 48px;
+  padding: 0;
+  text-align: center;
+  border-right: none;
+}
+
+.drawer-tabelle__auswahl input {
+  margin: 0;
+  vertical-align: middle;
+}
+
+.drawer-tabelle__zeile {
+  cursor: pointer;
+}
+
+.drawer-tabelle__zeile:hover td,
+.drawer-tabelle__zeile.is-gewaehlt td {
+  background: var(--gray-50);
+}
+
+.drawer-tabelle .drawer-tabelle__name {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.drawer-tabelle__zeile.is-gewaehlt .drawer-tabelle__name {
+  font-weight: 600;
+}
+
+.drawer-tabelle .drawer-tabelle__neben {
+  color: var(--text-secondary);
+}
+
+.drawer-tabelle .drawer-tabelle__leer-zelle {
+  color: var(--text-muted);
+}
+
+/* Verknüpfungs-Pill (Produkt) in der Zelle: so breit wie der Inhalt, höchstens die Spalte */
+.drawer-tabelle .drawer-tabelle__pill .verknuepfung-pill {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Aktion in der letzten Spalte (z. B. "Für Skript freigeben") */
+.drawer-tabelle .drawer-tabelle__aktion {
+  padding-right: var(--space-md);
+}
+
+/* Gruppenzeile (wie .data-table--grouped .table-group-header) */
+.drawer-tabelle .drawer-tabelle__gruppe td {
+  height: 36px;
+  background: var(--gray-50);
+  border-right: none;
+}
+
+.drawer-tabelle__gruppe-titel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.drawer-tabelle__punkt {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-warning-light);
+  vertical-align: middle;
+}
+
+.drawer-tabelle__punkt--frei {
+  background: var(--color-success);
+}
+
+/* Leer- und Ladezustand über alle Spalten */
+.drawer-tabelle .drawer-tabelle__hinweis {
+  height: auto;
+  padding: var(--space-md);
+  color: var(--text-tertiary);
+  white-space: normal;
+  cursor: default;
+}
+
+/* Kopf über der Tabelle: Suche und Zähler */
+.drawer-tabelle-kopf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-sm);
+}
+
+.drawer-tabelle-kopf__meta {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.drawer-tabelle-kopf__zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.drawer-tabelle-kopf__link {
+  font-size: var(--text-xs);
+}
+
+/* Footer der Verknüpfen-Drawer: Status links, Buttons rechts */
+.drawer-tabelle-footer {
+  flex-shrink: 0;
+  padding: var(--space-md);
+  border-top: 1px solid var(--border-primary);
+}
+
+.drawer-tabelle-footer__status {
+  margin: 0 auto 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}

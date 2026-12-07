@@ -1,12 +1,9 @@
 // castingTableRender.js
-// Kopfzeile, Toolbar und gruppierte Casting-Tabelle
+// Kopfzeile und gruppierte Casting-Tabelle. Die Werkzeuge stehen in castingToolbarRender.js.
 
-import { SearchInput } from '../../core/components/SearchInput.js';
-import { renderToolbarMenu, renderToolbarMenuItem, renderToolbarListenKopf } from '../../core/components/ToolbarMenu.js';
+import { renderToolbarListenKopf } from '../../core/components/ToolbarMenu.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
-import { icon } from '../../core/icons/IconSystem.js';
 import { escapeAttr } from '../../core/VideoUploadUtils.js';
-import { escapeHtml } from '../../core/format.js';
 import { OHNE_KATEGORIE_KEY, orderedKategorieGroups } from './castingKategorien.js';
 import {
   isColumnVisibleForCustomer,
@@ -15,12 +12,15 @@ import {
 } from './sourcingSpaltenSichtbarkeit.js';
 import { SOURCING_TABS } from './sourcingTabs.js';
 import { NICHT_UMSETZEN_ICON } from './sourcingIcons.js';
-import { getListenTkp, reelsPreisTooltip, tkpAlsEingabe, viewsTooltip } from './castingPreisZellen.js';
-import { SOURCING_SPALTEN_LABELS } from './sourcingSpaltenKatalog.js';
+import { getListenTkp } from './castingPreisZellen.js';
+import { renderCastingActions, renderCastingMenu, renderCastingSeitenAktionen, renderCastingViewTools } from './castingToolbarRender.js';
 import { renderItemRow } from './castingItemRow.js';
+import { renderBereichKopf } from './castingFormatBereich.js';
 import { zeigtFreigabeSpalte } from './castingFreigabeLogik.js';
 import { hatEigeneReihenfolge, ordneSourcingTabellenHtml, spaltenfolgeFuerKontext } from './sourcingSpaltenfolge.js';
 import { renderBewerbungTable } from './bewerbungTab.js';
+
+export { renderCastingActions, renderCastingMenu, renderCastingSeitenAktionen, renderCastingViewTools };
 
 // --- Render-Funktionen ---
 // ctx = { items, liste, isKunde, hiddenColumns }
@@ -35,81 +35,16 @@ function renderListenKopf(ctx) {
   });
 }
 
-const SHARE_ICON = `
-  <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 256 256">
-    <path d="M229.66,109.66l-48,48a8,8,0,0,1-11.32-11.32L204.69,112H165a88,88,0,0,0-85.23,66,8,8,0,0,1-15.5-4A103.94,103.94,0,0,1,165,96h39.71L170.34,61.66a8,8,0,0,1,11.32-11.32l48,48A8,8,0,0,1,229.66,109.66ZM192,208H40V88a8,8,0,0,0-16,0V216a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16Z"></path>
-  </svg>`;
-
-const KUNDEN_CALL_ICON = `
-  ${icon('phone')}`;
-
-const TABELLE_ANPASSEN_ICON = `
-  ${icon('adjustments-horizontal')}`;
-
-const LINK_ICON = `${icon('link')}`;
-
-const KATEGORIEN_ICON = `${icon('tag')}`;
-
-/** TKP der Liste, oben im Plus-Menü. Klicks hier schließen das Menü nicht. */
-function renderTkpZeile(ctx) {
-  return `
-    <label class="action-submenu toolbar-tkp-zeile">
-      <span class="toolbar-tkp-label">
-        ${icon('currency-euro')}
-        <span>TKP</span>
-      </span>
-      <span class="toolbar-tkp-eingabe">
-        <input id="sourcing-listen-tkp" class="toolbar-tkp-feld" type="text" inputmode="decimal"
-          autocomplete="off" spellcheck="false"
-          value="${escapeHtml(tkpAlsEingabe(getListenTkp(ctx.liste)))}"
-          title="Euro pro 1.000 Views"
-          aria-label="TKP in Euro pro 1.000 Views">
-        <span>€</span>
-      </span>
-    </label>`;
-}
-
-function renderAddSectionActions(ctx = {}) {
-  const kundenCallActive = ctx.kundenCallActive || false;
-  return `
-        ${SearchInput.render('sourcing-item', {
-          placeholder: 'Name suchen...',
-          currentValue: ctx.searchQuery || ''
-        })}
-        ${ctx.filterToggleHtml || ''}
-        ${ctx.canCreate ? `
-        <button type="button" class="mdc-btn mdc-btn--secondary" id="btn-management-anfrage">
-          Managements anfragen
-        </button>
-        ` : ''}
-        <div id="casting-vorschlag-block"></div>
-        ${ctx.canCreate ? `
-        ${renderToolbarMenu({
-          toggleId: 'btn-sourcing-toolbar-menu',
-          itemsHtml: `
-            ${renderTkpZeile(ctx)}
-            ${renderToolbarMenuItem({ id: 'btn-sourcing-konzept-link', title: ctx.liste?.strategie_id ? 'Konzept-Verknüpfung lösen' : 'Konzept verknüpfen', icon: LINK_ICON, label: ctx.liste?.strategie_id ? 'Konzept lösen' : 'Konzept verknüpfen' })}
-            ${renderToolbarMenuItem({ id: 'btn-sourcing-kategorien', title: 'Kategorien verwalten', icon: KATEGORIEN_ICON, label: 'Kategorien' })}
-            ${renderToolbarMenuItem({ id: 'btn-share-sourcing', title: 'Liste per E-Mail teilen', icon: SHARE_ICON, label: 'Teilen' })}
-            ${renderToolbarMenuItem({ id: 'btn-kunden-call-toggle', title: 'EK und CPM für Kundenpräsentation ausblenden', icon: KUNDEN_CALL_ICON, label: 'Kunden Call', active: kundenCallActive })}
-            ${renderToolbarMenuItem({ id: 'btn-sourcing-tabelle-anpassen', title: 'Spaltenreihenfolge und Sichtbarkeit', icon: TABELLE_ANPASSEN_ICON, label: 'Tabelle anpassen' })}
-          `
-        })}
-        ` : ''}
-  `;
-}
-
 export function renderAddSection(ctx = {}) {
-  if (ctx.actionsOnly) {
-    return renderAddSectionActions(ctx);
-  }
+  const actions = `${renderCastingViewTools(ctx)}${renderCastingActions(ctx)}${renderCastingMenu(ctx)}`;
+  if (ctx.actionsOnly) return actions;
   return `
     <div class="add-item-section add-item-section--compact">
       <div class="add-item-actions-left">
         ${renderListenKopf(ctx)}
       </div>
       <div class="add-item-actions-right">
-        ${renderAddSectionActions(ctx)}
+        ${actions}
       </div>
     </div>
   `;
@@ -213,33 +148,15 @@ function renderColumnHeaderCells(ctx, { includeSelectAll = true } = {}) {
 
   return `
             ${dragCell}
-            <th class="${sticky.name} cp-col-name">Name</th>
-            <th class="cp-col-link" ${hide('cp-col-link')}>Link</th>
-            ${customAt('cp-col-link')}
-            <th class="cp-col-follower" ${hide('cp-col-follower')}>Follower</th>
-            ${customAt('cp-col-follower')}
-            <th class="cp-col-engagement" ${hide('cp-col-engagement')} title="Likes und Kommentare je Post. Instagram: geteilt durch Follower, zweite Zeile ohne Trial-Reels, wenn das Gate greift. TikTok: geteilt durch Views. Ohne Werbung, Posts jünger als 4 Tage und Ausreißer.">Engagement</th>
-            ${customAt('cp-col-engagement')}
-            ${[12, 30].map(fenster => `
-            <th class="cp-col-views-${fenster}" ${hide(`cp-col-views-${fenster}`)} title="${escapeHtml(viewsTooltip(fenster))}">${SOURCING_SPALTEN_LABELS[`cp-col-views-${fenster}`]}</th>
-            ${customAt(`cp-col-views-${fenster}`)}
-            <th class="cp-col-cpm-${fenster}" ${hide(`cp-col-cpm-${fenster}`)} title="${escapeHtml(reelsPreisTooltip(tkpLabel, fenster))}">${SOURCING_SPALTEN_LABELS[`cp-col-cpm-${fenster}`]}</th>
-            ${customAt(`cp-col-cpm-${fenster}`)}`).join('')}
-            <th class="cp-col-preis-video" ${hide('cp-col-preis-video')} title="Manuell gepflegt – der tatsächlich verhandelte Preis pro Video (Reel bzw. TikTok-Video)">Preis Video</th>
-            ${customAt('cp-col-preis-video')}
-            <th class="cp-col-reichweite-story" ${hide('cp-col-reichweite-story')} title="Manuell gepflegt – Story-Reichweite liefert die Instagram-API für fremde Accounts nicht">Reichweite Story</th>
-            ${customAt('cp-col-reichweite-story')}
-            <th class="cp-col-story-preis" ${hide('cp-col-story-preis')} title="Manuell gepflegt">Preis Story</th>
-            ${customAt('cp-col-story-preis')}
-            <th class="cp-col-pricing" ${hide('cp-col-pricing')} title="Der verhandelte Gesamtpreis">Gesamtpreis</th>
-            ${customAt('cp-col-pricing')}
-            <th class="cp-col-notiz" ${hide('cp-col-notiz')} title="Startet mit der Instagram-Bio, sobald der Creator abgerufen wurde">Kurzbeschreibung</th>
+            <th class="${sticky.name} cp-col-name">Creator</th>
+            ${renderBereichKopf({ hide, customAt, tkpLabel })}
+            <th class="cp-col-notiz" ${hide('cp-col-notiz')} title="Startet mit der Instagram-Bio, sobald der Creator abgerufen wurde">Warum passend?</th>
             ${customAt('cp-col-notiz')}
-            <th class="cp-col-kunden-feedback" ${hide('cp-col-kunden-feedback')} title="Die Bewertung des Kunden: Prio oder Abgelehnt">Kundenfeedback</th>
+            <th class="cp-col-kunden-feedback" ${hide('cp-col-kunden-feedback')} title="Die Entscheidung des Kunden: Freigegeben, Noch unsicher oder Abgelehnt">Kundenentscheidung</th>
             ${customAt('cp-col-kunden-feedback')}
             <th class="cp-col-feedback" ${hide('cp-col-feedback')}>Rückmeldung Kunde</th>
             ${customAt('cp-col-feedback')}
-            <th class="cp-col-status" ${hide('cp-col-status')}>Status</th>
+            <th class="cp-col-status" ${hide('cp-col-status')}>Buchungsstatus</th>
             ${customAt('cp-col-status')}
             <th class="cp-col-location" ${hide('cp-col-location')}>Location</th>
             ${customAt('cp-col-location')}

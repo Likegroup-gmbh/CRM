@@ -7,8 +7,14 @@
 import { normalizeHandle } from '../creator/creatorProfil.js';
 import { instagramProfilHandle } from './instagramDrawerFill.js';
 
-function escapeIlike(value) {
-  return String(value).replace(/[\\%_]/g, '\\$&');
+// Mehr Handles je or() machen die URL zu lang.
+const HANDLES_JE_ABFRAGE = 40;
+const TREFFER_JE_HANDLE = 50;
+
+// Wert fuer or() in Anfuehrungszeichen (Punkte, Kommas im Handle). _ und % bleiben
+// Platzhalter: die Abfrage filtert nur vor, genau vergleicht eindeutigerCreator.
+function orIlikeWert(handle) {
+  return `"%${handle.replace(/[\\"]/g, '')}%"`;
 }
 
 export function creatorAnzeigename(creator) {
@@ -67,12 +73,16 @@ export async function ladeCreatorFuerHandles(handles) {
   const liste = [...new Set((handles || []).map(handle => normalizeHandle(handle)).filter(Boolean))];
   if (!liste.length || !window.supabase) return [];
 
-  const gruppen = await Promise.all(liste.map(async (handle) => {
+  const teile = [];
+  for (let i = 0; i < liste.length; i += HANDLES_JE_ABFRAGE) {
+    teile.push(liste.slice(i, i + HANDLES_JE_ABFRAGE));
+  }
+  const gruppen = await Promise.all(teile.map(async (teil) => {
     const { data, error } = await window.supabase
       .from('creator')
       .select('id, vorname, nachname, instagram')
-      .ilike('instagram', `%${escapeIlike(handle)}%`)
-      .limit(50);
+      .or(teil.map(handle => `instagram.ilike.${orIlikeWert(handle)}`).join(','))
+      .limit(teil.length * TREFFER_JE_HANDLE);
     if (error) throw error;
     return data || [];
   }));

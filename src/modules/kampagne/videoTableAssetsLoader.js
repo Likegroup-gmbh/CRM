@@ -14,6 +14,8 @@ import { mitAblage } from '../../core/ablage/ablageLink.js';
 import { batchInQuery } from './videoTableQueries.js';
 import { patchZeitkommentarLists } from './videoTableZeitkommentare.js';
 import { renderContentCell } from './videoTableMediaCells.js';
+import { patchUploadFeedbackZellen } from './videoTableUploadFeedbackZelle.js';
+import { patchFreigabeZellen } from './videoTableFreigabeZelle.js';
 
 const settledOk = (result) => result.status === 'fulfilled' && !result.value?.error;
 
@@ -292,6 +294,8 @@ export function patchRenderedAssetsAndComments(dl, assetsByVideoId) {
       if (list?.length) patchZeitkommentarLists(container, video, list);
     }
   }
+  patchUploadFeedbackZellen(container, t);
+  patchFreigabeZellen(container, t);
   t._rowHeightSync?.schedule();
 
   dl.patchRenderedBilderCells();
