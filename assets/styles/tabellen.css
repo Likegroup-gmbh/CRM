@@ -2593,7 +2593,20 @@ tr.is-flow-fokus > td {
 
 .data-table.data-table--skripte td.drag-handle { cursor: grab; }
 .data-table.data-table--skripte td.drag-handle:active { cursor: grabbing; }
-.data-table.data-table--skripte tr.skripte-row.is-dragging { opacity: 0.5; }
+.data-table.data-table--skripte tr.skripte-row.is-drag-placeholder { visibility: hidden; }
+
+/* Eigene Ziehvorschau: das Browser-Bild fliegt beim Loslassen zur Startzeile zurück. */
+.skripte-drag-vorschau {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  margin: 0;
+  background: var(--bg-primary);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.14);
+}
+.skripte-drag-vorschau table { margin: 0; background: var(--bg-primary); }
+.skripte-drag-vorschau td { background: var(--bg-primary); }
 
 /* Titel und Creator teilen sich den freien Platz im Verhältnis ca. 3 : 2
    (Fixed-Layout verteilt Überschuss proportional zu diesen Breiten) */
