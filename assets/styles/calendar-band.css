@@ -1,0 +1,211 @@
+/* ==========================================================================
+   CalendarGrid, Layout "band" (calendarGridBand.js, Paper „12 · Videos · Kalender · V7“)
+   Kopfband 44 px: Heute, Zurück, Weiter, Titel links, Woche | Monat rechts. Wochentage klein über den
+   Tageszahlen der ersten Woche. Linienraster gray-100, Füll-Tage gray-50. Die Karten bringt der Aufrufer.
+   ========================================================================== */
+
+.calendar-main--band {
+  min-width: 0;
+  border-radius: 0;
+  background: var(--bg-primary);
+}
+
+.cal-band {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  height: 44px;
+  padding: 0 var(--space-sm);
+  border-bottom: var(--border-xs) solid var(--gray-50);
+  background: var(--bg-primary);
+}
+
+.cal-band__nav,
+.cal-band__rechts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.cal-band .mdc-btn.cal-band__heute {
+  height: 28px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+}
+
+.cal-band__pfeil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  color: var(--gray-600);
+  cursor: pointer;
+}
+
+/* Die Pfeile stehen enger zusammen als die übrigen Knöpfe (4 statt 8) */
+.cal-band__pfeil + .cal-band__pfeil {
+  margin-left: calc(var(--space-xxs) - var(--space-xs));
+}
+
+.cal-band__pfeil:hover {
+  background: var(--gray-50);
+  color: var(--gray-900);
+}
+
+.cal-band__pfeil svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cal-band__titel {
+  margin: 0;
+  padding-left: var(--space-xxs);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 21px;
+  color: var(--gray-900);
+  white-space: nowrap;
+}
+
+.cal-band .view-toggle {
+  padding: 2px;
+  border-radius: var(--radius-lg);
+}
+
+.cal-band .view-toggle .mdc-btn {
+  height: 24px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+}
+
+/* --- Raster ---------------------------------------------------------------- */
+
+.cal-band-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-band-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+  min-width: 0;
+  min-height: 120px;
+  padding: 0 var(--space-6) var(--space-6);
+  border-right: var(--border-xs) solid var(--gray-100);
+  border-bottom: var(--border-xs) solid var(--gray-100);
+}
+
+.cal-band-day:last-child {
+  border-right: none;
+}
+
+.cal-band-day--other {
+  background: var(--gray-50);
+}
+
+.cal-band-week--woche .cal-band-day {
+  min-height: 480px;
+}
+
+.cal-band-day__kopf {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xxxs);
+  padding: var(--space-6);
+}
+
+.cal-band-day__wochentag {
+  font-size: var(--text-xxs);
+  font-weight: 500;
+  line-height: 15px;
+  letter-spacing: 0.06em;
+  color: var(--gray-500);
+}
+
+.cal-band-day__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 21px;
+  color: var(--gray-700);
+}
+
+.cal-band-day--other .cal-band-day__num {
+  color: var(--gray-400);
+}
+
+.cal-band-day--today .cal-band-day__num {
+  min-width: 24px;
+  padding: 0 var(--space-xxs);
+  border-radius: var(--radius-full);
+  background: var(--red-600);
+  color: var(--white);
+}
+
+.cal-band-day__mehr {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--gray-100);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--gray-600);
+  cursor: pointer;
+}
+
+.cal-band-day__mehr:hover {
+  background: var(--gray-200);
+  color: var(--gray-900);
+}
+
+/* --- Karten und Drag & Drop -------------------------------------------- */
+
+.cal-band-event {
+  flex-shrink: 0;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.cal-band-event[draggable="true"] {
+  cursor: grab;
+}
+
+.cal-band-event[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.cal-band-event.is-static {
+  cursor: default;
+}
+
+.cal-band-event.dragging {
+  opacity: 0.5;
+}
+
+/* Outline statt Border: die Zelle springt beim Ziehen nicht */
+.cal-band-day.drag-over {
+  outline: var(--border-xs) dashed var(--border-focus);
+  outline-offset: -2px;
+  background: var(--gray-100);
+}

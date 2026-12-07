@@ -1,0 +1,158 @@
+/* ---------------------------------------------------------------------------
+   Zonen der Kampagnen- und Produktionsseite (Paper „Dashboard LikeBase“, Zonen V2)
+   Z1 Topbar 56 px: Pfad links, Seitenaktionen und genau ein ⋯ rechts, Linie unten.
+   Z2 Titel 56 px: Logo, Titel, Wechsler links, Linien-Select rechts, ohne Linie.
+   Z3 Tabs 40 px, Linie unten, rechts leer.
+   Z4 Werkzeugleiste 32 px unter den Tabs: links Ansicht (Filter, Spalten als Ghost), rechts Ghost und Main, nie ein ⋯.
+   Seitenrand 24 px in Z1 bis Z4, der Inhalt darunter läuft randlos.
+   Buttons, ⋯ und Suche in Z1 und Z4 sind SM (28 px).
+--------------------------------------------------------------------------- */
+
+/* Z1 */
+.main-content:has(> .main-wrapper > .kampagne-detail-body) > .main-header {
+  height: 56px;
+  padding: 0 var(--space-lg);
+}
+
+/* Z2 */
+.kampagne-detail-body > .page-header {
+  height: 56px;
+  padding: 0 var(--space-lg);
+}
+
+.kampagne-detail-body[data-workflow] > .page-header {
+  border-bottom: none;
+}
+
+.kampagne-detail-body > .page-header .page-header-title-group {
+  gap: var(--space-10);
+}
+
+.kampagne-detail-body > .page-header .linien-switch__trigger {
+  justify-content: space-between;
+  width: 220px;
+  max-width: none;
+}
+
+/* Z3: Tabs unten bündig, der Aktiv-Balken liegt auf der Trennlinie */
+.kampagne-detail-body > .kampagne-workflow-tabs {
+  --tab-indicator-height: var(--border-sm);
+  --tab-indicator-offset: calc(-1 * var(--border-xs));
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: var(--space-lg);
+  height: 40px;
+  padding: 0 var(--space-lg);
+  overflow-x: auto;
+  box-shadow: inset 0 calc(-1 * var(--border-xs)) 0 var(--border-primary);
+}
+
+.kampagne-workflow-tabs .tab-button {
+  padding: 0 0 var(--space-10);
+}
+
+.kampagne-workflow-tabs .tab-button.active {
+  font-weight: 500;
+}
+
+/* Z4 */
+.kampagne-werkzeugleiste {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-xl) var(--space-lg) var(--space-md);
+}
+
+.kampagne-werkzeugleiste__links,
+.kampagne-werkzeugleiste__rechts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.kampagne-werkzeugleiste__rechts {
+  margin-left: auto;
+}
+
+/* Budget hat keine Werkzeuge, die Spalte bringt ihren Abstand selbst mit */
+.kampagne-detail-body[data-workflow="budget"] > .kampagne-werkzeugleiste {
+  display: none;
+}
+
+/* SM-Buttons in Z1 und Z4 */
+.header-page-actions .mdc-btn,
+.kampagne-werkzeugleiste .mdc-btn {
+  height: 28px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+}
+
+/* Sekundär rechts in Z4 ist Ghost (Vorschlag-Buttons der Panels): der Main-Button daneben trägt die Fläche */
+.kampagne-werkzeugleiste__rechts .mdc-btn--secondary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--gray-700);
+}
+
+.kampagne-werkzeugleiste__rechts .mdc-btn--secondary svg {
+  color: var(--gray-600);
+}
+
+.kampagne-werkzeugleiste__rechts .mdc-btn--secondary:hover:not([disabled]) {
+  background: var(--gray-100);
+  border-color: transparent;
+}
+
+/* Filter in Z4 ist Ghost, geöffnet trägt er Fläche und Rahmen (Paper) */
+.kampagne-werkzeugleiste .filter-column-toggle[aria-expanded="false"] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--gray-700);
+}
+
+.kampagne-werkzeugleiste .filter-column-toggle[aria-expanded="false"]:hover {
+  background: var(--gray-100);
+  border-color: transparent;
+}
+
+.kampagne-werkzeugleiste .filter-column-toggle svg {
+  color: var(--gray-600);
+}
+
+.header-page-actions .toolbar-menu-toggle {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-lg);
+}
+
+.kampagne-werkzeugleiste .search-input-field {
+  height: 28px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: var(--space-xs);
+  border-color: var(--gray-200);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+}
+
+/* Ansicht-Umschalter (Tabelle | Kanban) auf 28 px */
+.kampagne-werkzeugleiste .view-toggle {
+  padding: 2px;
+  border-radius: var(--radius-lg);
+}
+
+.kampagne-werkzeugleiste .view-toggle .mdc-btn {
+  height: 24px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-md);
+}
+
+.kampagne-werkzeugleiste .platzhalter-offen {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

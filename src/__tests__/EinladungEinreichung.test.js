@@ -10,7 +10,7 @@ import {
   verwirfEinreichung
 } from '../modules/einladung/einreichungService.js';
 import { ensureBriefingLine } from '../modules/produktion/ProduktionService.js';
-import { renderWorkflowCreateChrome } from '../modules/kampagne/KampagneWorkflowCreate.js';
+import { renderWorkflowCreateChrome, renderWorkflowSeitenAktionen } from '../modules/kampagne/KampagneWorkflowCreate.js';
 import { ladeAnsprechpartnerGruppen, mergeEmpfaenger } from '../modules/einladung/einladungEmpfaenger.js';
 
 const ID = '11111111-1111-1111-1111-111111111111';
@@ -92,17 +92,16 @@ describe('Produktion: Kunde einladen', () => {
     window.isInternal = () => true;
   });
 
-  it('setzt neben Briefing anlegen den Button Kunde einladen', () => {
-    const html = renderWorkflowCreateChrome('briefing', {});
-    expect(html).toContain('data-create-action="briefing"');
-    expect(html).toContain('data-create-action="kundeEinladen"');
+  it('setzt Kunde einladen in die Topbar, Briefing anlegen in die Werkzeugleiste', () => {
+    expect(renderWorkflowCreateChrome('briefing', {})).toContain('data-create-action="briefing"');
+    expect(renderWorkflowCreateChrome('briefing', {})).not.toContain('kundeEinladen');
+    expect(renderWorkflowSeitenAktionen('briefing')).toContain('data-create-action="kundeEinladen"');
   });
 
   it('blendet Kunde einladen für externe Nutzer aus', () => {
     window.isInternal = () => false;
-    const html = renderWorkflowCreateChrome('briefing', {});
-    expect(html).toContain('data-create-action="briefing"');
-    expect(html).not.toContain('kundeEinladen');
+    expect(renderWorkflowCreateChrome('briefing', {})).toContain('data-create-action="briefing"');
+    expect(renderWorkflowSeitenAktionen('briefing')).not.toContain('kundeEinladen');
   });
 });
 

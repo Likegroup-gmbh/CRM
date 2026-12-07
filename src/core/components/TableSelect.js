@@ -1,58 +1,23 @@
 // TableSelect.js
 // Wiederverwendbarer Spaltentyp "Select" fuer Tabellenzellen: Custom-Trigger statt
 // nativem <select>, Optionsliste als Portal an document.body (Table-Container
-// clippen sonst das Panel weg).
+// clippen sonst das Panel weg). HTML: tableSelectRender.js.
 //
 // Die Komponente persistiert nichts. Bei Auswahl feuert sie auf document ein
 // CustomEvent 'table-select-change' mit { field, itemId, value, element } -
 // jede Tabellenansicht haengt ihre eigene Speicherlogik daran.
 
-import { icon } from '../icons/IconSystem.js';
+import { HAKEN_ICON } from './tableSelectRender.js';
 
-const CHEVRON_ICON = `<span class="table-select__chevron">${icon('chevron-down')}</span>`;
-const CHECK_ICON = icon('check-filled');
+export { renderTableSelect } from './tableSelectRender.js';
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function renderInputData(data) {
-  return Object.entries(data || {})
-    .filter(([, val]) => val != null)
-    .map(([key, val]) => ` data-${key}="${escapeHtml(val)}"`)
-    .join('');
-}
-
-function renderDot(option) {
-  if (!option?.color) return '';
-  return `<span class="table-select__dot" style="background:${escapeHtml(option.color)}"></span>`;
-}
-
-function renderOption(option, activeValue) {
-  const isActive = String(option.value) === String(activeValue);
-  const classes = [
-    'table-select__item',
-    isActive ? 'is-active' : '',
-    option.disabled ? 'is-disabled' : ''
-  ].filter(Boolean).join(' ');
-
-  return `
-    <button type="button"
-            class="${classes}"
-            role="option"
-            aria-selected="${isActive}"
-            data-value="${escapeHtml(option.value)}"
-            ${option.disabled ? 'disabled' : ''}>
-      ${renderDot(option)}
-      <span class="table-select__item-label">${escapeHtml(option.label)}</span>
-      ${isActive ? CHECK_ICON : ''}
-    </button>
-  `;
+function leseWerte(wrapper) {
+  try {
+    const werte = JSON.parse(wrapper.dataset.value || '[]');
+    return Array.isArray(werte) ? werte.map(String) : [];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -67,80 +32,6 @@ export function tableSelectDisabled({ gastReadonly = false, isKunde = false, kun
   if (!canEdit && !(isKunde && kundeDarfWaehlen)) return true;
   if (isKunde && !kundeDarfWaehlen) return true;
   return false;
-}
-
-/**
- * Zellen-HTML fuer ein Select-Feld.
- *
- * @param {object}   config
- * @param {string}   config.field        Feldname, landet im Change-Event
- * @param {string}   config.itemId       Datensatz-ID, landet im Change-Event
- * @param {string}   config.value        Aktuell gewaehlter Wert
- * @param {Array}    config.options      [{ value, label, color?, disabled? }]
- * @param {boolean}  [config.disabled]   Rendert einen nicht klickbaren Trigger
- * @param {string}   [config.placeholder] Anzeige, wenn kein Wert passt
- * @param {string}   [config.meta]       Zusatzzeile ueber dem Trigger (aus dem Flow, verschiebt ihn nicht) (z.B. Datum)
- * @param {string}   [config.input]      Formular-Modus: rendert ein hidden input mit diesem
- *                                       name. TableSelect haelt Input, Label und Haken beim
- *                                       Wechsel selbst aktuell, ein leerer Wert gilt als
- *                                       Platzhalter.
- * @param {boolean}  [config.matchWidth] Optionsliste so breit wie der Trigger (statt
- *                                       Mindestbreite 180px). Default aus, damit
- *                                       bestehende Tabellen unveraendert bleiben.
- * @param {string}   [config.inputClass] Klassen am hidden input
- * @param {object}   [config.inputData]  data-* am hidden input, Schluessel ohne data-
- */
-export function renderTableSelect({
-  field,
-  itemId,
-  value,
-  options = [],
-  disabled = false,
-  placeholder = '–',
-  meta = '',
-  input = '',
-  inputClass = '',
-  inputData = null,
-  matchWidth = false
-} = {}) {
-  const active = options.find(o => String(o.value) === String(value));
-  const label = active?.label || placeholder;
-  const isEmpty = !active || (Boolean(input) && (value ?? '') === '');
-
-  const triggerClasses = [
-    'table-select__trigger',
-    disabled ? 'table-select__trigger--disabled' : '',
-    isEmpty ? 'table-select__trigger--empty' : ''
-  ].filter(Boolean).join(' ');
-
-  const trigger = disabled
-    ? `<span class="${triggerClasses}">
-         ${renderDot(active)}
-         <span class="table-select__label">${escapeHtml(label)}</span>
-       </span>`
-    : `<button type="button" class="${triggerClasses}" aria-haspopup="listbox" aria-expanded="false">
-         ${renderDot(active)}
-         <span class="table-select__label">${escapeHtml(label)}</span>
-         ${CHEVRON_ICON}
-       </button>`;
-
-  return `
-    <div class="table-select"
-         data-table-select
-         data-field="${escapeHtml(field)}"
-         data-item-id="${escapeHtml(itemId)}"
-         data-value="${escapeHtml(value ?? '')}"
-         ${matchWidth ? 'data-match-width' : ''}>
-      ${input ? `<input type="hidden" name="${escapeHtml(input)}" value="${escapeHtml(value ?? '')}" data-table-select-input${inputClass ? ` class="${escapeHtml(inputClass)}"` : ''}${renderInputData(inputData)}>` : ''}
-      ${meta ? `<div class="table-select__meta">${escapeHtml(meta)}</div>` : ''}
-      ${trigger}
-      ${disabled ? '' : `
-        <div class="table-select__panel" role="listbox" aria-label="${escapeHtml(field)}">
-          ${options.map(o => renderOption(o, value)).join('')}
-        </div>
-      `}
-    </div>
-  `;
 }
 
 export class TableSelect {
@@ -163,6 +54,9 @@ export class TableSelect {
         return;
       }
 
+      // Mehrfachauswahl: die Checkbox schaltet nativ, das Panel bleibt offen
+      if (e.target.closest('.table-select__portal[data-multiple]')) return;
+
       const item = e.target.closest('.table-select__portal .table-select__item');
       if (item) {
         e.preventDefault();
@@ -175,10 +69,15 @@ export class TableSelect {
     }, { signal });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.closeAll();
+      if (e.key !== 'Escape') return;
+      // Escape gehört dem offenen Menü: Drawer und Dialoge prüfen defaultPrevented und bleiben offen
+      if (document.querySelector('.table-select__portal')) e.preventDefault();
+      this.closeAll();
     }, { signal });
 
-    window.addEventListener('scroll', () => {
+    window.addEventListener('scroll', (e) => {
+      // Lange Listen scrollen im Panel selbst, das darf es nicht schliessen
+      if (e.target instanceof Element && e.target.closest('.table-select__portal')) return;
       if (document.querySelector('.table-select__portal')) this.closeAll();
     }, { capture: true, signal });
 
@@ -186,11 +85,34 @@ export class TableSelect {
   }
 
   closeAll() {
-    document.querySelectorAll('.table-select__portal').forEach(p => p.remove());
+    const aenderungen = [];
+    document.querySelectorAll('.table-select__portal').forEach((p) => {
+      const aenderung = this.mehrfachAenderung(p);
+      if (aenderung) aenderungen.push(aenderung);
+      p.remove();
+    });
     document.querySelectorAll('.table-select.show').forEach(w => {
       w.classList.remove('show');
       w.querySelector('.table-select__trigger')?.setAttribute('aria-expanded', 'false');
     });
+    aenderungen.forEach(detail => {
+      document.dispatchEvent(new CustomEvent('table-select-change', { bubbles: true, detail }));
+    });
+  }
+
+  /** Auswahl eines Mehrfach-Portals; null, wenn nichts geaendert wurde. */
+  mehrfachAenderung(portal) {
+    const wrapper = portal._sourceWrapper;
+    if (!wrapper?.hasAttribute('data-multiple')) return null;
+    const werte = [...portal.querySelectorAll('input[type="checkbox"]:checked')].map(i => i.value);
+    const vorher = leseWerte(wrapper);
+    if (werte.length === vorher.length && werte.every(v => vorher.includes(v))) return null;
+
+    wrapper.dataset.value = JSON.stringify(werte);
+    wrapper.querySelectorAll('.table-select__panel input[type="checkbox"]').forEach((i) => {
+      i.defaultChecked = werte.includes(i.value);
+    });
+    return { field: wrapper.dataset.field, itemId: wrapper.dataset.itemId, value: werte, element: wrapper };
   }
 
   toggle(wrapper) {
@@ -209,6 +131,7 @@ export class TableSelect {
     portal.classList.remove('table-select__panel');
     portal.classList.add('table-select__portal');
     portal._sourceWrapper = wrapper;
+    if (wrapper.hasAttribute('data-multiple')) portal.setAttribute('data-multiple', '');
 
     document.body.appendChild(portal);
     this.position(trigger, portal);
@@ -230,17 +153,12 @@ export class TableSelect {
     const portalWidth = portal.offsetWidth || 180;
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUp = spaceBelow < portalHeight + 8 && rect.top > spaceBelow;
+    // Reicht der Platz rechts nicht, schliesst das Panel buendig mit der rechten Trigger-Kante ab
+    const nachRechts = rect.left + portalWidth <= window.innerWidth - 8;
 
-    if (openUp) {
-      portal.style.top = Math.max(8, rect.top - portalHeight - 4) + 'px';
-      portal.style.transformOrigin = 'bottom left';
-    } else {
-      portal.style.top = (rect.bottom + 4) + 'px';
-      portal.style.transformOrigin = 'top left';
-    }
-
-    const left = Math.min(rect.left, window.innerWidth - portalWidth - 8);
-    portal.style.left = Math.max(8, left) + 'px';
+    portal.style.top = (openUp ? Math.max(8, rect.top - portalHeight - 4) : rect.bottom + 4) + 'px';
+    portal.style.left = Math.max(8, nachRechts ? rect.left : rect.right - portalWidth) + 'px';
+    portal.style.transformOrigin = `${openUp ? 'bottom' : 'top'} ${nachRechts ? 'left' : 'right'}`;
   }
 
   select(item) {
@@ -287,9 +205,8 @@ export class TableSelect {
       const aktiv = (el.dataset.value ?? '') === value;
       el.classList.toggle('is-active', aktiv);
       el.setAttribute('aria-selected', String(aktiv));
-      el.querySelectorAll(':scope > :not(.table-select__dot):not(.table-select__item-label)')
-        .forEach(extra => extra.remove());
-      if (aktiv) el.insertAdjacentHTML('beforeend', CHECK_ICON);
+      const haken = el.querySelector('.table-select__haken');
+      if (haken) haken.innerHTML = aktiv ? HAKEN_ICON : '';
     });
   }
 

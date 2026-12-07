@@ -1,109 +1,117 @@
 // videoTabQueue.js
-// Warteschlange im Video-Tab des VideoUploadDrawers (`h` = VideoTabHandler): Dateien prüfen und
-// aufnehmen, Zeilen rendern, Variante und Feedbackschleife je Zeile ändern.
+// Warteschlange im Video-Tab des Upload-Drawers (`h` = VideoTabHandler): Dateien prüfen und
+// aufnehmen, Ablage (Feedbackschleife / Finale) und Format je Datei ändern, Zielrunde setzen.
 
 import {
   FINAL_VARIANTS,
+  MAX_VERSIONS,
   MAX_VIDEO_SIZE,
   VIDEO_EXTENSIONS,
   VIDEO_MIME_TYPES,
 } from '../../core/VideoUploadUtils.js';
-import { queueItemHtml } from './videoTabRender.js';
+import { anzahl, groesseText, naechstesFormat, rundeKurz } from './upload/uploadFormat.js';
+import { neueEintragId } from './upload/uploadPane.js';
 
-export const MAX_VIDEO_MB = Math.round(MAX_VIDEO_SIZE / (1024 * 1024));
-
-/** @returns {string|null} Fehlertext oder null, wenn die Datei hochgeladen werden darf */
-export function validateVideoFile(file) {
-  if (file.size > MAX_VIDEO_SIZE) {
-    return `${file.name}: zu groß (${(file.size / 1024 / 1024).toFixed(1)} MB, max. ${MAX_VIDEO_MB} MB)`;
-  }
+/** @returns {string|null} Grund der Ablehnung oder null, wenn die Datei hochgeladen werden darf */
+export function videoDateiFehler(file) {
+  if (file.size > MAX_VIDEO_SIZE) return `Zu groß (${groesseText(file.size)}, max. ${groesseText(MAX_VIDEO_SIZE)})`;
   if (!VIDEO_MIME_TYPES.includes(file.type) && !VIDEO_EXTENSIONS.test(file.name)) {
-    return `${file.name}: kein unterstütztes Videoformat`;
+    return 'Kein unterstütztes Videoformat (MP4, MOV, AVI, MKV, WebM)';
   }
   return null;
 }
 
-/** Neuer Eintrag: Finale Version, wenn vorgewählt, sonst die jüngste vorhandene Feedbackschleife. */
-export function newQueueEntry(h, base) {
-  if (h.drawer.preselectFinal) {
-    return { ...base, variantName: FINAL_VARIANTS[0], versionNumber: 1, isFinal: true };
+/**
+ * Neuer Eintrag: Finale, wenn vorgewählt oder über einen Format-Slot gewählt, sonst die Zielrunde.
+ * @param {{ isFinal?: boolean, variantName?: string }|null} ziel
+ */
+export function newQueueEntry(h, base, ziel = null, einzeln = true) {
+  const entry = { id: neueEintragId(), ...base };
+  if (ziel?.isFinal || (!ziel && h.drawer.preselectFinal)) {
+    return {
+      ...entry,
+      variantName: ziel?.variantName || FINAL_VARIANTS[0],
+      formatManuell: !!ziel?.variantName && einzeln,
+      versionNumber: 1,
+      isFinal: true,
+    };
   }
-  const defaultVersion = h._existingVersions.length > 0 ? Math.max(...h._existingVersions) : 1;
-  return { ...base, variantName: '', versionNumber: defaultVersion };
+  return { ...entry, variantName: '', versionNumber: h._ziel() };
 }
 
-export function addFiles(h, files) {
-  h.hideError();
-  const rejected = [];
-
+export function dateienAufnehmen(h, files, ziel = null) {
   for (const file of files) {
-    const invalid = validateVideoFile(file);
-    if (invalid) {
-      rejected.push(invalid);
+    const fehler = videoDateiFehler(file);
+    if (fehler) {
+      h._abgelehnt(file, fehler);
       continue;
     }
-    const alreadyQueued = h._queue.some(q => q.file.name === file.name && q.file.size === file.size);
-    if (!alreadyQueued) h._queue.push(newQueueEntry(h, { file }));
+    if (h._queue.some(q => q.file.name === file.name && q.file.size === file.size)) continue;
+    const q = newQueueEntry(h, { file }, ziel, files.length === 1);
+    h._queue.push(q);
+    h._codecPruefen(q);
+    h._vorschau.video(q);
   }
-
-  if (rejected.length) h.showError(rejected.join('\n'));
-  renderQueue(h);
-  h._updateSubmitButtonState();
+  h._rendern();
 }
 
-function removeQueueItem(h, idx) {
-  h._queue.splice(idx, 1);
-  renderQueue(h);
-  h._updateSubmitButtonState();
+/** Ablage- und Format-Chips einer gewählten Datei. */
+export function videoChips(h, q, idx) {
+  const inRunde = r => h._existingAssets.filter(a => !a.is_final && a.version_number === r).length;
+  const optionen = Array.from({ length: MAX_VERSIONS }, (_, k) => k + 1).map(r => ({
+    value: String(r),
+    label: `Feedbackschleife ${r}`,
+    zusatz: inRunde(r) ? anzahl(inRunde(r), 'Datei', 'Dateien') : 'neu',
+    selected: !q.isFinal && q.versionNumber === r,
+  }));
+  const formateBelegt = new Set(h._existingAssets.filter(a => a.is_final).map(a => a.variant_name)).size;
+  optionen.push(
+    { trenner: true },
+    { value: 'final', label: 'Finale Version', zusatz: `${formateBelegt} von ${FINAL_VARIANTS.length}`, selected: !!q.isFinal },
+  );
+  const chips = [];
+  if (q.isFinal) {
+    chips.push({
+      feld: 'video-final-variant-select', itemId: idx, label: q.variantName, titel: 'Format',
+      optionen: FINAL_VARIANTS.map(v => ({ value: v, label: v, selected: v === q.variantName })),
+    });
+  }
+  chips.push({ feld: 'video-version-select', itemId: idx, label: q.isFinal ? 'Finale' : rundeKurz(q.versionNumber), titel: 'Ablage', optionen });
+  return chips;
 }
 
-export function renderQueue(h) {
-  const list = document.getElementById('video-upload-queue');
-  if (!list) return;
-  const opts = { existingVersions: h._existingVersions };
-  list.innerHTML = h._queue.map((item, i) => queueItemHtml(item, i, opts)).join('');
-}
-
-function onVersionChange(h, item, value) {
-  if (value === 'final') {
-    item.isFinal = true;
-    item.versionNumber = 1;
-    item.variantName = FINAL_VARIANTS[0];
+/**
+ * Änderung an einem Chip-Select übernehmen (Detail von table-select-change).
+ * @returns {boolean} true, wenn behandelt
+ */
+export function chipAenderung(h, { field, itemId, value }) {
+  const q = h._queue[Number(itemId)];
+  if (!q) return false;
+  if (field === 'video-version-select') {
+    if (value === 'final') {
+      q.isFinal = true;
+      q.versionNumber = 1;
+      q.variantName = naechstesFormat(q.breite, q.hoehe) || FINAL_VARIANTS[0];
+      q.formatManuell = false;
+    } else {
+      q.isFinal = false;
+      q.variantName = '';
+      q.versionNumber = parseInt(value, 10) || 1;
+    }
+  } else if (field === 'video-final-variant-select') {
+    q.variantName = value;
+    q.formatManuell = true;
   } else {
-    if (item.isFinal) item.variantName = '';
-    item.isFinal = false;
-    item.versionNumber = parseInt(value, 10);
+    return false;
   }
-  renderQueue(h);
-  h._updateSubmitButtonState();
+  h._rendern();
+  return true;
 }
 
-export function bindQueueEvents(h) {
-  const queueEl = document.getElementById('video-upload-queue');
-  const itemOf = (el) => h._queue[parseInt(el.dataset.idx, 10)];
-
-  queueEl?.addEventListener('click', (e) => {
-    const removeBtn = e.target.closest('.video-file-remove');
-    if (removeBtn) removeQueueItem(h, parseInt(removeBtn.dataset.idx, 10));
-  });
-  queueEl?.addEventListener('input', (e) => {
-    const variantInput = e.target.closest('.video-variant-name-input');
-    if (variantInput) {
-      const item = itemOf(variantInput);
-      if (item) item.variantName = variantInput.value;
-      h._updateSubmitButtonState();
-    }
-  });
-  queueEl?.addEventListener('change', (e) => {
-    const versionSelect = e.target.closest('.video-version-select');
-    if (versionSelect) {
-      const item = itemOf(versionSelect);
-      if (item) onVersionChange(h, item, versionSelect.value);
-    }
-    const finalVariantSelect = e.target.closest('.video-final-variant-select');
-    if (finalVariantSelect) {
-      const item = itemOf(finalVariantSelect);
-      if (item) item.variantName = finalVariantSelect.value;
-    }
-  });
+/** Zielrunde wechseln; Dateien, die auf die alte Zielrunde zeigten, ziehen mit. */
+export function rundeSetzen(h, runde) {
+  const alt = h._ziel();
+  h._zielRunde = runde;
+  h._queue.forEach((q) => { if (!q.isFinal && q.versionNumber === alt) q.versionNumber = runde; });
+  h._rendern();
 }

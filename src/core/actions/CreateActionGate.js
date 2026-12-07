@@ -3,6 +3,8 @@
 // Permission + Existenz → rendern oder nicht. Existiert die Entity schon,
 // faellt der Button weg (Worksheet-Tools ersetzen ihn).
 
+import { icon } from '../icons/IconSystem.js';
+
 function escapeAttr(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -32,14 +34,16 @@ export function resolveCreateAction({ permission, exists = false, existsReason =
 }
 
 /**
- * @param {{ action: string, label: string, variant?: 'secondary', state: { renderable: boolean, enabled: boolean, reason?: string } }} opts
+ * @param {{ action: string, label: string, variant?: 'secondary'|'ghost', iconKey?: string, state: { renderable: boolean, enabled: boolean, reason?: string } }} opts
+ * `iconKey`: Icon links vom Text (Hugeicons, Icon-System).
  * @returns {string}
  */
-export function renderCreateButton({ action, label, state, variant = null }) {
+export function renderCreateButton({ action, label, state, variant = null, iconKey = '' }) {
   if (!state?.renderable) return '';
   const disabled = !state.enabled
     ? ` disabled aria-disabled="true"${state.reason ? ` title="${escapeAttr(state.reason)}"` : ''}`
     : '';
-  const klasse = variant === 'secondary' ? 'mdc-btn mdc-btn--secondary' : 'mdc-btn';
-  return `<button type="button" class="${klasse}" data-create-action="${escapeAttr(action)}"${disabled}>${sanitizeLabel(label)}</button>`;
+  const klasse = variant === 'secondary' || variant === 'ghost' ? `mdc-btn mdc-btn--${variant}` : 'mdc-btn';
+  const inhalt = iconKey ? `${icon(iconKey)}<span>${sanitizeLabel(label)}</span>` : sanitizeLabel(label);
+  return `<button type="button" class="${klasse}" data-create-action="${escapeAttr(action)}"${disabled}>${inhalt}</button>`;
 }

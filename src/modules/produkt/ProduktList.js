@@ -6,6 +6,9 @@ import { modularFilterSystem as filterSystem } from '../../core/filters/ModularF
 import { filterDropdown } from '../../core/filters/FilterDropdown.js';
 import { sortDropdown } from '../../core/components/SortDropdown.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
+import { bindEmbedChromeClicks, clearEmbedChrome, embedChromeById, renderEmbedChrome, setEmbedChrome } from '../../core/list/embedChrome.js';
+import { destroyEmbedFilter, embedFilterActive, embedFilterLayout, embedFilterPage, resetEmbedFilter } from '../../core/list/embedTableFilter.js';
+import { createProduktTableFilter } from './produktFilterSpalte.js';
 import { ViewModeToggle } from '../../core/components/ViewModeToggle.js';
 import { actionBuilder } from '../../core/actions/ActionBuilder.js';
 import { avatarBubbles } from '../../core/components/AvatarBubbles.js';
@@ -20,6 +23,7 @@ import {
 } from './ProduktService.js';
 import { loadBriefingProdukte, removeBriefingProdukt } from '../briefing/BriefingProdukte.js';
 import { openProduktUebernehmenDrawer } from './ProduktUebernehmenDrawer.js';
+import { produktListAktionen } from './produktListAktionen.js';
 import {
   renderVerknuepfungen,
   skriptLinks,
@@ -95,21 +99,17 @@ export class ProduktList extends BasePaginatedList {
       text: canEdit
         ? 'Legen Sie Ihr erstes Produkt an, um loszulegen.'
         : 'Es sind noch keine Produkte für Sie freigegeben.',
-      actionsHtml: canEdit
-        ? `${this.uebernehmenButtonHtml()}<button id="btn-produkt-new" class="mdc-btn">Produkt anlegen</button>`
-        : ''
+      actionsHtml: canEdit ? this.createActionsHtml() : ''
     };
+  }
+
+  createActionsHtml() {
+    return produktListAktionen({ canEdit: true, kannUebernehmen: this.kannUebernehmen });
   }
 
   /** „Produkt übernehmen“ gibt es nur auf dem Produkte-Tab einer Linie (ADR 0052). */
   get kannUebernehmen() {
     return !!(this.embedScope?.briefingId && this.embedScope?.unternehmenId && this.canEdit);
-  }
-
-  uebernehmenButtonHtml() {
-    return this.kannUebernehmen
-      ? '<button id="btn-produkt-uebernehmen" class="mdc-btn mdc-btn--secondary">Produkt übernehmen</button>'
-      : '';
   }
 
   resetEntityCaches() {
@@ -212,9 +212,11 @@ export class ProduktList extends BasePaginatedList {
     window.breadcrumbSystem.updateBreadcrumb(crumbs);
   }
 
-  async mountEmbedded(root, scope = {}) {
+  async mountEmbedded(root, scope = {}, roots = {}) {
     this.embedded = true;
     this.embedScope = scope || {};
+    setEmbedChrome(this, roots);
+    this.tableFilter = roots.viewRoot ? createProduktTableFilter(this) : null;
     this._embedProduktIds = null;
     this._embedLinie = null;
     this.mountRoot = root;
@@ -523,7 +525,12 @@ export class ProduktList extends BasePaginatedList {
     this.loadAndRender();
   }
 
-  async loadPageData(page, limit, filters) {
+  loadPageData(page, limit, filters) {
+    if (this.tableFilter) return embedFilterPage(this, { page, limit }, (p, l, f) => this.loadServerPage(p, l, f));
+    return this.loadServerPage(page, limit, filters);
+  }
+
+  async loadServerPage(page, limit, filters) {
     try {
       if (!window.supabase) return { data: [], total: 0 };
 
@@ -677,6 +684,7 @@ export class ProduktList extends BasePaginatedList {
     const canEdit = this.canEdit;
 
     return `
+      ${this.embedChrome ? '' : `
       <div class="table-filter-wrapper">
         <div class="filter-bar">
           <div class="filter-left">
@@ -696,15 +704,15 @@ export class ProduktList extends BasePaginatedList {
           ${canBulkDelete ? `<button id="btn-select-all" class="mdc-btn mdc-btn--secondary">Alle auswählen</button>
           <button id="btn-deselect-all" class="mdc-btn mdc-btn--secondary" style="display:none;">Auswahl aufheben</button>
           <span id="selected-count" style="display:none;">0 ausgewählt</span>` : ''}
-          ${canEdit ? `${this.uebernehmenButtonHtml()}<button id="btn-produkt-new" class="mdc-btn">Produkt anlegen</button>` : ''}
+          ${canEdit ? this.createActionsHtml() : ''}
         </div>
-      </div>
+      </div>`}
 
-      <div class="table-container">
+      ${embedFilterLayout(this, `<div class="table-container">
         <table class="data-table">
           <thead>
             <tr>
-              ${canBulkDelete ? `<th class="col-checkbox"><input type="checkbox" id="select-all-produkte"></th>` : ''}
+              ${canBulkDelete ? `<th class="col-checkbox"><input type="checkbox" id="select-all-produkte" title="Alle auswählen" aria-label="Alle auswählen"></th>` : ''}
               <th class="col-name">Produkt</th>
               <th>Unternehmen</th>
               <th>Marken</th>
@@ -725,7 +733,7 @@ export class ProduktList extends BasePaginatedList {
         </table>
       </div>
 
-      <div class="pagination-container" id="pagination-produkt"></div>
+      <div class="pagination-container" id="pagination-produkt"></div>`)}
     `;
   }
 
@@ -734,7 +742,14 @@ export class ProduktList extends BasePaginatedList {
   }
 
   async initializeFilterBar() {
-    const sortContainer = this.byId('sort-dropdown-container');
+    if (this.embedChrome) {
+      renderEmbedChrome(this, {
+        entity: 'produkt',
+        placeholder: 'Produkt suchen...',
+        actionsHtml: this.canEdit ? this.createActionsHtml() : ''
+      });
+    }
+    const sortContainer = embedChromeById(this, 'sort-dropdown-container');
     if (sortContainer) {
       sortDropdown.init('produkt', sortContainer, {
         nameField: 'name',
@@ -743,7 +758,7 @@ export class ProduktList extends BasePaginatedList {
       });
     }
 
-    const filterContainer = this.byId('filter-dropdown-container');
+    const filterContainer = embedChromeById(this, 'filter-dropdown-container');
     if (filterContainer) {
       await filterDropdown.init('produkt', filterContainer, {
         onFilterApply: (filters) => this.onFiltersApplied(filters),
@@ -759,11 +774,11 @@ export class ProduktList extends BasePaginatedList {
       this.vonLinieLoesen(e.detail?.produktId);
     }, { signal });
 
-    if (this.byId('produkt-search-input')) {
+    if (embedChromeById(this, 'produkt-search-input')) {
       SearchInput.bind('produkt', (value) => this.handleSearch(value), signal);
     }
 
-    this.eventRoot().addEventListener('click', (e) => {
+    const onClick = (e) => {
       const listBtn = e.target.closest('#btn-view-list');
       if (listBtn) {
         e.preventDefault();
@@ -821,11 +836,13 @@ export class ProduktList extends BasePaginatedList {
         return;
       }
 
-      if (e.target.id === 'btn-produkt-new' || e.target.id === 'btn-produkt-new-filter') {
+      if (e.target.closest('#btn-produkt-new, #btn-produkt-new-filter')) {
         e.preventDefault();
         this.showCreateForm();
       }
-    }, { signal });
+    };
+    this.eventRoot().addEventListener('click', onClick, { signal });
+    bindEmbedChromeClicks(this, onClick, signal);
   }
 
   openProdukt(produktId) {
@@ -909,12 +926,19 @@ export class ProduktList extends BasePaginatedList {
   }
 
   hasActiveFilters() {
-    const filters = filterSystem.getFilters('produkt');
-    return Object.keys(filters).length > 0 || (this.searchQuery || '').trim().length > 0;
+    const filter = this.tableFilter ? embedFilterActive(this) : Object.keys(filterSystem.getFilters('produkt')).length > 0;
+    return filter || (this.searchQuery || '').trim().length > 0;
+  }
+
+  onFiltersReset() {
+    if (this.tableFilter) resetEmbedFilter(this);
+    else super.onFiltersReset();
   }
 
   destroy() {
     super.destroy();
+    destroyEmbedFilter(this);
+    clearEmbedChrome(this);
     this.embedScope = null;
     this._embedProduktIds = null;
     this._embedLinie = null;

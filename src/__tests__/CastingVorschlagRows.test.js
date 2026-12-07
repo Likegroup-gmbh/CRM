@@ -208,3 +208,52 @@ describe('CastingVorschlagPanel in der Aktionszeile', () => {
     document.body.innerHTML = '';
   });
 });
+
+describe('CastingVorschlagPanel.mount', () => {
+  function panelMitBlock() {
+    document.body.innerHTML = '<div id="casting-vorschlag-block"></div>';
+    const detail = {
+      isKunde: false,
+      listeId: 'liste-1',
+      liste: {},
+      rerenderTable: vi.fn(),
+      _q: (sel) => document.querySelector(sel)
+    };
+    return { panel: new CastingVorschlagPanel(detail), detail };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('laedt nach vorladen() nicht noch einmal und zeichnet die Tabelle nicht neu', async () => {
+    const laden = vi.spyOn(CastingVorschlagService, 'loadVorschlaege').mockResolvedValue([vorschlag]);
+    const { panel, detail } = panelMitBlock();
+
+    await panel.vorladen('liste-1');
+    await panel.mount();
+
+    expect(laden).toHaveBeenCalledTimes(1);
+    expect(panel.vorschlaege).toEqual([vorschlag]);
+    expect(detail.rerenderTable).not.toHaveBeenCalled();
+  });
+
+  it('zeichnet ohne Vorschlaege vorher und nachher die Tabelle nicht neu', async () => {
+    vi.spyOn(CastingVorschlagService, 'loadVorschlaege').mockResolvedValue([]);
+    const { panel, detail } = panelMitBlock();
+
+    await panel.mount();
+
+    expect(detail.rerenderTable).not.toHaveBeenCalled();
+  });
+
+  it('zeichnet neu, wenn spaeter Vorschlaege dazukommen', async () => {
+    vi.spyOn(CastingVorschlagService, 'loadVorschlaege').mockResolvedValue([vorschlag]);
+    const { panel, detail } = panelMitBlock();
+
+    await panel.mount();
+
+    expect(detail.rerenderTable).toHaveBeenCalledTimes(1);
+  });
+});

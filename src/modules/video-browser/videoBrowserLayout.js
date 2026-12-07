@@ -1,6 +1,6 @@
 // videoBrowserLayout.js
 // Layout des Spaltenbrowsers als Mixin für den VideoBrowser-Controller: Spalten rendern, Pfadleiste
-// ein- und ausblenden, Breite des Linien-Dropdowns in der Tab-Zeile an die erste Spalte koppeln.
+// ein- und ausblenden.
 
 import { cssEscape } from './videoBrowserLogic.js';
 import { renderColumns } from './videoBrowserRender.js';
@@ -31,14 +31,12 @@ export function installLayout(proto) {
       // Im Kalender übernimmt die Liste links (nur Team) die Rolle der ersten Spalte.
       if (this.view !== 'ordner') {
         this.root.classList.remove('vb--path');
-        this._syncLinienWidth(this.view === 'kalender' ? this.kalListeEl : null);
         return;
       }
       // offsetWidth statt scrollWidth: Einblend-Animationen verschieben Spalten per transform.
       const scrolls = !!this.colsEl
         && [...this.colsEl.children].reduce((sum, col) => sum + col.offsetWidth, 0) > this.colsEl.clientWidth + 1;
       this.root.classList.toggle('vb--path', scrolls);
-      this._syncLinienWidth(this.colsEl?.querySelector('.vb-col'));
       this._syncKoopSegment();
     },
 
@@ -46,44 +44,6 @@ export function installLayout(proto) {
     _syncKoopSegment() {
       const seg = this.colsEl?.querySelector('[data-vb-seg="koopgruppe"]');
       if (seg) this.motion?.tabIndicator(seg, { animate: false });
-    },
-
-    /**
-     * Linien-Dropdown der Tab-Zeile endet bündig mit `spalte` (erste Spalte bzw. Kalender-Liste, beide am
-     * linken Rand von `.vb`): seine Trennlinie liegt auf der Spaltenkante darunter. Die Breite der Spalte ist
-     * flexibel, deshalb wird sie gemessen (CSS-Variable `--vb-linie-w` an der Tab-Zeile, video-browser.css).
-     */
-    _syncLinienWidth(spalte) {
-      const bar = this._linienBar();
-      if (!bar) return;
-      if (!spalte) {
-        this._setLinienWidth(null);
-        return;
-      }
-      const offset = this.root.getBoundingClientRect().left - bar.getBoundingClientRect().left;
-      this._setLinienWidth(spalte.offsetWidth + offset);
-    },
-
-    _linienBar() {
-      return this.pane.closest('.kampagne-detail-body')?.querySelector('.kampagne-workflow-tabs') || null;
-    },
-
-    /**
-     * null = keine Spalte, das Dropdown sieht aus wie in den anderen Tabs.
-     * destroy() lässt den Wert bewusst stehen: beim nächsten Öffnen des Tabs hat das Dropdown
-     * sofort die Spaltenbreite, statt bis zum Ende des Ladens anders auszusehen. Außerhalb des
-     * Videos-Tabs greift er nicht (video-browser.css).
-     */
-    _setLinienWidth(px) {
-      const bar = this._linienBar();
-      if (!bar) return;
-      if (px == null) {
-        bar.style.removeProperty('--vb-linie-w');
-        delete bar.dataset.vbLinie;
-        return;
-      }
-      bar.style.setProperty('--vb-linie-w', `${px}px`);
-      bar.dataset.vbLinie = '';
     },
 
     _renderColumns(ctx, { fromDepth = null } = {}) {

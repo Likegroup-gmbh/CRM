@@ -7,11 +7,22 @@
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { BriefingDetail } from '../briefing/BriefingDetail.js';
 import { mountBriefingEinreichungen } from '../einladung/briefingEinreichungen.js';
-import { effectiveLinie } from './linienScope.js';
+import { effectiveLinie, listeSlot } from './linienScope.js';
 import { istAltbestand, mountAltbestandHinweis } from './altbestandLinie.js';
 import { bumpPaneGen, isPaneGenCurrent, paneGeneration } from './KampagneDetailWorkflow.js';
+import { TAB_MENU_ID, TAB_TEILEN_ID, TAB_TOOLS_ID } from './workflowChromeGeruest.js';
 
 const TAB_ID = 'briefing';
+
+/** Slots der Seite für die Aktionen des Dokuments (briefingWerkzeuge.js). */
+function briefingChrome() {
+  return {
+    ansicht: listeSlot(TAB_ID),
+    werkzeuge: document.getElementById(TAB_TOOLS_ID[TAB_ID]),
+    teilen: document.getElementById(TAB_TEILEN_ID[TAB_ID]),
+    menu: document.getElementById(TAB_MENU_ID[TAB_ID])
+  };
+}
 
 function destroyDoc(detail) {
   const doc = detail?._briefingDoc;
@@ -64,6 +75,7 @@ export async function mountBriefingPane(detail) {
 
   try {
     await doc.mountEmbedded(host, briefingId, {
+      chrome: briefingChrome(),
       // Löschen feuert entityUpdated; die Produktion lädt ihre Linien neu.
       onDeleted: () => { void detail.reloadLinien?.(); },
       // Die Kopie ist eine neue Linie der Produktion: Linien laden, Kopie aktiv schalten.

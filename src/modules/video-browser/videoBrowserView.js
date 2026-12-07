@@ -120,7 +120,9 @@ export function initView(vb) {
     vb.sel = { ...EMPTY_SELECTION };
   }
   // Der Umschalter gehört in die Workflow-Tab-Zeile (rechter Slot), sonst in eine eigene Leiste
-  vb.viewSlot = vb.pane.closest('.kampagne-detail-body')?.querySelector('[data-workflow-liste-slot]') || null;
+  const body = vb.pane.closest('.kampagne-detail-body');
+  vb.viewSlot = body?.querySelector('[data-workflow-liste-slot][data-chrome="videos"]')
+    || body?.querySelector('[data-workflow-liste-slot]:not([data-chrome])') || null;
 }
 
 export const viewToolbarHtml = (vb) => showcaseToolbarHtml(vb);

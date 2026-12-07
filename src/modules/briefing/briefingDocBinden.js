@@ -25,12 +25,13 @@ function focusFeldEnd(field) {
  * Haengt InlineEdit an Titel und Textfelder.
  * @returns {{ destroy: Function, inlineEdit: InlineEdit } | null}
  */
-export function bindBriefingDoc(root, { briefingId, bereich = null, canEdit = false, onSaved } = {}) {
+export function bindBriefingDoc(root, { briefingId, bereich = null, canEdit = false, onSaved, statusEl: statusAussen = null } = {}) {
   if (!root) return null;
 
   const db = window.supabase;
   let statusTimer = null;
-  const statusEl = root.closest('.briefing-detail')?.querySelector('[data-briefing-status]')
+  const statusEl = statusAussen
+    || root.closest('.briefing-detail')?.querySelector('[data-briefing-status]')
     || root.querySelector('[data-briefing-status]');
 
   const showSaved = () => {

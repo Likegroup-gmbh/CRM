@@ -1,28 +1,38 @@
 // KampagneDetailCasting.js
 // Mountet das volle Casting-Worksheet in den Kampagnen-Workflow-Pane.
 
-import { effectiveLinie, leerHinweis, renderListenSwitch, bindListenSwitch, placeListenSwitch, clearListenSwitch } from './linienScope.js';
+import { effectiveLinie, leerHinweis, renderListenSwitch, bindListenSwitch, placeListenSwitch, clearListenSwitch, listeSlot } from './linienScope.js';
 import { CreatorAuswahlDetail } from '../creator-auswahl/CreatorAuswahlDetail.js';
 import { creatorAuswahlService } from '../creator-auswahl/CreatorAuswahlService.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { bumpPaneGen, isPaneGenCurrent, paneGeneration } from './KampagneDetailWorkflow.js';
 import { offeneId, setzeOffen } from './produktionTabDetail.js';
+import { TAB_MENU_ID, TAB_TOOLS_ID, TAB_VIEW_ID, clearTabChrome, einfrieren, restoreTabGeruest } from './workflowChromeGeruest.js';
 
 const LISTE_ATTR = 'data-casting-liste';
+const TAB = 'casting';
 
 function getCastingTools() {
-  return document.getElementById('kampagne-casting-tools');
+  return document.getElementById(TAB_TOOLS_ID[TAB]);
+}
+
+function getCastingView() {
+  return document.getElementById(TAB_VIEW_ID[TAB]);
+}
+
+function getCastingMenu() {
+  return document.getElementById(TAB_MENU_ID[TAB]);
 }
 
 export function unmountCastingWorksheet(detail) {
-  bumpPaneGen(detail, 'casting');
+  bumpPaneGen(detail, TAB);
   if (detail.castingWorksheet) {
     detail.castingWorksheet.destroy();
     detail.castingWorksheet = null;
   }
-  const tools = getCastingTools();
-  if (tools) tools.innerHTML = '';
-  clearListenSwitch();
+  restoreTabGeruest(TAB, detail);
+  // Das Listen-Dropdown bleibt bis zum nächsten Mounten stehen, nur ohne Klicks
+  einfrieren(listeSlot(TAB));
 }
 
 const SPINNER = '<div class="table-loading-container"><div class="table-loading-spinner"></div></div>';
@@ -109,7 +119,8 @@ export async function mountCastingPane(detail) {
 
     if (!listen.length) {
       dropWorksheet(prefetched?.worksheet, detail);
-      clearListenSwitch();
+      clearListenSwitch(TAB);
+      clearTabChrome(TAB);
       pane.innerHTML = renderEmptyCasting(detail);
       return;
     }
@@ -131,7 +142,8 @@ export async function mountCastingPane(detail) {
   } catch (error) {
     console.error('❌ KAMPAGNEDETAIL: Casting-Pane fehlgeschlagen:', error);
     if (pane.isConnected) {
-      clearListenSwitch();
+      clearListenSwitch(TAB);
+      if (isPaneGenCurrent(detail, TAB, gen)) clearTabChrome(TAB);
       pane.innerHTML = renderEmptyState({
         icon: 'info',
         title: 'Fehler beim Laden',
@@ -154,7 +166,7 @@ function renderCastingShell(listen, selectedId) {
   const html = listen.length > 1
     ? renderListenSwitch({ items: listen, activeId: selectedId, itemAttr: LISTE_ATTR, title: 'Casting-Liste wechseln' })
     : '';
-  const { slot, inline } = placeListenSwitch(html, 'kampagne-casting-listen-switcher');
+  const { slot, inline } = placeListenSwitch(html, 'kampagne-casting-listen-switcher', TAB);
 
   return {
     slot,
@@ -174,6 +186,9 @@ function bindSwitcher(detail, pane, slot) {
       detail.castingWorksheet.destroy();
       detail.castingWorksheet = null;
     }
+    einfrieren(getCastingTools());
+    einfrieren(getCastingView());
+    einfrieren(getCastingMenu());
     await mountWorksheet(detail, root, listeId);
   });
 }
@@ -187,6 +202,8 @@ async function mountWorksheet(detail, root, listeId, existing) {
     await worksheet.init(listeId, {
       root,
       chromeRoot: getCastingTools(),
+      viewRoot: getCastingView(),
+      menuRoot: getCastingMenu(),
       embedded: true,
       prefetched: existing?._prefetchPayload || null
     });

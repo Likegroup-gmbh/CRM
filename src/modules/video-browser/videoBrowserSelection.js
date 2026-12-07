@@ -200,12 +200,14 @@ export function showcaseToSearch(search, state) {
   return qs ? `?${qs}` : '';
 }
 
-/* URL der Kalender-Ansicht: ?ansicht=kalender&umfang=kampagne&modus=woche&datum=2026-11-01 (Standardwerte fehlen) */
+/* URL der Kalender-Ansicht: ?ansicht=kalender&umfang=kampagne&modus=woche&datum=2026-11-01&dichte=kompakt
+   (Standardwerte fehlen) */
 
 export const KALENDER_UMFANG = ['auswahl', 'kampagne'];
 export const KALENDER_MODUS = ['monat', 'woche'];
-export const DEFAULT_KALENDER = Object.freeze({ umfang: 'auswahl', modus: 'monat', datum: null });
-const KALENDER_PARAMS = ['umfang', 'modus', 'datum'];
+export const KALENDER_DICHTE = ['karten', 'kompakt'];
+export const DEFAULT_KALENDER = Object.freeze({ umfang: 'auswahl', modus: 'monat', datum: null, dichte: 'karten' });
+const KALENDER_PARAMS = ['umfang', 'modus', 'datum', 'dichte'];
 
 /** `null`, wenn die URL nicht den Kalender meint, sonst der Zustand (unbekannte Werte fallen auf den Standard). */
 export function kalenderFromSearch(search) {
@@ -215,7 +217,8 @@ export function kalenderFromSearch(search) {
   return {
     umfang: oneOf(KALENDER_UMFANG, params.get('umfang'), DEFAULT_KALENDER.umfang),
     modus: oneOf(KALENDER_MODUS, params.get('modus'), DEFAULT_KALENDER.modus),
-    datum: /^\d{4}-\d{2}-\d{2}$/.test(datum) ? datum : null
+    datum: /^\d{4}-\d{2}-\d{2}$/.test(datum) ? datum : null,
+    dichte: oneOf(KALENDER_DICHTE, params.get('dichte'), DEFAULT_KALENDER.dichte)
   };
 }
 
@@ -232,6 +235,7 @@ export function kalenderToSearch(search, state) {
     if (state.umfang !== DEFAULT_KALENDER.umfang) params.set('umfang', state.umfang);
     if (state.modus !== DEFAULT_KALENDER.modus) params.set('modus', state.modus);
     if (state.datum) params.set('datum', state.datum);
+    if (state.dichte && state.dichte !== DEFAULT_KALENDER.dichte) params.set('dichte', state.dichte);
   }
   const qs = params.toString();
   return qs ? `?${qs}` : '';

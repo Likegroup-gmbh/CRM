@@ -11,6 +11,7 @@ import { kampagneDetailCrumbs } from './kampagneFolderCrumbs.js';
 import { getRouteConfig } from '../../core/breadcrumbRoutes.js';
 import { loadCriticalData as _loadCriticalData, loadFullTableData } from './KampagneDetailDataLoader.js';
 import { renderPageLoading, renderNotFound, renderMainPage } from './KampagneDetailMainRenderer.js';
+import { mountKampagneHeaderActions } from './kampagneHeaderActions.js';
 import { updateSummaryCardsDOM, updateVideoStatsCardDOM } from './KampagneDetailSummaryCards.js';
 import { setupEvents, teardownEvents } from './KampagneDetailEvents.js';
 import { showEditForm as _showEditForm } from './KampagneDetailEditHandler.js';
@@ -22,10 +23,10 @@ import {
   resolveInitialWorkflowTab,
   rewriteWorkflowTabAlias,
   DEFAULT_WORKFLOW_TAB,
-  unmountVertraegePane,
   startWorkflowPrefetch,
   cancelWorkflowPrefetch
 } from './KampagneDetailWorkflow.js';
+import { unmountVertraegePane } from './KampagneDetailVertraege.js';
 import { openSkripteChannel, closeSkripteChannel } from './kampagneSkripteChannel.js';
 import { nutzungsrechteModal } from './NutzungsrechteModal.js';
 import { unmountCastingWorksheet } from './KampagneDetailCasting.js';
@@ -226,6 +227,12 @@ export class KampagneDetail {
 
     this.store = new KampagneDetailStore(kampagneId);
 
+    // Daten der vorigen Route gelten nicht mehr. Die Topbar hängt nur an Rechten und steht schon während des Ladens.
+    this.kampagneData = null;
+    this.strategien = null;
+    this.sourcingListenCount = undefined;
+    mountKampagneHeaderActions(this);
+
     this._showLoading();
 
     this._initPromise = (async () => {
@@ -282,17 +289,18 @@ export class KampagneDetail {
         ]
       : kampagneDetailCrumbs(this.kampagneData, this.kampagneId, kampagneName);
 
+    // Das Blatt steht groß im Titel (Wechsler), der Breadcrumb endet davor.
+    const options = { switcher: null, leafInTitle: true };
     if (this.mode === 'workflow') {
       const kampagneCrumb = kampagneCrumbs[kampagneCrumbs.length - 1];
       window.breadcrumbSystem.updateBreadcrumb([
         ...kampagneCrumbs.slice(0, -1),
         { ...kampagneCrumb, clickable: true },
         { label: this.lineTitle || this.produktion?.name || 'Produktion', url: produktionUrl || `/produktion/${this.produktionId}`, clickable: false }
-      ], null, { switcher: { segment: 'produktion', id: this.produktionId, kampagneId: this.kampagneId } });
+      ], null, options);
       return;
     }
-    const canEdit = window.canEdit?.('kampagne') ?? false;
-    window.breadcrumbSystem.updateBreadcrumb(kampagneCrumbs, { id: 'btn-edit-kampagne', canEdit });
+    window.breadcrumbSystem.updateBreadcrumb(kampagneCrumbs, null, options);
   }
 
   _showLoading() {
@@ -350,8 +358,6 @@ export class KampagneDetail {
       kooperationFilter: this.koopFilter,
       ...this._summaryRows(),
       activeWorkflow: this.activeWorkflowTab,
-      strategien: this.strategien,
-      sourcingListenCount: this.sourcingListenCount,
       mode: this.mode,
       produktionen: this.produktionen || [],
       produktion: this.produktion,
@@ -360,6 +366,7 @@ export class KampagneDetail {
     });
 
     window.setContentSafely(window.content, html);
+    mountKampagneHeaderActions(this);
     mountKooperationFilter(this);
 
     if (this.mode !== 'overview') {

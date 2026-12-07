@@ -108,7 +108,6 @@ class VideoBrowser {
     if (this.destroyed) return;
 
     if (!this.tree.kooperationen.length) {
-      this._setLinienWidth(null);
       this.pane.innerHTML = renderEmptyState({
         icon: 'video',
         title: 'Keine Videos vorhanden',
@@ -332,7 +331,6 @@ export async function mountVideoBrowserPane(detail, pane, isCurrent = () => true
   try {
     await browser.mount();
   } catch (error) {
-    browser._setLinienWidth(null);
     browser.destroy();
     if (detail._videoBrowser === browser) detail._videoBrowser = null;
     throw error;

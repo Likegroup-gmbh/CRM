@@ -36,7 +36,7 @@
   overflow: auto;
   background: var(--bg-primary);
   border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
+  
 }
 
 .filter-column-backdrop {
@@ -169,7 +169,7 @@
    Spalten. Die Tabelle scrollt weiter horizontal in ihrem eigenen Container. */
 
 .filter-column-layout--table {
-  gap: var(--space-sm);
+  /*gap: var(--space-sm);*/
 }
 
 .filter-column-layout--table .filter-column {

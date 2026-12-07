@@ -1,45 +1,15 @@
 // auswertungKampagne.js
-// Kampagnenseite: Umschalter „Produktionen | Auswertung“ im Seitenkopf. „Auswertung“ zeigt denselben
-// Report wie der Produktions-Tab auf Ebene „Gesamte Kampagne“, ohne Unterreiter: erfasst wird pro
-// Produktion, Sprünge dorthin führen in deren Tab. ?sicht=auswertung hält die Wahl in der URL.
-// Die Kachel „Live-Performance“ öffnet die Auswertung. Nur fürs Team, wie der Produktions-Tab.
+// Kampagnenseite, Sicht „Auswertung“ (Umschalter in kampagneSicht.js): derselbe Report wie im
+// Produktions-Tab auf Ebene „Gesamte Kampagne“, ohne Unterreiter. Erfasst wird pro Produktion,
+// Sprünge dorthin führen in deren Tab. Nur fürs Team, wie der Produktions-Tab.
 
-import { bindSegmentSwitches, moveSegmentThumb, renderSegmentSwitch, setSegmentValue } from '../../core/components/SegmentSwitch.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { selectionToSearch } from '../video-browser/videoBrowserSelection.js';
 import { FINAL_ID } from '../video-browser/videoBrowserFormat.js';
 import { ladeAuswertung } from './auswertungDaten.js';
 import { baueModell } from './auswertungModell.js';
 import { belebeAnsicht, bindeAnsicht, neuerZustand, renderAnsicht } from './auswertungAnsicht.js';
-import { darfKostenSehen, zeigtAuswertung } from './auswertungPane.js';
-
-const SICHT_ATTR = 'data-kampagne-sicht-seg';
-const SICHTEN = ['produktionen', 'auswertung'];
-const BODY = '.kampagne-detail-body[data-kampagne-sicht]';
-
-export function kampagneSichtAusUrl() {
-  if (!zeigtAuswertung()) return 'produktionen';
-  const sicht = new URLSearchParams(window.location.search).get('sicht');
-  return SICHTEN.includes(sicht) ? sicht : 'produktionen';
-}
-
-export function renderKampagneSichtSchalter(sicht) {
-  if (!zeigtAuswertung()) return '';
-  return renderSegmentSwitch({
-    id: 'sicht',
-    options: [{ value: 'produktionen', label: 'Produktionen' }, { value: 'auswertung', label: 'Auswertung' }],
-    value: sicht,
-    attr: SICHT_ATTR
-  });
-}
-
-function syncUrl(sicht) {
-  if (!window.history?.replaceState) return;
-  const url = new URL(window.location.href);
-  if (sicht === 'auswertung') url.searchParams.set('sicht', sicht);
-  else url.searchParams.delete('sicht');
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-}
+import { darfKostenSehen } from './auswertungPane.js';
 
 function produktionFuerErfassen(modell, { postId, einheitId } = {}) {
   const post = postId ? modell.posts.find(p => p.id === postId) : null;
@@ -49,13 +19,12 @@ function produktionFuerErfassen(modell, { postId, einheitId } = {}) {
   return einheit?.produktion?.id || null;
 }
 
-async function zeigeReport(detail, pane) {
-  const s = detail._kampagneAuswertung;
+async function zeigeReport(kampagneId, s, pane) {
   pane.innerHTML = '<div class="table-loading-container"><div class="table-loading-spinner"></div></div>';
   const token = ++s.token;
   let daten;
   try {
-    daten = await ladeAuswertung({ kampagneId: detail.kampagneId, ebene: 'kampagne' });
+    daten = await ladeAuswertung({ kampagneId, ebene: 'kampagne' });
   } catch (error) {
     console.error('Auswertung der Kampagne nicht geladen', error);
     if (token === s.token && pane.isConnected) {
@@ -88,54 +57,15 @@ async function zeigeReport(detail, pane) {
   s.geladen = true;
 }
 
-function zeige(detail, sicht) {
-  const body = document.querySelector(BODY);
-  const s = detail._kampagneAuswertung;
-  if (!body || !s) return;
-  body.dataset.kampagneSicht = sicht;
-  body.querySelectorAll('[data-kampagne-sicht-pane]').forEach((pane) => {
-    pane.hidden = pane.dataset.kampagneSichtPane !== sicht;
-  });
-  syncUrl(sicht);
-  const pane = body.querySelector('[data-kampagne-sicht-pane="auswertung"]');
-  if (sicht === 'auswertung' && pane && !s.geladen) void zeigeReport(detail, pane);
-}
-
-/** Kachel „Live-Performance“: Umschalter mitziehen und zur Auswertung scrollen. */
-function oeffneVonKachel(detail) {
-  const gruppe = document.querySelector(`${BODY} [${SICHT_ATTR}]`);
-  if (setSegmentValue(gruppe, 'auswertung', { attr: SICHT_ATTR })) moveSegmentThumb(gruppe);
-  zeige(detail, 'auswertung');
-  document.querySelector(BODY)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
 /**
- * Nach dem Rendern der Kampagnenseite binden. Räumt sich mit `signal` (Teardown der Seite) ab.
- * @param {object} detail - KampagneDetail
- * @param {AbortSignal} signal
+ * Report der Kampagne in `pane`, geladen beim ersten Einblenden.
+ * @returns {{ show: () => void, hide: () => void, destroy: () => void }}
  */
-export function bindKampagnenAuswertung(detail, signal) {
-  const body = document.querySelector(BODY);
-  if (!zeigtAuswertung() || detail.mode !== 'overview' || !body) return;
-  detail._kampagneAuswertung = { token: 0, geladen: false, posterCache: new Map(), loeseAnsicht: null };
-
-  const kopf = body.querySelector('.page-header-right');
-  const loeseSchalter = bindSegmentSwitches(kopf, (_id, sicht) => zeige(detail, sicht), { attr: SICHT_ATTR });
-
-  const kachel = (e) => e.target.closest?.('[data-auswertung-oeffnen]');
-  document.addEventListener('click', (e) => { if (kachel(e)) oeffneVonKachel(detail); }, { signal });
-  document.addEventListener('keydown', (e) => {
-    if ((e.key !== 'Enter' && e.key !== ' ') || !kachel(e)) return;
-    e.preventDefault();
-    oeffneVonKachel(detail);
-  }, { signal });
-
-  signal.addEventListener('abort', () => {
-    const s = detail._kampagneAuswertung;
-    if (s) { s.token += 1; s.loeseAnsicht?.(); }
-    loeseSchalter();
-    detail._kampagneAuswertung = null;
-  }, { once: true });
-
-  if (body.dataset.kampagneSicht === 'auswertung') zeige(detail, 'auswertung');
+export function createKampagnenAuswertung(pane, { kampagneId }) {
+  const s = { token: 0, geladen: false, posterCache: new Map(), loeseAnsicht: null };
+  return {
+    show() { if (!s.geladen) void zeigeReport(kampagneId, s, pane); },
+    hide() {},
+    destroy() { s.token += 1; s.loeseAnsicht?.(); }
+  };
 }

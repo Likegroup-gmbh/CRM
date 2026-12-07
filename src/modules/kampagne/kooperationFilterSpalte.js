@@ -5,6 +5,7 @@
 
 import { createTableFilter } from '../../core/filterColumn/tableFilterColumn.js';
 import { optionsFromRows } from '../../core/filterColumn/filterRows.js';
+import { usableFilters } from '../../core/filterColumn/usableFilters.js';
 import { customColumnFilterDefs, customColumnFilterGroup } from '../../core/filterColumn/customColumnFilters.js';
 
 export const KOOP_FILTER_KEY = 'koop';
@@ -144,12 +145,9 @@ export function syncKooperationFilter(detail) {
     isKunde: !!window.isKunde?.(),
     hiddenColumns: detail.kooperationenVideoTable?.hiddenColumns || detail.kampagneData?.video_table_hidden_columns || []
   };
-  if (detail.koopFilter) {
-    const filters = kooperationFilterDefs(ctx);
-    detail.koopFilter.setFilters(filters, kooperationFilterGroups(filters));
-  } else {
-    detail.koopFilter = createKooperationTableFilter(ctx);
-  }
+  if (!detail.koopFilter) detail.koopFilter = createKooperationTableFilter(ctx);
+  const filters = usableFilters(kooperationFilterDefs(ctx), store.kooperationen, detail.koopFilter.getValues());
+  detail.koopFilter.setFilters(filters, kooperationFilterGroups(filters));
   store.setColumnFilters(detail.koopFilter.getValues());
   store.setKooperationSort(detail.koopFilter.getSort());
   return detail.koopFilter;
@@ -166,7 +164,7 @@ export function mountKooperationFilter(detail) {
   if (!filter) return;
   filter.mount({
     root: document.getElementById('workflow-pane-kooperationen'),
-    toggleRoot: document.querySelector('.kampagne-tab-chrome[data-chrome="kooperationen"]'),
+    toggleRoot: document.querySelector('.kampagne-tab-view[data-chrome="kooperationen"]'),
     onChange: ({ values, sort }) => {
       detail.store?.setColumnFilters(values);
       detail.store?.setKooperationSort(sort);

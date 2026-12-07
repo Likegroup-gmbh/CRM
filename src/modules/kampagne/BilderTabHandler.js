@@ -1,195 +1,160 @@
+// BilderTabHandler.js
+// Stills-Tab im Upload-Drawer: Bilder je Feedbackschleife oder als Finale hochladen (direkt,
+// nicht im Hintergrund), vorhandene löschen oder einem anderen Video zuordnen.
+// Gerüst und Events: upload/uploadPane.js, Inhalt: bilderTabRender.js.
+
 import { IMAGE_EXTENSIONS, IMAGE_MIME_PREFIX, MAX_IMAGE_SIZE } from '../../core/VideoUploadUtils.js';
 import { STILL_FINAL_VARIANT } from '../../core/stills/stillAssets.js';
-import { bilderUploadPane, fileQueueHtml } from './bilderTabRender.js';
+import { installUploadPane, neueEintragId } from './upload/uploadPane.js';
+import { createLokaleVorschau, createPosterSpeicher } from './upload/uploadVorschau.js';
+import { groesseText } from './upload/uploadFormat.js';
+import { bilderTabInhaltHtml } from './bilderTabRender.js';
 import { handleBilderUpload } from './bilderTabUpload.js';
-import { bindExistingEvents, loadExistingImages } from './bilderTabExisting.js';
+import { assignImageToVideo, deleteExistingImage, getKoopVideos, loadExistingImages } from './bilderTabExisting.js';
 
 export class BilderTabHandler {
   constructor(drawer) {
     this.drawer = drawer;
-    this._selectedImages = [];
-    this._existingImages = [];
-    this._isUploadingImages = false;
-    this._initialized = false;
-  }
-
-  get isUploading() { return this._isUploadingImages; }
-
-  async ensureInitialized() {
-    if (this._initialized) return;
-    this._initialized = true;
-    await this._loadExistingImages();
-  }
-
-  reset() {
-    this._selectedImages = [];
+    this.tab = 'bilder';
+    this.prefix = 'bilder';
+    this.inputId = 'bilder-upload-file-input';
+    this.accept = 'image/*,.jpg,.jpeg,.png,.webp,.heic,.heif';
+    this._queue = [];
     this._existingImages = [];
     this._existingVersions = [];
     this._isUploadingImages = false;
     this._initialized = false;
+    this._zielRunde = null;
+    this._fortschritt = '';
+    this._posterSpeicher = createPosterSpeicher();
+    this._vorschau = createLokaleVorschau(() => this._rendern());
+    this._paneInit();
   }
+
+  get isUploading() { return this._isUploadingImages; }
+
+  /** Stills dieses Videos (Zähler im Tab). */
+  get anzahl() {
+    return this._existingImages.filter(i => i.video_id && i.video_id === this.drawer.videoId).length;
+  }
+
+  async ensureInitialized() {
+    if (this._initialized) return;
+    await this._loadExistingImages();
+  }
+
+  reset() {
+    this._queueLeeren();
+    this._existingImages = [];
+    this._existingVersions = [];
+    this._isUploadingImages = false;
+    this._initialized = false;
+    this._zielRunde = null;
+    this._paneInit();
+  }
+
+  abmelden() {}
 
   _loadExistingImages() {
     return loadExistingImages(this);
   }
 
-  _defaultVersion() {
-    return this._existingVersions.length > 0 ? Math.max(...this._existingVersions) : 1;
+  _koopVideos() {
+    return getKoopVideos(this);
   }
 
-  _newQueueItem(file) {
-    if (this.drawer.preselectFinal) {
-      return { file, variantName: STILL_FINAL_VARIANT, versionNumber: 1, isFinal: true };
+  _ziel() {
+    if (this._zielRunde) return this._zielRunde;
+    return this._existingVersions.length ? Math.max(...this._existingVersions) : 1;
+  }
+
+  _neuerEintrag(file, ziel) {
+    const q = { id: neueEintragId(), file, variantName: '', versionNumber: this._ziel() };
+    if (this.drawer.preselectFinal || ziel?.isFinal) Object.assign(q, { variantName: STILL_FINAL_VARIANT, versionNumber: 1, isFinal: true });
+    return q;
+  }
+
+  _dateienAufnehmen(files, ziel = null) {
+    if (this._isUploadingImages) return;
+    for (const file of files) {
+      if (file.size > MAX_IMAGE_SIZE) {
+        this._abgelehnt(file, `Zu groß (${groesseText(file.size)}, max. 50 MB).`);
+        continue;
+      }
+      if (!file.type?.startsWith(IMAGE_MIME_PREFIX) && !IMAGE_EXTENSIONS.test(file.name)) {
+        this._abgelehnt(file, 'Kein unterstütztes Bildformat.');
+        continue;
+      }
+      if (this._queue.some(q => q.file?.name === file.name && q.file?.size === file.size)) continue;
+      const q = this._neuerEintrag(file, ziel);
+      this._vorschau.bild(q);
+      this._queue.push(q);
     }
-    return { file, variantName: '', versionNumber: this._defaultVersion(), isFinal: false };
+    this._rendern();
   }
 
-  _queueItemAt(idx) {
-    return this._selectedImages[idx];
+  _inhaltHtml() {
+    return bilderTabInhaltHtml(this);
   }
 
-  // ─── Render ────────────────────────────────────────────────
+  _footerZustand() {
+    if (this._isUploadingImages) {
+      return { status: this._fortschritt, primaer: { label: 'Wird hochgeladen …', aktion: 'hochladen', disabled: true }, abbrechen: false };
+    }
+    return this._footerStandard({
+      frisch: this._existingImages.filter(i => this._istFrisch(i)).length,
+      wort: ['Bild', 'Bilder'],
+    });
+  }
 
-  renderTab(activeTab) {
-    return bilderUploadPane(activeTab);
+  _posterQuellen() {
+    return new Map(this._existingImages.map(i => [`still:${i.id}`, { typ: 'still', asset: i }]));
   }
 
   // ─── Events ────────────────────────────────────────────────
 
-  bindEvents(_panel) {
-    const cancelBtn = document.getElementById('bilder-upload-cancel-btn');
-    const submitBtn = document.getElementById('bilder-upload-submit-btn');
-
-    cancelBtn?.addEventListener('click', () => this.drawer.close());
-    submitBtn?.addEventListener('click', () => {
-      if (this._selectedImages.length > 0 && !this._isUploadingImages) handleBilderUpload(this);
-    });
-
-    this._bindDropzone();
-
-    this._bindQueueEvents();
-    bindExistingEvents(this);
+  bindEvents() {
+    this._bindPane();
+    this._rendern();
   }
 
-  _bindDropzone() {
-    const dropzone = document.getElementById('bilder-upload-dropzone');
-    const fileInput = document.getElementById('bilder-upload-file-input');
-    const browseBtn = document.getElementById('bilder-browse-btn');
-
-    browseBtn?.addEventListener('click', () => fileInput?.click());
-    fileInput?.addEventListener('change', (e) => {
-      if (e.target.files?.length) this._addImages(Array.from(e.target.files));
-      fileInput.value = '';
-    });
-
-    dropzone?.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-    dropzone?.addEventListener('dragleave', () => { dropzone.classList.remove('dragover'); });
-    dropzone?.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      const files = e.dataTransfer.files;
-      if (files?.length) this._addImages(Array.from(files));
-    });
+  _aktion(name, el) {
+    if (this._isUploadingImages) return;
+    const max = this._existingVersions.length ? Math.max(...this._existingVersions) : 0;
+    if (name === 'loeschen') deleteExistingImage(this, el.dataset.id);
+    else if (name === 'finale-waehlen') this._waehlen({ isFinal: true });
+    else if (name === 'runde-starten') this._rundeSetzen(max + 1);
+    else if (name === 'runde-zurueck') this._rundeSetzen(max || 1);
   }
 
-  _bindQueueEvents() {
-    const previewList = document.getElementById('bilder-preview-list');
-    previewList?.addEventListener('click', (e) => {
-      const removeBtn = e.target.closest('.bilder-file-remove');
-      if (removeBtn) this._removeSelectedImage(parseInt(removeBtn.dataset.idx, 10));
-    });
-    previewList?.addEventListener('input', (e) => {
-      const variantInput = e.target.closest('.bilder-variant-name-input');
-      if (variantInput) {
-        const idx = parseInt(variantInput.dataset.idx, 10);
-        const item = this._queueItemAt(idx);
-        if (item) item.variantName = variantInput.value;
-      }
-    });
-    previewList?.addEventListener('change', (e) => {
-      const versionSelect = e.target.closest('.bilder-version-select');
-      if (!versionSelect) return;
-      const idx = parseInt(versionSelect.dataset.idx, 10);
-      const item = this._queueItemAt(idx);
-      if (!item) return;
-      if (versionSelect.value === 'final') {
-        item.isFinal = true;
-        item.versionNumber = 1;
-        item.variantName = STILL_FINAL_VARIANT;
-      } else {
-        if (item.isFinal) item.variantName = '';
-        item.isFinal = false;
-        item.versionNumber = parseInt(versionSelect.value, 10);
-      }
-      this._renderSelectedImagesList();
-    });
+  _rundeSetzen(runde) {
+    const alt = this._ziel();
+    this._zielRunde = runde;
+    this._queue.forEach((q) => { if (!q.isFinal && q.versionNumber === alt) q.versionNumber = runde; });
+    this._rendern();
   }
 
-  // ─── File Selection ────────────────────────────────────────
-
-  _addImages(files) {
-    this._hideBilderError();
-    const rejected = [];
-
-    for (const file of files) {
-      if (file.size > MAX_IMAGE_SIZE) {
-        rejected.push(`${file.name}: zu groß (${(file.size / 1024 / 1024).toFixed(1)} MB, max. 50 MB)`);
-        continue;
-      }
-
-      const isImage = file.type.startsWith(IMAGE_MIME_PREFIX) || IMAGE_EXTENSIONS.test(file.name);
-      if (!isImage) {
-        rejected.push(`${file.name}: kein unterstütztes Bildformat`);
-        continue;
-      }
-
-      const alreadySelected = this._selectedImages.some(q => q.file?.name === file.name && q.file?.size === file.size);
-      if (!alreadySelected) {
-        this._selectedImages.push(this._newQueueItem(file));
-      }
+  _wechsel({ field, itemId, value }) {
+    if (field === 'bilder-video-select') {
+      assignImageToVideo(this, itemId, value || null);
+      return;
     }
-
-    if (rejected.length) {
-      this._showBilderError(rejected.join('\n'));
-    }
-
-    this._renderSelectedImagesList();
-    this._updateBilderSubmitState();
+    if (field !== 'bilder-version-select') return;
+    const q = this._queue[Number(itemId)];
+    if (!q) return;
+    if (value === 'final') Object.assign(q, { isFinal: true, versionNumber: 1, variantName: STILL_FINAL_VARIANT });
+    else Object.assign(q, { isFinal: false, versionNumber: parseInt(value, 10) || 1, variantName: '' });
+    this._rendern();
   }
 
-  _removeSelectedImage(idx) {
-    this._selectedImages.splice(idx, 1);
-    this._renderSelectedImagesList();
-    this._updateBilderSubmitState();
+  _hochladen() {
+    return handleBilderUpload(this);
   }
 
-  _renderSelectedImagesList() {
-    const list = document.getElementById('bilder-preview-list');
-    if (!list) return;
-
-    list.innerHTML = this._selectedImages.length
-      ? fileQueueHtml(this._selectedImages, this._existingVersions)
-      : '';
-  }
-
-  _updateBilderSubmitState() {
-    const btn = document.getElementById('bilder-upload-submit-btn');
-    if (!btn) return;
-    btn.disabled = this._isUploadingImages || this._selectedImages.length === 0;
-  }
-
-  // ─── Error Helpers ─────────────────────────────────────────
-
-  _showBilderError(msg) {
-    const el = document.getElementById('bilder-upload-error');
-    if (el) {
-      el.textContent = msg;
-      el.style.display = 'block';
-    }
-  }
-
-  _hideBilderError() {
-    const el = document.getElementById('bilder-upload-error');
-    if (el) el.style.display = 'none';
+  showError(text) {
+    this._meldungen.push({ ton: 'fehler', titel: 'Fehler', text });
+    this._rendern();
   }
 }
+
+installUploadPane(BilderTabHandler.prototype);

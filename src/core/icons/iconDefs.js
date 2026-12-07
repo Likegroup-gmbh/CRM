@@ -5,12 +5,14 @@
 import { EDITOR_ICON_DEFS } from './editorIcons.js';
 import { IDEE_ICON_DEFS } from './ideeIcons.js';
 import { SCHLOSS_ICON_DEFS } from './schlossIcons.js';
+import { SEITEN_AKTION_ICON_DEFS } from './seitenAktionIcons.js';
 
 export const ICON_DEFS = {
   // Wiederverwendbares Editor-Set (eigene Datei, projektuebergreifend kopierbar)
   ...EDITOR_ICON_DEFS,
   ...IDEE_ICON_DEFS,
   ...SCHLOSS_ICON_DEFS,
+  ...SEITEN_AKTION_ICON_DEFS,
 
   // --- Dashboard / Navigation ---
   search: {
@@ -313,6 +315,10 @@ export const ICON_DEFS = {
   'ellipsis-vertical': {
     viewBox: '0 0 24 24',
     body: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 12.002V11.502M12 5.00195V4.50195M12 19.002V18.502M13 12.002C13 11.4497 12.5523 11.002 12 11.002C11.4477 11.002 11 11.4497 11 12.002C11 12.5542 11.4477 13.002 12 13.002C12.5523 13.002 13 12.5542 13 12.002ZM13 5.00195C13 4.44967 12.5523 4.00195 12 4.00195C11.4477 4.00195 11 4.44967 11 5.00195C11 5.55424 11.4477 6.00195 12 6.00195C12.5523 6.00195 13 5.55424 13 5.00195ZM13 19.002C13 18.4497 12.5523 18.002 12 18.002C11.4477 18.002 11 18.4497 11 19.002C11 19.5542 11.4477 20.002 12 20.002C12.5523 20.002 13 19.5542 13 19.002Z" />'
+  },
+  'ellipsis-horizontal': {
+    viewBox: '0 0 24 24',
+    body: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 13C12.5523 13 13 12.5523 13 12C13 11.4477 12.5523 11 12 11C11.4477 11 11 11.4477 11 12C11 12.5523 11.4477 13 12 13ZM19 13C19.5523 13 20 12.5523 20 12C20 11.4477 19.5523 11 19 11C18.4477 11 18 11.4477 18 12C18 12.5523 18.4477 13 19 13ZM5 13C5.5523 13 6 12.5523 6 12C6 11.4477 5.5523 11 5 11C4.4477 11 4 11.4477 4 12C4 12.5523 4.4477 13 5 13Z" />'
   },
   'chevron-down': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M18 9.00005C18 9.00005 13.5811 15 12 15C10.4188 15 6 9 6 9" />' },
   'chevron-right': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />' },

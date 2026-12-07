@@ -4,6 +4,7 @@
 // der Linie) bauen hier ihren Kontext und ihren Button; der Drawer selbst ist EinladungDrawer.
 
 import { renderCreateButton } from '../../core/actions/CreateActionGate.js';
+import { renderSeitenButton } from '../../core/components/SeitenButton.js';
 import { openEinladungDialog } from './EinladungDrawer.js';
 import { openKonzeptEinladung } from './KonzeptEinladungDrawer.js';
 
@@ -90,7 +91,24 @@ export function renderKundeEinladenButton({ permission, reason = '' } = {}) {
     action: KUNDE_EINLADEN_ACTION,
     label: KUNDE_EINLADEN_LABEL,
     variant: 'secondary',
+    iconKey: 'kunde-einladen',
     state: { renderable: darf, enabled: darf && !reason, reason }
+  });
+}
+
+/**
+ * „Kunde einladen“ als Seitenaktion der Topbar auf dem Produkte-Tab. Ohne data-create-action:
+ * der Klick gehört der Produktliste (produktEinreichungen.js), nicht der Briefing-Einladung.
+ */
+export function renderProduktEinladenSeitenButton(reason = '') {
+  if (window.isInternal?.() === false) return '';
+  return renderSeitenButton({
+    label: KUNDE_EINLADEN_LABEL,
+    icon: 'kunde-einladen',
+    variant: 'secondary',
+    title: reason,
+    disabled: Boolean(reason),
+    attrs: { 'data-produkt-kunde-einladen': '' }
   });
 }
 

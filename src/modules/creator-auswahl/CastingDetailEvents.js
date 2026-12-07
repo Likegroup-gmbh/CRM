@@ -21,6 +21,7 @@ import { bindTextBaseline, rememberTextBaseline, shouldPersistTextField } from '
 import { bindWrappingTextareas } from '../../core/table/fitTextareaHeight.js';
 import { bindListenTkpFeld, getListenTkp } from './castingPreisZellen.js';
 import { PROFIL_PLATTFORMEN } from './sourcingProfilPlattformen.js';
+import { STORY_STATUS_FELDER } from './castingFormate.js';
 
 export function bindEvents() {
   this._boundEventListeners.forEach(cleanup => cleanup());
@@ -103,6 +104,7 @@ export function bindEvents() {
       const buttons = [
         ['#btn-creator-anfrage', () => openCreatorAnfrage({ liste: this.liste, onSent: () => this.reloadAnfrageStand() })],
         ['#btn-management-anfrage', () => openManagementAnfrage({ liste: this.liste })],
+        ['#btn-casting-add-leiste', () => this.oeffneAddLeiste()],
       ];
       for (const [selector, open] of buttons) {
         const btn = this._q(selector);
@@ -126,8 +128,6 @@ export function bindEvents() {
   }
 
   if (!this.isKunde && this._canSourcing('edit')) {
-    this.bindToolbarMenu();
-
     const shareBtn = this._q('#btn-share-sourcing');
     if (shareBtn) {
       const handler = () => window.shareListDrawer?.open({
@@ -227,6 +227,7 @@ export function bindEvents() {
     if (field === 'sourcing_status') this.handleStatusChange(itemId, value);
     else if (field === 'kunden_feedback') this.handleKundenFeedbackChange(itemId, value);
     else if (field === 'creator_typ') this.handleTypChange(itemId, value);
+    else if (STORY_STATUS_FELDER.includes(field)) this.handleStoryStatusChange(itemId, field, value);
   };
   document.addEventListener('table-select-change', selectHandler);
   this._boundEventListeners.add(() => document.removeEventListener('table-select-change', selectHandler));

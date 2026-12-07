@@ -4,23 +4,25 @@
 import { KampagneUtils } from './KampagneUtils.js';
 import { kampagneBudgetPot, verbrauchZeilen } from '../produktion/produktionsbudget.js';
 import { renderSummaryCards } from './KampagneDetailSummaryCards.js';
-import { SearchInput } from '../../core/components/SearchInput.js';
-import { renderToolbarMenu, renderToolbarMenuItem } from '../../core/components/ToolbarMenu.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { renderWorkflowTabBar, renderWorkflowPanes, DEFAULT_WORKFLOW_TAB } from './KampagneDetailWorkflow.js';
 import { renderProduktZelle, renderBriefingZelle } from './produktionVerknuepfungen.js';
-import { renderWorkflowCreateChrome } from './KampagneWorkflowCreate.js';
-import { renderAuswertungChrome } from '../auswertung/auswertungPane.js';
-import { kampagneSichtAusUrl, renderKampagneSichtSchalter } from '../auswertung/auswertungKampagne.js';
-import { offenePlatzhalterBeschriftung } from '../kooperation/platzhalterAnlegen.js';
+import { kampagneSichtAusUrl, renderKampagneSichtPanes, renderKampagneSichtSchalter } from './kampagneSicht.js';
+import { renderTitelSwitcher, titelKontext } from './titelSwitcher.js';
+import { TAB_VIEW_ID } from './workflowChromeGeruest.js';
+import { renderWerkzeugleiste } from './kampagneWerkzeugleiste.js';
+import { renderLinienSwitch } from './linienScope.js';
+import { darfProduktionPflegen, kannProduktionLoeschen, renderProduktionItems } from './produktionMenue.js';
 
-const SHARE_ICON = `
-  <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 256 256">
-    <path d="M229.66,109.66l-48,48a8,8,0,0,1-11.32-11.32L204.69,112H165a88,88,0,0,0-85.23,66,8,8,0,0,1-15.5-4A103.94,103.94,0,0,1,165,96h39.71L170.34,61.66a8,8,0,0,1,11.32-11.32l48,48A8,8,0,0,1,229.66,109.66ZM192,208H40V88a8,8,0,0,0-16,0V216a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16Z" />
-  </svg>`;
+export { TAB_VIEW_ID };
 
-const TABELLE_ANPASSEN_ICON = `
-  ${icon('adjustments-horizontal')}`;
+function renderTitelGruppe({ logoUrl, logoAlt, label, kontext }) {
+  return `
+    <div class="page-header-title-group">
+      ${logoUrl ? `<img src="${escapeAttr(logoUrl)}" alt="${escapeAttr(logoAlt)}" title="${escapeAttr(logoAlt)}" class="toolbar-entity-logo" loading="lazy" />` : ''}
+      ${renderTitelSwitcher({ label, context: kontext })}
+    </div>`;
+}
 
 function escapeAttr(str) {
   return String(str)
@@ -60,17 +62,11 @@ export function renderNotFound(entity = 'Kampagne') {
 export function renderMainPage(state) {
   const {
     kampagneData, koopBudgetSum, koopVideosUsed, koopCreatorsUsed,
-    extraKostenVkSum, ekVkMarginSum, kskUmgebucht, videoStats, isKunde, kampagneId, searchQuery,
+    extraKostenVkSum, ekVkMarginSum, kskUmgebucht, videoStats, isKunde, kampagneId,
     kooperationFilter = null,
     kooperationen = [], videos = [],
-    activeWorkflow = DEFAULT_WORKFLOW_TAB,
-    strategien = [],
-    sourcingListenCount = 0
+    activeWorkflow = DEFAULT_WORKFLOW_TAB
   } = state;
-
-  const canCreateKooperation = window.canCreate?.('kooperation') ?? false;
-  const canShare = typeof window.isInternal === 'function' && window.isInternal();
-  const canTableLayout = window.canFeature?.('kampagneTableLayout') ?? false;
 
   const kampagneName = KampagneUtils.getDisplayName(kampagneData) || kampagneData?.kampagnenname || '';
   const pageTitle = state.mode === 'workflow' && state.lineTitle ? state.lineTitle : kampagneName;
@@ -78,18 +74,6 @@ export function renderMainPage(state) {
   const orgLogoUrl = kampagneData?.marke?.logo_url || kampagneData?.unternehmen?.logo_url || '';
   const orgLogoAlt = kampagneData?.marke?.markenname || kampagneData?.unternehmen?.firmenname || 'Logo';
   const safeLogoUrl = orgLogoUrl ? (window.validatorSystem?.sanitizeUrl(orgLogoUrl) ?? '') : '';
-
-  // Plus-Menue nur rendern, wenn mindestens ein Eintrag drin ist — sonst
-  // haengt bei Rollen ohne Tabellen-Werkzeuge (Investor) ein leeres Menue.
-  const toolbarItemsHtml = `
-    ${canShare ? renderToolbarMenuItem({ id: 'btn-share-kampagne', title: 'Liste per E-Mail teilen', icon: SHARE_ICON, label: 'Teilen' }) : ''}
-    ${canTableLayout ? `
-      ${renderToolbarMenuItem({ id: 'btn-column-visibility', title: 'Spaltenreihenfolge und Sichtbarkeit', icon: TABELLE_ANPASSEN_ICON, label: 'Tabelle anpassen' })}
-    ` : ''}
-  `;
-  const hasToolbarItems = toolbarItemsHtml.trim().length > 0;
-
-  const createCtx = { strategien, sourcingListenCount };
 
   if (state.mode === 'overview') {
     return renderKampagneOverview({
@@ -103,63 +87,31 @@ export function renderMainPage(state) {
   return `
     <div class="kampagne-detail-body" data-workflow="${escapeAttr(activeWorkflow)}">
       <div class="page-header">
-        <div class="page-header-title-group">
-          ${safeLogoUrl ? `<img src="${escapeAttr(safeLogoUrl)}" alt="${escapeAttr(orgLogoAlt)}" title="${escapeAttr(orgLogoAlt)}" class="toolbar-entity-logo" loading="lazy" />` : ''}
-          <h2 class="page-header-title">${sanitize(pageTitle)}</h2>
-        </div>
+        ${renderTitelGruppe({
+          logoUrl: safeLogoUrl,
+          logoAlt: orgLogoAlt,
+          label: pageTitle,
+          kontext: titelKontext({ mode: state.mode, produktionId: state.produktion?.id, kampagneId })
+        })}
         <div class="page-header-right">
-          ${state.mode === 'workflow' && darfProduktionPflegen() && produktionOhneKooperationen(state.produktion)
-            ? renderProduktionAktionen(state.produktion, {
-              kannLoeschen: window.canCreate?.('briefing') ?? false
-            })
-            : ''}
-          <div class="kampagne-tab-chrome" data-chrome="kooperationen">
-            ${SearchInput.render('kampagne-koop', {
-              placeholder: 'Suchen...',
-              currentValue: searchQuery || ''
-            })}
-            ${kooperationFilter ? kooperationFilter.renderToggle() : ''}
-            ${(window.canFeature?.('mediaDownload') ?? false) ? `<button id="btn-download-finale" class="mdc-btn mdc-btn--secondary" title="Finale Videos der markierten Kooperationen herunterladen">Finale Videos downloaden</button>` : ''}
-            <span class="platzhalter-offen" data-offene-platzhalter>${offenePlatzhalterBeschriftung(kooperationen)}</span>
-            ${canCreateKooperation ? `<button id="btn-new-platzhalter" class="mdc-btn mdc-btn--secondary">Platzhalter</button>` : ''}
-            ${canCreateKooperation ? `<button id="btn-new-kooperation" class="mdc-btn">Kooperation anlegen</button>` : ''}
-            ${hasToolbarItems ? renderToolbarMenu({
-              toggleId: 'btn-kampagne-toolbar-menu',
-              itemsHtml: toolbarItemsHtml
-            }) : ''}
-            <div class="view-toggle">
-              <button id="btn-view-table" class="mdc-btn mdc-btn--secondary active" title="Tabelle">
-                ${icon('table-grid')}
-              </button>
-              <button id="btn-view-kanban" class="mdc-btn mdc-btn--secondary" title="Kanban">
-                ${icon('bookmark')}
-              </button>
-            </div>
-          </div>
-          <div class="kampagne-tab-chrome" data-chrome="briefing">
-            ${renderWorkflowCreateChrome('briefing', createCtx)}
-          </div>
-          <div class="kampagne-tab-chrome" data-chrome="casting">
-            ${renderWorkflowCreateChrome('casting', createCtx)}
-          </div>
-          <div class="kampagne-tab-chrome" data-chrome="konzepte">
-            ${renderWorkflowCreateChrome('konzepte', createCtx)}
-          </div>
-          <div class="kampagne-tab-chrome" data-chrome="skripte">
-            ${renderWorkflowCreateChrome('skripte', createCtx)}
-          </div>
-          <div class="kampagne-tab-chrome" data-chrome="vertraege">
-            ${renderWorkflowCreateChrome('vertraege', createCtx)}
-          </div>
-          ${renderAuswertungChrome()}
+          ${state.linienDetail ? renderLinienSwitch(state.linienDetail, activeWorkflow) : ''}
         </div>
       </div>
 
-      ${renderWorkflowTabBar(activeWorkflow, state.linienDetail)}
+      ${renderWorkflowTabBar(activeWorkflow)}
+      ${renderWerkzeugleiste(state)}
 
       <div class="content-section">
         <div class="workflow-pane" data-pane="kooperationen" id="workflow-pane-kooperationen"${activeWorkflow === 'kooperationen' ? '' : ' hidden'}>
-          <div class="tab-navigation kampagne-filter-tabs">
+          <div class="tab-content">
+            <div class="detail-section">
+              ${kooperationFilter
+                ? kooperationFilter.renderLayout('<div id="kooperationen-videos-container"></div>')
+                : '<div id="kooperationen-videos-container"></div>'}
+            </div>
+          </div>
+
+          <div class="tab-navigation tab-navigation--liste monatsblatt-tabs kampagne-filter-tabs">
             <button class="tab-button active" data-tab="offen">
               Offen <span class="tab-count" id="tab-count-offen"></span>
             </button>
@@ -170,14 +122,6 @@ export function renderMainPage(state) {
               Alle <span class="tab-count" id="tab-count-alle"></span>
             </button>
           </div>
-
-          <div class="tab-content">
-            <div class="detail-section">
-              ${kooperationFilter
-                ? kooperationFilter.renderLayout('<div id="kooperationen-videos-container"></div>')
-                : '<div id="kooperationen-videos-container"></div>'}
-            </div>
-          </div>
         </div>
         ${renderWorkflowPanes(activeWorkflow)}
       </div>
@@ -185,18 +129,7 @@ export function renderMainPage(state) {
   `;
 }
 
-function darfProduktionPflegen() {
-  if (typeof window.isInvestor === 'function' && window.isInvestor()) return false;
-  if (typeof window.isKunde === 'function' && window.isKunde()) return false;
-  if (typeof window.isInternal === 'function' && window.isInternal()) return true;
-  if (typeof window.isAdmin === 'function' && window.isAdmin()) return true;
-  return false;
-}
-
-function produktionOhneKooperationen(produktion) {
-  return produktion?.koopAnzahl === 0;
-}
-
+/** Zeilenmenü der Produktion in der Kampagnen-Übersicht. Auf der Produktionsseite sitzt es im ⋯-Menü der Topbar. */
 function renderProduktionAktionen(produktion, { kannLoeschen }) {
   return `
     <div class="actions-dropdown-container" data-entity-type="produktion">
@@ -204,20 +137,7 @@ function renderProduktionAktionen(produktion, { kannLoeschen }) {
         ${icon('dots-vertical-filled')}
       </button>
       <div class="actions-dropdown">
-        <a href="#" class="action-item" data-action="produktion-name" data-id="${escapeAttr(produktion.id)}">
-          ${icon('pencil-square')}
-          Name bearbeiten
-        </a>
-        <a href="#" class="action-item" data-action="produktion-budget" data-id="${escapeAttr(produktion.id)}">
-          ${icon('currency-euro')}
-          Produktionsbudget anpassen
-        </a>
-        ${kannLoeschen ? `
-          <div class="action-separator"></div>
-          <a href="#" class="action-item action-danger" data-action="produktion-loeschen" data-id="${escapeAttr(produktion.id)}" data-produktion-loeschen="${escapeAttr(produktion.id)}">
-            ${icon('trash')}
-            Löschen
-          </a>` : ''}
+        ${renderProduktionItems(produktion, { kannLoeschen })}
       </div>
     </div>`;
 }
@@ -242,9 +162,8 @@ function renderKampagneOverview({
   kampagneData, koopBudgetSum, koopVideosUsed, koopCreatorsUsed,
   extraKostenVkSum, ekVkMarginSum, kskUmgebucht, videoStats, isKunde,
   kooperationen = [], videos = [], produktionen = [],
-  kampagneName, safeLogoUrl, orgLogoAlt
+  kampagneId, kampagneName, safeLogoUrl, orgLogoAlt
 }) {
-  const canCreateBriefing = window.canCreate?.('briefing') ?? false;
   const pflegen = darfProduktionPflegen();
   const zeilen = verbrauchZeilen(produktionen || [], kampagneBudgetPot(kampagneData));
   const rows = (produktionen || []).map((p, index) => {
@@ -261,7 +180,7 @@ function renderKampagneOverview({
         <td>${renderBriefingZelle(p)}</td>
         <td>${budgetZelle}</td>
         <td>${renderProduktionBudget(zeile.used, zeile.total)}</td>
-        <td class="col-actions">${pflegen ? renderProduktionAktionen(p, { kannLoeschen: canCreateBriefing && produktionOhneKooperationen(p) }) : ''}</td>
+        <td class="col-actions">${pflegen ? renderProduktionAktionen(p, { kannLoeschen: kannProduktionLoeschen(p) }) : ''}</td>
       </tr>`;
   }).join('');
 
@@ -270,17 +189,18 @@ function renderKampagneOverview({
     ${renderSummaryCards(kampagneData, koopBudgetSum, koopVideosUsed, koopCreatorsUsed, extraKostenVkSum, ekVkMarginSum, videoStats, kskUmgebucht, { kooperationen, videos, isKunde })}
     <div class="kampagne-detail-body" data-kampagne-sicht="${sicht}">
       <div class="page-header">
-        <div class="page-header-title-group">
-          ${safeLogoUrl ? `<img src="${escapeAttr(safeLogoUrl)}" alt="${escapeAttr(orgLogoAlt)}" class="toolbar-entity-logo" loading="lazy" />` : ''}
-          <h2 class="page-header-title">${sanitize(kampagneName)}</h2>
-        </div>
+        ${renderTitelGruppe({
+          logoUrl: safeLogoUrl,
+          logoAlt: orgLogoAlt,
+          label: kampagneName,
+          kontext: titelKontext({ mode: 'overview', kampagneId })
+        })}
         <div class="page-header-right">
           ${renderKampagneSichtSchalter(sicht)}
-          ${canCreateBriefing ? `<button type="button" id="btn-new-produktion" class="mdc-btn">Produktion anlegen</button>` : ''}
         </div>
       </div>
       <div class="content-section">
-        <div class="kampagne-auswertung" data-kampagne-sicht-pane="auswertung"${sicht === 'auswertung' ? '' : ' hidden'}></div>
+        ${renderKampagneSichtPanes(sicht)}
         <div class="data-table-container" data-kampagne-sicht-pane="produktionen"${sicht === 'produktionen' ? '' : ' hidden'}>
           <table class="data-table">
             <thead>

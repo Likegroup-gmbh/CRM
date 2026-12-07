@@ -49,6 +49,17 @@ const ROUTE_CONFIG = {
   'ki-usage':         { label: 'KI-Nutzung',         entity: 'ki-usage' },
 };
 
+// Seiten, deren Blatt groß im Titel steht (Wechsler). Der Breadcrumb endet dort eine
+// Ebene davor. Segment → Segment der Wurzel-Ebene (/produktion/:id hängt unter Kampagnen).
+const LEAF_IN_TITLE_ROOT = {
+  kampagne: 'kampagne',
+  produktion: 'kampagne',
+};
+
+export function leafInTitleRoot(segment) {
+  return LEAF_IN_TITLE_ROOT[segment] || null;
+}
+
 const ROLE_OVERRIDES = {
   kunde: {
     kampagne: { label: 'Meine Kampagnen' },

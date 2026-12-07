@@ -6,6 +6,7 @@
 import { uploadFileName } from '../VideoUploadUtils.js';
 import { ablageZielHolen, hochladenNachSharePoint, sharePointAssetFelder, uploadVerwerfen } from '../ablage/ablageUpload.js';
 import { trackUploadProgress } from './uploadFortschritt.js';
+import { titelAusDateiname } from './runVideoUploadJob.js';
 
 export async function runVideoReplaceJob(ctx) {
   const { job, signal, updateItem } = ctx;
@@ -38,7 +39,7 @@ export async function runVideoReplaceJob(ctx) {
   const felder = sharePointAssetFelder(commit);
   const { error: updateErr } = await window.supabase
     .from('kooperation_video_asset')
-    .update({ ...felder, created_at: new Date().toISOString() })
+    .update({ ...felder, titel: titelAusDateiname(file.name), created_at: new Date().toISOString() })
     .eq('id', assetId);
   if (updateErr) {
     await uploadVerwerfen(ziel.upload_id);
