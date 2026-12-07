@@ -14,6 +14,13 @@ function zeilenIds(pane) {
   return [...pane.querySelectorAll('tr.skripte-row')].map((row) => row.dataset.id).filter(Boolean);
 }
 
+function schreibeZeilenNummern(pane) {
+  [...pane.querySelectorAll('tr.skripte-row')].forEach((row, index) => {
+    const zelle = row.querySelector('td.col-nr');
+    if (zelle) zelle.textContent = String(index + 1);
+  });
+}
+
 function setzeDomReihenfolge(pane, ids) {
   const tbody = pane.querySelector('tbody');
   if (!tbody) return;
@@ -42,8 +49,9 @@ async function speichereReihenfolge(detail, pane) {
     do {
       detail._skriptSortNochmal = false;
       const aktuell = zeilenIds(pane);
+      schreibeZeilenNummern(pane);
       detail._workflowData[SKRIPTE_TAB] = aktuell
-        .map((id, index) => (nachId.has(id) ? { ...nachId.get(id), sortierung: index } : null))
+        .map((id, index) => (nachId.has(id) ? { ...nachId.get(id), sortierung: index, skript_nr: index + 1 } : null))
         .filter(Boolean);
       await skripteService.updateSkripteSortierung(aktuell);
     } while (detail._skriptSortNochmal);
@@ -52,6 +60,7 @@ async function speichereReihenfolge(detail, pane) {
     console.error('Skript-Reihenfolge speichern fehlgeschlagen:', error);
     detail._workflowData[SKRIPTE_TAB] = vorher.map((id) => nachId.get(id)).filter(Boolean);
     setzeDomReihenfolge(pane, vorher);
+    schreibeZeilenNummern(pane);
     window.toastSystem?.show('Fehler beim Speichern der Sortierung', 'error');
   } finally {
     detail._skriptSortBusy = false;

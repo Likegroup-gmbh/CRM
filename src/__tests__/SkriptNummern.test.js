@@ -1,6 +1,6 @@
 // Tests fuer die abgeleitete Skript-Nummer pro Konzept.
 import { describe, it, expect } from 'vitest';
-import { berechneSkriptNummern, mitSkriptNummern, skriptNrLabel } from '../modules/skripte/skriptNummern.js';
+import { berechneSkriptNummern, mitSkriptNummern, nummernNachReihenfolge, skriptNrLabel } from '../modules/skripte/skriptNummern.js';
 
 const item = (id, sortierung, extra = {}) => ({
   id, strategie_id: 'k1', sortierung, skript_freigabe: true, nicht_umsetzen: false, ist_vorschlag: false, ...extra
@@ -43,6 +43,17 @@ describe('berechneSkriptNummern', () => {
     const nr = berechneSkriptNummern([item('a', null), item('b', 1)]);
     expect(nr.get('b')).toBe(1);
     expect(nr.get('a')).toBe(2);
+  });
+});
+
+describe('nummernNachReihenfolge', () => {
+  it('nummeriert die sichtbare Reihenfolge ab 1, oben zuerst', () => {
+    const out = nummernNachReihenfolge([
+      { id: 'a', skript_nr: 7 },
+      { id: 'b', skript_nr: null },
+      { id: 'c' }
+    ]);
+    expect(out.map((s) => s.skript_nr)).toEqual([1, 2, 3]);
   });
 });
 

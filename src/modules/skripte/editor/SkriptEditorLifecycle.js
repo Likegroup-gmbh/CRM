@@ -20,6 +20,13 @@ function istGastAnsicht() {
   return Boolean(window.isGast?.());
 }
 
+/** Titel und Wechsel nutzen die Nummer der Linien-Übersicht, nicht die der Videoidee. */
+function uebernehmeListenNummer(skript, skripte) {
+  if (!skript) return;
+  const nr = (skripte || []).find((s) => s.id === skript.id)?.skript_nr;
+  if (nr != null) skript.skript_nr = nr;
+}
+
 SkriptEditorView.prototype.render = async function(container, skriptId) {
   await this.cleanup();
   this.container = container;
@@ -51,6 +58,7 @@ SkriptEditorView.prototype.render = async function(container, skriptId) {
 
     this.skript = skript;
     this.skripte = skripte;
+    uebernehmeListenNummer(this.skript, this.skripte);
     this._listeKampagneId = skript.kampagne_id ?? null;
     this._listeBriefingId = skript.briefing_id ?? null;
     this.messages = messages;
@@ -262,6 +270,7 @@ SkriptEditorView.prototype.switchSkript = async function(skriptId) {
       this._listeBriefingId = neueBriefingId;
       this.skripte = await skripteService.loadSkripte(listeScope(skript));
     }
+    uebernehmeListenNummer(this.skript, this.skripte);
 
     if (this.einbettung) {
       this.einbettung.skriptGewechselt(skriptId);

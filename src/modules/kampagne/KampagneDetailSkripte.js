@@ -54,7 +54,8 @@ export async function renderSkripteTabelle(detail) {
   // Status inline editierbar (intern + canEdit), sonst Badge.
   const canEditStatus = !detail.isKunde && (window.canEdit?.('skripte') ?? false);
 
-  const rows = skripte.map(s => {
+  const rows = skripte.map((s, index) => {
+    const nr = index + 1;
     const titel = (s.titel || s.hook || 'Ohne Titel').toString().slice(0, 80);
     const statusLabel = STATUS_LABELS[s.status] || s.status || '–';
     const statusVariant = STATUS_TAG_VARIANT[s.status] || 'tag--type';
@@ -64,7 +65,7 @@ export async function renderSkripteTabelle(detail) {
     return `
       <tr class="skripte-row" data-id="${s.id}" draggable="false">
         ${canEditStatus ? `<td class="col-drag drag-handle" title="Reihenfolge ändern">${icon('bars-3')}</td>` : ''}
-        <td class="col-nr">${s.skript_nr || '–'}</td>
+        <td class="col-nr">${nr}</td>
         <td class="col-titel">${renderVerknuepfungPill({
           kind: 'skript',
           label: titel,

@@ -49,6 +49,15 @@ describe('Skripte-Tabelle Reihenfolge', () => {
     expect(html).toContain('Reihenfolge ändern');
   });
 
+  it('nummeriert von oben nach unten, nicht nach der Konzept-Nummer', async () => {
+    const html = await renderSkripteTabelle(detailMit([
+      { ...skripte[0], skript_nr: 7 },
+      { ...skripte[1], skript_nr: null }
+    ]));
+    document.body.innerHTML = html;
+    expect([...document.querySelectorAll('td.col-nr')].map((td) => td.textContent)).toEqual(['1', '2']);
+  });
+
   it('zeigt keinen Ziehgriff für Kunden', async () => {
     window.canEdit = () => true;
     const detail = detailMit(skripte);
@@ -73,6 +82,8 @@ describe('Skripte-Tabelle Reihenfolge', () => {
       expect(skripteService.updateSkripteSortierung).toHaveBeenCalledWith(['b', 'a']);
     });
     expect(detail._workflowData.skripte.map((s) => s.id)).toEqual(['b', 'a']);
+    expect(detail._workflowData.skripte.map((s) => s.skript_nr)).toEqual([1, 2]);
+    expect([...document.querySelectorAll('td.col-nr')].map((td) => td.textContent)).toEqual(['1', '2']);
     loeseSkripteReihenfolge(detail);
   });
 });

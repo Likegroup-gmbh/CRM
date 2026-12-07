@@ -132,9 +132,29 @@ describe('SkripteService.loadSkripte', () => {
 
     const result = await service.loadSkripte({ kampagneId: 'k1' });
     expect(result).toHaveLength(1);
+    expect(result[0].skript_nr).toBeNull();
     expect(eq).toHaveBeenCalledWith('kampagne_id', 'k1');
     expect(order).toHaveBeenCalledWith('sortierung', { ascending: true });
     expect(order).toHaveBeenCalledWith('created_at', { ascending: false });
+  });
+
+  it('nummeriert eine Linie von oben nach unten', async () => {
+    setupWindow({ isAdmin: true });
+
+    const rows = [
+      skript({ id: 'a', briefing_id: 'b1' }),
+      skript({ id: 'b', briefing_id: 'b1' })
+    ];
+    const eq = vi.fn(() => Promise.resolve({ data: rows, error: null }));
+    const limit = vi.fn(() => ({ eq }));
+    const order = vi.fn(() => ({ order, limit }));
+    const select = vi.fn(() => ({ order }));
+    window.supabase.from = vi.fn(() => ({ select }));
+
+    const result = await service.loadSkripte({ briefingId: 'b1' });
+    expect(result.map((s) => s.skript_nr)).toEqual([1, 2]);
+    expect(eq).toHaveBeenCalledWith('briefing_id', 'b1');
+    expect(window.supabase.from).toHaveBeenCalledTimes(1);
   });
 
   it('filtert mit { kampagneId: null } per is auf „ohne Kampagne“', async () => {

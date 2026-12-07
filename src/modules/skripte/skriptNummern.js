@@ -44,6 +44,14 @@ export function berechneSkriptNummern(items, itemIdsMitSkript = []) {
   return nummern;
 }
 
+/**
+ * Nummer der Skripte-Übersicht einer Linie: 1 steht oben, danach der Reihe nach.
+ * Die Konzept-Nummer (berechneSkriptNummern) bleibt davon unberührt.
+ */
+export function nummernNachReihenfolge(skripte) {
+  return (skripte || []).map((s, index) => ({ ...s, skript_nr: index + 1 }));
+}
+
 /** Hängt `skript_nr` (Nummer oder null) an jedes Skript. */
 export function mitSkriptNummern(skripte, nummern) {
   return (skripte || []).map((s) => ({
