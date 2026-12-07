@@ -41,24 +41,6 @@ body:has(.kampagne-detail-body[data-workflow="videos"]) {
   flex-shrink: 0;
 }
 
-/* Linien-Dropdown füllt die erste Spalte (im Kalender die Liste links): seine Trennlinie liegt auf der
-   Spaltenkante darunter. --vb-linie-w misst VideoBrowser.js (Breite der Spalte) und setzt dazu data-vb-linie.
-   Ohne Messung (Laden, Showcase, Kalender ohne Liste, leerer Tab) bleibt das Dropdown wie in den anderen Tabs -
-   mit width: auto und ohne max-width wuchs es sonst beim Öffnen auf die volle Labelbreite. */
-.kampagne-detail-body[data-workflow="videos"] .kampagne-workflow-tabs[data-vb-linie] .linien-switch:not(.linien-switch--liste) {
-  width: var(--vb-linie-w);
-  margin-left: calc(-1 * var(--space-xs));
-  padding-left: var(--space-xs);
-  padding-right: var(--space-xs);
-}
-
-.kampagne-detail-body[data-workflow="videos"] .kampagne-workflow-tabs[data-vb-linie] .linien-switch:not(.linien-switch--liste) .linien-switch__trigger {
-  flex: 1;
-  min-width: 0;
-  max-width: none;
-  justify-content: space-between;
-}
-
 .kampagne-detail-body[data-workflow="videos"] > .content-section,
 .kampagne-detail-body[data-workflow="videos"] .workflow-pane[data-pane="videos"] {
   display: flex;
@@ -2859,7 +2841,6 @@ body:has(.kampagne-detail-body[data-workflow="videos"]) {
 .vb-rohcheck input {
   margin: 0;
   cursor: pointer;
-  accent-color: var(--gray-900);
 }
 
 .vb-rowwrap:hover > .vb-rohcheck,

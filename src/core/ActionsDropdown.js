@@ -6,6 +6,7 @@
 import { iconRegistry } from './actions/IconRegistry.js';
 import { actionBuilder } from './actions/ActionBuilder.js';
 import { playMenu, closeMenu, discardMenu } from './animation/menu.js';
+import { isLiveMenu, mountLivePortal } from './actions/liveMenuPortal.js';
 
 import { handleAction, setField, GLOBAL_ACTIONS } from './ActionsDropdownHandlers.js';
 import { addToFavorites } from './ActionsDropdownEffects.js';
@@ -171,17 +172,27 @@ export class ActionsDropdown {
     if (!sourceDropdown) return;
 
     const container = toggleButton.closest('.actions-dropdown-container');
-    const portal = sourceDropdown.cloneNode(true);
-    portal.classList.remove('actions-dropdown');
-    portal.classList.add('actions-dropdown-portal');
-    portal._sourceToggle = toggleButton;
-    portal._sourceContainer = container;
+    let portal;
+    if (isLiveMenu(container)) {
+      portal = mountLivePortal({
+        source: sourceDropdown,
+        toggle: toggleButton,
+        container,
+        close: () => this.closeAllDropdowns()
+      });
+    } else {
+      portal = sourceDropdown.cloneNode(true);
+      portal.classList.remove('actions-dropdown');
+      portal.classList.add('actions-dropdown-portal');
+      portal._sourceToggle = toggleButton;
+      portal._sourceContainer = container;
 
-    if (container?.dataset?.entityType) {
-      portal.dataset.entityType = container.dataset.entityType;
+      if (container?.dataset?.entityType) {
+        portal.dataset.entityType = container.dataset.entityType;
+      }
+
+      document.body.appendChild(portal);
     }
-
-    document.body.appendChild(portal);
     this.positionPortal(portal, toggleButton.getBoundingClientRect());
 
     portal.dataset.menuState = 'open';

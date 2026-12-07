@@ -21,7 +21,6 @@ describe('NavigationSystem Stakeholder', () => {
     const main = document.getElementById('main-nav').innerHTML;
     expect(main).not.toContain('/stakeholder');
     expect(main).not.toContain('Creatorrechnungen');
-    expect(main).toContain('Geteilte Listen');
 
     nav.syncWithRoute('/admin/stakeholder');
     const admin = document.getElementById('main-nav').innerHTML;

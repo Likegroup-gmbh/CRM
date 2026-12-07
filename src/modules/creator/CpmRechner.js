@@ -208,10 +208,3 @@ export function openCpmRechner() {
 
   SearchInput.bind('cpm-creator', (value) => suchen(value));
 }
-
-export function bindCpmRechner() {
-  document.getElementById('btn-cpm-rechner')?.addEventListener('click', (event) => {
-    event.preventDefault();
-    openCpmRechner();
-  });
-}

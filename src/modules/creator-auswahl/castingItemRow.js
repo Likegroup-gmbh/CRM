@@ -8,32 +8,18 @@ import { castingUmsetzungGate } from './sourcingStatusOptions.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { isColumnVisibleForCustomer, getStickyClasses } from './sourcingSpaltenSichtbarkeit.js';
 import { hatEigeneReihenfolge, ordneSourcingZeileHtml, spaltenfolgeFuerKontext } from './sourcingSpaltenfolge.js';
-import {
-  renderPlattformZelle,
-  renderLinkInstagramInhalt,
-  renderLinkTiktokInhalt,
-  renderReichweiteStoryInhalt
-} from './castingPlattformZellen.js';
-import {
-  rowCanWrite,
-  renderPreisFreitextInhalt,
-  renderAutoViewsInhalt,
-  renderAutoCpmInhalt,
-  beschreibeAusreisser
-} from './castingPreisZellen.js';
+import { rowCanWrite } from './castingPreisZellen.js';
 import { tauschMenuItemHtml } from '../creator-tausch/creatorTauschUi.js';
 import { konzeptEinholenMenuItemHtml } from '../einladung/kundeEinladen.js';
 import {
   renderSourcingStatusCell,
   renderKundenFeedbackCell,
-  renderFollowerInhalt,
   renderKontaktCell,
   renderNameIdentitaet,
-  renderEngagementInhalt,
   herkunftZeile
 } from './castingItemZellen.js';
-import { tiktokEngagement } from './castingEngagement.js';
 import { renderFreigabeZelle } from './castingFreigabeZelle.js';
+import { FORMATZEILEN_AKTIV, renderBereichZellen } from './castingFormatBereich.js';
 
 export function renderItemRow(ctx, item, index) {
   const isLinkedToCRM = !!item.creator_id;
@@ -61,12 +47,17 @@ export function renderItemRow(ctx, item, index) {
     isVorschlag ? 'item-row--vorschlag' : ''
   ].filter(Boolean).join(' ');
 
+  // Laufende Nummer: intern in der Drag-Zelle, sonst vor dem Namen
+  const nr = Number.isFinite(index) && !isVorschlag ? index + 1 : null;
+  const nrHtml = (extra = '') => (nr ? `<span class="casting-nr${extra}">${nr}</span>` : '');
+
   const html = `
-    <tr class="${rowClass}" data-item-id="${item.id}"${isVorschlag ? ` data-vorschlag-id="${item.vorschlagId || item.id}"` : ''} draggable="false">
+    <tr class="${rowClass}" data-item-id="${item.id}"${nr ? ` data-nr="${nr}"` : ''}${isVorschlag ? ` data-vorschlag-id="${item.vorschlagId || item.id}"` : ''} draggable="false">
       ${tableCanWrite ? `
         <td class="col-drag ${canDrag ? 'drag-handle ' : ''}col-sticky-1 cp-col-drag">
           ${isVorschlag ? '' : `
           <div class="drag-cell-content">
+            ${nrHtml()}
             <input type="checkbox" class="sourcing-item-check" data-item-id="${item.id}">
             ${canDrag ? icon('bars-3') : ''}
           </div>
@@ -74,6 +65,7 @@ export function renderItemRow(ctx, item, index) {
         </td>
       ` : ''}
       <td class="cell-textarea cp-col-name ${sticky.name}">
+        ${tableCanWrite ? '' : nrHtml(' casting-nr--name')}
         ${renderNameIdentitaet(ctx, item, {
           nameHtml: canWrite
             ? `<textarea class="strategie-textarea" data-field="name" data-item-id="${item.id}" placeholder="Name...">${item.name || ''}</textarea>`
@@ -81,59 +73,10 @@ export function renderItemRow(ctx, item, index) {
           subHtml: ctx.isKunde ? '' : herkunftZeile(item)
         })}
       </td>
-      ${renderPlattformZelle(ctx, 'cp-col-link', {
-        instagram: renderLinkInstagramInhalt(item, canWrite),
-        tiktok: renderLinkTiktokInhalt(item, canWrite)
-      }, { hide, mitIcon: true })}
-      ${customAt('cp-col-link')}
-      ${renderPlattformZelle(ctx, 'cp-col-follower', {
-        instagram: renderFollowerInhalt(ctx, item, 'follower_instagram'),
-        tiktok: renderFollowerInhalt(ctx, item, 'follower_tiktok')
-      }, { hide })}
-      ${customAt('cp-col-follower')}
-      ${renderPlattformZelle(ctx, 'cp-col-engagement', {
-        instagram: renderEngagementInhalt(item),
-        tiktok: renderEngagementInhalt(item, tiktokEngagement(item))
-      }, { hide })}
-      ${customAt('cp-col-engagement')}
-      ${[12, 30].map(fenster => {
-        const igViews = item[`ig_views_${fenster}`];
-        const igOhneTrials = item.ig_stats?.ohne_trials?.[`views_${fenster}`];
-        const ttViews = item[`tt_views_${fenster}`];
-        return `
-      ${renderPlattformZelle(ctx, `cp-col-views-${fenster}`, {
-        instagram: renderAutoViewsInhalt(igViews, beschreibeAusreisser(item.ig_stats, fenster), igOhneTrials),
-        tiktok: renderAutoViewsInhalt(ttViews, beschreibeAusreisser(item.tt_stats, fenster, 'Video'))
-      }, { hide, klassen: 'cell-textarea' })}
-      ${customAt(`cp-col-views-${fenster}`)}
-      ${renderPlattformZelle(ctx, `cp-col-cpm-${fenster}`, {
-        instagram: renderAutoCpmInhalt(ctx, igViews, igOhneTrials),
-        tiktok: renderAutoCpmInhalt(ctx, ttViews)
-      }, { hide, klassen: 'cell-textarea' })}
-      ${customAt(`cp-col-cpm-${fenster}`)}`;
-      }).join('')}
-      ${renderPlattformZelle(ctx, 'cp-col-preis-video', {
-        instagram: renderPreisFreitextInhalt(ctx, item, 'preis_reels'),
-        tiktok: renderPreisFreitextInhalt(ctx, item, 'preis_tiktok_video')
-      }, { hide, klassen: 'cell-textarea' })}
-      ${customAt('cp-col-preis-video')}
-      ${renderPlattformZelle(ctx, 'cp-col-reichweite-story', {
-        instagram: renderReichweiteStoryInhalt(item, canWrite)
-      }, { hide, klassen: 'cell-textarea' })}
-      ${customAt('cp-col-reichweite-story')}
-      ${renderPlattformZelle(ctx, 'cp-col-story-preis', {
-        instagram: renderPreisFreitextInhalt(ctx, item, 'preis_story'),
-        tiktok: renderPreisFreitextInhalt(ctx, item, 'preis_tiktok_story')
-      }, { hide, klassen: 'cell-textarea' })}
-      ${customAt('cp-col-story-preis')}
-      ${renderPlattformZelle(ctx, 'cp-col-pricing', {
-        instagram: renderPreisFreitextInhalt(ctx, item, 'pricing'),
-        tiktok: renderPreisFreitextInhalt(ctx, item, 'pricing_tiktok')
-      }, { hide, klassen: 'cell-textarea' })}
-      ${customAt('cp-col-pricing')}
+      ${renderBereichZellen(ctx, item, { hide, vis, customAt, canWrite })}
       <td class="cell-textarea cp-col-notiz" style="${hide('cp-col-notiz')}">
         ${canWrite ? `
-          <textarea class="strategie-textarea" data-field="notiz" data-item-id="${item.id}" placeholder="Kurzbeschreibung...">${item.notiz || ''}</textarea>
+          <textarea class="strategie-textarea" data-field="notiz" data-item-id="${item.id}" placeholder="Warum passend?">${item.notiz || ''}</textarea>
         ` : `<div class="cell-text-readonly">${escapeHtml(item.notiz || '-')}</div>`}
       </td>
       ${customAt('cp-col-notiz')}
@@ -156,7 +99,7 @@ export function renderItemRow(ctx, item, index) {
       </td>
       ${customAt('cp-col-feedback')}
       <td class="cp-col-status" style="${hide('cp-col-status')}">
-        ${renderSourcingStatusCell(ctx, item)}
+        ${renderSourcingStatusCell(ctx, item, { mitAnfrageIndikator: !FORMATZEILEN_AKTIV })}
       </td>
       ${customAt('cp-col-status')}
       <td class="cell-textarea cp-col-location" style="${hide('cp-col-location')}">

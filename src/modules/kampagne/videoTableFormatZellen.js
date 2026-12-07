@@ -3,7 +3,11 @@
 // (Stepper an der Kooperation) in der Kooperationstabelle.
 
 import { escapeHtml } from '../../core/format.js';
-import { normalisiereContentFormat } from '../kooperation/contentFormatOptions.js';
+import { renderTableSelect } from '../../core/components/TableSelect.js';
+import { CONTENT_FORMATE, normalisiereContentFormat } from '../kooperation/contentFormatOptions.js';
+
+/** Feldname im 'table-select-change'-Event (videoTableFormatAktionen.js). */
+export const CONTENT_FORMAT_FIELD = 'content_format';
 
 export function kannAnzahlAendern() {
   const ps = window.permissionSystem;
@@ -17,21 +21,18 @@ export function altesFormat(video) {
 }
 
 export function renderContentFormatInner(ctx, video) {
-  const formate = normalisiereContentFormat(video.content_format);
   const alt = altesFormat(video);
   const editierbar = ctx.t.isFieldEditableForUser('video', 'content_format');
-
-  const chips = formate.map(f => `<span class="tag tag--content-format">${escapeHtml(f)}</span>`);
-  if (alt) {
-    chips.push(`<span class="tag tag--content-format is-alt" title="Altwert aus „Content/Art“ – neue Formate stehen zur Auswahl">${escapeHtml(alt)}</span>`);
-  }
-  const inhalt = chips.length ? chips.join('') : '<span class="content-format-leer">Format wählen</span>';
-
-  if (!editierbar) {
-    return `<div class="content-format-zelle">${chips.length ? chips.join('') : '<span class="stacked-video-empty">–</span>'}</div>`;
-  }
-  return `<button type="button" class="content-format-zelle content-format-zelle--edit" data-action="content-format"
-      data-video-id="${escapeHtml(video.id)}" aria-haspopup="dialog" title="Content-Format wählen">${inhalt}</button>`;
+  return renderTableSelect({
+    field: CONTENT_FORMAT_FIELD,
+    itemId: video.id,
+    value: normalisiereContentFormat(video.content_format),
+    options: CONTENT_FORMATE.map(f => ({ value: f, label: f })),
+    multiple: true,
+    placeholder: alt ? `${alt} (alt)` : (editierbar ? 'Format wählen' : '–'),
+    hinweis: alt ? `Bisher „${alt}“ (alte Content-Art). Ab jetzt gelten diese Formate:` : '',
+    disabled: !editierbar
+  });
 }
 
 export function renderAnzahlStepper(ctx) {

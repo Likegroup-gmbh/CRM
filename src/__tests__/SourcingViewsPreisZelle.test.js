@@ -12,14 +12,15 @@ function kopf(ctx = {}) {
 const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
 
 describe('Sourcing – Views und Preis in getrennten Spalten', () => {
-  it('stellt je Fenster erst die Views, dann den Preis, danach den Preis pro Video', () => {
+  it('stellt je Fenster erst die Views, dann den Preis, danach Preis/Stück und Prognose-CPM', () => {
     const spalten = Array.from(kopf().querySelectorAll('thead th'))
       .map(th => Array.from(th.classList).find(c => c.startsWith('cp-col-')))
       .filter(Boolean);
     const start = spalten.indexOf('cp-col-views-12');
 
-    expect(spalten.slice(start, start + 5)).toEqual([
-      'cp-col-views-12', 'cp-col-cpm-12', 'cp-col-views-30', 'cp-col-cpm-30', 'cp-col-preis-video'
+    expect(spalten.slice(start, start + 7)).toEqual([
+      'cp-col-views-12', 'cp-col-cpm-12', 'cp-col-views-30', 'cp-col-cpm-30',
+      'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-prognose-cpm-30'
     ]);
     expect(spalten).not.toContain('cp-col-cpm-8');
   });
@@ -28,10 +29,11 @@ describe('Sourcing – Views und Preis in getrennten Spalten', () => {
     const doc = kopf({ liste: { tkp: 40 } });
     const th = (klasse) => doc.querySelector(`thead th.${klasse}`);
 
-    expect(text(th('cp-col-views-12'))).toBe('Ø Views 12 Videos');
+    expect(text(th('cp-col-views-12'))).toBe('Ø Views 12 / Reichweite');
     expect(text(th('cp-col-cpm-12'))).toBe('Preis 12 Videos');
-    expect(text(th('cp-col-views-30'))).toBe('Ø Views 30 Videos');
+    expect(text(th('cp-col-views-30'))).toBe('Ø Views 30');
     expect(text(th('cp-col-cpm-30'))).toBe('Preis 30 Videos');
+    expect(th('cp-col-views-12').title).toContain('Stories: Reichweite');
     expect(th('cp-col-views-12').title).toContain('Durchschnitt der letzten 12 Videos');
     expect(th('cp-col-cpm-30').title).toContain('Geschätzter Preis bei 40 € TKP');
     expect(th('cp-col-cpm-30').title).toContain('Durchschnitt der letzten 30 Videos');

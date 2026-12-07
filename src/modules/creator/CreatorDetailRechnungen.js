@@ -34,11 +34,18 @@ CreatorDetail.prototype.renderRechnungenContent = function() {
         href: `/produktion/${produktion.id}`,
         attrs: `onclick="event.preventDefault(); window.navigateTo('/produktion/${produktion.id}')"`
       }) : '-';
+      const kooperationZelle = koop?.id ? renderVerknuepfungPill({
+        kind: 'kooperation',
+        labelHtml: window.validatorSystem.sanitizeHtml(koop.name || 'Kooperation'),
+        href: `/kooperation/${koop.id}`,
+        attrs: `onclick="event.preventDefault(); window.navigateTo('/kooperation/${koop.id}')"`
+      }) : '-';
       return `
       <tr>
         <td><a href="/rechnung/${r.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/rechnung/${r.id}')">${window.validatorSystem.sanitizeHtml(r.rechnung_nr || '—')}</a></td>
         <td>${kampagneZelle}</td>
         <td>${produktionZelle}</td>
+        <td>${kooperationZelle}</td>
         <td>${r.status || '-'}</td>
         <td>${this.formatCurrency(r.nettobetrag)}</td>
         <td>${this.formatCurrency(r.bruttobetrag)}</td>
@@ -58,6 +65,7 @@ CreatorDetail.prototype.renderRechnungenContent = function() {
               <th>Rechnungs-Nr</th>
               <th>Kampagne</th>
               <th>Produktion</th>
+              <th>Kooperation</th>
               <th>Status</th>
               <th>Netto</th>
               <th>Brutto</th>

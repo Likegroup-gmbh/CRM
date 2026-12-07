@@ -278,7 +278,7 @@
   max-width: 100%;
 }
 
-.projekt-erstellen-container .form-field input,
+.projekt-erstellen-container .form-field input:where(:not([type="checkbox"])),
 .projekt-erstellen-container .form-field textarea,
 .projekt-erstellen-container .form-field select {
   width: 100%;

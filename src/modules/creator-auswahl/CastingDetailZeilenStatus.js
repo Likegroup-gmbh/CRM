@@ -10,6 +10,7 @@ import {
 import { preserveScroll } from '../../core/dom/preserveScroll.js';
 import { itemImReiter } from './sourcingTabs.js';
 import { istFreigabeBereit } from './castingFreigabeLogik.js';
+import { STORY_STATUS_FELDER, isStoryStatus } from './castingFormate.js';
 import {
   NICHT_UMSETZEN_KATEGORIE,
   kategorieGroupKey,
@@ -92,8 +93,8 @@ export async function handleStatusChange(itemId, status) {
 }
 
 /**
- * Kundenfeedback-Select der Tabelle: setzt genau eines der Feedback-Flags
- * prio_1 / prio_2 / abgelehnt und nimmt die anderen zurueck. Der
+ * Kundenentscheidung-Select der Tabelle: setzt genau eines der Feedback-Flags
+ * kunde_freigegeben / kunde_unsicher / abgelehnt und nimmt die anderen zurueck. Der
  * Prozess-Status bleibt stehen.
  */
 export async function handleKundenFeedbackChange(itemId, feedback) {
@@ -112,6 +113,27 @@ export async function handleKundenFeedbackChange(itemId, feedback) {
     aktualisiereNachStatus(this, itemId, vorher);
   } catch (error) {
     console.error('Fehler beim Feedback-Update:', error);
+    window.toastSystem?.show('Fehler beim Speichern', 'error');
+  }
+}
+
+/**
+ * Story-Status (Nicht angefragt / Angefragt / Erhalten) einer Plattform. Intern;
+ * die Zeile zeichnet neu, weil "Fehlt" in den Story-Werten daran haengt.
+ */
+export async function handleStoryStatusChange(itemId, field, value) {
+  if (this.isKunde || !this._canSourcing('edit')) return;
+  if (!itemId || !STORY_STATUS_FELDER.includes(field) || !isStoryStatus(value)) return;
+
+  const item = this.items.find(i => i.id === itemId);
+  const vorher = item?.[field];
+  try {
+    if (item) item[field] = value;
+    await creatorAuswahlService.updateItem(itemId, { [field]: value });
+    this.refreshItemRow(itemId);
+  } catch (error) {
+    if (item) item[field] = vorher;
+    console.error('Fehler beim Story-Status:', error);
     window.toastSystem?.show('Fehler beim Speichern', 'error');
   }
 }
@@ -218,6 +240,7 @@ export async function handleKategorieChange(itemId, groupKey) {
 export const castingDetailZeilenStatusMethods = {
   handleStatusChange,
   handleKundenFeedbackChange,
+  handleStoryStatusChange,
   handleTypChange,
   promoteBookedItemWithinCategory,
   handleNichtUmsetzenChange,

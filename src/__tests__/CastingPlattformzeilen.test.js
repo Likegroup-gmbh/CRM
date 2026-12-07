@@ -19,6 +19,7 @@ import {
   baueSourcingSpaltenfolge
 } from '../modules/creator-auswahl/sourcingSpaltenfolge.js';
 import { berechneHiddenColumns } from '../modules/creator-auswahl/sourcingSpaltenPreset.js';
+import { istFormatSpalte } from '../modules/creator-auswahl/castingFormate.js';
 import { EntityCustomColumnsManager } from '../core/customColumns/EntityCustomColumnsManager.js';
 
 const GEMEINSAM = [
@@ -45,8 +46,10 @@ const ITEM = {
   tt_stats: { engagement_rate: 4.5 }
 };
 
+// Die Plattformzeilen sind von den Formatzeilen abgeloest (castingFormatBereich.js),
+// ihr Code bleibt und wird hier mit formatZeilen: false weiter geprueft.
 function zeile(ctx = {}, item = ITEM) {
-  const html = renderItemRow({ isKunde: false, hiddenColumns: [], ...ctx }, item, 0);
+  const html = renderItemRow({ isKunde: false, hiddenColumns: [], formatZeilen: false, ...ctx }, item, 0);
   return new DOMParser().parseFromString(`<table><tbody>${html}</tbody></table>`, 'text/html');
 }
 
@@ -182,13 +185,20 @@ describe('Casting – Plattformzeilen: Icons', () => {
 
 describe('Casting – Plattformzeilen: Sichtbarkeit der Spalte', () => {
   it('blendet eine gemeinsame Spalte nur aus, wenn alle Plattformzeilen weg sind', () => {
-    for (const [spalte, zeilen] of Object.entries(PLATTFORM_ZEILEN)) {
+    const eigeneRegel = (spalte) => DEAKTIVIERTE_SPALTEN.includes(spalte) || istFormatSpalte(spalte);
+    for (const [spalte, zeilen] of Object.entries(PLATTFORM_ZEILEN).filter(([s]) => !eigeneRegel(s))) {
       const keys = zeilen.map(z => z.key);
 
       expect(isColumnVisibleForCustomer(spalte, false, []), spalte).toBe(true);
       expect(isColumnVisibleForCustomer(spalte, false, [keys[0]]), spalte).toBe(true);
       expect(isColumnVisibleForCustomer(spalte, false, [keys[1]]), spalte).toBe(true);
       expect(isColumnVisibleForCustomer(spalte, false, keys), spalte).toBe(false);
+    }
+  });
+
+  it('blendet die abgeschalteten Plattformspalten immer aus', () => {
+    for (const spalte of ['cp-col-link', 'cp-col-cpm-12', 'cp-col-cpm-30', 'cp-col-preis-video', 'cp-col-story-preis', 'cp-col-pricing']) {
+      expect(isColumnVisibleForCustomer(spalte, false, []), spalte).toBe(false);
     }
   });
 
@@ -227,7 +237,8 @@ describe('Casting – Plattformzeilen: gespeicherte Reihenfolge', () => {
       'cp-col-preis-reels', 'cp-col-follower-tt', 'cp-col-link-tt'
     ];
     const neu = baueBeweglicheSpalten({ columnOrder: alt });
-    const gespeichert = ['cp-col-notiz', 'cp-col-follower', 'cp-col-link', 'cp-col-cpm-12', 'cp-col-preis-video'];
+    // Link, Preis 12 und Preis Video sind abgeschaltet und fallen aus der Folge
+    const gespeichert = ['cp-col-notiz', 'cp-col-follower'];
 
     // Die gespeicherte Nachbarschaft bleibt, neue Spalten drängen sich dazwischen
     expect(neu.filter(id => gespeichert.includes(id))).toEqual(gespeichert);
@@ -238,7 +249,12 @@ describe('Casting – Plattformzeilen: gespeicherte Reihenfolge', () => {
   it('nimmt neue Spalten bei gespeicherter Reihenfolge hinter ihren Vorgaenger auf', () => {
     const folge = baueSourcingSpaltenfolge({ columnOrder: ['cp-col-notiz', 'cp-col-location'] });
 
-    for (const spalte of [...GEMEINSAM, ...NUR_INSTAGRAM]) expect(folge, spalte).toContain(spalte);
+    for (const spalte of [...GEMEINSAM, ...NUR_INSTAGRAM].filter(s => !DEAKTIVIERTE_SPALTEN.includes(s))) {
+      expect(folge, spalte).toContain(spalte);
+    }
+    for (const spalte of ['cp-col-plattform', 'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-link-ctr']) {
+      expect(folge, spalte).toContain(spalte);
+    }
   });
 });
 

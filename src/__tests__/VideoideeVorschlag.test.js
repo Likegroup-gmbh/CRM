@@ -282,7 +282,7 @@ describe('VideoideeVorschlagPanel in der Aktionszeile', () => {
     document.body.innerHTML = '';
   });
 
-  it('legt den Block zwischen Hinzufügen und Plus-Menü, ohne KI-Kopf', () => {
+  it('legt den Block als Sekundär vor Hinzufügen und Overflow, ohne KI-Kopf', () => {
     const detail = new StrategieDetail();
     detail.canEdit = true;
     detail.canCreate = true;
@@ -292,9 +292,10 @@ describe('VideoideeVorschlagPanel in der Aktionszeile', () => {
     const rechts = doc.querySelector('.add-item-actions-right');
     const kinder = Array.from(rechts.children);
 
-    expect(kinder[0].id).toBe('btn-open-add-drawer');
-    expect(kinder[1].id).toBe('videoidee-vorschlag-block');
+    expect(kinder[0].id).toBe('videoidee-vorschlag-block');
+    expect(kinder[1].id).toBe('btn-open-add-drawer');
     expect(kinder[2].classList.contains('toolbar-menu')).toBe(true);
+    expect(kinder[2].querySelector('use').getAttribute('href')).toBe('#crm-icon-ellipsis-horizontal');
 
     document.body.innerHTML = html;
     detail.items = [{ id: 'v1', ist_vorschlag: true }];

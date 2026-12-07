@@ -7,7 +7,6 @@ import {
   fragenModusHtml, skriptDocHtml, docHeadActionsHtml, vorgabenPanelHtml,
   verknuepfungenHtml, konzeptCreatorFromSkript, creatorsFuerKopf
 } from './SkriptEditorDocRenderer.js';
-import { bindToolbarMenu } from '../../../core/components/ToolbarMenu.js';
 import { SkriptKooperationDrawer } from '../SkriptKooperationDrawer.js';
 import { openCreatorTausch } from '../../creator-tausch/creatorTauschUi.js';
 import { findeAlterEintragFuerSkript } from '../../creator-tausch/CreatorTauschService.js';
@@ -19,20 +18,11 @@ SkriptEditorView.prototype.bindDocHeadActions = function(el) {
   el.querySelector('#ed-zurueck')?.addEventListener('click', () => {
     window.moduleRegistry?.navigateTo('/skripte');
   });
-  this.unbindKopfMenu();
-  const menu = el.querySelector('#ed-kopf-menu')?.closest('.toolbar-menu');
-  if (menu) this._kopfMenuCleanup = bindToolbarMenu(menu);
   this.bindShareButton(el);
   this.bindPdfButton(el);
   this.bindAnschreibenButton(el);
   this.bindFreigebenButton(el);
   this.bindLoeschenButton(el);
-};
-
-/** Das "…"-Menü hängt Listener an document; jedes Neurendern des Doc-Kopfs räumt sie ab. */
-SkriptEditorView.prototype.unbindKopfMenu = function() {
-  this._kopfMenuCleanup?.();
-  this._kopfMenuCleanup = null;
 };
 
 SkriptEditorView.prototype.docHeadActions = function() {

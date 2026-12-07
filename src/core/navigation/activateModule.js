@@ -1,5 +1,7 @@
 // Aktuelles Modul abbauen und das zur Route passende Modul starten.
 
+import { clearHeaderPageActions } from './headerPageActions.js';
+
 export async function activateModule(registry, { navPath, segment, id, action, trail }) {
   if (registry.currentModule && registry.currentModule.destroy) {
     console.log(`🗑️ Zerstöre aktuelles Modul:`, registry.currentModule.constructor.name);
@@ -8,6 +10,7 @@ export async function activateModule(registry, { navPath, segment, id, action, t
   }
 
   registry._globalCleanup();
+  clearHeaderPageActions();
 
   if (window.breadcrumbSystem?.setFromRoute) {
     window.breadcrumbSystem.setFromRoute(segment, id || null, { action: action || null, trail });

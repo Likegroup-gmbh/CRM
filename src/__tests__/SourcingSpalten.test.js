@@ -22,28 +22,28 @@ describe('Sourcing – Spaltenreihenfolge', () => {
       .filter(Boolean);
   }
 
-  it('stellt den Namen mit Bild direkt hinter die Checkbox, danach Link und Follower', () => {
+  it('stellt den Namen mit Bild direkt hinter die Checkbox, danach Einladung und Plattform', () => {
     const spalten = reihenfolge(rowDoc().querySelectorAll('tr > td'));
 
     expect(spalten.slice(0, 4)).toEqual([
-      'cp-col-drag', 'cp-col-name', 'cp-col-link', 'cp-col-follower'
+      'cp-col-drag', 'cp-col-name', 'cp-col-einladung', 'cp-col-plattform'
     ]);
     expect(SOURCING_SPALTEN).not.toContain('cp-col-bild');
   });
 
-  it('stellt den Link direkt hinter den Namen, den Follower direkt dahinter', () => {
-    expect(SOURCING_SPALTEN[SOURCING_SPALTEN.indexOf('cp-col-name') + 1])
-      .toBe('cp-col-link');
-    expect(SOURCING_SPALTEN[SOURCING_SPALTEN.indexOf('cp-col-link') + 1])
-      .toBe('cp-col-follower');
+  it('stellt die Plattform hinter die Einladung, den alten Link (abgeschaltet) und die Follower dahinter', () => {
+    const ab = SOURCING_SPALTEN.indexOf('cp-col-name');
+    expect(SOURCING_SPALTEN.slice(ab, ab + 5)).toEqual([
+      'cp-col-name', 'cp-col-einladung', 'cp-col-plattform', 'cp-col-link', 'cp-col-follower'
+    ]);
   });
 
-  it('rendert Namen und Link auch im Kopf direkt nebeneinander', () => {
+  it('rendert Namen, Einladung und Plattform auch im Kopf direkt nebeneinander', () => {
     const kopf = reihenfolge(tableDoc([{ id: 'i1' }]).querySelectorAll('thead th'));
     const ab = kopf.indexOf('cp-col-name');
 
     expect(kopf.slice(ab, ab + 3)).toEqual([
-      'cp-col-name', 'cp-col-link', 'cp-col-follower'
+      'cp-col-name', 'cp-col-einladung', 'cp-col-plattform'
     ]);
   });
 
@@ -68,14 +68,16 @@ describe('Sourcing – Spaltenreihenfolge', () => {
     expect(spalten[spalten.indexOf('cp-col-pricing') + 1]).toBe('cp-col-notiz');
   });
 
-  it('fasst Instagram und TikTok zu elf gemeinsamen Spalten zusammen', () => {
+  it('stellt die Formatspalten vor die abgeschalteten Plattformspalten', () => {
     const spalten = reihenfolge(rowDoc().querySelectorAll('tr > td'));
-    const ab = spalten.indexOf('cp-col-link');
+    const ab = spalten.indexOf('cp-col-plattform');
 
-    expect(spalten.slice(ab, ab + 11)).toEqual([
-      'cp-col-link', 'cp-col-follower', 'cp-col-engagement',
-      'cp-col-views-12', 'cp-col-cpm-12', 'cp-col-views-30', 'cp-col-cpm-30', 'cp-col-preis-video',
-      'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing'
+    expect(spalten.slice(ab, ab + 17)).toEqual([
+      'cp-col-plattform', 'cp-col-link', 'cp-col-follower', 'cp-col-engagement',
+      'cp-col-views-12', 'cp-col-cpm-12', 'cp-col-views-30', 'cp-col-cpm-30',
+      'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-prognose-cpm-30',
+      'cp-col-link-klicks', 'cp-col-link-ctr',
+      'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing'
     ]);
   });
 
@@ -121,12 +123,12 @@ describe('Sourcing – Spaltenreihenfolge', () => {
 
   it('folgt einer gespeicherten Reihenfolge und laesst den Namen fest', () => {
     const columnOrder = standardBeweglicheSpalten().filter(id => id !== 'cp-col-status');
-    columnOrder.splice(columnOrder.indexOf('cp-col-link'), 0, 'cp-col-status');
+    columnOrder.splice(columnOrder.indexOf('cp-col-plattform'), 0, 'cp-col-status');
     const doc = tableDoc([{ id: 'i1' }], { columnOrder });
     const kopf = reihenfolge(doc.querySelectorAll('thead th'));
     const ab = kopf.indexOf('cp-col-name');
 
-    expect(kopf.slice(ab, ab + 3)).toEqual(['cp-col-name', 'cp-col-status', 'cp-col-link']);
+    expect(kopf.slice(ab, ab + 4)).toEqual(['cp-col-name', 'cp-col-einladung', 'cp-col-status', 'cp-col-plattform']);
     expect(reihenfolge(doc.querySelectorAll('tbody tr.item-row > td'))).toEqual(kopf);
     expect(getStickyClasses(baseCtx({ columnOrder }))).toEqual({ name: 'col-sticky-2' });
   });
@@ -217,11 +219,16 @@ describe('Sourcing – Spaltenreihenfolge', () => {
     expect(doc.querySelector('thead th.cp-col-reichweite-garantie')).toBeNull();
   });
 
-  it('benennt die Kundenfeedback-Spalte', () => {
+  it('benennt Creator, Warum passend?, Kundenentscheidung und Buchungsstatus', () => {
     const doc = tableDoc([{ id: 'i1' }]);
+    const kopf = (col) => doc.querySelector(`thead th.${col}`).textContent.trim();
 
-    expect(doc.querySelector('thead th.cp-col-kunden-feedback').textContent.trim())
-      .toBe('Kundenfeedback');
+    expect(kopf('cp-col-name')).toBe('Creator');
+    expect(kopf('cp-col-notiz')).toBe('Warum passend?');
+    expect(kopf('cp-col-kunden-feedback')).toBe('Kundenentscheidung');
+    expect(kopf('cp-col-status')).toBe('Buchungsstatus');
+    expect(kopf('cp-col-plattform')).toBe('Plattform');
+    expect(kopf('cp-col-einladung')).toBe('Einladung');
   });
 
   it('nennt im Tooltip den TKP der Liste statt der festen 25', () => {
@@ -274,8 +281,13 @@ describe('Sourcing – deaktivierte Spalten (EK/VK)', () => {
   });
 
   it('holt die Spalten zurueck, sobald die Konstante geleert wird', () => {
-    // Dokumentiert den Schalter: die Konstante ist die einzige Stelle
-    expect(DEAKTIVIERTE_SPALTEN).toEqual(['cp-col-ek', 'cp-col-vk']);
+    // Dokumentiert den Schalter: die Konstante ist die einzige Stelle.
+    // Link bis Gesamtpreis sind von den Formatzeilen abgeloest.
+    expect(DEAKTIVIERTE_SPALTEN).toEqual([
+      'cp-col-ek', 'cp-col-vk',
+      'cp-col-link', 'cp-col-cpm-12', 'cp-col-cpm-30',
+      'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing'
+    ]);
   });
 });
 
@@ -330,7 +342,8 @@ describe('Sourcing – TikTok-Spalten', () => {
     for (const col of TIKTOK_SPALTEN) {
       expect(isColumnVisibleForCustomer(col, false, TIKTOK_SPALTEN)).toBe(false);
     }
-    expect(isColumnVisibleForCustomer('cp-col-link', false, TIKTOK_SPALTEN)).toBe(true);
+    expect(isColumnVisibleForCustomer('cp-col-plattform', false, TIKTOK_SPALTEN)).toBe(true);
+    expect(isColumnVisibleForCustomer('cp-col-follower', false, TIKTOK_SPALTEN)).toBe(true);
   });
 
   it('laesst die Spaltenanzahl gleich, weil nur die TikTok-Zeilen wegfallen', () => {
