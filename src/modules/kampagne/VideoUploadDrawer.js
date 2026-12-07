@@ -181,9 +181,10 @@ export class VideoUploadDrawer {
     }
     this._segmentAbmelden?.();
     this._segmentAbmelden = null;
-    this.videoTab.abmelden();
-    this.storysTab.abmelden();
-    this.bilderTab.abmelden();
+    for (const tab of [this.videoTab, this.storysTab, this.bilderTab]) {
+      tab.abmelden();
+      tab.selectAbmelden();
+    }
   }
 
   // ─── Shared State ──────────────────────────────────────────

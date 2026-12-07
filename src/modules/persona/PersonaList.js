@@ -7,6 +7,8 @@ import { filterDropdown } from '../../core/filters/FilterDropdown.js';
 import { sortDropdown } from '../../core/components/SortDropdown.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
 import { bindEmbedChromeClicks, clearEmbedChrome, embedChromeById, renderEmbedChrome, setEmbedChrome } from '../../core/list/embedChrome.js';
+import { destroyEmbedFilter, embedFilterActive, embedFilterLayout, embedFilterPage, resetEmbedFilter } from '../../core/list/embedTableFilter.js';
+import { createPersonaTableFilter } from './personaFilterSpalte.js';
 import { ViewModeToggle } from '../../core/components/ViewModeToggle.js';
 import { actionBuilder } from '../../core/actions/ActionBuilder.js';
 import { avatarBubbles } from '../../core/components/AvatarBubbles.js';
@@ -156,6 +158,7 @@ export class PersonaList extends BasePaginatedList {
     this.embedded = true;
     this.embedScope = scope || {};
     setEmbedChrome(this, roots);
+    this.tableFilter = roots.viewRoot ? createPersonaTableFilter() : null;
     this._embedPersonaIds = null;
     this.mountRoot = root;
     this._destroyed = false;
@@ -423,7 +426,12 @@ export class PersonaList extends BasePaginatedList {
     this.loadAndRender();
   }
 
-  async loadPageData(page, limit, filters) {
+  loadPageData(page, limit, filters) {
+    if (this.tableFilter) return embedFilterPage(this, { page, limit }, (p, l, f) => this.loadServerPage(p, l, f));
+    return this.loadServerPage(page, limit, filters);
+  }
+
+  async loadServerPage(page, limit, filters) {
     try {
       if (!window.supabase) return { data: [], total: 0 };
 
@@ -569,7 +577,7 @@ export class PersonaList extends BasePaginatedList {
         </div>
       </div>`}
 
-      <div class="table-container">
+      ${embedFilterLayout(this, `<div class="table-container">
         <table class="data-table">
           <thead>
             <tr>
@@ -596,7 +604,7 @@ export class PersonaList extends BasePaginatedList {
         </table>
       </div>
 
-      <div class="pagination-container" id="pagination-persona"></div>
+      <div class="pagination-container" id="pagination-persona"></div>`)}
     `;
   }
 
@@ -740,12 +748,18 @@ export class PersonaList extends BasePaginatedList {
   }
 
   hasActiveFilters() {
-    const filters = filterSystem.getFilters('persona');
-    return Object.keys(filters).length > 0 || (this.searchQuery || '').trim().length > 0;
+    const filter = this.tableFilter ? embedFilterActive(this) : Object.keys(filterSystem.getFilters('persona')).length > 0;
+    return filter || (this.searchQuery || '').trim().length > 0;
+  }
+
+  onFiltersReset() {
+    if (this.tableFilter) resetEmbedFilter(this);
+    else super.onFiltersReset();
   }
 
   destroy() {
     super.destroy();
+    destroyEmbedFilter(this);
     clearEmbedChrome(this);
     this.embedScope = null;
     this._embedPersonaIds = null;

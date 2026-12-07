@@ -10,11 +10,14 @@ import { aktionsZeileHtml, dropzoneHtml, eintraegeHtml, gruppeHtml } from './upl
 import { anzahl, assetName, datumText, groesseText, metaText } from './upload/uploadFormat.js';
 import { jobDateien, jobEintrag } from './upload/uploadFortschritt.js';
 import { istBereit } from './upload/uploadPane.js';
+import { finalChip, spiegelEintrag, spiegelQuelle } from './videoTabFinal.js';
 import { videoChips } from './videoTabQueue.js';
 
 export const VIDEO_KINDS = ['video', 'video-replace'];
 
 function bestandEintrag(h, a) {
+  const quelle = spiegelQuelle(h, a);
+  if (quelle) return spiegelEintrag(h, a, quelle);
   const key = `video:${a.id}`;
   const aktionen = [];
   if (!a.is_final) {
@@ -34,6 +37,7 @@ function bestandEintrag(h, a) {
     typIcon: 'film',
     format: a.is_final ? (a.variant_name || '–') : null,
     tags: h._istFrisch(a) ? [{ text: 'Hochgeladen', ton: 'success' }] : [],
+    chips: a.is_final ? [] : [finalChip(h, a)],
     aktionen,
   };
 }

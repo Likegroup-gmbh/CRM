@@ -39,14 +39,15 @@ export async function loadExistingImages(h) {
 
 // Ordnet ein Bild einem Video zu (oder hebt die Zuordnung auf). SharePoint-Dateien werden
 // physisch in den Ziel-Unterordner verschoben, Altbestand (nur Link) nur per DB.
-export async function assignImageToVideo(h, assetId, newVideoId, selectEl = null) {
+export async function assignImageToVideo(h, assetId, newVideoId) {
   const img = h._existingImages.find(i => i.id === assetId);
   if (!img) return;
   const currentVideoId = img.video_id || null;
   const targetVideoId = newVideoId || null;
   if (currentVideoId === targetVideoId) return;
 
-  if (selectEl) selectEl.disabled = true;
+  // Zeile sperren, bis das Verschieben durch ist (Neu-Rendern nach dem Laden hebt die Sperre auf)
+  h._pane()?.querySelector(`[data-key="still:${assetId}"]`)?.classList.add('is-beschaeftigt');
   try {
     let newFilePath = img.file_path || null;
     let videoId = targetVideoId;

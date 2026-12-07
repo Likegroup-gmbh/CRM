@@ -10,28 +10,13 @@ import { formatDateLocal, parseDateOnly } from '../../core/calendarDates.js';
 import { sucheBegriffe, sucheNormal, trifft } from './videoBrowserSuche.js';
 
 const SELECT = `
-  id, kooperation_id, position, titel, thema, video_name, posting_datum, created_at,
+  id, kooperation_id, position, titel, thema, video_name, posting_datum, created_at, content_format, content_art,
   kooperation:kooperation_id!inner(
     id, name, produktion_id, briefing_id, kampagne_id,
     creator:creator_id(vorname, nachname, profilbild_url, profilbild_thumb_url),
     linie:briefing_id(id, aktivierung_name)
   )
 `;
-
-// Eine Farbe je Linie, über die ID stabil (neue Linien verschieben die anderen nicht)
-const LINIE_FARBEN = [
-  'var(--blue-500)',
-  'var(--purple-500)',
-  'var(--green-500)',
-  'var(--orange-500)',
-  'var(--color-info)',
-  'var(--amber-500)',
-  'var(--purple-700)',
-  'var(--green-700)'
-];
-const OHNE_LINIE_FARBE = 'var(--gray-400)';
-
-export const OHNE_LINIE = 'Ohne Linie';
 
 /** Alle Kooperationsvideos der Kampagne, mit und ohne Posting-Datum. */
 export async function loadPostingVideos(kampagneId) {
@@ -56,13 +41,6 @@ export async function savePostingDatum(videoId, isoDate) {
 /** Zeilen mit geändertem Posting-Datum eines Videos (für sofortiges Umspringen und Rücksprung). */
 export function mitPostingDatum(rows, videoId, isoDate) {
   return (rows || []).map(r => (r.id === videoId ? { ...r, posting_datum: isoDate || null } : r));
-}
-
-export function linieFarbe(linieId) {
-  if (!linieId) return OHNE_LINIE_FARBE;
-  let hash = 0;
-  for (const ch of String(linieId)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return LINIE_FARBEN[hash % LINIE_FARBEN.length];
 }
 
 function creatorName(koop) {
@@ -99,49 +77,35 @@ function eintrag(row, nr) {
   const day = parseDateOnly(row.posting_datum);
   const creator = creatorName(koop);
   const label = videoName(nr);
-  const linieName = linieId ? (koop.linie?.aktivierung_name || 'Briefing') : OHNE_LINIE;
+  const linieName = linieId ? (koop.linie?.aktivierung_name || 'Briefing') : '';
   return {
     id: row.id,
     kooperationId: koop.id || row.kooperation_id,
+    produktionId: koop.produktion_id || null,
+    contentFormat: row.content_format || [],
+    contentArt: row.content_art || null,
     creator,
     creatorBild: koop.creator?.profilbild_thumb_url || koop.creator?.profilbild_url || null,
     nr,
     label,
     titel,
     postingDatum: day ? formatDateLocal(day) : null,
-    linie: { id: linieId, name: linieName, farbe: linieFarbe(linieId) },
-    suche: sucheNormal([creator, label, row.titel, row.thema, row.video_name, linieId ? linieName : ''].filter(Boolean).join(' '))
+    suche: sucheNormal([creator, label, row.titel, row.thema, row.video_name, linieName].filter(Boolean).join(' '))
   };
 }
 
-const nachCreator = (a, b) => a.creator.localeCompare(b.creator, 'de') || a.nr - b.nr;
+export const nachCreator = (a, b) => a.creator.localeCompare(b.creator, 'de') || a.nr - b.nr;
 
 /**
- * Einträge im Umfang: Videos mit Posting-Datum als Kalender-Events, die übrigen als Liste.
+ * Alle Einträge im Umfang, mit und ohne Posting-Datum, unsortiert. Die Video-Nr. zählt über alle Zeilen.
  * Ohne Linie (V1) gehört eine Kooperation zu jeder Linie.
  * @param {object[]} rows - Ergebnis von loadPostingVideos
  * @param {{ umfang: 'auswahl'|'kampagne', produktionId?: string|null, linieId?: string|null }} scope
- * @returns {{ events: object[], ohneDatum: object[] }}
  */
-export function kalenderEintraege(rows, scope) {
+export function videoEintraege(rows, scope = { umfang: 'kampagne' }) {
   const all = rows || [];
   const nr = nummernJeVideo(all);
-  const eintraege = all.filter(r => imUmfang(r, scope)).map(r => eintrag(r, nr.get(r.id)));
-
-  const events = eintraege
-    .filter(e => e.postingDatum)
-    .sort((a, b) => a.postingDatum.localeCompare(b.postingDatum) || nachCreator(a, b))
-    .map(e => ({
-      id: e.id,
-      date: e.postingDatum,
-      title: e.creator,
-      sub: e.label,
-      tooltip: e.titel || undefined,
-      draggable: true,
-      suche: e.suche
-    }));
-  const ohneDatum = eintraege.filter(e => !e.postingDatum).sort(nachCreator);
-  return { events, ohneDatum };
+  return all.filter(r => imUmfang(r, scope)).map(r => eintrag(r, nr.get(r.id)));
 }
 
 /** Textsuche des Videos-Tabs auf Einträge und Liste: Creator, Video-Nr., Titel, Thema, Videoname, Linie. */

@@ -47,6 +47,20 @@ vi.mock('../modules/video-browser/videoBrowserKalenderData.js', async (importOri
   savePostingDatum: vi.fn(async () => {})
 }));
 
+vi.mock('../modules/kampagne/kampagneKalenderDaten.js', () => ({
+  ladeKampagnenKalender: vi.fn(async () => ({
+    rows: structuredClone(POSTING),
+    dateien: new Map(),
+    produktionen: [{ id: 'p1', name: 'Prod' }, { id: 'p2', name: 'Andere' }]
+  }))
+}));
+
+vi.mock('../core/media/PosterCache.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getPoster: vi.fn(() => Promise.resolve(null)),
+  peekPoster: () => null
+}));
+
 vi.mock('../modules/video-browser/videoBrowserMedia.js', () => ({
   prefetchLinks: vi.fn(),
   warmNeighbors: vi.fn(),
@@ -93,6 +107,7 @@ function setup({ team = true, search = '' } = {}) {
 const click = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const seg = (root, id, value) => root.querySelector(`[data-vb-seg="${id}"] [data-value="${value}"]`);
+const umfang = (root, value) => root.querySelector(`[data-vb-kal-umfang-seg-opt][data-value="${value}"]`);
 const eventIds = (pane) => [...pane.querySelectorAll('[data-vb-kalender] [data-cal-event]')].map(el => el.dataset.calEvent);
 const cardIds = (pane) => [...pane.querySelectorAll('[data-vb-kal-card]')].map(el => el.dataset.vbKalCard);
 
@@ -135,8 +150,11 @@ describe('VideoBrowser Kalender', () => {
     expect(window.location.search).toContain('ansicht=kalender');
     expect(eventIds(ctx.pane)).toEqual(['v1']);
     expect(cardIds(ctx.pane)).toEqual(['v2']);
-    expect(ctx.pane.querySelector('[data-vb-kal-count]').textContent).toBe('1');
-    expect(ctx.pane.querySelector('[data-vb-kal-card="v2"] .vb-kal-card__titel').textContent).toBe('Direkt');
+    expect(ctx.pane.querySelector('[data-kk-liste-zahl]').textContent).toBe('1');
+    expect(ctx.pane.querySelector('[data-vb-kal-card="v2"] .kk-karte__titel').textContent).toBe('Direkt');
+    // Dieselben Karten wie auf der Kampagnenseite: Produktion in ihrer Farbe
+    expect(ctx.pane.querySelector('[data-cal-event="v1"] .kk-karte__produktion').textContent).toBe('Prod');
+    expect([...ctx.pane.querySelectorAll('.kk-chip__name')].map(n => n.textContent)).toEqual(['Prod']);
 
     click(seg(ctx.pane, 'view', 'ordner'));
     expect(root.dataset.vbView).toBe('ordner');
@@ -147,15 +165,31 @@ describe('VideoBrowser Kalender', () => {
 
   it('Umfang Gesamte Kampagne nimmt andere Produktionen dazu und steht in der URL', async () => {
     await openKalender();
-    click(seg(ctx.pane, 'umfang', 'kampagne'));
+    click(umfang(ctx.pane, 'kampagne'));
     expect(eventIds(ctx.pane).sort()).toEqual(['v1', 'v9']);
     expect(window.location.search).toContain('umfang=kampagne');
-    expect(seg(ctx.pane, 'umfang', 'kampagne').getAttribute('aria-checked')).toBe('true');
+    expect(umfang(ctx.pane, 'kampagne').getAttribute('aria-checked')).toBe('true');
+    expect([...ctx.pane.querySelectorAll('.kk-chip__name')].map(n => n.textContent)).toEqual(['Prod', 'Andere']);
+  });
+
+  it('Karten | Kompakt steht in der URL', async () => {
+    await openKalender();
+    click(ctx.pane.querySelector('[data-kk-dichte-seg-opt][data-value="kompakt"]'));
+    expect(window.location.search).toContain('dichte=kompakt');
+    expect(ctx.pane.querySelector('[data-cal-event="v1"] .kk-karte--kompakt')).not.toBeNull();
+  });
+
+  it('Klick auf eine Karte der Produktion öffnet das Video im Ordner', async () => {
+    await openKalender();
+    click(ctx.pane.querySelector('[data-cal-event="v1"]'));
+    expect(ctx.pane.querySelector('[data-vb]').dataset.vbView).toBe('ordner');
+    expect(window.location.search).toContain('k=k1');
+    expect(window.location.search).toContain('v=v1');
   });
 
   it('öffnet per Link in der Woche und schreibt Woche und Datum zurück', async () => {
     await openKalender({ search: '&ansicht=kalender&modus=woche' });
-    expect(ctx.pane.querySelector('.calendar-week-grid')).not.toBeNull();
+    expect(ctx.pane.querySelector('.cal-band-week--woche')).not.toBeNull();
     click(ctx.pane.querySelector('[data-cal-nav="next"]'));
     expect(window.location.search).toContain('modus=woche');
     expect(window.location.search).toMatch(/datum=\d{4}-\d{2}-\d{2}/);
@@ -172,7 +206,7 @@ describe('VideoBrowser Kalender', () => {
     expect(eventIds(ctx.pane).sort()).toEqual(['v1', 'v2']);
     expect(cardIds(ctx.pane)).toEqual([]);
 
-    const liste = ctx.pane.querySelector('[data-vb-kal-liste]');
+    const liste = ctx.pane.querySelector('[data-kk-liste]');
     const over = dragEvent('dragover', { [CALENDAR_DRAG_TYPE]: 'v1' });
     liste.dispatchEvent(over);
     expect(over.defaultPrevented).toBe(true);
@@ -184,7 +218,7 @@ describe('VideoBrowser Kalender', () => {
 
   it('Karten aus der Liste fallen nicht auf die eigene Liste zurück', async () => {
     await openKalender();
-    const liste = ctx.pane.querySelector('[data-vb-kal-liste]');
+    const liste = ctx.pane.querySelector('[data-kk-liste]');
     const over = dragEvent('dragover', { [CALENDAR_DRAG_TYPE]: 'v2', 'application/x-vb-kal-liste': '1' });
     liste.dispatchEvent(over);
     expect(over.defaultPrevented).toBe(false);
@@ -203,27 +237,25 @@ describe('VideoBrowser Kalender', () => {
     err.mockRestore();
   });
 
-  it('die Suche des Tabs filtert Liste und Einträge nach Creator, die Liste hat kein eigenes Feld', async () => {
+  it('die Suche des Tabs filtert Liste und Einträge nach Creator, der Kalender hat kein eigenes Feld', async () => {
     await openKalender();
-    expect(ctx.pane.querySelector('[data-vb-kal-liste] input')).toBeNull();
+    expect(ctx.pane.querySelector('[data-vb-kalender] input')).toBeNull();
     const input = ctx.pane.querySelector('[data-vb-suche-input]');
     input.value = 'mia';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     expect(cardIds(ctx.pane)).toEqual([]);
     expect(eventIds(ctx.pane)).toEqual(['v1']);
-    expect(ctx.pane.querySelector('[data-vb-kal-cards]').textContent).toContain('Keine Treffer');
+    expect(ctx.pane.querySelector('[data-kk-liste-body]').textContent).toContain('Keine Treffer');
     input.value = 'jan';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     expect(cardIds(ctx.pane)).toEqual(['v2']);
     expect(eventIds(ctx.pane)).toEqual([]);
   });
 
-  it('Kunde: keine Liste, nichts ziehbar, Hinweis auf Videos ohne Posting-Datum', async () => {
+  it('Kunde: keine Liste, nichts ziehbar, der Zähler nennt die Videos ohne Posting-Datum', async () => {
     await openKalender({ team: false });
-    expect(ctx.pane.querySelector('[data-vb-kal-liste]')).toBeNull();
+    expect(ctx.pane.querySelector('[data-kk-liste]')).toBeNull();
     expect(ctx.pane.querySelector('[data-vb-kalender] [data-cal-event][draggable]')).toBeNull();
-    const hinweis = ctx.pane.querySelector('[data-vb-kal-hinweis]');
-    expect(hinweis.hidden).toBe(false);
-    expect(hinweis.textContent).toBe('1 Video ohne Posting-Datum');
+    expect(ctx.pane.querySelector('[data-kk-zaehler]').textContent).toBe('2 Videos · 1 geplant · 1 ohne Datum');
   });
 });

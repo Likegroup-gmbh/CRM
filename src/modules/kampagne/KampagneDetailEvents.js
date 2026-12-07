@@ -20,7 +20,7 @@ import { VideoTableColumnVisibilityDrawer } from './VideoTableColumnVisibilityDr
 import { CustomColumnsDrawer } from './columns/CustomColumnsDrawer.js';
 import { ablageCascade } from '../../core/VideoDeleteHelper.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
-import { bindKampagnenAuswertung } from '../auswertung/auswertungKampagne.js';
+import { bindKampagneSicht } from './kampagneSicht.js';
 import { resetKooperationFilter } from './kooperationFilterSpalte.js';
 import { skriptGeloescht } from './KampagneDetailSkripte.js';
 import { detailOffen } from './produktionTabDetail.js';
@@ -61,7 +61,7 @@ export function setupEvents(detail) {
   const signal = _abortController.signal;
 
   initKooperationenSearch(detail, signal);
-  bindKampagnenAuswertung(detail, signal);
+  bindKampagneSicht(detail, signal);
   bindProduktionEvents(detail, signal);
 
   // Linien-Dropdown in der Titelzeile: Eintrag wechselt die Linie, "+ Briefing" legt eine weitere an.
@@ -111,18 +111,8 @@ export function setupEvents(detail) {
     }
 
     if (handleSkripteChromeClick(e, detail)) return;
-    const teilenBtn = e.target.closest('[data-skripte-teilen]');
-    if (teilenBtn) {
-      e.preventDefault();
-      const k = detail.kampagneData || {};
-      window.skriptPaketDrawer?.open({
-        kampagneId: detail.kampagneId,
-        kampagneName: k.kampagnenname || k.eigener_name || ''
-      });
-      return;
-    }
 
-    const createBtn = e.target.closest('.kampagne-tab-chrome [data-create-action]');
+    const createBtn = e.target.closest('.kampagne-tab-chrome [data-create-action], .kampagne-tab-aktionen [data-create-action]');
     if (createBtn) {
       e.preventDefault();
       if (createBtn.disabled || createBtn.getAttribute('aria-disabled') === 'true') return;

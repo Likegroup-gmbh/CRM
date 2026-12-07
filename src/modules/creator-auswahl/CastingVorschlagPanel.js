@@ -34,6 +34,19 @@ export class CastingVorschlagPanel {
     // Handler sofort wieder entfernen (init: render() vor bindEvents()).
     this._clickHandler = null;
     this._boundBlock = null;
+    this._vorgeladen = false;
+  }
+
+  /** Im init() parallel zu den anderen Daten: der erste mount() rendert dann ohne Nachladen. */
+  async vorladen(listeId) {
+    this._vorgeladen = false;
+    if (!this.sichtbar) return;
+    try {
+      this.vorschlaege = await CastingVorschlagService.loadVorschlaege(listeId);
+      this._vorgeladen = true;
+    } catch (error) {
+      console.error('Fehler beim Laden der Casting-Vorschläge:', error);
+    }
   }
 
   get sichtbar() {
@@ -57,12 +70,18 @@ export class CastingVorschlagPanel {
     const token = ++this._token;
     this.render();
     this.bind();
+    if (this._vorgeladen) {
+      this._vorgeladen = false;
+      return;
+    }
     try {
       const vorschlaege = await CastingVorschlagService.loadVorschlaege(this.detail.listeId);
       if (token !== this._token) return;
+      const vorher = this.vorschlaege.length;
       this.vorschlaege = vorschlaege;
       this.render();
-      this.syncTable();
+      // Kompletter Tabellen-Render nur, wenn sich an den Vorschlagszeilen etwas aendern kann
+      if (vorher || vorschlaege.length) this.syncTable();
     } catch (error) {
       if (token !== this._token) return;
       console.error('Fehler beim Laden der Casting-Vorschläge:', error);
@@ -103,7 +122,7 @@ export class CastingVorschlagPanel {
     block.innerHTML = this.laeuft
       ? `<span class="casting-vorschlag__progress">${esc(this.fortschritt || 'Läuft…')}</span>`
       : `<button type="button" class="mdc-btn mdc-btn--secondary" id="btn-casting-vorschlag-holen"${btnTitle}>
-          ${icon('sparkles', { className: 'icon-16' })}
+          ${icon('ideen-vorschlagen')}
           ${count ? 'Neu vorschlagen' : 'Vorschläge holen'}
         </button>`;
   }

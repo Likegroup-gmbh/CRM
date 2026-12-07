@@ -29,6 +29,7 @@ describe('NavigationSystem User-Menü', () => {
     window.isAdmin = () => true;
     window.isKunde = () => false;
     window.canViewAccounting = () => true;
+    window.canSeePricing = () => true;
     window.navigateTo = vi.fn();
     window.handleLogout = vi.fn();
     nav = new NavigationSystem();
@@ -73,13 +74,16 @@ describe('NavigationSystem User-Menü', () => {
     expect(document.querySelectorAll('#sidebar-user .action-item svg')).toHaveLength(10);
   });
 
-  it('zeigt Kunden nur Profil, Rechner und Abmelden', () => {
+  it('zeigt Kunden nur Profil und Abmelden, ohne den CPM-Rechner (Preise, Creator-Suche)', () => {
     window.isAdmin = () => false;
     window.isInternal = () => false;
     window.isKunde = () => true;
     window.canViewAccounting = () => false;
+    window.canSeePricing = () => false;
     nav.renderNavigation('/dashboard');
-    expect(labels()).toEqual(['Mein Profil', 'CPM-Rechner', 'Abmelden']);
+    expect(labels()).toEqual(['Mein Profil', 'Abmelden']);
+    const titel = [...document.querySelectorAll('#sidebar-user .action-section-title')].map((t) => t.textContent);
+    expect(titel).toEqual(['Konto']);
   });
 
   it('zeigt Investoren Accounting ohne Verwaltung, Listen und KI', () => {

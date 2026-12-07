@@ -8,6 +8,7 @@ import {
 } from '../modules/kampagne/workflowChromeGeruest.js';
 import { renderListeSlots, restoreListeGeruest } from '../modules/kampagne/workflowListeGeruest.js';
 import { renderProduktionHeaderActions } from '../modules/kampagne/kampagneHeaderActions.js';
+import { renderWerkzeugAktionen } from '../modules/kampagne/kampagneWerkzeugleiste.js';
 
 function parse(html) {
   const host = document.createElement('div');
@@ -68,15 +69,15 @@ describe('geruestHtml und einfrieren', () => {
   });
 });
 
-describe('Gerüst in Topbar und Titelzeile', () => {
+describe('Gerüst in Werkzeugleiste und Topbar', () => {
   beforeEach(() => alleRechte(true));
 
   it('füllt die Slots von Produkte, Personas, Casting und Konzepte schon vor dem Laden', () => {
-    const html = renderProduktionHeaderActions({ linien: [{ id: 'l1' }], linieId: 'l1', kampagneData: { unternehmen_id: 'u1' } });
+    const html = renderWerkzeugAktionen({ linien: [{ id: 'l1' }], linieId: 'l1', kampagneData: { unternehmen_id: 'u1' } }, []);
 
     expect(labels(slot(html, 'kampagne-produkte-tools'))).toEqual(['Produkt übernehmen', 'Produkt anlegen']);
     expect(labels(slot(html, 'kampagne-personas-tools'))).toEqual(['Persona anlegen']);
-    expect(labels(slot(html, 'kampagne-casting-tools'))).toContain('Creator anschreiben');
+    expect(labels(slot(html, 'kampagne-casting-tools'))).toContain('Creator hinzufügen');
     expect(labels(slot(html, 'kampagne-konzept-tools'))).toContain('Hinzufügen');
     for (const id of ['kampagne-produkte-tools', 'kampagne-personas-tools', 'kampagne-casting-tools', 'kampagne-konzept-tools']) {
       const s = slot(html, id);
@@ -85,9 +86,35 @@ describe('Gerüst in Topbar und Titelzeile', () => {
     }
   });
 
+  it('setzt Teilen und das ⋯ von Casting sowie Teilen von Konzepte als Gerüst in die Topbar', () => {
+    const html = renderProduktionHeaderActions({});
+
+    for (const id of ['kampagne-casting-menu', 'kampagne-konzept-menu']) {
+      const s = slot(html, id);
+      expect(s.querySelector('[inert] .mdc-btn--ghost'), id).not.toBeNull();
+      expect(labels(s)[0], id).toBe('Teilen');
+      expect(s.querySelectorAll('[id]'), id).toHaveLength(0);
+    }
+    expect(slot(html, 'kampagne-casting-menu').querySelector('[inert] .toolbar-menu')).not.toBeNull();
+    // Konzepte: im Flow bleibt nichts fürs ⋯, es greift das Menü „Produktion“
+    expect(slot(html, 'kampagne-konzept-menu').querySelector('.toolbar-menu')).toBeNull();
+    expect(slot(html, 'kampagne-produkte-menu').innerHTML).toBe('');
+  });
+
+  it('setzt Kunde einladen des Produkte-Tabs als Secondary ins Topbar-Gerüst, ohne Linie gesperrt', () => {
+    const mitLinie = { linien: [{ id: 'l1' }], linieId: 'l1', kampagneData: { unternehmen_id: 'u1' } };
+    const ohneLinie = { kampagneData: { unternehmen_id: 'u1' } };
+
+    const knopf = slot(renderProduktionHeaderActions(mitLinie), 'kampagne-produkte-menu').querySelector('.mdc-btn--secondary');
+    expect(knopf.textContent.trim()).toBe('Kunde einladen');
+    expect(knopf.disabled).toBe(false);
+    expect(knopf.querySelector('use').getAttribute('href')).toBe('#crm-icon-kunde-einladen');
+    expect(slot(renderProduktionHeaderActions(ohneLinie), 'kampagne-produkte-menu').querySelector('button').disabled).toBe(true);
+  });
+
   it('zeigt ohne Rechte keine Aktionen', () => {
     alleRechte(false);
-    const html = renderProduktionHeaderActions({});
+    const html = renderWerkzeugAktionen({}, []);
 
     for (const id of ['kampagne-produkte-tools', 'kampagne-personas-tools', 'kampagne-konzept-tools']) {
       expect(labels(slot(html, id)), id).toEqual([]);
@@ -96,20 +123,26 @@ describe('Gerüst in Topbar und Titelzeile', () => {
   });
 
   it('lässt Casting und Konzepte leer, wenn die Produktion keine Liste hat', () => {
-    const html = renderProduktionHeaderActions({ sourcingListenCount: 0, strategien: [] });
+    const detail = { sourcingListenCount: 0, strategien: [] };
+    const html = renderWerkzeugAktionen(detail, []);
+    const topbar = renderProduktionHeaderActions(detail);
 
     expect(slot(html, 'kampagne-casting-tools').innerHTML).toBe('');
     expect(slot(html, 'kampagne-konzept-tools').innerHTML).toBe('');
+    expect(slot(topbar, 'kampagne-casting-menu').innerHTML).toBe('');
+    expect(slot(topbar, 'kampagne-konzept-menu').innerHTML).toBe('');
     expect(renderViewGeruest('casting', { sourcingListenCount: 0 })).toBe('');
   });
 
-  it('Titelzeile: Suche, Sortierung und Filter in der Optik der Liste', () => {
-    const view = parse(renderViewGeruest('produkte', {}));
-
-    expect(view.querySelector('.search-input-field').getAttribute('placeholder')).toBe('Produkt suchen...');
-    expect(view.querySelector('.sort-dropdown-toggle')).not.toBeNull();
-    expect(view.querySelector('.filter-dropdown-toggle')).not.toBeNull();
-    expect(view.querySelectorAll('[id]')).toHaveLength(0);
+  it('Werkzeugleiste: Suche und Button der Filterspalte, kein altes Filter-Dropdown', () => {
+    for (const tab of ['produkte', 'personas']) {
+      const view = parse(renderViewGeruest(tab, {}));
+      expect(view.querySelector('.search-input-field')).not.toBeNull();
+      expect(view.querySelector('.filter-column-toggle'), tab).not.toBeNull();
+      expect(view.querySelector('.filter-dropdown-toggle, .sort-dropdown-toggle'), tab).toBeNull();
+      expect(view.querySelectorAll('[id]')).toHaveLength(0);
+    }
+    expect(parse(renderViewGeruest('produkte', {})).querySelector('.search-input-field').getAttribute('placeholder')).toBe('Produkt suchen...');
     expect(parse(renderViewGeruest('casting', {})).querySelector('.filter-column-toggle')).not.toBeNull();
   });
 });
@@ -142,7 +175,7 @@ describe('Slots zurück aufs Gerüst', () => {
   });
 });
 
-describe('Rechter Slot der Tab-Zeile', () => {
+describe('Liste-Slot der Werkzeugleiste', () => {
   afterEach(() => {
     document.body.innerHTML = '';
   });

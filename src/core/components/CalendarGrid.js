@@ -2,9 +2,12 @@
 // Kalendergitter: Kopf (Zurück, Titel, Weiter, Heute, Woche/Monat), Wochen- und Monatsansicht und der
 // Drawer für "+X". Die Daten kommen vom Aufrufer (`getEvents`), die Optik aus domain-calendar.css.
 // Genutzt vom Kampagnen-Kalender und vom Kalender im Videos-Tab. Drag & Drop: calendarGridDnd.js.
+// `layout: 'band'` (Kalender der Kooperationsvideos, Kampagnenseite und Videos-Tab): Kopfband und eigene
+// Karten, calendarGridBand.js.
 
 import { icon } from '../icons/IconSystem.js';
 import { escapeHtml as esc } from '../format.js';
+import { onSegmentKeydown } from './SegmentSwitch.js';
 import {
   WEEKDAY_LABELS,
   addDays,
@@ -19,6 +22,7 @@ import {
   parseDateOnly
 } from '../calendarDates.js';
 import { installCalendarDnd } from './calendarGridDnd.js';
+import { VIEW_SEG_ATTR, installCalendarBand } from './calendarGridBand.js';
 
 // Monatsansicht: drei Karten links, zwei rechts, ab der sechsten "+X"
 const MONTH_LEFT = 3;
@@ -31,6 +35,8 @@ const MONTH_SHOWN = 5;
  * (z. B. Logo) vor dem Titel in der Wochenansicht, alles andere wird escaped.
  * `headerExtraEl` gehört dem Aufrufer und wird bei jedem render() in den Kopf umgehängt, nicht neu
  * gebaut: Zustand darin (Segment-Indikator, Fokus) bleibt erhalten.
+ * Nur im Layout 'band': `renderEvent(ev)` liefert das Markup einer Karte (escaped selbst), `dayLimit`
+ * begrenzt die Karten je Monatstag (null = alle), `onMore` ersetzt den Drawer für "+N weitere".
  *
  * @param {HTMLElement} container
  * @param {{
@@ -40,7 +46,11 @@ const MONTH_SHOWN = 5;
  *   onMove?: (id: string, isoDate: string) => (void|Promise<void>),
  *   onSelect?: (id: string) => void,
  *   onStateChange?: (state: { view: string, anchor: Date }) => void,
- *   drawerTitle?: string
+ *   drawerTitle?: string,
+ *   layout?: 'standard'|'band',
+ *   renderEvent?: (ev: object) => string,
+ *   dayLimit?: number|null,
+ *   onMore?: (more: { iso: string, events: object[], anchorEl: HTMLElement }) => void
  * }} opts
  */
 export class CalendarGrid {
@@ -57,9 +67,11 @@ export class CalendarGrid {
     container.classList.add('calendar-main');
     const click = (e) => this._onClick(e);
     const key = (e) => {
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-cal-more]')) {
+      if (onSegmentKeydown(e, { attr: VIEW_SEG_ATTR })) return;
+      const more = e.target.closest?.('[data-cal-more]');
+      if ((e.key === 'Enter' || e.key === ' ') && more) {
         e.preventDefault();
-        this._openDayDrawer(e.target.closest('[data-cal-more]').dataset.calMore);
+        this._openDayDrawer(more.dataset.calMore, more);
       }
     };
     container.addEventListener('click', click);
@@ -80,6 +92,10 @@ export class CalendarGrid {
     this._eventById = new Map(events.map(ev => [ev.id, ev]));
     this._dayEvents = new Map();
     const today = new Date();
+    if (this.opts.layout === 'band') {
+      this._bandRender(events, today);
+      return;
+    }
     const body = this.view === 'week'
       ? this._weekHtml(buildWeek(this.anchor, events, today))
       : this._monthHtml(buildMonth(this.anchor, events, today));
@@ -214,10 +230,15 @@ export class CalendarGrid {
       this._navigate(nav.dataset.calNav);
       return;
     }
+    const viewOpt = e.target.closest(`[${VIEW_SEG_ATTR}-opt]`);
+    if (viewOpt) {
+      this.setView(viewOpt.dataset.value);
+      return;
+    }
     const more = e.target.closest('[data-cal-more]');
     if (more) {
       e.stopPropagation();
-      this._openDayDrawer(more.dataset.calMore);
+      this._openDayDrawer(more.dataset.calMore, more);
       return;
     }
     const ev = e.target.closest('[data-cal-event]');
@@ -240,11 +261,16 @@ export class CalendarGrid {
 
   _changed() {
     this.render();
+    if (this.opts.layout === 'band') this.syncViewThumb({ animate: true });
     this.opts.onStateChange?.({ view: this.view, anchor: this.anchor });
   }
 
-  _openDayDrawer(iso) {
+  _openDayDrawer(iso, anchorEl = null) {
     const events = this._dayEvents.get(iso) || [];
+    if (this.opts.onMore) {
+      this.opts.onMore({ iso, events, anchorEl });
+      return;
+    }
     this._closeDrawer();
     document.querySelector('.day-events-drawer-overlay')?.remove();
 
@@ -293,3 +319,4 @@ export class CalendarGrid {
 }
 
 installCalendarDnd(CalendarGrid.prototype);
+installCalendarBand(CalendarGrid.prototype);

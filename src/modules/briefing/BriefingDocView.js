@@ -248,6 +248,7 @@ function renderAdminMeta(detail) {
 /**
  * @param {object} opts
  * @param {boolean} [opts.fruehereAngaben] - Altfelder zeigen (nur Team, canFeature)
+ * @param {boolean} [opts.kopf] - Aktionsleiste über dem Dokument. Im Produktions-Tab stehen die Aktionen in den Zonen der Seite (briefingWerkzeuge.js).
  */
 export function renderBriefingDoc({
   detail,
@@ -259,6 +260,7 @@ export function renderBriefingDoc({
   showEdit = false,
   embedded = false,
   print = false,
+  kopf = true,
   fruehereAngaben: mitFrueheren = false
 } = {}) {
   if (print) {
@@ -281,7 +283,7 @@ export function renderBriefingDoc({
   const article = `
     <article class="briefing-doc${editClass}${printClass}" data-compact="${compact ? 'true' : 'false'}">
       ${renderHero(detail, { titleEditable: canEdit })}
-      ${compact && contentEditable ? '<p class="briefing-doc__hint">Komprimierte Ansicht — leere Felder zum Ausfüllen oben rechts unter „Alle Felder“</p>' : ''}
+      ${compact && contentEditable ? `<p class="briefing-doc__hint">Komprimierte Ansicht — leere Felder zum Ausfüllen ${kopf ? 'oben rechts ' : ''}unter „Alle Felder“</p>` : ''}
       ${sektionen.map(s => renderSektion(s, detail, { canEdit: contentEditable })).join('')}
       ${renderFruehereAngaben(alt, { offen: legacy || !compact })}
       ${compact ? '' : renderAdminMeta(detail)}
@@ -292,9 +294,9 @@ export function renderBriefingDoc({
 
   return `
     <div class="briefing-detail${embedded ? ' briefing-detail--embedded' : ''}">
-      <header class="briefing-doc-head">
+      ${kopf ? `<header class="briefing-doc-head">
         ${renderDocActions({ canEdit, canDelete, canAnschreiben, canDuplicate, showEdit, compact })}
-      </header>
+      </header>` : ''}
       <div class="briefing-detail__scroll">
         ${article}
       </div>

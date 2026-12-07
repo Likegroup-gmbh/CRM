@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { VideoUploadDrawer } from '../modules/kampagne/VideoUploadDrawer.js';
+import { TableSelect } from '../core/components/TableSelect.js';
+import {
+  createTrackingSupabase, defaultMetadaten, selectLabel, selectWerte, selectWrapper, waehle,
+} from './VideoUploadDrawerTestKit.js';
 
 function createMockSupabase(assets = []) {
   const chainable = () => {
@@ -23,63 +27,22 @@ function createMockSupabase(assets = []) {
   };
 }
 
-function createTrackingSupabase(assets = [], { video = {} } = {}) {
-  const log = [];
-
-  function chainOf(data) {
-    const result = Promise.resolve({ data, error: null });
-    const chain = {
-      maybeSingle: vi.fn(() => Promise.resolve({ data: data?.[0] || null, error: null })),
-      single: vi.fn(() => Promise.resolve({ data: data?.[0] || null, error: null })),
-      then: result.then.bind(result),
-    };
-    for (const m of ['eq', 'in', 'is', 'order', 'limit', 'select']) chain[m] = vi.fn(() => chain);
-    return chain;
-  }
-
-  return {
-    from: vi.fn((table) => ({
-      select: vi.fn(() => chainOf(table === 'kooperation_videos' ? [video] : assets)),
-      update: vi.fn((data) => {
-        log.push({ op: 'update', table, data });
-        return chainOf(null);
-      }),
-      insert: vi.fn((data) => {
-        log.push({ op: 'insert', table, data });
-        return Promise.resolve({ error: null });
-      }),
-      delete: vi.fn(() => {
-        log.push({ op: 'delete', table });
-        return chainOf([{ id: 'deleted' }]);
-      }),
-    })),
-    _log: log,
-  };
-}
-
-const defaultMetadaten = {
-  kooperationId: 'koop-1',
-  kooperationName: 'TestKoop',
-  videoTitel: 'Video',
-  videoName: 'Testvideo',
-  unternehmen: 'TestFirma',
-  marke: 'TestMarke',
-  kampagne: 'TestKampagne',
-  creatorName: 'Max Mustermann',
-};
-
 describe('VideoUploadDrawer', () => {
   let drawer;
+  let tableSelect;
 
   beforeEach(() => {
     document.body.innerHTML = '';
     window.supabase = createMockSupabase();
     window.currentUser = { id: 'user-1' };
+    tableSelect = new TableSelect();
+    tableSelect.init();
     drawer = new VideoUploadDrawer();
   });
 
   afterEach(() => {
-    drawer.removeDrawer();
+    drawer.destroy();
+    tableSelect.destroy();
     delete window.supabase;
     delete window.currentUser;
   });
@@ -101,12 +64,15 @@ describe('VideoUploadDrawer', () => {
       drawer.videoTab._addFiles([file]);
 
       const queueEl = document.getElementById('video-upload-queue');
-      const selects = queueEl.querySelectorAll('.video-version-select');
-      expect(selects.length).toBe(1);
+      expect(queueEl.querySelectorAll('[data-field="video-version-select"]').length).toBe(1);
+      // Standard-Select, kein natives <select>
+      expect(queueEl.querySelector('select')).toBeNull();
       // 3 Feedbackschleifen + Finale Version
-      expect(selects[0].options.length).toBe(4);
-      expect(selects[0].options[3].value).toBe('final');
-      expect(selects[0].options[3].textContent).toBe('Finale Version');
+      expect(selectWerte('video-version-select', '0')).toEqual(['1', '2', '3', 'final']);
+      const finale = selectWrapper('video-version-select', '0').querySelector('[data-value="final"]');
+      expect(finale.querySelector('.table-select__item-label').textContent).toBe('Finale Version');
+      expect(finale.querySelector('.table-select__zusatz').textContent).toBe('0 von 3');
+      expect(finale.previousElementSibling.classList.contains('table-select__trenner')).toBe(true);
     });
 
     it('preselectFinal: neue Dateien starten mit Finale Version + 9:16', async () => {
@@ -119,10 +85,9 @@ describe('VideoUploadDrawer', () => {
       expect(drawer.videoTab._queue[0].isFinal).toBe(true);
       expect(drawer.videoTab._queue[0].variantName).toBe('9:16');
 
-      const queueEl = document.getElementById('video-upload-queue');
-      const select = queueEl.querySelector('.video-version-select');
-      expect(select.value).toBe('final');
-      expect(queueEl.querySelector('.video-final-variant-select')).not.toBeNull();
+      expect(selectWrapper('video-version-select', '0').dataset.value).toBe('final');
+      expect(selectLabel('video-version-select', '0')).toBe('Finale');
+      expect(selectWrapper('video-final-variant-select', '0')).not.toBeNull();
     });
 
     it('ohne preselectFinal starten neue Dateien als Feedbackschleife', async () => {
@@ -136,7 +101,7 @@ describe('VideoUploadDrawer', () => {
       expect(drawer.videoTab._queue[0].versionNumber).toBe(1);
       // Name kommt aus dem Dateinamen: kein Freitextfeld mehr
       expect(document.querySelector('.video-variant-name-input')).toBeNull();
-      expect(document.querySelector('#video-upload-queue .ud-chip__text').textContent).toBe('FS 1');
+      expect(selectLabel('video-version-select', '0')).toBe('FS 1');
     });
 
     it('zeigt keinen separaten Finale-Tab mehr', async () => {
@@ -154,24 +119,33 @@ describe('VideoUploadDrawer', () => {
       const file = new File(['x'], 'test.mp4', { type: 'video/mp4' });
       drawer.videoTab._addFiles([file]);
 
-      const queue = () => document.getElementById('video-upload-queue');
-      const select = queue().querySelector('.video-version-select');
-      select.value = 'final';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
+      waehle('video-version-select', '0', 'final');
 
       expect(drawer.videoTab._queue[0].isFinal).toBe(true);
       expect(drawer.videoTab._queue[0].variantName).toBe('9:16');
+      expect(selectLabel('video-final-variant-select', '0')).toBe('9:16');
+      expect(selectWerte('video-final-variant-select', '0')).toEqual(['9:16', '4:5', '1:1']);
 
-      const variantSelect = queue().querySelector('.video-final-variant-select');
-      expect(variantSelect).not.toBeNull();
-      expect([...variantSelect.options].map(o => o.value)).toEqual(['9:16', '4:5', '1:1']);
+      waehle('video-final-variant-select', '0', '4:5');
+      expect(drawer.videoTab._queue[0].variantName).toBe('4:5');
+      expect(drawer.videoTab._queue[0].formatManuell).toBe(true);
 
-      const selectAfter = queue().querySelector('.video-version-select');
-      selectAfter.value = '2';
-      selectAfter.dispatchEvent(new Event('change', { bubbles: true }));
+      waehle('video-version-select', '0', '2');
       expect(drawer.videoTab._queue[0].isFinal).toBe(false);
       expect(drawer.videoTab._queue[0].versionNumber).toBe(2);
-      expect(queue().querySelector('.video-final-variant-select')).toBeNull();
+      expect(selectWrapper('video-final-variant-select', '0')).toBeNull();
+    });
+
+    it('Wahl in einem anderen Tab (Storys, Stills) ändert die Warteschlange des Video-Tabs nicht', async () => {
+      window.supabase = createMockSupabase([]);
+      await drawer.open('video-1', defaultMetadaten, vi.fn());
+      drawer.videoTab._addFiles([new File(['x'], 'test.mp4', { type: 'video/mp4' })]);
+
+      document.dispatchEvent(new CustomEvent('table-select-change', {
+        detail: { field: 'storys-version-select', itemId: '0', value: 'final', element: null },
+      }));
+
+      expect(drawer.videoTab._queue[0].isFinal).toBeUndefined();
     });
   });
 

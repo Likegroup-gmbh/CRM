@@ -3,22 +3,39 @@
 // (Liste) oder Kachel (Raster) gezeigt:
 // { art: 'neu'|'bestand'|'laeuft'|'wartet'|'fertig'|'fehler'|'leer', key, name, metaHtml,
 //   poster, posterKey, typIcon, format, dauer, tags, chips, knopf, aktionen, fortschritt }
+// Chips sind Standard-Selects, siehe chipHtml.
 
 import { escapeHtml as esc } from '../../../core/format.js';
 import { icon } from '../../../core/icons/IconSystem.js';
+import { renderTableSelect } from '../../../core/components/TableSelect.js';
 import { mdcBtnIcon, ICON_UPLOAD_16 } from '../../../core/VideoUploadUtils.js';
 
 export const tagHtml = (t) => `<span class="ud-tag ud-tag--${t.ton || 'neutral'}">${esc(t.text)}</span>`;
 
-/** Chip mit unsichtbarem nativem Select darüber: kurzes Label, ausführliches Menü. */
-export function chipHtml({ klasse, idx, attrs = '', label, optionen, titel = '' }) {
-  const opts = optionen.map(o => `<option value="${esc(o.value)}"${o.selected ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
-  const idxAttr = idx === undefined ? '' : ` data-idx="${idx}"`;
-  return `
-    <label class="ud-chip"${titel ? ` title="${esc(titel)}"` : ''}>
-      <span class="ud-chip__text">${esc(label)}</span>${icon('chevron-down', { size: 12 })}
-      <select class="ud-chip__select ${klasse}"${idxAttr}${attrs} aria-label="${esc(titel || label)}">${opts}</select>
-    </label>`;
+/**
+ * Chip als Standard-Select (TableSelect): kurzes Label am Trigger, ausführliches Menü.
+ * Die Wahl kommt als `table-select-change` an (Feld = `feld`, Eintrag = `itemId`, siehe uploadPane.js).
+ * `variante` ('final', 'final-aktiv') färbt den Trigger, `icon` steht vor dem Label,
+ * `menueTitel` und `hinweis` bilden den Kopf des Menüs.
+ * Optionen: { value, label, selected, disabled, pille, zusatz, zusatzTon, aktion } oder { trenner: true }.
+ */
+export function chipHtml({ feld, itemId, label, optionen, titel = '', variante = '', icon: triggerIcon = '', menueTitel = '', hinweis = '' }) {
+  const aktiv = optionen.find(o => o.selected);
+  const options = optionen.map(({ selected, ...o }) => ({
+    ...o,
+    triggerLabel: aktiv && o.value === aktiv.value ? label : undefined,
+  }));
+  const select = renderTableSelect({
+    field: feld,
+    itemId: String(itemId),
+    value: aktiv?.value ?? '',
+    options,
+    placeholder: label,
+    triggerIcon,
+    titel: menueTitel,
+    hinweis,
+  });
+  return `<span class="ud-chip${variante ? ` ud-chip--${variante}` : ''}"${titel ? ` title="${esc(titel)}"` : ''}>${select}</span>`;
 }
 
 const aktionHtml = (a) => `

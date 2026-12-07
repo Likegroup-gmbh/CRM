@@ -99,11 +99,17 @@ export function bindEvents() {
     document.addEventListener('click', bewerbungClick);
     this._boundEventListeners.add(() => document.removeEventListener('click', bewerbungClick));
 
-    const anfrageBtn = this._q('#btn-management-anfrage');
-    if (anfrageBtn && this._canSourcing('create')) {
-      const openAnfrage = () => openManagementAnfrage({ liste: this.liste });
-      anfrageBtn.addEventListener('click', openAnfrage);
-      this._boundEventListeners.add(() => anfrageBtn.removeEventListener('click', openAnfrage));
+    if (this._canSourcing('create')) {
+      const buttons = [
+        ['#btn-management-anfrage', () => openManagementAnfrage({ liste: this.liste })],
+        ['#btn-casting-add-leiste', () => this.oeffneAddLeiste()],
+      ];
+      for (const [selector, open] of buttons) {
+        const btn = this._q(selector);
+        if (!btn) continue;
+        btn.addEventListener('click', open);
+        this._boundEventListeners.add(() => btn.removeEventListener('click', open));
+      }
     }
 
     // Abruf-Buttons in Zelle und Drawer; der Drawer haengt an body, daher document

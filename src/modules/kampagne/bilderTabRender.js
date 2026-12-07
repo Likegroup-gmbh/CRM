@@ -14,8 +14,8 @@ function videoChip(h, img) {
   const videos = h._koopVideos();
   if (!videos.length) return [];
   return [{
-    klasse: 'existing-image-video-select',
-    attrs: ` data-id="${esc(img.id)}"`,
+    feld: 'bilder-video-select',
+    itemId: img.id,
     titel: 'Video zuordnen',
     label: videos.find(v => v.id === img.video_id) ? videoLabel(videos.find(v => v.id === img.video_id)) : 'Video zuordnen',
     optionen: [{ value: '', label: 'Nicht zugeordnet', selected: !img.video_id }]
@@ -42,11 +42,12 @@ function bestandEintrag(h, img, { zuordnen = false } = {}) {
 function versionChip(h, q, idx) {
   const optionen = Array.from({ length: MAX_VERSIONS }, (_, k) => k + 1).map(v => ({
     value: String(v),
-    label: `Feedbackschleife ${v}${h._existingVersions.includes(v) ? ' · hinzufügen' : ' · neu'}`,
+    label: `Feedbackschleife ${v}`,
+    zusatz: h._existingVersions.includes(v) ? 'hinzufügen' : 'neu',
     selected: !q.isFinal && q.versionNumber === v,
   }));
-  optionen.push({ value: 'final', label: 'Finale Version', selected: !!q.isFinal });
-  return { klasse: 'bilder-version-select', idx, label: q.isFinal ? 'Finale' : rundeKurz(q.versionNumber), titel: 'Ablage', optionen };
+  optionen.push({ trenner: true }, { value: 'final', label: 'Finale Version', selected: !!q.isFinal });
+  return { feld: 'bilder-version-select', itemId: idx, label: q.isFinal ? 'Finale' : rundeKurz(q.versionNumber), titel: 'Ablage', optionen };
 }
 
 function neuEintrag(h, q, idx) {

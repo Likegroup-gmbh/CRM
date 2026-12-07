@@ -23,10 +23,10 @@ import {
   resolveInitialWorkflowTab,
   rewriteWorkflowTabAlias,
   DEFAULT_WORKFLOW_TAB,
-  unmountVertraegePane,
   startWorkflowPrefetch,
   cancelWorkflowPrefetch
 } from './KampagneDetailWorkflow.js';
+import { unmountVertraegePane } from './KampagneDetailVertraege.js';
 import { openSkripteChannel, closeSkripteChannel } from './kampagneSkripteChannel.js';
 import { nutzungsrechteModal } from './NutzungsrechteModal.js';
 import { unmountCastingWorksheet } from './KampagneDetailCasting.js';

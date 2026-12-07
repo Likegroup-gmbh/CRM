@@ -74,36 +74,39 @@ export function storyChips(h, q, idx) {
   const slotOptionen = [{ value: NEUE_STORY, label: 'Neue Story', selected: q.slotId === NEUE_STORY }]
     .concat(h._storySlots.map(s => ({
       value: s.id,
-      label: `Story ${s.slot_index}${s.currentVersion ? ` · zuletzt FS ${s.currentVersion}` : ''}`,
+      label: `Story ${s.slot_index}`,
+      zusatz: s.currentVersion ? `zuletzt FS ${s.currentVersion}` : '',
       selected: q.slotId === s.id,
     })));
   const versionOptionen = Array.from({ length: MAX_VERSIONS }, (_, k) => k + 1).map(v => ({
     value: String(v),
-    label: `Feedbackschleife ${v}${slot?.existingVersions?.includes(v) ? ' · hinzufügen' : ''}`,
+    label: `Feedbackschleife ${v}`,
+    zusatz: slot?.existingVersions?.includes(v) ? 'hinzufügen' : '',
     selected: !q.isFinal && q.versionNumber === v,
   }));
-  versionOptionen.push({ value: 'final', label: 'Finale Version', selected: !!q.isFinal });
+  versionOptionen.push({ trenner: true }, { value: 'final', label: 'Finale Version', selected: !!q.isFinal });
 
-  const chips = [{ klasse: 'storys-slot-select', idx, label: storyLabel(h, q.slotId), titel: 'Story', optionen: slotOptionen }];
+  const chips = [{ feld: 'storys-slot-select', itemId: idx, label: storyLabel(h, q.slotId), titel: 'Story', optionen: slotOptionen }];
   if (q.isFinal) {
     chips.push({
-      klasse: 'storys-final-variant-select', idx, label: q.variantName, titel: 'Format',
+      feld: 'storys-final-variant-select', itemId: idx, label: q.variantName, titel: 'Format',
       optionen: FINAL_VARIANTS.map(v => ({ value: v, label: v, selected: v === q.variantName })),
     });
   }
-  chips.push({ klasse: 'storys-version-select', idx, label: q.isFinal ? 'Finale' : rundeKurz(q.versionNumber), titel: 'Ablage', optionen: versionOptionen });
+  chips.push({ feld: 'storys-version-select', itemId: idx, label: q.isFinal ? 'Finale' : rundeKurz(q.versionNumber), titel: 'Ablage', optionen: versionOptionen });
   return chips;
 }
 
-export function chipAenderung(h, el) {
-  const q = h._queue[Number(el.dataset.idx)];
+/** Änderung an einem Chip-Select übernehmen (Detail von table-select-change). */
+export function chipAenderung(h, { field, itemId, value }) {
+  const q = h._queue[Number(itemId)];
   if (!q) return;
-  if (el.matches('.storys-slot-select')) {
-    q.slotId = el.value;
+  if (field === 'storys-slot-select') {
+    q.slotId = value;
     // Finale-Auswahl bleibt beim Slot-Wechsel erhalten
-    if (!q.isFinal) q.versionNumber = versionFuerSlot(h, h._storySlots.find(s => s.id === el.value) || null);
-  } else if (el.matches('.storys-version-select')) {
-    if (el.value === 'final') {
+    if (!q.isFinal) q.versionNumber = versionFuerSlot(h, h._storySlots.find(s => s.id === value) || null);
+  } else if (field === 'storys-version-select') {
+    if (value === 'final') {
       q.isFinal = true;
       q.versionNumber = 1;
       q.variantName = naechstesFormat(q.breite, q.hoehe) || FINAL_VARIANTS[0];
@@ -111,10 +114,10 @@ export function chipAenderung(h, el) {
     } else {
       q.isFinal = false;
       q.variantName = '';
-      q.versionNumber = parseInt(el.value, 10) || 1;
+      q.versionNumber = parseInt(value, 10) || 1;
     }
-  } else if (el.matches('.storys-final-variant-select')) {
-    q.variantName = el.value;
+  } else if (field === 'storys-final-variant-select') {
+    q.variantName = value;
     q.formatManuell = true;
   } else {
     return;

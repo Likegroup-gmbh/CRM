@@ -10,7 +10,7 @@ import { effectiveLinie } from './linienScope.js';
 import { bumpPaneGen, isPaneGenCurrent, paneGeneration } from './KampagneDetailWorkflow.js';
 import { mountKatalogDetail, unmountKatalogDetail } from './KampagneDetailKatalogDetail.js';
 import { offeneId } from './produktionTabDetail.js';
-import { TAB_TOOLS_ID, TAB_VIEW_ID, clearTabChrome, restoreTabGeruest } from './workflowChromeGeruest.js';
+import { TAB_MENU_ID, TAB_TOOLS_ID, TAB_VIEW_ID, clearTabChrome, restoreTabGeruest } from './workflowChromeGeruest.js';
 
 export function katalogScope(detail) {
   const produktion = detail?.produktion || {};
@@ -68,7 +68,8 @@ async function mountList(detail, { tabId, key, List }) {
   try {
     await list.mountEmbedded(pane, katalogScope(detail), {
       chromeRoot: document.getElementById(TAB_TOOLS_ID[tabId]),
-      viewRoot: document.getElementById(TAB_VIEW_ID[tabId])
+      viewRoot: document.getElementById(TAB_VIEW_ID[tabId]),
+      menuRoot: TAB_MENU_ID[tabId] ? document.getElementById(TAB_MENU_ID[tabId]) : null
     });
     if (!isPaneGenCurrent(detail, tabId, gen) || !pane.isConnected) {
       list.destroy();

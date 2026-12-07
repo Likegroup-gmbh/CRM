@@ -9,7 +9,7 @@ import { bumpPaneGen, isPaneGenCurrent, paneGeneration } from './KampagneDetailW
 import { offeneId, setzeOffen } from './produktionTabDetail.js';
 import { scopeKoopsByLinie as scopeMitAltbestand } from '../produktion/ProduktionService.js';
 import { ANSICHT_IDEEN, ANSICHT_KONZEPT, aktuelleAnsicht, renderKonzeptAnsichtSwitch } from './konzeptAnsicht.js';
-import { TAB_TOOLS_ID, TAB_VIEW_ID, clearTabChrome, einfrieren, restoreTabGeruest } from './workflowChromeGeruest.js';
+import { TAB_MENU_ID, TAB_TOOLS_ID, TAB_VIEW_ID, clearTabChrome, einfrieren, restoreTabGeruest } from './workflowChromeGeruest.js';
 
 const LISTE_ATTR = 'data-konzept-liste';
 const TAB = 'konzepte';
@@ -23,6 +23,10 @@ function getKonzeptView() {
   return document.getElementById(TAB_VIEW_ID[TAB]);
 }
 
+function getKonzeptMenu() {
+  return document.getElementById(TAB_MENU_ID[TAB]);
+}
+
 export function unmountKonzeptWorksheet(detail) {
   bumpPaneGen(detail, TAB);
   if (detail.konzeptWorksheet) {
@@ -31,8 +35,8 @@ export function unmountKonzeptWorksheet(detail) {
   }
   restoreTabGeruest(TAB, detail);
   const sichtbar = aktuelleAnsicht(detail) !== ANSICHT_IDEEN;
-  for (const slot of [getKonzeptTools(), getKonzeptView()]) {
-    if (slot) slot.style.display = sichtbar ? '' : 'none';
+  for (const slot of [getKonzeptTools(), getKonzeptView(), getKonzeptMenu()]) {
+    if (slot) slot.hidden = !sichtbar;
   }
   // Ansicht-Switch und Konzept-Dropdown bleiben bis zum nächsten Mounten stehen, nur ohne Klicks
   einfrieren(listeSlot(TAB));
@@ -44,8 +48,10 @@ function applyAnsicht(detail, pane) {
   const show = (el, on) => { if (el) el.style.display = on ? '' : 'none'; };
   show(pane.querySelector('.kampagne-konzept-worksheet'), !ideen);
   show(pane.querySelector('[data-konzept-ideen]'), ideen);
-  show(getKonzeptTools(), !ideen);
-  show(getKonzeptView(), !ideen);
+  // Tab-Slots per hidden: die :has()-Regel in components.css liest kein style-Attribut
+  for (const slot of [getKonzeptTools(), getKonzeptView(), getKonzeptMenu()]) {
+    if (slot) slot.hidden = ideen;
+  }
   document.querySelectorAll('#btn-konzept-ansicht-konzept, #btn-konzept-ansicht-ideen').forEach((btn) => {
     btn.classList.toggle('active', (btn.id === 'btn-konzept-ansicht-ideen') === ideen);
   });
@@ -239,6 +245,7 @@ function bindSwitcher(detail, pane, slot) {
     }
     einfrieren(getKonzeptTools());
     einfrieren(getKonzeptView());
+    einfrieren(getKonzeptMenu());
     await mountWorksheet(detail, root, strategieId);
   });
 }
@@ -253,6 +260,7 @@ async function mountWorksheet(detail, root, strategieId, existing) {
       root,
       chromeRoot: getKonzeptTools(),
       viewRoot: getKonzeptView(),
+      menuRoot: getKonzeptMenu(),
       embedded: true
     });
   } catch (error) {

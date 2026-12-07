@@ -121,8 +121,8 @@ export class StorysTabHandler {
     this._rendern();
   }
 
-  _wechsel(el) {
-    chipAenderung(this, el);
+  _wechsel(detail) {
+    chipAenderung(this, detail);
   }
 
   // ─── Upload ────────────────────────────────────────────────

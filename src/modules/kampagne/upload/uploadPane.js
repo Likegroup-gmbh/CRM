@@ -4,8 +4,10 @@
 // Warteschlange (Entfernen, Codec-Prüfung, abgelehnte Dateien) und Footer.
 //
 // Der Tab-Handler liefert: tab, prefix, inputId, accept, _queue, _inhaltHtml(), _footerZustand(),
-// _dateienAufnehmen(files, ziel), _hochladen(); optional _aktion(name, el), _wechsel(el),
+// _dateienAufnehmen(files, ziel), _hochladen(); optional _aktion(name, el), _wechsel(detail),
 // _ersetzenMitDatei(ziel, file), _posterQuellen().
+// Selects sind Standard-Selects (TableSelect). Ihr Feld beginnt mit dem prefix des Tabs, `_wechsel`
+// bekommt das Detail von `table-select-change` ({ field, itemId, value, element }).
 
 import { icon } from '../../../core/icons/IconSystem.js';
 import { escapeHtml as esc } from '../../../core/format.js';
@@ -28,7 +30,14 @@ export function installUploadPane(proto) {
     configurable: true,
   });
 
+  /** Beim Schließen: nicht mehr auf Wahlen der Standard-Selects hören (Listener am document). */
+  proto.selectAbmelden = function () {
+    this._selectAbbruch?.abort();
+    this._selectAbbruch = null;
+  };
+
   proto._paneInit = function () {
+    this.selectAbmelden();
     this._umgeschaltet = new Set();
     this._meldungen = [];
     this._eigeneJobs = new Set();
@@ -57,8 +66,8 @@ export function installUploadPane(proto) {
     footerSetzen(this._pane(), this._footerZustand());
   };
 
-  /** Footer aus Warteschlange, laufenden Jobs und frisch hochgeladenen Dateien. */
-  proto._footerStandard = function ({ aktiv = false, frisch = 0, sperre = '', wort = ['Datei', 'Dateien'] } = {}) {
+  /** Footer aus Warteschlange, laufenden Jobs, frisch hochgeladenen Dateien und einem Hinweis (z. B. "als Finale übernommen"). */
+  proto._footerStandard = function ({ aktiv = false, frisch = 0, hinweis = '', sperre = '', wort = ['Datei', 'Dateien'] } = {}) {
     const bereit = this._queue.filter(istBereit);
     const warn = this._queue.length - bereit.length;
     if (bereit.length) {
@@ -71,6 +80,7 @@ export function installUploadPane(proto) {
     }
     if (warn) return { status: `${anzahl(warn, wort[0], wort[1])} mit Hinweis`, primaer: { label: 'Hochladen', aktion: 'hochladen', disabled: true }, abbrechen: true };
     if (aktiv) return { status: 'Uploads laufen im Hintergrund weiter', primaer: { label: 'Schließen', aktion: 'schliessen' }, abbrechen: false };
+    if (hinweis) return { status: hinweis, primaer: { label: 'Fertig', aktion: 'schliessen' }, abbrechen: false };
     if (frisch) return { status: `${anzahl(frisch, wort[0], wort[1])} hochgeladen`, primaer: { label: 'Fertig', aktion: 'schliessen' }, abbrechen: false };
     return { status: `Noch keine ${wort[1]} gewählt`, primaer: { label: 'Hochladen', aktion: 'hochladen', disabled: true }, abbrechen: true };
   };
@@ -200,11 +210,18 @@ export function installUploadPane(proto) {
         this._waehlen();
       }
     });
+    // Das Menü eines Selects hängt als Portal am body, die Wahl kommt deshalb am document an.
+    // Zugeordnet wird über das Feld, nicht über den DOM: ein Neu-Rendern während das Menü offen ist
+    // löst den Auslöser aus dem Baum, die Wahl soll trotzdem ankommen.
+    this.selectAbmelden();
+    this._selectAbbruch = new AbortController();
+    document.addEventListener('table-select-change', (e) => {
+      const detail = e.detail;
+      if (detail?.field?.startsWith(`${this.prefix}-`) && this._pane()) this._wechsel?.(detail);
+    }, { signal: this._selectAbbruch.signal });
+
     pane.addEventListener('change', (e) => {
-      if (e.target.id !== this.inputId) {
-        this._wechsel?.(e.target);
-        return;
-      }
+      if (e.target.id !== this.inputId) return;
       const files = Array.from(e.target.files || []);
       const ziel = this._waehlZiel;
       this._waehlZiel = null;

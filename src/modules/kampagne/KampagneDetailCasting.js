@@ -7,7 +7,7 @@ import { creatorAuswahlService } from '../creator-auswahl/CreatorAuswahlService.
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { bumpPaneGen, isPaneGenCurrent, paneGeneration } from './KampagneDetailWorkflow.js';
 import { offeneId, setzeOffen } from './produktionTabDetail.js';
-import { TAB_TOOLS_ID, TAB_VIEW_ID, clearTabChrome, einfrieren, restoreTabGeruest } from './workflowChromeGeruest.js';
+import { TAB_MENU_ID, TAB_TOOLS_ID, TAB_VIEW_ID, clearTabChrome, einfrieren, restoreTabGeruest } from './workflowChromeGeruest.js';
 
 const LISTE_ATTR = 'data-casting-liste';
 const TAB = 'casting';
@@ -18,6 +18,10 @@ function getCastingTools() {
 
 function getCastingView() {
   return document.getElementById(TAB_VIEW_ID[TAB]);
+}
+
+function getCastingMenu() {
+  return document.getElementById(TAB_MENU_ID[TAB]);
 }
 
 export function unmountCastingWorksheet(detail) {
@@ -184,6 +188,7 @@ function bindSwitcher(detail, pane, slot) {
     }
     einfrieren(getCastingTools());
     einfrieren(getCastingView());
+    einfrieren(getCastingMenu());
     await mountWorksheet(detail, root, listeId);
   });
 }
@@ -198,6 +203,7 @@ async function mountWorksheet(detail, root, listeId, existing) {
       root,
       chromeRoot: getCastingTools(),
       viewRoot: getCastingView(),
+      menuRoot: getCastingMenu(),
       embedded: true,
       prefetched: existing?._prefetchPayload || null
     });

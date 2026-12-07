@@ -1,45 +1,69 @@
 // workflowChromeGeruest.js
-// Gerüst der Tab-Werkzeuge im Produktionsflow: Aktionen oben rechts (Topbar) und
-// Suche/Filter in der Titelzeile für Produkte, Personas, Casting und Konzepte.
+// Gerüst der Tab-Werkzeuge im Produktionsflow für Produkte, Personas, Casting und Konzepte:
+// Suche/Filter (links) und Aktionen (rechts) in der Werkzeugleiste über dem Inhalt,
+// das ⋯-Menü des Tabs oben rechts in der Topbar.
 // Diese Tabs rendern ihre Werkzeuge erst nach dem Laden. Das Gerüst steht vorher
 // schon da, mit derselben Optik und nur aus Rechten gebaut, ohne IDs und inert.
 // Beim Tab-Wechsel blendet das CSS es sofort ein, das Mounten ersetzt es live.
 
 import { SearchInput } from '../../core/components/SearchInput.js';
-import { sortDropdown } from '../../core/components/SortDropdown.js';
-import { filterDropdown } from '../../core/filters/FilterDropdown.js';
 import { columnStartsCollapsed, renderFilterToggle } from '../../core/filterColumn/filterColumnView.js';
-import { renderCastingActions, renderCastingViewTools } from '../creator-auswahl/castingTableRender.js';
-import { renderKonzeptActions } from '../strategie/strategieToolbarActions.js';
+import { renderCastingActions, renderCastingMenu, renderCastingSeitenAktionen, renderCastingViewTools } from '../creator-auswahl/castingTableRender.js';
+import { addLeisteOffen } from '../creator-auswahl/castingAddLeiste.js';
+import { renderKonzeptActions, renderKonzeptMenu, renderKonzeptSeitenAktionen, renderKonzeptViewTools } from '../strategie/strategieToolbarActions.js';
+import { ohneLinieHinweis, renderProduktEinladenSeitenButton } from '../einladung/kundeEinladen.js';
 import { produktListAktionen } from '../produkt/produktListAktionen.js';
 import { personaListAktionen } from '../persona/personaListAktionen.js';
 import { effectiveLinie } from './linienScope.js';
 
-/** Slots der Topbar, in die Worksheets und Listen ihre Aktionen selbst rendern. */
+/** Slots der Werkzeugleiste (rechts), in die Worksheets und Listen ihre Aktionen rendern. */
 export const TAB_TOOLS_ID = {
+  briefing: 'kampagne-briefing-tools',
   casting: 'kampagne-casting-tools',
   konzepte: 'kampagne-konzept-tools',
   produkte: 'kampagne-produkte-tools',
   personas: 'kampagne-personas-tools'
 };
 
-/** Slots der Titelzeile, in die Worksheets und Listen Suche und Filter rendern. */
+/** Slots der Werkzeugleiste (links), in die Worksheets und Listen Suche und Filter rendern. */
 export const TAB_VIEW_ID = {
   casting: 'kampagne-casting-view',
   konzepte: 'kampagne-konzept-view',
   produkte: 'kampagne-produkte-view',
-  personas: 'kampagne-personas-view'
+  personas: 'kampagne-personas-view',
+  skripte: 'kampagne-skripte-view',
+  vertraege: 'kampagne-vertraege-view'
+};
+
+/** Slots der Topbar für das ⋯-Menü des Tabs. */
+export const TAB_MENU_ID = {
+  briefing: 'kampagne-briefing-menu',
+  casting: 'kampagne-casting-menu',
+  konzepte: 'kampagne-konzept-menu',
+  produkte: 'kampagne-produkte-menu'
+};
+
+/** Slot der Topbar für das Teilen-Popover, links von Kunde einladen. Briefing füllt Werkzeuge, ⋯ und Teilen ohne Gerüst. */
+export const TAB_TEILEN_ID = {
+  briefing: 'kampagne-briefing-teilen'
 };
 
 const GERUEST_CLASS = 'kampagne-tab-geruest';
 
-// Muss zu den Schlüsseln in castingFilterSpalte.js und strategieFilterSpalte.js passen.
-const FILTER_KEY = { casting: 'casting', konzepte: 'konzept' };
+// Muss zu den Schlüsseln der *FilterSpalte.js-Module passen.
+const FILTER_KEY = {
+  casting: 'casting', konzepte: 'konzept', produkte: 'produkt', personas: 'persona', skripte: 'skripte', vertraege: 'vertraege'
+};
+
+// Tabs, deren View-Slot nur den Button der Filterspalte trägt (workflowPaneFilter.js)
+const NUR_FILTER_TABS = new Set(['skripte', 'vertraege']);
 
 const KATALOG = {
   produkte: { entity: 'produkt', placeholder: 'Produkt suchen...' },
   personas: { entity: 'persona', placeholder: 'Persona suchen...' }
 };
+
+const LEER = { chrome: '', view: '', menu: '' };
 
 /**
  * Markup als Gerüst: inert (kein Klick, kein Fokus) und ohne IDs, damit nichts mit
@@ -61,26 +85,20 @@ function katalogCanEdit(entity) {
   return Boolean(window.isAdmin?.() || window.currentUser?.permissions?.[entity]?.can_edit);
 }
 
-function filterGeruest(entity) {
-  const config = filterDropdown.filterConfigs.get(entity);
-  if (config && !config.filters?.length) return '<p class="text-muted">Keine Filter verfügbar</p>';
-  return filterDropdown.renderDropdown(entity, config || { filters: [] });
-}
-
 function katalogGeruest(tab, detail) {
   const { entity, placeholder } = KATALOG[tab];
   const canEdit = katalogCanEdit(entity);
+  const linie = effectiveLinie(detail, 'produkte');
+  const unternehmenId = detail?.kampagneData?.unternehmen_id;
   const chrome = tab === 'produkte'
-    ? produktListAktionen({
-      canEdit,
-      kannUebernehmen: Boolean(effectiveLinie(detail, 'produkte') && detail?.kampagneData?.unternehmen_id)
-    })
+    ? produktListAktionen({ canEdit, kannUebernehmen: Boolean(linie && unternehmenId) })
     : personaListAktionen({ canEdit });
-  const view = `
-    ${SearchInput.render(entity, { placeholder })}
-    <div>${sortDropdown.renderDropdown(entity, sortDropdown.getCurrentSort(entity))}</div>
-    <div>${filterGeruest(entity)}</div>`;
-  return { chrome, view };
+  // Kunde einladen (Secondary) in der Topbar, wie es die Liste nach dem Laden setzt (produktEinreichungen.js)
+  const menu = tab === 'produkte' && canEdit && unternehmenId
+    ? renderProduktEinladenSeitenButton(linie ? '' : ohneLinieHinweis())
+    : '';
+  const view = `${SearchInput.render(entity, { placeholder })}${filterToggle(tab)}`;
+  return { chrome, view, menu };
 }
 
 function filterToggle(tab) {
@@ -90,30 +108,41 @@ function filterToggle(tab) {
 
 function castingGeruest(detail) {
   // Ohne Casting-Liste rendert der Tab einen leeren Zustand ohne Werkzeuge
-  if (detail?.sourcingListenCount === 0) return { chrome: '', view: '' };
+  if (detail?.sourcingListenCount === 0) return LEER;
+  const ctx = {
+    canCreate: window.permissionSystem?.can('sourcing', 'create') ?? false,
+    canEdit: window.permissionSystem?.can('sourcing', 'edit') ?? false,
+    imFlow: true,
+    addLeisteOffen: addLeisteOffen()
+  };
   return {
-    chrome: renderCastingActions({ canCreate: window.permissionSystem?.can('sourcing', 'create') ?? false }),
-    view: renderCastingViewTools({ filterToggleHtml: filterToggle('casting') })
+    chrome: renderCastingActions(ctx),
+    view: renderCastingViewTools({ ...ctx, filterToggleHtml: filterToggle('casting') }),
+    menu: renderCastingSeitenAktionen(ctx) + renderCastingMenu(ctx)
   };
 }
 
 function konzeptGeruest(detail) {
-  if (Array.isArray(detail?.strategien) && detail.strategien.length === 0) return { chrome: '', view: '' };
+  if (Array.isArray(detail?.strategien) && detail.strategien.length === 0) return LEER;
+  const rechte = {
+    canEdit: window.canEdit?.('strategie') ?? false,
+    canCreate: window.canCreate?.('strategie') ?? false,
+    imFlow: true
+  };
   return {
-    chrome: renderKonzeptActions({
-      canEdit: window.canEdit?.('strategie') ?? false,
-      canCreate: window.canCreate?.('strategie') ?? false
-    }),
-    view: filterToggle('konzepte')
+    chrome: renderKonzeptActions(rechte),
+    view: renderKonzeptViewTools({ ...rechte, tableFilter: { renderToggle: () => filterToggle('konzepte') } }),
+    menu: renderKonzeptSeitenAktionen(rechte) + renderKonzeptMenu(rechte)
   };
 }
 
-/** Roh-Markup der beiden Zonen eines Tabs. Tabs ohne Gerüst liefern leere Strings. */
+/** Roh-Markup der drei Zonen eines Tabs. Tabs ohne Gerüst liefern leere Strings. */
 export function renderTabGeruest(tab, detail) {
   if (KATALOG[tab]) return katalogGeruest(tab, detail);
   if (tab === 'casting') return castingGeruest(detail);
   if (tab === 'konzepte') return konzeptGeruest(detail);
-  return { chrome: '', view: '' };
+  if (NUR_FILTER_TABS.has(tab)) return { ...LEER, view: filterToggle(tab) };
+  return LEER;
 }
 
 export function renderChromeGeruest(tab, detail) {
@@ -124,20 +153,27 @@ export function renderViewGeruest(tab, detail) {
   return geruestHtml(renderTabGeruest(tab, detail).view);
 }
 
-/** Beide Slots des Tabs zurück aufs Gerüst (Tab verlassen, Worksheet abgebaut). */
-export function restoreTabGeruest(tab, detail) {
-  if (!TAB_TOOLS_ID[tab]) return;
-  const { chrome, view } = renderTabGeruest(tab, detail);
-  const tools = document.getElementById(TAB_TOOLS_ID[tab]);
-  const viewSlot = document.getElementById(TAB_VIEW_ID[tab]);
-  if (tools) tools.innerHTML = geruestHtml(chrome);
-  if (viewSlot) viewSlot.innerHTML = geruestHtml(view);
+export function renderMenuGeruest(tab, detail) {
+  return geruestHtml(renderTabGeruest(tab, detail).menu);
 }
 
-/** Beide Slots leeren: der Tab zeigt keine Werkzeuge (leere Liste, Fehler, offene Ansicht). */
+function slots(tab) {
+  return [TAB_TOOLS_ID[tab], TAB_VIEW_ID[tab], TAB_MENU_ID[tab]].map(id => (id && document.getElementById(id)) || null);
+}
+
+/** Alle Slots des Tabs zurück aufs Gerüst (Tab verlassen, Worksheet abgebaut). */
+export function restoreTabGeruest(tab, detail) {
+  if (!TAB_TOOLS_ID[tab]) return;
+  const { chrome, view, menu } = renderTabGeruest(tab, detail);
+  const [tools, viewSlot, menuSlot] = slots(tab);
+  if (tools) tools.innerHTML = geruestHtml(chrome);
+  if (viewSlot) viewSlot.innerHTML = geruestHtml(view);
+  if (menuSlot) menuSlot.innerHTML = geruestHtml(menu);
+}
+
+/** Alle Slots leeren: der Tab zeigt keine Werkzeuge (leere Liste, Fehler, offene Ansicht). */
 export function clearTabChrome(tab) {
-  for (const id of [TAB_TOOLS_ID[tab], TAB_VIEW_ID[tab]]) {
-    const slot = id && document.getElementById(id);
+  for (const slot of slots(tab)) {
     if (slot) slot.innerHTML = '';
   }
 }

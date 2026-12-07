@@ -3,6 +3,7 @@ import { VideoTableColumnVisibilityDrawer } from '../modules/kampagne/VideoTable
 import { StrategieDetailColumnVisibilityDrawer } from '../modules/strategie/StrategieDetailColumnVisibilityDrawer.js';
 import { StrategieDetail } from '../modules/strategie/StrategieDetail.js';
 import { renderProduktionHeaderActions } from '../modules/kampagne/kampagneHeaderActions.js';
+import { renderWerkzeugleiste } from '../modules/kampagne/kampagneWerkzeugleiste.js';
 import {
   baueStrategieSpaltenfolge,
   standardBeweglicheSpalten,
@@ -165,12 +166,15 @@ describe('Menüpunkt Tabelle anpassen', () => {
     expect(html).not.toContain('Eigene Spalten');
   });
 
-  it('steht so im Kooperations-Menü', () => {
+  it('steht als Spalten-Button in der Werkzeugleiste der Kooperationen, nicht mehr im ⋯', () => {
     window.canFeature = (name) => name === 'kampagneTableLayout';
     window.isInternal = () => false;
-    const html = renderProduktionHeaderActions({ strategien: [], sourcingListenCount: 0 });
-    expect(html).toContain('Tabelle anpassen');
-    expect(html).not.toContain('Sichtbarkeit anpassen');
-    expect(html).not.toContain('btn-custom-columns');
+    const leiste = renderWerkzeugleiste({ linienDetail: {}, kooperationen: [] });
+    const topbar = renderProduktionHeaderActions({ strategien: [], sourcingListenCount: 0 });
+    expect(leiste).toContain('id="btn-column-visibility"');
+    expect(leiste).toContain('<span>Spalten</span>');
+    expect(leiste).not.toContain('Sichtbarkeit anpassen');
+    expect(leiste).not.toContain('btn-custom-columns');
+    expect(topbar).not.toContain('btn-column-visibility');
   });
 });

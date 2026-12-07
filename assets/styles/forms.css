@@ -694,19 +694,27 @@ input.input-error {
   display: none;
 }
 
+/* Optik: Paper "Upload B · 04 Feedbackschleife ändern" und "· 13 Als final markieren" */
 .table-select__portal,
 .filter-select__panel {
   position: fixed;
   z-index: 99999;
+  box-sizing: border-box;
   min-width: 180px;
   background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-xxs) 0;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-menu);
+  padding: var(--space-xxs);
   opacity: 0;
   transform: scale(0.95);
   transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.table-select__portal {
+  max-height: min(320px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .table-select__portal.show {
@@ -724,35 +732,42 @@ input.input-error {
   text-overflow: ellipsis;
 }
 
+/* Eintrag: 32px hoch (8 + 16 + 8), Hover und aktiver Eintrag grau hinterlegt */
 .table-select__item {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
+  box-sizing: border-box;
   width: 100%;
-  padding: var(--space-xs) var(--space-sm);
+  min-height: 32px;
+  padding: var(--space-xs);
   background: none;
   border: none;
-  color: var(--gray-800);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
   font-family: inherit;
-  font-size: var(--text-sm);
-  font-weight: 500;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 16px;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
-.table-select__item:hover {
-  background: var(--gray-50);
-  color: var(--text-primary);
+.table-select__item:hover,
+.table-select__item:focus-visible,
+.table-select__portal:not(:hover) .table-select__item.is-active {
+  outline: none;
+  background: var(--gray-100);
 }
 
 .table-select__item.is-active {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .table-select__item.is-disabled {
-  opacity: 0.45;
+  color: var(--text-tertiary);
   cursor: not-allowed;
 }
 
@@ -765,28 +780,105 @@ input.input-error {
   min-width: 0;
 }
 
-.table-select__check {
+/* Haken-Spalte links: feste Breite, damit die Labels aller Eintraege buendig stehen */
+.table-select__haken {
+  display: inline-flex;
   flex-shrink: 0;
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-  margin-left: auto;
-  color: var(--success);
+  width: 14px;
+  height: 14px;
+  color: var(--text-primary);
+}
+
+.table-select__haken svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Optionale Bestandteile eines Eintrags: Marke davor (pille), Text rechts (zusatz, aktion) */
+.table-select__item:has(.table-select__pille) { gap: var(--space-10); }
+
+.table-select__pille {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-width: 36px;
+  padding: 1px var(--space-xxs);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  font-size: var(--text-11);
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.table-select__zusatz,
+.table-select__aktion {
+  flex-shrink: 0;
+  margin-left: var(--space-sm);
+  font-size: var(--text-11);
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+
+.table-select__zusatz--warnung { color: var(--color-warning-dark); }
+
+.table-select__item.is-disabled .table-select__zusatz { color: var(--text-tertiary); }
+
+/* aktion erscheint nur am Eintrag unter der Maus bzw. im Fokus. visibility statt display:
+   der Platz bleibt reserviert, sonst wird das Panel beim Hover breiter und springt */
+.table-select__aktion {
+  visibility: hidden;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.table-select__item:hover .table-select__aktion,
+.table-select__item:focus-visible .table-select__aktion {
+  visibility: visible;
+}
+
+.table-select__trenner {
+  height: 1px;
+  margin: var(--space-xxs) 0;
+  background: var(--gray-100);
 }
 
 /* Mehrfachauswahl: Checkbox vor dem Label, das Panel bleibt offen */
-.table-select__item--check { font-weight: 500; }
-.table-select__item--check:has(input:checked) { font-weight: 600; }
+.table-select__item--check:has(input:checked) { font-weight: 500; }
 .table-select__item--check input[type="checkbox"] { flex-shrink: 0; margin: 0; }
 
+/* Kopf: Titel und Hinweis ueber den Eintraegen, darunter eine Linie.
+   width 0 + min-width 100%: der Text bricht in Panelbreite um, statt das Panel zu verbreitern */
+.table-select__kopf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxxs);
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  margin-bottom: var(--space-xxs);
+  padding: var(--space-xs);
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.table-select__titel,
 .table-select__hinweis {
-  max-width: 16rem;
-  margin: 0 var(--space-xxs) var(--space-xxs);
-  padding: var(--space-xxs) var(--space-xs);
-  font-size: var(--text-xs);
+  margin: 0;
+  line-height: 16px;
   white-space: normal;
-  color: var(--text-secondary);
-  background: var(--bg-secondary);
-  border-radius: var(--radius-sm);
+}
+
+.table-select__titel {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.table-select__hinweis {
+  font-size: var(--text-11);
+  color: var(--text-tertiary);
 }
 
 #campaign-dropdown .dropdown-item {
@@ -3547,21 +3639,6 @@ input.readonly-field {
 
 .bilder-file-remove:hover {
   color: var(--danger);
-}
-
-.existing-image-video-select {
-  font-size: var(--text-xs);
-  padding: var(--space-xxs) 6px;
-  max-width: 160px;
-  border: var(--border-xs) solid var(--border-primary);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-}
-
-.existing-image-video-select:disabled {
-  opacity: 0.5;
-  cursor: wait;
 }
 
 .video-variant-name-input { font-size: var(--text-xs); padding: var(--space-xs) var(--space-sm); width: 100%; }

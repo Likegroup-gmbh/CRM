@@ -1,12 +1,15 @@
 // videoTabExisting.js
 // Vorhandene Videos im Video-Tab des Upload-Drawers (`h` = VideoTabHandler):
-// laden, löschen, ersetzen.
+// laden, löschen, ersetzen. "Als final" steht in videoTabFinal.js.
 
 import { deleteAssetWithFile } from '../../core/assetDelete.js';
 import { syncVideoAssetsAfterDelete } from '../../core/VideoDeleteHelper.js';
 import { backgroundUploadService } from '../../core/BackgroundUploadService.js';
 import { mitAblage } from '../../core/ablage/ablageLink.js';
 import { videoDateiFehler } from './videoTabQueue.js';
+
+// Alle Ablage-Spalten, damit "Als final" die Quelle vollständig an den Verweis weitergeben kann
+const ASSET_SPALTEN = 'id, video_id, file_url, file_path, file_name, file_size, titel, description, version_number, variant_name, is_current, is_final, source_asset_id, created_at';
 
 export async function loadExistingVideoAssets(h) {
   try {
@@ -15,7 +18,7 @@ export async function loadExistingVideoAssets(h) {
     } else {
       const { data, error } = await window.supabase
         .from('kooperation_video_asset')
-        .select(mitAblage('id, file_url, file_path, file_name, file_size, titel, version_number, variant_name, is_current, is_final, created_at', 'ablage'))
+        .select(mitAblage(ASSET_SPALTEN))
         .eq('video_id', h.drawer.videoId)
         .order('version_number', { ascending: true });
       if (error) throw error;

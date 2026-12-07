@@ -364,7 +364,7 @@
   background: var(--bg-primary);
 }
 
-/* Kampagnenseite: Umschalter „Produktionen | Auswertung“ */
+/* Kampagnenseite: Umschalter „Produktionen | Kalender | Auswertung“ (kampagneSicht.js) */
 [data-kampagne-sicht-pane][hidden],
 .kampagne-detail-body[data-kampagne-sicht="auswertung"] #btn-new-produktion {
   display: none;

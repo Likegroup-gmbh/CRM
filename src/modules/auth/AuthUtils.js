@@ -557,7 +557,7 @@ export class AuthUtils {
   // App anzeigen
   showApp() {
     window.loginRoot.style.display = 'none';
-    window.appRoot.style.display = 'block';
+    window.appRoot.style.display = '';
     
     // Nach Login zur Startseite der Rolle: Investoren ins Accounting,
     // alle anderen ins Dashboard. Verhindert veraltete Daten der letzten Seite.

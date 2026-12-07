@@ -1,73 +1,61 @@
 // kampagneHeaderActions.js
-// Zone 1 der Kampagnen- und Produktionsseite: Aktionen oben rechts in der Topbar.
-// Pro Tab ein Block (.kampagne-tab-chrome[data-chrome]): Sekundär | Primär | ⋯ (immer ganz rechts).
-// Das ⋯-Menü gruppiert mit Zwischenüberschriften: erst die Einträge des Tabs, dann „Produktion“
-// (Name, Budget, Löschen). Tabs ohne eigenes Menü bekommen eines nur mit „Produktion“.
-// Ansichts-Steuerung (Suche, Filter, Ansicht) bleibt in der Titelzeile (MainRenderer).
+// Zone 1 der Kampagnen- und Produktionsseite: Seitenaktionen oben rechts in der Topbar.
+// Pro Tab ein Block (.kampagne-tab-chrome[data-chrome]): Teilen (Ghost) · Kunde einladen (Secondary) | ⋯.
+// Genau ein ⋯ pro Seite: erst die Einträge des Tabs, dann „Produktion“ (Name, Budget, Löschen).
+// Teilen und Kunde einladen stehen nie im ⋯, sondern als Buttons davor.
+// Tabs ohne eigenes Menü bekommen eines nur mit „Produktion“.
+// Anlegen, Suche, Filter und Ansicht stehen in der Werkzeugleiste über dem Inhalt (kampagneWerkzeugleiste.js).
 
 import { OVERFLOW_ICON, renderToolbarMenu, renderToolbarMenuItem, setToolbarMenuSeitenAbschnitt } from '../../core/components/ToolbarMenu.js';
+import { renderSeitenButton } from '../../core/components/SeitenButton.js';
 import { renderProduktionAbschnitt, renderProduktionMenuFallback } from './produktionMenue.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { mountHeaderPageActions } from '../../core/navigation/headerPageActions.js';
-import { renderWorkflowCreateChrome } from './KampagneWorkflowCreate.js';
-import { renderAuswertungChrome } from '../auswertung/auswertungPane.js';
-import { TAB_TOOLS_ID, renderChromeGeruest } from './workflowChromeGeruest.js';
+import { renderWorkflowSeitenAktionen } from './KampagneWorkflowCreate.js';
+import { renderAuswertungMenu, renderAuswertungSeitenAktionen } from '../auswertung/auswertungPane.js';
+import { TAB_MENU_ID, TAB_TOOLS_ID, renderMenuGeruest } from './workflowChromeGeruest.js';
+import { WORKFLOW_TABS } from './workflowTabs.js';
 
 export { TAB_TOOLS_ID };
 
-const SHARE_ICON = `
-  <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 256 256">
-    <path d="M229.66,109.66l-48,48a8,8,0,0,1-11.32-11.32L204.69,112H165a88,88,0,0,0-85.23,66,8,8,0,0,1-15.5-4A103.94,103.94,0,0,1,165,96h39.71L170.34,61.66a8,8,0,0,1,11.32-11.32l48,48A8,8,0,0,1,229.66,109.66ZM192,208H40V88a8,8,0,0,0-16,0V216a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16Z" />
-  </svg>`;
-
-function renderKooperationenActions() {
+function renderKooperationenMenu() {
   const canCreateKooperation = window.canCreate?.('kooperation') ?? false;
-  const canShare = typeof window.isInternal === 'function' && window.isInternal();
-  const canTableLayout = window.canFeature?.('kampagneTableLayout') ?? false;
-
-  const items = [
-    canCreateKooperation
-      ? renderToolbarMenuItem({ id: 'btn-new-platzhalter', title: 'Kooperation ohne Creator vormerken', icon: icon('plus-lg'), label: 'Platzhalter anlegen' })
-      : '',
-    canShare
-      ? renderToolbarMenuItem({ id: 'btn-share-kampagne', title: 'Liste per E-Mail teilen', icon: SHARE_ICON, label: 'Teilen' })
-      : '',
-    canTableLayout
-      ? renderToolbarMenuItem({ id: 'btn-column-visibility', title: 'Spaltenreihenfolge und Sichtbarkeit', icon: icon('adjustments-horizontal'), label: 'Tabelle anpassen' })
-      : ''
-  ].join('');
+  const items = canCreateKooperation
+    ? renderToolbarMenuItem({ id: 'btn-new-platzhalter', title: 'Kooperation ohne Creator vormerken', icon: icon('plus-lg'), label: 'Platzhalter anlegen' })
+    : '';
 
   // Ohne Einträge (Investor) rendert der Tab kein eigenes Menü, dann greift das Menü nur mit „Produktion“.
-  return `
-      ${canCreateKooperation ? '<button id="btn-new-kooperation" class="mdc-btn">Kooperation anlegen</button>' : ''}
-      ${items ? renderToolbarMenu({ toggleId: 'btn-kampagne-toolbar-menu', toggleIcon: OVERFLOW_ICON, itemsHtml: items, sektion: 'Kooperationen' }) : ''}`;
+  return items ? renderToolbarMenu({ toggleId: 'btn-kampagne-toolbar-menu', toggleIcon: OVERFLOW_ICON, itemsHtml: items, sektion: 'Kooperationen' }) : '';
 }
 
-function chromeBlock(tab, inner) {
-  return `<div class="kampagne-tab-chrome" data-chrome="${tab}">${inner}</div>`;
+function renderKooperationenSeitenAktionen() {
+  const canShare = typeof window.isInternal === 'function' && window.isInternal();
+  return canShare
+    ? renderSeitenButton({ id: 'btn-share-kampagne', icon: 'teilen', label: 'Teilen', title: 'Liste per E-Mail teilen' })
+    : '';
 }
 
-function renderToolsSlot(tab, detail) {
-  return chromeBlock(tab, `
-      <div class="kampagne-tab-slot" id="${TAB_TOOLS_ID[tab]}">${renderChromeGeruest(tab, detail)}</div>
-      ${renderProduktionMenuFallback(detail.produktion)}`);
+/** Teilen und Kunde einladen eines Tabs, links vom ⋯. Tabs ohne beides bleiben leer. */
+function renderTabSeitenAktionen(tab) {
+  if (tab === 'kooperationen') return renderKooperationenSeitenAktionen();
+  if (tab === 'auswertung') return renderAuswertungSeitenAktionen();
+  return renderWorkflowSeitenAktionen(tab);
+}
+
+/** Eigenes Menü des Tabs; Casting, Konzepte und Produkte rendern es erst nach dem Laden in ihren Slot. */
+function renderTabMenu(tab, detail) {
+  if (TAB_MENU_ID[tab]) return `<div class="kampagne-tab-slot" id="${TAB_MENU_ID[tab]}">${renderMenuGeruest(tab, detail)}</div>`;
+  if (tab === 'kooperationen') return renderKooperationenMenu();
+  if (tab === 'auswertung') return renderAuswertungMenu();
+  return '';
 }
 
 export function renderProduktionHeaderActions(detail) {
   // Zuerst: die Menüs der Tabs übernehmen den Abschnitt beim Rendern, auch später beim Nachladen.
   setToolbarMenuSeitenAbschnitt(renderProduktionAbschnitt(detail.produktion));
-  const auswertung = renderAuswertungChrome();
-  return `
-    ${chromeBlock('kooperationen', `${renderKooperationenActions()}${renderProduktionMenuFallback(detail.produktion)}`)}
-    ${chromeBlock('briefing', renderWorkflowCreateChrome('briefing', detail))}
-    ${renderToolsSlot('produkte', detail)}
-    ${renderToolsSlot('personas', detail)}
-    ${chromeBlock('casting', renderWorkflowCreateChrome('casting', detail))}
-    ${chromeBlock('konzepte', renderWorkflowCreateChrome('konzepte', detail))}
-    ${chromeBlock('skripte', renderWorkflowCreateChrome('skripte', detail))}
-    ${chromeBlock('vertraege', renderWorkflowCreateChrome('vertraege', detail))}
-    ${auswertung ? chromeBlock('auswertung', auswertung) : ''}
-  `;
+  const fallback = renderProduktionMenuFallback(detail.produktion);
+  return WORKFLOW_TABS.map(({ id }) => `
+    <div class="kampagne-tab-chrome" data-chrome="${id}">${renderTabSeitenAktionen(id)}${renderTabMenu(id, detail)}${fallback}</div>`).join('');
 }
 
 export function renderKampagneHeaderActions() {

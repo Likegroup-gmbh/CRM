@@ -505,16 +505,18 @@ h3.section-title,
   display: none;
 }
 
-/* Pro Workflow-Tab nur der passende Block: Aktionen (.kampagne-tab-chrome, Topbar)
-   und Ansichts-Steuerung (.kampagne-tab-view, Titelzeile). data-workflow steht
-   auf .kampagne-detail-body und auf .header-page-actions. */
+/* Pro Workflow-Tab nur der passende Block: Seitenaktionen und ⋯ (.kampagne-tab-chrome, Topbar),
+   Ansicht (.kampagne-tab-view) und Aktionen (.kampagne-tab-aktionen) in der Werkzeugleiste.
+   data-workflow steht auf .kampagne-detail-body und auf .header-page-actions. */
 .kampagne-tab-chrome,
-.kampagne-tab-view {
+.kampagne-tab-view,
+.kampagne-tab-aktionen {
   display: none;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
+[data-workflow="budget"] [data-chrome="budget"],
 [data-workflow="kooperationen"] [data-chrome="kooperationen"],
 [data-workflow="briefing"] [data-chrome="briefing"],
 [data-workflow="produkte"] [data-chrome="produkte"],
@@ -523,21 +525,30 @@ h3.section-title,
 [data-workflow="konzepte"] [data-chrome="konzepte"],
 [data-workflow="skripte"] [data-chrome="skripte"],
 [data-workflow="vertraege"] [data-chrome="vertraege"],
+[data-workflow="videos"] [data-chrome="videos"],
 [data-workflow="auswertung"] [data-chrome="auswertung"] {
   display: flex;
 }
 
-.kampagne-tab-slot,
-#kampagne-casting-tools,
-#kampagne-konzept-tools {
+.kampagne-tab-slot {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
 /* Tab ohne eigenes ⋯-Menü: nur „Produktion“ (produktionMenue.js). Mit eigenem Menü bringt dieses
-   den Abschnitt selbst mit, dann weicht das Ausweichmenü, damit es nur ein ⋯ gibt. */
-.kampagne-tab-chrome:has(.toolbar-menu:not(.toolbar-menu--produktion)) > .toolbar-menu--produktion {
+   den Abschnitt selbst mit, dann weicht das Ausweichmenü, damit es nur ein ⋯ gibt.
+   Ein Menü-Slot mit [hidden] (Konzepte in der Ideen-Ansicht) zählt nicht, das Teilen-Popover auch nicht.
+   Kein style-Attribut im :has(): Chrome prüft die Regel sonst bei jeder DOM-Änderung dokumentweit
+   (Casting-Tabelle: Sekunden pro Render). Nur Kind-Kombinatoren, damit die Prüfung lokal bleibt. */
+.kampagne-tab-slot[hidden] {
+  display: none;
+}
+
+.kampagne-tab-chrome:has(
+  > .toolbar-menu:not(.toolbar-menu--produktion):not(.toolbar-menu--teilen),
+  > .kampagne-tab-slot:not([hidden]) > .toolbar-menu:not(.toolbar-menu--produktion):not(.toolbar-menu--teilen)
+) > .toolbar-menu--produktion {
   display: none;
 }
 
@@ -550,11 +561,12 @@ h3.section-title,
   display: contents;
 }
 
-/* Rechter Slot der Tab-Zeile, je Tab einer: nur der des aktiven Tabs ist sichtbar */
+/* Liste-Slot (Listenwahl, Ansicht) links in der Werkzeugleiste, je Tab einer: nur der des aktiven Tabs ist sichtbar */
 .kampagne-detail-body .kampagne-workflow-tabs__liste[data-chrome] {
   display: none;
 }
 
+[data-workflow="briefing"] .kampagne-workflow-tabs__liste[data-chrome="briefing"],
 [data-workflow="produkte"] .kampagne-workflow-tabs__liste[data-chrome="produkte"],
 [data-workflow="personas"] .kampagne-workflow-tabs__liste[data-chrome="personas"],
 [data-workflow="casting"] .kampagne-workflow-tabs__liste[data-chrome="casting"],
@@ -4397,6 +4409,13 @@ tr:has(+ .category-header-row) > td {
   display: inline-flex;
 }
 
+/* Auslöser mit Text (Teilen im Briefing): Button-Optik statt der festen Icon-Breite von .actions-toggle */
+.toolbar-menu > .mdc-btn.actions-toggle {
+  width: auto;
+  border: 1px solid transparent;
+  color: var(--gray-700);
+}
+
 /* Task überfällig */
 
 .task-overdue,
@@ -6286,6 +6305,43 @@ body:has(.casting-sticky-foot) #sourcing-bulk-bar {
 .selection-bar.is-idle .bulk-count,
 .selection-bar.is-idle .bulk-bar-actions { display: none; }
 
+/* X oben rechts im Ruhe-Zustand (SelectionBar onIdleClose): sitzt auf der Ecke der Leiste.
+   Mit Auswahl bleibt er weg, dort schließt „Auswahl aufheben“. */
+.selection-bar__close {
+  display: none;
+  position: absolute;
+  top: calc(var(--space-xs) * -1);
+  right: calc(var(--space-xs) * -1);
+  align-items: center;
+  justify-content: center;
+  width: var(--space-lg);
+  height: var(--space-lg);
+  padding: 0;
+  background: white;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-full);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  color: var(--gray-600);
+  cursor: pointer;
+}
+
+.selection-bar__close svg {
+  width: var(--space-sm);
+  height: var(--space-sm);
+}
+
+.selection-bar__close:hover {
+  background: var(--gray-100);
+  color: var(--gray-900);
+}
+
+.selection-bar__close:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.selection-bar.is-idle .selection-bar__close { display: inline-flex; }
+
 @keyframes bulkBarSlideIn {
   from { opacity: 0; transform: translateX(-50%) translateY(12px); }
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -6379,7 +6435,7 @@ body:has(.casting-sticky-foot) #sourcing-bulk-bar {
   background: white;
 }
 
-.bg-upload-job--done { border-color: var(--success); background: rgba(22, 163, 74, 0.04); }
+.bg-upload-job--done { border-color: var(--green-200); background: var(--green-25); }
 
 .bg-upload-job--error { border-color: var(--danger); background: rgba(220, 38, 38, 0.04); }
 
@@ -6427,7 +6483,9 @@ body:has(.casting-sticky-foot) #sourcing-bulk-bar {
   background: var(--gray-50);
 }
 
-.bg-upload-item--done .bg-upload-bar-fill { background: var(--success); }
+.bg-upload-item--done .bg-upload-bar-fill { background: var(--green-500); }
+
+.bg-upload-item--done .bg-upload-item-pct { color: var(--green-600); }
 
 .bg-upload-item--error .bg-upload-bar-fill { background: var(--danger); }
 
@@ -6469,7 +6527,7 @@ body:has(.casting-sticky-foot) #sourcing-bulk-bar {
 
 .bg-upload-bar-fill {
   height: 100%;
-  background: var(--primary, #2563eb);
+  background: var(--gray-900);
   transition: width 0.15s linear;
 }
 

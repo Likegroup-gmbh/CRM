@@ -807,8 +807,8 @@
   flex-shrink: 0;
 }
 
-/* Aktionen der Seite (headerPageActions.js): Sekundär | Primär | ⋯. Das ⋯-Menü steht im Markup
-   der Blöcke zuletzt (auch nachträglich, produktEinreichungen.js) und bleibt ganz rechts. */
+/* Aktionen der Seite (headerPageActions.js): Seitenaktionen | ⋯. Das ⋯-Menü steht im Markup
+   der Blöcke zuletzt und bleibt ganz rechts. */
 .header-page-actions {
   display: flex;
   align-items: center;

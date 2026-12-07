@@ -11,6 +11,8 @@ import { canViewNavItem } from './navigationRechte.js';
 
 const isKunde = () => typeof window.isKunde === 'function' && window.isKunde();
 const canViewAccounting = () => typeof window.canViewAccounting === 'function' && window.canViewAccounting();
+// Der CPM-Rechner rechnet mit Preis und TKP und sucht in den Creatorn: nur wer Preise sehen darf.
+const canSeePricing = () => typeof window.canSeePricing === 'function' && window.canSeePricing();
 
 // Gruppen mit Titel bekommen eine Zwischenüberschrift, ohne Titel einen
 // Trenner davor. Gruppen ohne sichtbare Punkte fallen weg.
@@ -26,7 +28,7 @@ export const USER_MENU_GROUPS = [
     title: 'Werkzeuge',
     items: [
       { id: 'admin', label: 'Accounting', icon: 'shield', route: '/admin', visible: canViewAccounting },
-      { id: 'cpm-rechner', label: 'CPM-Rechner', icon: 'currency-euro', command: 'cpm-rechner', visible: () => true }
+      { id: 'cpm-rechner', label: 'CPM-Rechner', icon: 'currency-euro', command: 'cpm-rechner', visible: canSeePricing }
     ]
   },
   {

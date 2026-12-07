@@ -7,6 +7,8 @@ import { filterDropdown } from '../../core/filters/FilterDropdown.js';
 import { sortDropdown } from '../../core/components/SortDropdown.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
 import { bindEmbedChromeClicks, clearEmbedChrome, embedChromeById, renderEmbedChrome, setEmbedChrome } from '../../core/list/embedChrome.js';
+import { destroyEmbedFilter, embedFilterActive, embedFilterLayout, embedFilterPage, resetEmbedFilter } from '../../core/list/embedTableFilter.js';
+import { createProduktTableFilter } from './produktFilterSpalte.js';
 import { ViewModeToggle } from '../../core/components/ViewModeToggle.js';
 import { actionBuilder } from '../../core/actions/ActionBuilder.js';
 import { avatarBubbles } from '../../core/components/AvatarBubbles.js';
@@ -214,6 +216,7 @@ export class ProduktList extends BasePaginatedList {
     this.embedded = true;
     this.embedScope = scope || {};
     setEmbedChrome(this, roots);
+    this.tableFilter = roots.viewRoot ? createProduktTableFilter(this) : null;
     this._embedProduktIds = null;
     this._embedLinie = null;
     this.mountRoot = root;
@@ -522,7 +525,12 @@ export class ProduktList extends BasePaginatedList {
     this.loadAndRender();
   }
 
-  async loadPageData(page, limit, filters) {
+  loadPageData(page, limit, filters) {
+    if (this.tableFilter) return embedFilterPage(this, { page, limit }, (p, l, f) => this.loadServerPage(p, l, f));
+    return this.loadServerPage(page, limit, filters);
+  }
+
+  async loadServerPage(page, limit, filters) {
     try {
       if (!window.supabase) return { data: [], total: 0 };
 
@@ -700,7 +708,7 @@ export class ProduktList extends BasePaginatedList {
         </div>
       </div>`}
 
-      <div class="table-container">
+      ${embedFilterLayout(this, `<div class="table-container">
         <table class="data-table">
           <thead>
             <tr>
@@ -725,7 +733,7 @@ export class ProduktList extends BasePaginatedList {
         </table>
       </div>
 
-      <div class="pagination-container" id="pagination-produkt"></div>
+      <div class="pagination-container" id="pagination-produkt"></div>`)}
     `;
   }
 
@@ -828,7 +836,7 @@ export class ProduktList extends BasePaginatedList {
         return;
       }
 
-      if (e.target.id === 'btn-produkt-new' || e.target.id === 'btn-produkt-new-filter') {
+      if (e.target.closest('#btn-produkt-new, #btn-produkt-new-filter')) {
         e.preventDefault();
         this.showCreateForm();
       }
@@ -918,12 +926,18 @@ export class ProduktList extends BasePaginatedList {
   }
 
   hasActiveFilters() {
-    const filters = filterSystem.getFilters('produkt');
-    return Object.keys(filters).length > 0 || (this.searchQuery || '').trim().length > 0;
+    const filter = this.tableFilter ? embedFilterActive(this) : Object.keys(filterSystem.getFilters('produkt')).length > 0;
+    return filter || (this.searchQuery || '').trim().length > 0;
+  }
+
+  onFiltersReset() {
+    if (this.tableFilter) resetEmbedFilter(this);
+    else super.onFiltersReset();
   }
 
   destroy() {
     super.destroy();
+    destroyEmbedFilter(this);
     clearEmbedChrome(this);
     this.embedScope = null;
     this._embedProduktIds = null;

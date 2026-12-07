@@ -23,6 +23,8 @@ import { detailOffen, markiereAnsicht, offeneId, setzeOffen, tabUrl } from './pr
 import { zeigeImTab, zeigeTabListe } from './produktionFlowRoute.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { bindSkripteReihenfolge, loeseSkripteReihenfolge } from './skripteTabelleDrag.js';
+import { mountPaneFilter, PANE_TABELLE_ATTR, paneFilter, paneFilterLayout, unmountPaneFilter } from './workflowPaneFilter.js';
+import { SKRIPTE_FILTER } from './skripteFilterSpalte.js';
 
 export const SKRIPTE_TAB = 'skripte';
 
@@ -51,11 +53,19 @@ export async function renderSkripteTabelle(detail) {
     });
   }
 
+  const filter = paneFilter(detail, SKRIPTE_TAB, SKRIPTE_FILTER);
+  return paneFilterLayout(filter, skripte, (sichtbar) => skripteTabelleHtml(detail, sichtbar, filter));
+}
+
+function skripteTabelleHtml(detail, skripte, filter) {
   // Status inline editierbar (intern + canEdit), sonst Badge.
   const canEditStatus = !detail.isKunde && (window.canEdit?.('skripte') ?? false);
+  // Gezogen wird die gespeicherte Reihenfolge, also nur ungefiltert und manuell sortiert
+  const gespeicherteReihenfolge = filter.isManualSort() && !filter.hasActiveFilters();
+  const ziehen = canEditStatus && gespeicherteReihenfolge;
 
   const rows = skripte.map((s, index) => {
-    const nr = index + 1;
+    const nr = gespeicherteReihenfolge ? index + 1 : (s.skript_nr || index + 1);
     const titel = (s.titel || s.hook || 'Ohne Titel').toString().slice(0, 80);
     const statusLabel = STATUS_LABELS[s.status] || s.status || '–';
     const statusVariant = STATUS_TAG_VARIANT[s.status] || 'tag--type';
@@ -64,7 +74,7 @@ export async function renderSkripteTabelle(detail) {
       : `<span class="tag tag--status ${statusVariant}">${esc(statusLabel)}</span>`;
     return `
       <tr class="skripte-row" data-id="${s.id}" draggable="false">
-        ${canEditStatus ? `<td class="col-drag drag-handle" title="Reihenfolge ändern">${icon('bars-3')}</td>` : ''}
+        ${ziehen ? `<td class="col-drag drag-handle" title="Reihenfolge ändern">${icon('bars-3')}</td>` : ''}
         <td class="col-nr">${nr}</td>
         <td class="col-titel">${renderVerknuepfungPill({
           kind: 'skript',
@@ -78,14 +88,14 @@ export async function renderSkripteTabelle(detail) {
         <td class="col-actions">${actionBuilder.create('skripte', s.id)}</td>
       </tr>
     `;
-  }).join('');
+  }).join('') || `<tr><td colspan="${ziehen ? 7 : 6}" class="no-data">Keine Skripte für diese Filter</td></tr>`;
 
   return `
-    <div class="data-table-container">
+    <div class="data-table-container" ${PANE_TABELLE_ATTR}>
       <table class="data-table data-table--skripte">
         <thead>
           <tr>
-            ${canEditStatus ? '<th class="col-drag"></th>' : ''}
+            ${ziehen ? '<th class="col-drag"></th>' : ''}
             <th class="col-nr">Nr.</th>
             <th class="col-titel">Titel</th>
             <th class="col-creator">Creator</th>
@@ -141,6 +151,14 @@ async function mountEditor(detail, pane, gen) {
   }
 }
 
+/** Nach jedem Schreiben der Tabelle (Pane-Mount, Inline-Edit). */
+export function mountSkripteFilter(detail) {
+  mountPaneFilter(detail, SKRIPTE_TAB, () => {
+    const filter = detail._paneFilter[SKRIPTE_TAB];
+    return skripteTabelleHtml(detail, filter.apply(detail._workflowData?.[SKRIPTE_TAB] || []), filter);
+  });
+}
+
 /** Pane füllen: offenes Skript im Editor, sonst die Tabelle der Linie. */
 export async function mountSkriptePane(detail) {
   const pane = document.getElementById(`workflow-pane-${SKRIPTE_TAB}`);
@@ -148,6 +166,7 @@ export async function mountSkriptePane(detail) {
   const gen = paneGeneration(detail, SKRIPTE_TAB);
   try {
     if (offeneId(detail, SKRIPTE_TAB)) {
+      unmountPaneFilter(detail, SKRIPTE_TAB);
       await mountEditor(detail, pane, gen);
       return;
     }
@@ -156,6 +175,7 @@ export async function mountSkriptePane(detail) {
     if (!isPaneGenCurrent(detail, SKRIPTE_TAB, gen) || !pane.isConnected) return;
     pane.innerHTML = html;
     bindSkripteReihenfolge(detail);
+    mountSkripteFilter(detail);
   } catch (error) {
     console.error('❌ KAMPAGNEDETAIL: Skripte-Pane fehlgeschlagen:', error);
     if (!pane.isConnected) return;
@@ -173,6 +193,7 @@ export async function mountSkriptePane(detail) {
  */
 export function unmountSkriptePane(detail) {
   loeseSkripteReihenfolge(detail);
+  unmountPaneFilter(detail, SKRIPTE_TAB, { geruest: true });
   bumpPaneGen(detail, SKRIPTE_TAB);
   const view = detail.skriptEditor;
   detail.skriptEditor = null;

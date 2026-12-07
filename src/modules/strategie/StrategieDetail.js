@@ -17,7 +17,7 @@ import { EntityCustomColumnsManager } from '../../core/customColumns/EntityCusto
 import { isCustomColumnId, makeCustomColumnId } from '../../core/customColumns/entityColumnUtils.js';
 import { hatEigeneReihenfolge, uebernehmeEigeneReihenfolge } from './strategieSpaltenfolge.js';
 import { renderToolbarListenKopf } from '../../core/components/ToolbarMenu.js';
-import { renderKonzeptActions, renderKonzeptViewTools } from './strategieToolbarActions.js';
+import { renderKonzeptActions, renderKonzeptMenu, renderKonzeptSeitenAktionen, renderKonzeptViewTools } from './strategieToolbarActions.js';
 import { VideoideeVorschlagPanel } from './VideoideeVorschlagPanel.js';
 import { KonzeptLikyPanel } from './KonzeptLikyPanel.js';
 import { isVideoideeVorschlag } from './videoideeVorschlag.js';
@@ -68,6 +68,7 @@ export class StrategieDetail {
     this.root = null;
     this.chromeRoot = null;
     this.viewRoot = null;
+    this.menuRoot = null;
     this.embedded = false;
     this.tableFilter = null;
   }
@@ -76,9 +77,9 @@ export class StrategieDetail {
     return this.root || window.content;
   }
 
-  // Eingebettet liegen Aktionen (chromeRoot) und Filter (viewRoot) außerhalb von root.
+  // Eingebettet liegen Aktionen (chromeRoot), Filter (viewRoot) und ⋯-Menü (menuRoot) außerhalb von root.
   _roots() {
-    return [this._getRoot(), this.chromeRoot, this.viewRoot].filter(Boolean);
+    return [this._getRoot(), this.chromeRoot, this.viewRoot, this.menuRoot].filter(Boolean);
   }
 
   _q(selector) {
@@ -134,13 +135,14 @@ export class StrategieDetail {
     await this._loadStages(strategieId);
   }
 
-  async init(strategieId, { root, chromeRoot, viewRoot, embedded } = {}) {
+  async init(strategieId, { root, chromeRoot, viewRoot, menuRoot, embedded } = {}) {
     this.strategieId = strategieId;
     this.tableFilter?.destroy();
     this.tableFilter = null;
     this.root = root || window.content;
     this.chromeRoot = chromeRoot || null;
     this.viewRoot = viewRoot || null;
+    this.menuRoot = menuRoot || null;
     this.embedded = !!embedded;
     this._applyCaps();
 
@@ -209,12 +211,9 @@ export class StrategieDetail {
     });
 
     if (this.embedded && this.chromeRoot) {
-      if (this.viewRoot) {
-        this.viewRoot.innerHTML = renderKonzeptViewTools(this);
-        this.chromeRoot.innerHTML = renderKonzeptActions(this);
-      } else {
-        this.chromeRoot.innerHTML = this.renderAddItemActions();
-      }
+      if (this.viewRoot) this.viewRoot.innerHTML = renderKonzeptViewTools(this);
+      if (this.menuRoot) this.menuRoot.innerHTML = renderKonzeptSeitenAktionen(this) + renderKonzeptMenu(this);
+      this.chromeRoot.innerHTML = this.viewRoot ? renderKonzeptActions(this) : this.renderAddItemActions();
       rootEl.innerHTML = table;
       mountFilter();
       return;
@@ -239,7 +238,7 @@ export class StrategieDetail {
   }
 
   renderAddItemActions() {
-    return `${renderKonzeptViewTools(this)}${renderKonzeptActions(this)}`;
+    return `${renderKonzeptViewTools(this)}${renderKonzeptActions(this)}${this.menuRoot ? '' : renderKonzeptMenu(this)}`;
   }
 
   renderAddItemSection() {

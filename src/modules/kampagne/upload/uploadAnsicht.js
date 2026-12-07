@@ -33,7 +33,8 @@ export function ansichtSchalterHtml(wert) {
     value: wert,
     options: [
       { value: 'liste', label: 'Liste', icon: 'list' },
-      { value: 'raster', label: 'Raster', icon: 'squares-2x2' },
+      // Wie überall in der LikeBase: "Grid" mit dem grid-Icon (z. B. Persona-Liste)
+      { value: 'raster', label: 'Grid', icon: 'grid' },
     ],
   });
 }

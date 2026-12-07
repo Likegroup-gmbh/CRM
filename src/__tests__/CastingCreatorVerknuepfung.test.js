@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import {
   eindeutigerCreator,
   findCreatorByInstagram,
+  ladeCreatorFuerHandles,
   verknuepfungenFuerItems,
   verknuepfungsText
 } from '../modules/creator-auswahl/castingCreatorVerknuepfung.js';
@@ -21,6 +22,19 @@ const zeile = {
   prio_1: true,
   zusage: true
 };
+
+function fakeSupabase(abfragen) {
+  window.supabase = {
+    from: () => ({
+      select: () => ({
+        or: (filter) => {
+          abfragen.push(filter);
+          return { limit: async () => ({ data: [max], error: null }) };
+        }
+      })
+    })
+  };
+}
 
 describe('eindeutigerCreator', () => {
   it('trifft die volle Instagram-URL ueber den Handle', () => {
@@ -75,22 +89,30 @@ describe('findCreatorByInstagram', () => {
   });
 
   it('sucht den Handle in der URL und nicht als exakten Feldwert', async () => {
-    let pattern = '';
-    window.supabase = {
-      from: () => ({
-        select: () => ({
-          ilike: (_column, value) => {
-            pattern = value;
-            return {
-              limit: async () => ({ data: [max], error: null })
-            };
-          }
-        })
-      })
-    };
+    const abfragen = [];
+    fakeSupabase(abfragen);
 
     const gefunden = await findCreatorByInstagram('https://www.instagram.com/blackm2.g87/');
-    expect(pattern).toBe('%blackm2.g87%');
+    expect(abfragen).toEqual(['instagram.ilike."%blackm2.g87%"']);
     expect(gefunden.id).toBe(max.id);
+  });
+});
+
+describe('ladeCreatorFuerHandles', () => {
+  afterEach(() => {
+    delete window.supabase;
+  });
+
+  it('fragt alle Handles in einer Abfrage statt je Handle einzeln', async () => {
+    const abfragen = [];
+    fakeSupabase(abfragen);
+
+    const handles = Array.from({ length: 45 }, (_, i) => `creator_${i}`);
+    const creators = await ladeCreatorFuerHandles([...handles, '@creator_0']);
+
+    expect(abfragen).toHaveLength(2);
+    expect(abfragen[0].split(',')).toHaveLength(40);
+    expect(abfragen[1]).toBe(handles.slice(40).map(h => `instagram.ilike."%${h}%"`).join(','));
+    expect(creators).toEqual([max]);
   });
 });

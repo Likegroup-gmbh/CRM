@@ -56,21 +56,21 @@ describe('BreadcrumbSystem Rework', () => {
   describe('Zyklus 2: setFromRoute für Detail-Seiten', () => {
     it('rendert Basis-Label + Platzhalter wenn ID übergeben', async () => {
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
 
       const items = container.querySelectorAll('.breadcrumb-item');
       expect(items).toHaveLength(2);
-      expect(items[0].textContent).toContain('Kampagne');
+      expect(items[0].textContent).toContain('Unternehmen');
       expect(items[1].textContent).toContain('...');
     });
 
     it('erster Crumb ist klickbar, zweiter nicht', async () => {
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
 
       const link = container.querySelector('.breadcrumb-link');
       expect(link).not.toBeNull();
-      expect(link.textContent).toContain('Kampagne');
+      expect(link.textContent).toContain('Unternehmen');
 
       const current = container.querySelector('.breadcrumb-current');
       expect(current).not.toBeNull();
@@ -91,7 +91,7 @@ describe('BreadcrumbSystem Rework', () => {
   describe('Zyklus 3: updateDetailLabel Happy Path', () => {
     it('ersetzt Platzhalter durch echten Entity-Namen', async () => {
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
       system.updateDetailLabel('Sommerkampagne 2025');
 
       const items = container.querySelectorAll('.breadcrumb-item');
@@ -105,7 +105,7 @@ describe('BreadcrumbSystem Rework', () => {
     it('ignoriert veralteten updateDetailLabel nach neuem setFromRoute', async () => {
       const system = await createBreadcrumbSystem();
 
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
       const staleNavId = system.navigationId;
 
       system.setFromRoute('auftrag', '456');
@@ -120,7 +120,7 @@ describe('BreadcrumbSystem Rework', () => {
 
     it('akzeptiert updateDetailLabel mit aktueller navigationId', async () => {
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
 
       system.updateDetailLabel('Sommerkampagne 2025', null, system.navigationId);
 
@@ -132,7 +132,7 @@ describe('BreadcrumbSystem Rework', () => {
   describe('Zyklus 5: updateDetailLabel mit Edit-Button', () => {
     it('rendert Edit-Button wenn canEdit true', async () => {
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
       system.updateDetailLabel('Sommerkampagne', { id: 'btn-edit-kampagne', canEdit: true });
 
       const editBtn = container.querySelector('.breadcrumb-edit-button');
@@ -142,7 +142,7 @@ describe('BreadcrumbSystem Rework', () => {
 
     it('rendert keinen Edit-Button wenn canEdit false', async () => {
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
       system.updateDetailLabel('Sommerkampagne', { id: 'btn-edit-kampagne', canEdit: false });
 
       const editBtn = container.querySelector('.breadcrumb-edit-button');
@@ -296,10 +296,10 @@ describe('BreadcrumbSystem Rework', () => {
 
     it('zeigt bekannte Labels sofort statt Platzhalter', async () => {
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', 'k1');
+      system.setFromRoute('unternehmen', 'k1');
       system.updateDetailLabel('Sommer');
       system.setFromRoute('creator', 'cr1');
-      system.setFromRoute('kampagne', 'k1');
+      system.setFromRoute('unternehmen', 'k1');
       expect(container.querySelector('.breadcrumb-current').textContent).toContain('Sommer');
     });
 
@@ -357,7 +357,7 @@ describe('BreadcrumbSystem Rework', () => {
     it('zeigt keinen Switcher ohne can_view', async () => {
       window.currentUser = null;
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
       expect(container.querySelector('.breadcrumb-switcher')).toBeNull();
       expect(container.querySelector('.breadcrumb-current')).not.toBeNull();
     });
@@ -365,22 +365,22 @@ describe('BreadcrumbSystem Rework', () => {
     it('macht den letzten Crumb zum Switcher auf der Detailseite', async () => {
       window.currentUser = { id: 'a', rolle: 'admin' };
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
       system.updateDetailLabel('Sommerkampagne 2025');
 
       const switcher = container.querySelector('.breadcrumb-switcher');
       expect(switcher).not.toBeNull();
       expect(switcher.textContent).toContain('Sommerkampagne 2025');
-      expect(container.querySelector('.breadcrumb-link')?.getAttribute('data-route')).toBe('/kampagne');
+      expect(container.querySelector('.breadcrumb-link')?.getAttribute('data-route')).toBe('/unternehmen');
     });
 
     it('behält den Switcher nach updateBreadcrumb', async () => {
       window.currentUser = { id: 'a', rolle: 'admin' };
       const system = await createBreadcrumbSystem();
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
       system.updateBreadcrumb([
-        { label: 'Kampagne', url: '/kampagne', clickable: true },
-        { label: 'Custom Name', url: '/kampagne/123', clickable: false }
+        { label: 'Unternehmen', url: '/unternehmen', clickable: true },
+        { label: 'Custom Name', url: '/unternehmen/123', clickable: false }
       ]);
       expect(container.querySelector('.breadcrumb-switcher')?.textContent).toContain('Custom Name');
     });
@@ -394,16 +394,16 @@ describe('BreadcrumbSystem Rework', () => {
       vi.restoreAllMocks();
     });
 
-    async function openKampagneSwitcher(system) {
+    async function openUnternehmenSwitcher(system) {
       window.currentUser = { id: 'a', rolle: 'admin' };
       vi.spyOn(breadcrumbSwitcher, 'loadSwitcherItems').mockResolvedValue({
         items: [
-          { id: '123', label: 'Sommerkampagne 2025', route: '/kampagne/123' },
-          { id: '456', label: 'Winterkampagne', route: '/kampagne/456' }
+          { id: '123', label: 'Sommerkampagne 2025', route: '/unternehmen/123' },
+          { id: '456', label: 'Winterkampagne', route: '/unternehmen/456' }
         ],
         error: null
       });
-      system.setFromRoute('kampagne', '123');
+      system.setFromRoute('unternehmen', '123');
       system.updateDetailLabel('Sommerkampagne 2025');
       container.querySelector('.breadcrumb-switcher').click();
       await vi.waitFor(() => {
@@ -413,7 +413,7 @@ describe('BreadcrumbSystem Rework', () => {
 
     it('öffnet das Portal mit Typeahead und markiert das aktuelle Item', async () => {
       const system = await createBreadcrumbSystem();
-      await openKampagneSwitcher(system);
+      await openUnternehmenSwitcher(system);
 
       expect(document.querySelector('.breadcrumb-switcher-portal')).not.toBeNull();
       expect(document.querySelector('.breadcrumb-switcher-input')).not.toBeNull();
@@ -423,7 +423,7 @@ describe('BreadcrumbSystem Rework', () => {
 
     it('sucht nach Debounce serverseitig', async () => {
       const system = await createBreadcrumbSystem();
-      await openKampagneSwitcher(system);
+      await openUnternehmenSwitcher(system);
 
       vi.useFakeTimers();
       const input = document.querySelector('.breadcrumb-switcher-input');
@@ -433,29 +433,29 @@ describe('BreadcrumbSystem Rework', () => {
       vi.useRealTimers();
 
       expect(breadcrumbSwitcher.loadSwitcherItems).toHaveBeenLastCalledWith({
-        segment: 'kampagne',
+        segment: 'unternehmen',
         query: 'winter',
-        context: expect.objectContaining({ segment: 'kampagne', id: '123' })
+        context: expect.objectContaining({ segment: 'unternehmen', id: '123' })
       });
     });
 
     it('navigiert auf einen anderen Eintrag', async () => {
       window.navigateTo = vi.fn();
       const system = await createBreadcrumbSystem();
-      await openKampagneSwitcher(system);
+      await openUnternehmenSwitcher(system);
 
       const winter = [...document.querySelectorAll('.breadcrumb-switcher-item')]
         .find((el) => el.textContent.includes('Winterkampagne'));
       winter.click();
 
-      expect(window.navigateTo).toHaveBeenCalledWith('/kampagne/456');
+      expect(window.navigateTo).toHaveBeenCalledWith('/unternehmen/456');
       expect(document.querySelector('.breadcrumb-switcher-portal')).toBeNull();
     });
 
     it('schließt nur, wenn der aktuelle Eintrag geklickt wird', async () => {
       window.navigateTo = vi.fn();
       const system = await createBreadcrumbSystem();
-      await openKampagneSwitcher(system);
+      await openUnternehmenSwitcher(system);
 
       document.querySelector('.breadcrumb-switcher-item.is-active').click();
       expect(window.navigateTo).not.toHaveBeenCalled();

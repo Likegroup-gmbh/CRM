@@ -3,7 +3,7 @@
 // Module liefern die offizielle Kette ihrer Seite; liegt ein Klickpfad vor
 // (breadcrumbTrail.js), wird die Seite an diesen Pfad gehängt.
 
-import { getRouteConfig } from './breadcrumbRoutes.js';
+import { getRouteConfig, leafInTitleRoot } from './breadcrumbRoutes.js';
 import { entityIcon } from './icons/entityIcons.js';
 import { icon } from '../core/icons/IconSystem.js';
 import { shouldEnableSwitcher } from './breadcrumbSwitcher.js';
@@ -83,7 +83,6 @@ export class BreadcrumbSystem {
     this.navigationId++;
     this._setEditButton(null);
     this._editLeaf = null;
-    this._leafInTitle = false;
     this._expanded = false;
     this._trail = Array.isArray(options.trail) ? options.trail : [];
 
@@ -92,11 +91,20 @@ export class BreadcrumbSystem {
     const config = getRouteConfig(segment, rolle);
     const url = `/${segment}`;
     const child = id ? config.children?.[id] : null;
-    this._switcherContext = (!child && shouldEnableSwitcher(segment, id, { action, isChild: Boolean(child) }))
+    // Titel-Seite (Kampagne, Produktion): Blatt und Wechsler stehen im Seitentitel. Schon
+    // beim Laden gilt das, sonst blitzen "..." und Switcher auf und verschwinden wieder.
+    const titleRoot = (id && id !== 'new' && !action && !child) ? leafInTitleRoot(segment) : null;
+    this._leafInTitle = Boolean(titleRoot);
+    this._switcherContext = (!child && !titleRoot && shouldEnableSwitcher(segment, id, { action, isChild: Boolean(child) }))
       ? { segment, id }
       : null;
 
-    if (child) {
+    if (titleRoot) {
+      this._official = [
+        { label: getRouteConfig(titleRoot, rolle).label, url: `/${titleRoot}`, clickable: true },
+        { label: PLACEHOLDER, url: `${url}/${id}`, clickable: false },
+      ];
+    } else if (child) {
       const childUrl = `${url}/${id}`;
       this._official = [
         { label: config.label, url, clickable: true },

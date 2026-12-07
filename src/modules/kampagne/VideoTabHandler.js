@@ -11,6 +11,7 @@ import { naechstesFormat } from './upload/uploadFormat.js';
 import { VIDEO_KINDS, videoTabInhaltHtml } from './videoTabRender.js';
 import { chipAenderung, dateienAufnehmen, rundeSetzen } from './videoTabQueue.js';
 import { deleteExistingAsset, loadExistingVideoAssets, replaceMitDatei } from './videoTabExisting.js';
+import { FINAL_FELD, finalLoesen, finalSetzen, istSpiegel } from './videoTabFinal.js';
 
 export class VideoTabHandler {
   constructor(drawer) {
@@ -24,6 +25,7 @@ export class VideoTabHandler {
     this._existingAssets = [];
     this._geladen = false;
     this._zielRunde = null;
+    this._finalHinweis = '';
     this._posterSpeicher = createPosterSpeicher();
     this._vorschau = createLokaleVorschau(q => this._vorschauFertig(q));
     this._paneInit();
@@ -33,7 +35,8 @@ export class VideoTabHandler {
   // Video-Uploads laufen im Hintergrund und blockieren das Schließen nicht
   get isUploading() { return false; }
 
-  get anzahl() { return this._existingAssets.length; }
+  // Verweise der Finalen Version (Als final) sind keine eigenen Dateien
+  get anzahl() { return this._existingAssets.filter(a => !istSpiegel(a)).length; }
 
   reset() {
     this._queueLeeren();
@@ -41,6 +44,7 @@ export class VideoTabHandler {
     this._existingVersions = [];
     this._geladen = false;
     this._zielRunde = null;
+    this._finalHinweis = '';
     this._paneInit();
     this.abmelden();
     window.removeEventListener(UPLOAD_EVENTS.VIDEO_DONE, this._onVideoDoneBound);
@@ -82,7 +86,8 @@ export class VideoTabHandler {
   _footerZustand() {
     return this._footerStandard({
       aktiv: hatAktiveJobs(this.drawer.videoId, VIDEO_KINDS),
-      frisch: this._existingAssets.filter(a => this._istFrisch(a)).length,
+      frisch: this._existingAssets.filter(a => !istSpiegel(a) && this._istFrisch(a)).length,
+      hinweis: this._finalHinweis,
     });
   }
 
@@ -114,6 +119,8 @@ export class VideoTabHandler {
       this._waehlen({ ersetzen: el.dataset.id, versionNumber: parseInt(el.dataset.version, 10) || 1, variantName: el.dataset.variant || '' });
     } else if (name === 'finale-waehlen') {
       this._waehlen({ isFinal: true, variantName: el.dataset.variante });
+    } else if (name === 'final-loesen') {
+      finalLoesen(this, el.dataset.id);
     } else if (name === 'runde-starten') {
       rundeSetzen(this, max + 1);
     } else if (name === 'runde-zurueck') {
@@ -121,8 +128,9 @@ export class VideoTabHandler {
     }
   }
 
-  _wechsel(el) {
-    chipAenderung(this, el);
+  _wechsel(detail) {
+    if (detail.field === FINAL_FELD) finalSetzen(this, detail.itemId, detail.value);
+    else chipAenderung(this, detail);
   }
 
   _ersetzenMitDatei(ziel, file) {
@@ -156,6 +164,7 @@ export class VideoTabHandler {
     });
     this._eigeneJobs.add(jobId);
     this._seit ||= Date.now();
+    this._finalHinweis = '';
     bereit.forEach(vorschauFreigeben);
     this._queue = this._queue.filter(q => !istBereit(q));
     this._rendern();

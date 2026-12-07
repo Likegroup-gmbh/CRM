@@ -134,16 +134,16 @@ export class BilderTabHandler {
     this._rendern();
   }
 
-  _wechsel(el) {
-    if (el.matches('.existing-image-video-select')) {
-      assignImageToVideo(this, el.dataset.id, el.value || null, el);
+  _wechsel({ field, itemId, value }) {
+    if (field === 'bilder-video-select') {
+      assignImageToVideo(this, itemId, value || null);
       return;
     }
-    if (!el.matches('.bilder-version-select')) return;
-    const q = this._queue[Number(el.dataset.idx)];
+    if (field !== 'bilder-version-select') return;
+    const q = this._queue[Number(itemId)];
     if (!q) return;
-    if (el.value === 'final') Object.assign(q, { isFinal: true, versionNumber: 1, variantName: STILL_FINAL_VARIANT });
-    else Object.assign(q, { isFinal: false, versionNumber: parseInt(el.value, 10) || 1, variantName: '' });
+    if (value === 'final') Object.assign(q, { isFinal: true, versionNumber: 1, variantName: STILL_FINAL_VARIANT });
+    else Object.assign(q, { isFinal: false, versionNumber: parseInt(value, 10) || 1, variantName: '' });
     this._rendern();
   }
 

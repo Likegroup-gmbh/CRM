@@ -168,7 +168,9 @@ export class AuthService {
           if (!boot) {
             window.setupHeaderUI?.();
             window.navigationSystem?.init?.();
-            window.actionsDropdown?.init?.();
+            // Frischer Login ohne Reload: der Boot hat die globalen Dienste (Dropdowns,
+            // Submit-Schutz, ...) nicht gestartet. Läuft nur beim ersten Mal.
+            window.startAppServices?.();
             window.bulkActionSystem?.init?.();
           }
 

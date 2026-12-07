@@ -10,7 +10,7 @@ import {
   DEAKTIVIERTE_SPALTEN,
   ANKER_ALIASE
 } from './sourcingSpaltenKatalog.js';
-import { renderAddSection, renderCastingActions, renderCastingViewTools, renderItemsTable, updateStickyHeights } from './castingTableRender.js';
+import { renderAddSection, renderCastingActions, renderCastingMenu, renderCastingSeitenAktionen, renderCastingViewTools, renderItemsTable, updateStickyHeights } from './castingTableRender.js';
 import { CreatorAuswahlAddDrawer } from './CreatorAuswahlAddDrawer.js';
 import { EntityCustomColumnsManager } from '../../core/customColumns/EntityCustomColumnsManager.js';
 import { mitPlattformenDerEintraege } from './sourcingSpaltenSichtbarkeit.js';
@@ -24,8 +24,9 @@ import { castingDetailProfilAbrufMethods } from './CastingDetailProfilAbruf.js';
 import { castingDetailZeilenStatusMethods } from './CastingDetailZeilenStatus.js';
 import { castingDetailLinksMethods } from './CastingDetailLinks.js';
 import { castingDetailBulkMethods } from './CastingDetailBulk.js';
-import { handleCastingRealtime, rerenderUnlessTyping } from './castingRealtime.js';
+import { subscribeCastingRealtime } from './castingRealtime.js';
 import { castingDetailQuickAddMethods } from './CastingDetailQuickAdd.js';
+import { castingAddLeisteMethods } from './castingAddLeiste.js';
 import { castingExcelImportMethods } from './castingExcelImport.js';
 import { castingDetailSpaltenMethods } from './CastingDetailSpalten.js';
 import { parseTeilbereiche } from './castingKategorien.js';
@@ -40,6 +41,7 @@ export class CreatorAuswahlDetail {
     this.root = null;
     this.chromeRoot = null;
     this.viewRoot = null;
+    this.menuRoot = null;
     this.embedded = false;
     this.liste = null;
     this.items = [];
@@ -73,9 +75,9 @@ export class CreatorAuswahlDetail {
     return this.root || window.content;
   }
 
-  // Eingebettet liegen Aktionen (chromeRoot) und Suche/Filter (viewRoot) außerhalb von root.
+  // Eingebettet liegen Aktionen (chromeRoot), Suche/Filter (viewRoot) und ⋯-Menü (menuRoot) außerhalb von root.
   _roots() {
-    return [this._getRoot(), this.chromeRoot, this.viewRoot].filter(Boolean);
+    return [this._getRoot(), this.chromeRoot, this.viewRoot, this.menuRoot].filter(Boolean);
   }
 
   _q(selector) {
@@ -119,7 +121,7 @@ export class CreatorAuswahlDetail {
     showCastingKategorienDrawer(this);
   }
 
-  async init(listeId, { root, chromeRoot, viewRoot, embedded, prefetched } = {}) {
+  async init(listeId, { root, chromeRoot, viewRoot, menuRoot, embedded, prefetched } = {}) {
     // Die Standalone-Route nutzt eine Singleton-Instanz: ohne Reset waere jedes
     // destroy() nach dem ersten Verlassen ein No-op.
     this._tornDown = false;
@@ -132,6 +134,7 @@ export class CreatorAuswahlDetail {
     this.root = root || window.content;
     this.chromeRoot = chromeRoot || null;
     this.viewRoot = viewRoot || null;
+    this.menuRoot = menuRoot || null;
     this.embedded = !!embedded;
     this.isKunde = window.isKunde();
     this.searchQuery = '';
@@ -148,12 +151,13 @@ export class CreatorAuswahlDetail {
       if (veraltet()) return;
       this.liste = liste;
       this.items = items;
-      this.bewerbungen = this.isKunde ? [] : await loadBewerbungen(listeId);
+      const [bewerbungen] = await Promise.all([
+        this.isKunde ? [] : loadBewerbungen(listeId),
+        this._ladeFreigegebeneCreatorIds(),
+        this.vorschlagPanel.vorladen(listeId)
+      ]);
       if (veraltet()) return;
-      await this._verknuepfeBekannteCreator();
-      if (veraltet()) return;
-      await this._ladeFreigegebeneCreatorIds();
-      if (veraltet()) return;
+      this.bewerbungen = bewerbungen;
 
       this.loadColumnVisibilitySettings();
 
@@ -171,6 +175,7 @@ export class CreatorAuswahlDetail {
       if (veraltet()) return;
       this.bindEvents();
       this._subscribeRealtime();
+      this._verknuepfeBekannteCreator(veraltet);
     } catch (error) {
       console.error('Fehler beim Laden:', error);
       if (veraltet()) return;
@@ -189,34 +194,10 @@ export class CreatorAuswahlDetail {
   // Eigener Cleanup: bindEvents leert _boundEventListeners bei jedem Neuzeichnen.
   _subscribeRealtime() {
     this._unsubscribeRealtime();
-    if (!window.supabase?.channel || !this.listeId) return;
     const listeId = this.listeId;
-    const onItem = (payload) => handleCastingRealtime(this, payload, {
+    this._realtimeCleanup = subscribeCastingRealtime(this, {
       loadItems: () => creatorAuswahlService.getItems(listeId)
-    }).catch(err => console.warn('Casting-Realtime fehlgeschlagen:', err));
-
-    const channel = window.supabase
-      .channel(`casting-items-${listeId}`)
-      .on('postgres_changes', {
-        event: 'INSERT', schema: 'public', table: 'creator_auswahl_items',
-        filter: `creator_auswahl_id=eq.${listeId}`
-      }, onItem)
-      .on('postgres_changes', {
-        event: 'UPDATE', schema: 'public', table: 'creator_auswahl_items',
-        filter: `creator_auswahl_id=eq.${listeId}`
-      }, onItem)
-      // DELETE laesst sich nicht nach Nicht-PK-Spalten filtern. Fremde IDs fallen
-      // in handleCastingRealtime raus.
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'creator_auswahl_items' }, onItem)
-      .subscribe();
-    const releaseValues = this.customColumns.subscribeValues({
-      root: () => this._getRoot(),
-      onRerender: () => rerenderUnlessTyping(this)
     });
-    this._realtimeCleanup = () => {
-      window.supabase.removeChannel(channel);
-      releaseValues();
-    };
   }
 
   _unsubscribeRealtime() {
@@ -257,15 +238,17 @@ export class CreatorAuswahlDetail {
 
   // Bestehende Zeilen ohne creator_id: gleicher Handle wie ein Creator
   // setzt die Verknuepfung, damit der Punkt am Bild gruen wird.
-  async _verknuepfeBekannteCreator() {
+  // Laeuft nach dem ersten Render; neu gezeichnet wird nur bei Treffern.
+  async _verknuepfeBekannteCreator(veraltet = () => false) {
     if (this.isKunde || !this._canSourcing('edit')) return;
     try {
       const links = await verknuepfeOffeneEintraege(
         this.items,
         (id, updates) => creatorAuswahlService.updateItem(id, updates)
       );
-      const text = verknuepfungsText(links);
-      if (text) window.toastSystem?.show(text, 'success');
+      if (!links.length || veraltet()) return;
+      this.rerenderTable();
+      window.toastSystem?.show(verknuepfungsText(links), 'success');
     } catch (error) {
       console.error('Creator-Verknüpfung fehlgeschlagen:', error);
     }
@@ -304,7 +287,10 @@ export class CreatorAuswahlDetail {
       kundenCallActive: this.kundenCallActive,
       teilbereiche: this.getTeilbereiche(),
       customManager: this.customColumns,
-      actionsOnly: this.embedded
+      actionsOnly: this.embedded,
+      // Eigene Werkzeugleiste und Topbar des Produktionsflows: Teilen und Spalten als Buttons
+      imFlow: this._imFlow(),
+      addLeisteOffen: this._addLeisteOffen()
     };
   }
 
@@ -318,7 +304,8 @@ export class CreatorAuswahlDetail {
     if (this.embedded && this.chromeRoot) {
       if (this.viewRoot) {
         this.viewRoot.innerHTML = renderCastingViewTools(ctx);
-        this.chromeRoot.innerHTML = renderCastingActions(ctx);
+        this.chromeRoot.innerHTML = renderCastingActions(ctx) + (this.menuRoot ? '' : renderCastingMenu(ctx));
+        if (this.menuRoot) this.menuRoot.innerHTML = renderCastingSeitenAktionen(ctx) + renderCastingMenu(ctx);
       } else {
         this.chromeRoot.innerHTML = renderAddSection(ctx);
       }
@@ -382,6 +369,7 @@ Object.assign(
   castingDetailLinksMethods,
   castingDetailBulkMethods,
   castingDetailQuickAddMethods,
+  castingAddLeisteMethods,
   castingExcelImportMethods,
   castingDetailSpaltenMethods,
   castingDetailFreigabeMethods

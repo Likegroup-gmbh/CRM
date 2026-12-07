@@ -10,11 +10,15 @@ import {
   renderKampagneHeaderActions,
   renderProduktionHeaderActions
 } from '../modules/kampagne/kampagneHeaderActions.js';
+import { renderWerkzeugAktionen } from '../modules/kampagne/kampagneWerkzeugleiste.js';
 
-function chrome(html, tab) {
+function block(html, klasse, tab) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  return doc.querySelector(`.kampagne-tab-chrome[data-chrome="${tab}"]`);
+  return doc.querySelector(`.${klasse}[data-chrome="${tab}"]`);
 }
+
+const chrome = (html, tab) => block(html, 'kampagne-tab-chrome', tab);
+const aktionen = (tab) => block(renderWerkzeugAktionen({}, []), 'kampagne-tab-aktionen', tab);
 
 describe('Topbar-Slot der Seite', () => {
   beforeEach(() => {
@@ -76,15 +80,17 @@ describe('Aktionen von Kampagne und Produktion', () => {
     expect(buttons[1].classList.contains('mdc-btn--secondary')).toBe(false);
   });
 
-  it('Kooperationen: ein Primär, Platzhalter, Teilen und Tabelle im ⋯-Overflow', () => {
+  it('Kooperationen: Primär in der Werkzeugleiste, Teilen als Ghost, Platzhalter im ⋯ der Topbar', () => {
     const block = chrome(renderProduktionHeaderActions({}), 'kooperationen');
     const menu = block.querySelector('.toolbar-menu');
 
-    expect(block.firstElementChild.id).toBe('btn-new-kooperation');
+    expect(aktionen('kooperationen').querySelector('#btn-new-kooperation')).not.toBeNull();
+    expect(block.querySelector('#btn-new-kooperation')).toBeNull();
     expect(menu.querySelector('.actions-toggle use').getAttribute('href')).toBe('#crm-icon-ellipsis-horizontal');
     expect(menu.querySelector('#btn-new-platzhalter').textContent).toContain('Platzhalter anlegen');
-    expect(menu.querySelector('#btn-share-kampagne')).not.toBeNull();
-    expect(menu.querySelector('#btn-column-visibility')).not.toBeNull();
+    expect(block.querySelector('#btn-share-kampagne').classList.contains('mdc-btn--ghost')).toBe(true);
+    expect(menu.querySelector('#btn-share-kampagne')).toBeNull();
+    expect(menu.querySelector('#btn-column-visibility')).toBeNull();
     expect(block.querySelector('#btn-download-finale')).toBeNull();
   });
 
@@ -94,26 +100,30 @@ describe('Aktionen von Kampagne und Produktion', () => {
     window.canFeature = () => false;
     const block = chrome(renderProduktionHeaderActions({}), 'kooperationen');
 
-    expect(block.querySelector('.toolbar-menu')).toBeNull();
-    expect(block.querySelector('#btn-new-kooperation')).toBeNull();
+    expect(block.querySelector('.toolbar-menu:not(.toolbar-menu--produktion)')).toBeNull();
+    expect(aktionen('kooperationen').querySelector('#btn-new-kooperation')).toBeNull();
   });
 
-  it('gibt jedem Tab mit Aktionen einen Block, Casting, Konzepte, Produkte und Personas einen Slot', () => {
+  it('gibt jedem Tab einen Topbar-Block, Menü-Slots in der Topbar, Aktions-Slots in der Werkzeugleiste', () => {
     const html = renderProduktionHeaderActions({});
-    for (const tab of ['briefing', 'skripte', 'vertraege', 'auswertung']) {
+    for (const tab of ['budget', 'briefing', 'skripte', 'vertraege', 'videos', 'auswertung']) {
       expect(chrome(html, tab), tab).not.toBeNull();
     }
-    expect(chrome(html, 'casting').querySelector('#kampagne-casting-tools')).not.toBeNull();
-    expect(chrome(html, 'konzepte').querySelector('#kampagne-konzept-tools')).not.toBeNull();
-    expect(chrome(html, 'produkte').querySelector('#kampagne-produkte-tools')).not.toBeNull();
-    expect(chrome(html, 'personas').querySelector('#kampagne-personas-tools')).not.toBeNull();
+    expect(chrome(html, 'casting').querySelector('#kampagne-casting-menu')).not.toBeNull();
+    expect(chrome(html, 'konzepte').querySelector('#kampagne-konzept-menu')).not.toBeNull();
+    expect(chrome(html, 'produkte').querySelector('#kampagne-produkte-menu')).not.toBeNull();
+    expect(html).not.toContain('-tools');
+    expect(aktionen('casting').querySelector('#kampagne-casting-tools')).not.toBeNull();
+    expect(aktionen('konzepte').querySelector('#kampagne-konzept-tools')).not.toBeNull();
+    expect(aktionen('produkte').querySelector('#kampagne-produkte-tools')).not.toBeNull();
+    expect(aktionen('personas').querySelector('#kampagne-personas-tools')).not.toBeNull();
   });
 
-  it('Briefing: Kunde einladen sekundär vor Briefing anlegen', () => {
-    const block = chrome(renderProduktionHeaderActions({}), 'briefing');
-    const actions = [...block.querySelectorAll('[data-create-action]')].map(b => b.dataset.createAction);
+  it('Briefing: Kunde einladen in der Topbar, Briefing anlegen in der Werkzeugleiste', () => {
+    const erstellt = (el) => [...el.querySelectorAll('[data-create-action]')].map(b => b.dataset.createAction);
 
-    expect(actions).toEqual(['kundeEinladen', 'briefing']);
+    expect(erstellt(chrome(renderProduktionHeaderActions({}), 'briefing'))).toEqual(['kundeEinladen']);
+    expect(erstellt(aktionen('briefing'))).toEqual(['briefing']);
   });
 
   describe('Produktion im ⋯-Menü', () => {
@@ -131,7 +141,7 @@ describe('Aktionen von Kampagne und Produktion', () => {
 
       expect(titel(menu)).toEqual(['Kooperationen', 'Produktion']);
       expect(eintraege(menu)).toEqual([
-        'Platzhalter anlegen', 'Teilen', 'Tabelle anpassen',
+        'Platzhalter anlegen',
         'Name bearbeiten', 'Produktionsbudget anpassen', 'Löschen'
       ]);
       expect(menu.querySelector('[data-action="produktion-name"]').dataset.id).toBe('p1');
@@ -147,7 +157,7 @@ describe('Aktionen von Kampagne und Produktion', () => {
 
     it('Tabs ohne eigenes Menü bekommen ein ⋯ nur mit „Produktion“', () => {
       const html = renderProduktionHeaderActions({ produktion });
-      for (const tab of ['briefing', 'vertraege', 'produkte', 'personas']) {
+      for (const tab of ['briefing', 'vertraege', 'produkte', 'personas', 'budget', 'videos']) {
         const menu = chrome(html, tab).querySelector('.toolbar-menu--produktion');
         expect(titel(menu), tab).toEqual(['Produktion']);
         expect(eintraege(menu), tab).toEqual(['Name bearbeiten', 'Produktionsbudget anpassen', 'Löschen']);
@@ -183,11 +193,15 @@ describe('Aktionen von Kampagne und Produktion', () => {
     });
   });
 
-  it('Auswertung: Freigabe gesperrt, Exporte im Overflow', () => {
+  it('Auswertung: Freigabe und Teilen gesperrt, Exporte im ⋯ der Topbar', () => {
     const block = chrome(renderProduktionHeaderActions({}), 'auswertung');
     const items = [...block.querySelectorAll('.actions-dropdown .action-item')].map(b => b.textContent.trim());
+    const teilen = block.querySelector('.mdc-btn--ghost');
 
-    expect(block.textContent).toContain('Für Kunden freigeben');
-    expect(items).toEqual(['CSV', 'PDF', 'Teilen']);
+    expect(block.textContent).not.toContain('Für Kunden freigeben');
+    expect(aktionen('auswertung').querySelector('button[disabled]').textContent).toContain('Für Kunden freigeben');
+    expect(teilen.textContent.trim()).toBe('Teilen');
+    expect(teilen.disabled).toBe(true);
+    expect(items).toEqual(['CSV', 'PDF']);
   });
 });

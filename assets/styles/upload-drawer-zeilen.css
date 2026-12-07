@@ -23,7 +23,9 @@
 .ud-zeile--leer .ud-zeile__name { color: var(--text-tertiary); }
 
 .ud-zeile.is-loeschen,
-.ud-kachel.is-loeschen { opacity: 0.4; pointer-events: none; }
+.ud-kachel.is-loeschen,
+.ud-zeile.is-beschaeftigt,
+.ud-kachel.is-beschaeftigt { opacity: 0.4; pointer-events: none; }
 
 .ud-vorschau {
   position: relative;

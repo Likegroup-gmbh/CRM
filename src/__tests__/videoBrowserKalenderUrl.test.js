@@ -14,14 +14,15 @@ describe('Kalender im Videos-Tab: URL', () => {
     expect(kalenderFromSearch(qs)).toEqual(DEFAULT_KALENDER);
   });
 
-  it('schreibt Umfang, Modus und Datum und liest sie zurück', () => {
-    const state = { umfang: 'kampagne', modus: 'woche', datum: '2026-11-16' };
+  it('schreibt Umfang, Modus, Datum und Dichte und liest sie zurück', () => {
+    const state = { umfang: 'kampagne', modus: 'woche', datum: '2026-11-16', dichte: 'kompakt' };
     const qs = kalenderToSearch('', state);
+    expect(qs).toContain('dichte=kompakt');
     expect(kalenderFromSearch(qs)).toEqual(state);
   });
 
   it('fällt bei unbekannten Werten auf den Standard zurück', () => {
-    expect(kalenderFromSearch('?ansicht=kalender&umfang=alles&modus=jahr&datum=morgen')).toEqual(DEFAULT_KALENDER);
+    expect(kalenderFromSearch('?ansicht=kalender&umfang=alles&modus=jahr&datum=morgen&dichte=riesig')).toEqual(DEFAULT_KALENDER);
     expect(kalenderFromSearch('?ansicht=showcase')).toBeNull();
   });
 

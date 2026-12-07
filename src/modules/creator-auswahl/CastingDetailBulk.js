@@ -48,7 +48,9 @@ export function renderBulkBar() {
         else if (name === 'konzept') this.handleKonzeptEinholen(Array.from(this.selectedItems));
         else if (name === 'delete') this.handleBulkDelete();
       },
-      onDeselect: () => this.clearSelection()
+      onDeselect: () => this.clearSelection(),
+      // X oben rechts nur im Flow, dort gibt der Button „Creator hinzufügen“ die Leiste zurück
+      onIdleClose: this._imFlow() ? () => this.schliesseAddLeiste() : null
     });
   }
 
@@ -60,6 +62,7 @@ export function renderBulkBar() {
   ].join('');
 
   const kannAnlegen = !this.isKunde && this._canSourcing('create');
+  this.selectionBar.setIdleOpen(this._addLeisteOffen());
   this.selectionBar.mount(`
     <select class="bulk-kategorie-select" id="sourcing-bulk-kategorie">
       ${kategorieOptions}

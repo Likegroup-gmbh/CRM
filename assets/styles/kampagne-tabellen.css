@@ -7,8 +7,9 @@
    - Die Tabelle ist border-collapse: separate: eine kollabierte Tabelle
      zeichnet ihre Borders nicht an sticky Zellen mit, deshalb wurden dort
      bisher Schatten in Grautoenen verwendet.
-   - Jede Zelle zeichnet nur border-right + border-bottom. Die Oberkante liefert,
-     was ueber der Tabelle steht, die Linkskante der Seitenrand.
+   - Jede Datenzelle zeichnet nur border-right + border-bottom. Die Linkskante
+     liefert der Seitenrand. Der Spaltenkopf zeichnet zusaetzlich border-top
+     und liegt auf --gray-50.
    Die Videos-Tabelle (.kooperation-video-grid) hat dasselbe System in tabellen.css.
    ========================================================================== */
 
@@ -31,14 +32,30 @@
   border-right: none;
 }
 
-/* Kopfzeile: die Linie darunter ist die Border der Zelle, kein Schatten.
+/* Kopfzeile: grauer Grund, Linie oben und unten.
    Eigene Regel, weil .table-container .data-table thead th (tables.css) sonst
-   mit border-bottom-style: hidden und Schatten gewinnt. */
+   mit weissem Grund, border-top: none, border-bottom-style: hidden und Schatten
+   gewinnt. Sticky-Spalten setzen dort background: white bei gleicher Spezifitaet;
+   diese Datei kommt danach, deshalb gilt der graue Grund auch fuer Creator,
+   Aktionen und die wiederholten Koepfe unter einer Kategorie. */
 .kampagne-detail-body .data-table thead th,
 .kampagne-detail-body .data-table tbody tr.kategorie-col-header-row > th,
 .kampagne-detail-body .data-table thead:has(+ tbody > .category-header-row:first-child) th {
   box-shadow: none;
+  background: var(--gray-50);
+  border-top: 1px solid var(--border-primary);
   border-bottom: 1px solid var(--border-primary);
+}
+
+/* Kategoriezeile sitzt direkt auf dem Spaltenkopf. Ihre Unterkante wuerde sich
+   mit dessen border-top zu 2px addieren (border-collapse: separate). */
+.kampagne-detail-body .data-table tr.kategorie-header-row:has(+ tr.kategorie-col-header-row) > td {
+  border-bottom: none;
+}
+
+.kampagne-detail-body .creator-pool-table tbody tr.kategorie-col-header-row:hover,
+.kampagne-detail-body .creator-pool-table tbody tr.kategorie-col-header-row:hover > th {
+  background: var(--gray-50);
 }
 
 /* Erste fixierte Spalte in scrollbaren Detail-Tabellen: Trenner ist ihr border-right */

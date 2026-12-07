@@ -8,6 +8,7 @@
 // mit data-filter-id), Änderungen kommen als normales change-Event an.
 
 import { icon } from '../icons/IconSystem.js';
+import { HAKEN_ICON } from '../components/tableSelectRender.js';
 
 const SEARCH_FROM = 8;
 const SUMMARY_NAMES = 2;
@@ -67,8 +68,8 @@ export function renderFilterSelect(filter, value, options, { name = '' } = {}) {
         </label>`).join('')
     : [...(filter.noEmpty ? [] : [{ value: '', label: emptyLabel }]), ...items].map((opt) => `
         <button type="button" class="table-select__item filter-select__item" role="option" data-value="${esc(opt.value)}" aria-selected="${opt.value === single}">
+          <span class="table-select__haken filter-select__check">${HAKEN_ICON}</span>
           <span class="table-select__item-label">${esc(opt.label)}</span>
-          <span class="filter-select__check">${icon('check-filled')}</span>
         </button>`).join('');
 
   const domId = filter.id ? `filter-select-${filter.id}` : '';

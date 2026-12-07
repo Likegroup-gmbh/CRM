@@ -34,6 +34,9 @@ import '../assets/styles/domain-profile.css';
 import '../assets/styles/betreuung.css';
 import '../assets/styles/profile-secondary-nav.css';
 import '../assets/styles/domain-calendar.css';
+import '../assets/styles/calendar-band.css';
+import '../assets/styles/kampagne-kalender.css';
+import '../assets/styles/kampagne-kalender-weitere.css';
 import '../assets/styles/domain-queue.css';
 import '../assets/styles/domain-projekt.css';
 import '../assets/styles/domain-education.css';
@@ -42,6 +45,7 @@ import '../assets/styles/global-search.css';
 import '../assets/styles/dashboard.css';
 import '../assets/styles/addresses.css';
 import '../assets/styles/tabellen.css';
+import '../assets/styles/produktion-zonen.css';
 import '../assets/styles/casting-link-zelle.css';
 import '../assets/styles/kampagne-tabellen.css';
 import '../assets/styles/kooperationstabelle-zellen.css';
@@ -85,6 +89,7 @@ import '../assets/styles/regelwerk-dokument.css';
 import '../assets/styles/briefing-doc.css';
 import '../assets/styles/anschreiben.css';
 import '../assets/styles/casting-formate.css';
+import '../assets/styles/tabellen-seitenrand.css';
 import '../assets/styles/upload-drawer.css';
 import '../assets/styles/upload-drawer-zeilen.css';
 import '../assets/styles/upload-drawer-raster.css';
@@ -150,8 +155,6 @@ import { rechnungList } from './modules/rechnung/RechnungList.js';
 import { rechnungDetail } from './modules/rechnung/RechnungDetail.js';
 import { actionsDropdown } from './core/ActionsDropdown.js';
 import { splitButton } from './core/components/SplitButton.js';
-import { hoverToolbar } from './core/hoverToolbar/HoverToolbar.js';
-import { tableSelect } from './core/components/TableSelect.js';
 import { mitarbeiterList } from './modules/admin/MitarbeiterList.js';
 import { mitarbeiterDetail } from './modules/admin/MitarbeiterDetail.js';
 import { kundenList } from './modules/admin/KundenList.js';
@@ -163,7 +166,6 @@ import { AvatarBubbles } from './core/components/AvatarBubbles.js';
 import { dashboardModule } from './modules/dashboard/DashboardModule.js';
 import { breadcrumbSystem } from './core/BreadcrumbSystem.js';
 import { navigateBack } from './core/breadcrumbTrail.js';
-import { TaskDetailDrawer } from './modules/tasks/TaskDetailDrawer.js';
 import { taskListPage } from './modules/tasks/TaskListPage.js';
 import { tabellenModule } from './modules/tabellen/TabellenModule.js';
 import { strategieList } from './modules/strategie/StrategieList.js';
@@ -190,16 +192,14 @@ import { sharesAdminPage } from './modules/shares/SharesAdminPage.js';
 import { kiUsagePage } from './modules/ki-usage/KiUsagePage.js';
 import './core/components/ShareListDrawer.js';
 import './modules/skripte/SkriptPaketDrawer.js';
-import { globalSearch } from './core/components/GlobalSearch.js';
-import { backgroundUploadPanel } from './core/components/BackgroundUploadPanel.js';
-import { backgroundUploadService } from './core/BackgroundUploadService.js';
+// Globale Dienste der eingeloggten App (Dropdowns, Submit-Schutz, ...), einmal pro Seitenaufruf
+import { startAppServices } from './core/appShell.js';
 // Zentrales Bestätigungs-Modal (side-effect Import, hängt window.confirmationModal an)
 import './core/ConfirmationModal.js';
 // Duplicate Checker für Creator, Marke, Unternehmen
 import { DuplicateChecker } from './core/validation/DuplicateChecker.js';
 // SubmitGuard für globalen Doppelklick-Schutz + Navigation
 import { submitGuard } from './core/SubmitGuard.js';
-import { enableManualScrollRestoration } from './core/NavigationScroll.js';
 import { parseAuthCallbackParams, isPasswordRecoveryCallback, buildPasswordResetUrl } from './auth/authCallbackParams.js';
 import './modules/kooperation/kooperationFromKampagne.js';
 // App Service Locator
@@ -511,46 +511,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Icon-Sprite einmal mounten, bevor Navigation/Tabs Icons referenzieren
     ensureSpriteMounted();
 
-    // Globale Suche (nur für Mitarbeiter/Admin) – vor Navigation, damit Sidebar-Button sichtbar ist
-    window.globalSearch = globalSearch;
-    document.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        if (window.globalSearch?.isAllowed?.()) window.globalSearch.open();
-      }
-    });
-    
+    // Globale Dienste (Suche, Dropdowns, Submit-Schutz, ...) vor der Sidebar.
+    // Nach einem Login per Formular startet AuthService sie über dieselbe Funktion.
+    startAppServices();
+
     // Navigation initialisieren
     navigationSystem.init();
-
-    // Background Upload Panel (global, rechts unten)
-    backgroundUploadPanel.init();
-    window.backgroundUploadService = backgroundUploadService;
-    
-    // ActionsDropdown initialisieren
-    actionsDropdown.init();
-    splitButton.init();
-
-    // Hover-Toolbars in Tabellenzellen (data-hover-toolbar)
-    hoverToolbar.init();
-
-    // Table-Select (Spaltentyp "Select" in Tabellenzellen)
-    tableSelect.init();
-    
-    // BulkActionSystem initialisieren
-    bulkActionSystem.init();
-    
-    // TaskDetailDrawer initialisieren (global)
-    const taskDetailDrawer = new TaskDetailDrawer();
-    taskDetailDrawer.bindEvents();
-    window.taskDetailDrawer = taskDetailDrawer;
-    
-    // BreadcrumbSystem initialisieren
-    breadcrumbSystem.init();
-    
-    // SubmitGuard initialisieren (globaler Doppelklick-Schutz + Navigation)
-    submitGuard.init();
-    enableManualScrollRestoration();
     
     // App anzeigen
     window.appRoot.style.display = '';
@@ -660,3 +626,6 @@ window.handleLogout = async () => {
 
 // Nach Login und Profiländerung: Avatar, E-Mail und Menüpunkte unten in der Sidebar auffrischen
 window.setupHeaderUI = () => navigationSystem.renderUserMenu();
+
+// Nach Login per Formular (kein Reload): die Dienste, die der Boot sonst startet
+window.startAppServices = startAppServices;

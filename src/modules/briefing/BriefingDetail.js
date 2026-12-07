@@ -11,6 +11,7 @@ import { loadBriefingProduktDetails } from './BriefingProdukte.js';
 import { BRIEFING_SPALTEN } from './briefingSpalten.js';
 import { backTarget } from '../../core/breadcrumbTrail.js';
 import { formatBriefingWert } from './briefingWertAnzeige.js';
+import { fuelleBriefingWerkzeuge, leereBriefingWerkzeuge, renderBriefingWerkzeuge } from './briefingWerkzeuge.js';
 export class BriefingDetail {
   constructor() {
     this.briefingId = null;
@@ -24,6 +25,9 @@ export class BriefingDetail {
     this._onDuplicated = null;
     this._duplicating = false;
     this._destroyed = false;
+    // Slots der Produktionsseite für die Aktionen (Werkzeugleiste, Topbar); ohne sie steht die Leiste im Dokument.
+    this.chrome = null;
+    this._chromeGefuellt = false;
   }
 
   get embedded() {
@@ -48,14 +52,15 @@ export class BriefingDetail {
    * Kein Headline, kein Breadcrumb, kein Modul-Check: die Seite gehört dem Host.
    * @param {HTMLElement} host
    * @param {string} briefingId
-   * @param {{ onDeleted?: Function, onDuplicated?: Function }} [opts]
+   * @param {{ onDeleted?: Function, onDuplicated?: Function, chrome?: { ansicht?: Element, werkzeuge?: Element, teilen?: Element, menu?: Element } }} [opts]
    */
-  async mountEmbedded(host, briefingId, { onDeleted, onDuplicated } = {}) {
+  async mountEmbedded(host, briefingId, { onDeleted, onDuplicated, chrome } = {}) {
     this._destroyed = false;
     this.host = host;
     this.briefingId = briefingId;
     this._onDeleted = onDeleted || null;
     this._onDuplicated = onDuplicated || null;
+    this.chrome = chrome || null;
 
     await this.loadData();
     if (this._destroyed || !this.host?.isConnected) return;
@@ -168,23 +173,34 @@ export class BriefingDetail {
       window.setHeadline(`Briefing: ${window.validatorSystem?.sanitizeHtml?.(title) || title}`);
     }
 
-    const canDelete = window.isAdmin() || window.currentUser?.permissions?.briefing?.can_delete;
-    const canAnschreiben = Boolean(window.isInternal?.()) && !this.briefing.is_draft;
+    const rechte = {
+      compact: this.compactView,
+      canDelete: Boolean(window.isAdmin() || window.currentUser?.permissions?.briefing?.can_delete),
+      canEdit: this.canEdit(),
+      canAnschreiben: Boolean(window.isInternal?.()) && !this.briefing.is_draft,
+      canDuplicate: this.canDuplicate()
+    };
     const html = renderBriefingDoc({
       detail: this,
-      compact: this.compactView,
-      canDelete,
-      canEdit: this.canEdit(),
-      canAnschreiben,
-      canDuplicate: this.canDuplicate(),
+      ...rechte,
       showEdit: this.embedded,
       embedded: this.embedded,
+      kopf: !this.chrome,
       fruehereAngaben: this.zeigtFruehereAngaben()
     });
 
     if (this.embedded) this.host.innerHTML = html;
     else window.setContentSafely(window.content, html);
+    if (this.chrome) {
+      fuelleBriefingWerkzeuge(this.chrome, renderBriefingWerkzeuge({ ...rechte, canTeilen: Boolean(window.isInternal?.()) }));
+      this._chromeGefuellt = true;
+    }
     this._bindDoc();
+  }
+
+  _leereChrome() {
+    if (this._chromeGefuellt) leereBriefingWerkzeuge(this.chrome);
+    this._chromeGefuellt = false;
   }
 
   _bindDoc() {
@@ -193,6 +209,7 @@ export class BriefingDetail {
       briefingId: this.briefingId,
       bereich: this.briefing?.bereich,
       canEdit: this.canEdit(),
+      statusEl: this.chrome?.werkzeuge?.querySelector('[data-briefing-status]') || null,
       onSaved: (feld, text) => {
         if (this.briefing) this.briefing[feld] = text;
         if (feld !== 'aktivierung_name' || this.embedded) return;
@@ -259,8 +276,9 @@ export class BriefingDetail {
     this._abortController = new AbortController();
     const signal = this._abortController.signal;
 
-    // Seite: Klicks aus Breadcrumb und Dokument am document. Eingebettet: nur im Host.
-    const scope = this.host || document;
+    // Seite: Klicks aus Breadcrumb und Dokument am document. Eingebettet nur im Host,
+    // außer die Aktionen stehen in den Zonen der Seite (Menüs hängen beim Öffnen im Portal).
+    const scope = this.host && !this.chrome ? this.host : document;
     scope.addEventListener('click', (e) => {
       if (e.target.closest('#btn-edit-briefing')) {
         e.preventDefault();
@@ -272,6 +290,19 @@ export class BriefingDetail {
         e.preventDefault();
         this.compactView = !this.compactView;
         this.render();
+      }
+      const ansicht = e.target.closest('#btn-briefing-ansicht-kompakt, #btn-briefing-ansicht-alle');
+      if (ansicht) {
+        e.preventDefault();
+        const compact = ansicht.id === 'btn-briefing-ansicht-kompakt';
+        if (compact !== this.compactView) {
+          this.compactView = compact;
+          this.render();
+        }
+      }
+      if (e.target.closest('#btn-briefing-link-kopieren')) {
+        e.preventDefault();
+        this._linkKopieren();
       }
       if (e.target.closest('#btn-anschreiben-briefing')) {
         e.preventDefault();
@@ -305,6 +336,11 @@ export class BriefingDetail {
     }
   }
 
+  async _linkKopieren() {
+    const { kopieren } = await import('../../core/ablage/linkKopieren.js');
+    if (await kopieren(window.location.href)) window.toastSystem?.show('Link kopiert', 'success');
+  }
+
   async _confirmDelete() {
     const { confirmDeleteBriefing } = await import('../../core/actions/actionDelete.js');
     await confirmDeleteBriefing(this.briefingId);
@@ -318,6 +354,7 @@ export class BriefingDetail {
       </div>
     `;
     if (this.embedded) {
+      this._leereChrome();
       this.host.innerHTML = html;
       return;
     }
@@ -332,6 +369,8 @@ export class BriefingDetail {
     this._unbindDoc();
     tabDataCache.invalidate('briefing', this.briefingId);
     if (this.embedded) {
+      this._leereChrome();
+      this.chrome = null;
       this.host = null;
       this._onDeleted = null;
       return;

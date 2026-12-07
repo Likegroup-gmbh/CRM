@@ -44,6 +44,7 @@ function setup({ getUserResult, benutzer }) {
   };
   window.moduleRegistry = { navigateTo: vi.fn() };
   window.navigationSystem = { init: vi.fn() };
+  window.startAppServices = vi.fn();
   window.setupHeaderUI = vi.fn();
   window.isKunde = () => false;
   window.canViewAccounting = () => false;
@@ -69,6 +70,7 @@ describe('AuthService.checkAuth Boot-Kette', () => {
     delete window.supabase;
     delete window.moduleRegistry;
     delete window.navigationSystem;
+    delete window.startAppServices;
     delete window.setupHeaderUI;
     delete window.currentUser;
   });
@@ -97,6 +99,7 @@ describe('AuthService.checkAuth Boot-Kette', () => {
 
     expect(window.moduleRegistry.navigateTo).not.toHaveBeenCalled();
     expect(window.navigationSystem.init).not.toHaveBeenCalled();
+    expect(window.startAppServices).not.toHaveBeenCalled();
     expect(window.setupHeaderUI).not.toHaveBeenCalled();
   });
 
@@ -120,6 +123,18 @@ describe('AuthService.checkAuth Boot-Kette', () => {
 
     expect(window.moduleRegistry.navigateTo).toHaveBeenCalledTimes(1);
     expect(window.navigationSystem.init).toHaveBeenCalledTimes(1);
+  });
+
+  // Frischer Login per Formular = kein Reload, der Boot-Block in main.js lief nie.
+  // Ohne die globalen Dienste ist jedes Dropdown-Menü (User-Menü) tot.
+  it('loadCurrentUser ausserhalb des Boots startet die globalen Dienste', async () => {
+    setup({
+      benutzer: { id: 'b1', rolle: 'kunde', name: 'Kai', email: 'k@kunde.de', freigeschaltet: true },
+    });
+
+    await auth.loadCurrentUser('auth-1');
+
+    expect(window.startAppServices).toHaveBeenCalledTimes(1);
   });
 
   it.each(['admin', 'investor', 'mitarbeiter', 'kunde'])(

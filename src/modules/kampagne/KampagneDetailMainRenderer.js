@@ -4,22 +4,17 @@
 import { KampagneUtils } from './KampagneUtils.js';
 import { kampagneBudgetPot, verbrauchZeilen } from '../produktion/produktionsbudget.js';
 import { renderSummaryCards } from './KampagneDetailSummaryCards.js';
-import { SearchInput } from '../../core/components/SearchInput.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { renderWorkflowTabBar, renderWorkflowPanes, DEFAULT_WORKFLOW_TAB } from './KampagneDetailWorkflow.js';
 import { renderProduktZelle, renderBriefingZelle } from './produktionVerknuepfungen.js';
-import { kampagneSichtAusUrl, renderKampagneSichtSchalter } from '../auswertung/auswertungKampagne.js';
-import { offenePlatzhalterBeschriftung } from '../kooperation/platzhalterAnlegen.js';
+import { kampagneSichtAusUrl, renderKampagneSichtPanes, renderKampagneSichtSchalter } from './kampagneSicht.js';
 import { renderTitelSwitcher, titelKontext } from './titelSwitcher.js';
-import { TAB_VIEW_ID, renderViewGeruest } from './workflowChromeGeruest.js';
+import { TAB_VIEW_ID } from './workflowChromeGeruest.js';
+import { renderWerkzeugleiste } from './kampagneWerkzeugleiste.js';
 import { renderLinienSwitch } from './linienScope.js';
 import { darfProduktionPflegen, kannProduktionLoeschen, renderProduktionItems } from './produktionMenue.js';
 
 export { TAB_VIEW_ID };
-
-function renderViewSlot(tab, detail) {
-  return `<div class="kampagne-tab-view" data-chrome="${tab}"><div class="kampagne-tab-slot" id="${TAB_VIEW_ID[tab]}">${renderViewGeruest(tab, detail)}</div></div>`;
-}
 
 function renderTitelGruppe({ logoUrl, logoAlt, label, kontext }) {
   return `
@@ -67,7 +62,7 @@ export function renderNotFound(entity = 'Kampagne') {
 export function renderMainPage(state) {
   const {
     kampagneData, koopBudgetSum, koopVideosUsed, koopCreatorsUsed,
-    extraKostenVkSum, ekVkMarginSum, kskUmgebucht, videoStats, isKunde, kampagneId, searchQuery,
+    extraKostenVkSum, ekVkMarginSum, kskUmgebucht, videoStats, isKunde, kampagneId,
     kooperationFilter = null,
     kooperationen = [], videos = [],
     activeWorkflow = DEFAULT_WORKFLOW_TAB
@@ -100,30 +95,11 @@ export function renderMainPage(state) {
         })}
         <div class="page-header-right">
           ${state.linienDetail ? renderLinienSwitch(state.linienDetail, activeWorkflow) : ''}
-          <div class="kampagne-tab-view" data-chrome="kooperationen">
-            ${SearchInput.render('kampagne-koop', {
-              placeholder: 'Suchen...',
-              currentValue: searchQuery || ''
-            })}
-            ${kooperationFilter ? kooperationFilter.renderToggle() : ''}
-            <span class="platzhalter-offen" data-offene-platzhalter>${offenePlatzhalterBeschriftung(kooperationen)}</span>
-            <div class="view-toggle">
-              <button id="btn-view-table" class="mdc-btn mdc-btn--secondary active" title="Tabelle">
-                ${icon('table-grid')}
-              </button>
-              <button id="btn-view-kanban" class="mdc-btn mdc-btn--secondary" title="Kanban">
-                ${icon('bookmark')}
-              </button>
-            </div>
-          </div>
-          ${renderViewSlot('produkte', state.linienDetail)}
-          ${renderViewSlot('personas', state.linienDetail)}
-          ${renderViewSlot('casting', state.linienDetail)}
-          ${renderViewSlot('konzepte', state.linienDetail)}
         </div>
       </div>
 
-      ${renderWorkflowTabBar(activeWorkflow, state.linienDetail)}
+      ${renderWorkflowTabBar(activeWorkflow)}
+      ${renderWerkzeugleiste(state)}
 
       <div class="content-section">
         <div class="workflow-pane" data-pane="kooperationen" id="workflow-pane-kooperationen"${activeWorkflow === 'kooperationen' ? '' : ' hidden'}>
@@ -224,7 +200,7 @@ function renderKampagneOverview({
         </div>
       </div>
       <div class="content-section">
-        <div class="kampagne-auswertung" data-kampagne-sicht-pane="auswertung"${sicht === 'auswertung' ? '' : ' hidden'}></div>
+        ${renderKampagneSichtPanes(sicht)}
         <div class="data-table-container" data-kampagne-sicht-pane="produktionen"${sicht === 'produktionen' ? '' : ' hidden'}>
           <table class="data-table">
             <thead>

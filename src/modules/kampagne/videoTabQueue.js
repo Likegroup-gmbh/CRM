@@ -60,27 +60,35 @@ export function videoChips(h, q, idx) {
   const inRunde = r => h._existingAssets.filter(a => !a.is_final && a.version_number === r).length;
   const optionen = Array.from({ length: MAX_VERSIONS }, (_, k) => k + 1).map(r => ({
     value: String(r),
-    label: `Feedbackschleife ${r} · ${inRunde(r) ? anzahl(inRunde(r), 'Datei', 'Dateien') : 'neu'}`,
+    label: `Feedbackschleife ${r}`,
+    zusatz: inRunde(r) ? anzahl(inRunde(r), 'Datei', 'Dateien') : 'neu',
     selected: !q.isFinal && q.versionNumber === r,
   }));
-  optionen.push({ value: 'final', label: 'Finale Version', selected: !!q.isFinal });
+  const formateBelegt = new Set(h._existingAssets.filter(a => a.is_final).map(a => a.variant_name)).size;
+  optionen.push(
+    { trenner: true },
+    { value: 'final', label: 'Finale Version', zusatz: `${formateBelegt} von ${FINAL_VARIANTS.length}`, selected: !!q.isFinal },
+  );
   const chips = [];
   if (q.isFinal) {
     chips.push({
-      klasse: 'video-final-variant-select', idx, label: q.variantName, titel: 'Format',
+      feld: 'video-final-variant-select', itemId: idx, label: q.variantName, titel: 'Format',
       optionen: FINAL_VARIANTS.map(v => ({ value: v, label: v, selected: v === q.variantName })),
     });
   }
-  chips.push({ klasse: 'video-version-select', idx, label: q.isFinal ? 'Finale' : rundeKurz(q.versionNumber), titel: 'Ablage', optionen });
+  chips.push({ feld: 'video-version-select', itemId: idx, label: q.isFinal ? 'Finale' : rundeKurz(q.versionNumber), titel: 'Ablage', optionen });
   return chips;
 }
 
-/** Änderung an einem Chip-Select übernehmen. @returns {boolean} true, wenn behandelt */
-export function chipAenderung(h, el) {
-  const q = h._queue[Number(el.dataset.idx)];
+/**
+ * Änderung an einem Chip-Select übernehmen (Detail von table-select-change).
+ * @returns {boolean} true, wenn behandelt
+ */
+export function chipAenderung(h, { field, itemId, value }) {
+  const q = h._queue[Number(itemId)];
   if (!q) return false;
-  if (el.matches('.video-version-select')) {
-    if (el.value === 'final') {
+  if (field === 'video-version-select') {
+    if (value === 'final') {
       q.isFinal = true;
       q.versionNumber = 1;
       q.variantName = naechstesFormat(q.breite, q.hoehe) || FINAL_VARIANTS[0];
@@ -88,10 +96,10 @@ export function chipAenderung(h, el) {
     } else {
       q.isFinal = false;
       q.variantName = '';
-      q.versionNumber = parseInt(el.value, 10) || 1;
+      q.versionNumber = parseInt(value, 10) || 1;
     }
-  } else if (el.matches('.video-final-variant-select')) {
-    q.variantName = el.value;
+  } else if (field === 'video-final-variant-select') {
+    q.variantName = value;
     q.formatManuell = true;
   } else {
     return false;

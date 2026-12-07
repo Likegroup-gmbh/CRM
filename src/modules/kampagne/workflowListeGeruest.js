@@ -11,7 +11,7 @@ import { viewSwitchHtml } from '../video-browser/videoBrowserRenderShowcase.js';
 import { sucheFeldHtml } from '../video-browser/videoBrowserSucheAnsicht.js';
 
 /** Tabs, die den rechten Slot der Tab-Zeile nutzen. */
-export const LISTE_TABS = ['produkte', 'personas', 'casting', 'konzepte', 'skripte', 'videos', 'auswertung'];
+export const LISTE_TABS = ['briefing', 'produkte', 'personas', 'casting', 'konzepte', 'skripte', 'videos', 'auswertung'];
 
 export function renderListeGeruest(tab, detail) {
   if (tab === 'konzepte') return geruestHtml(renderKonzeptAnsichtSwitch(detail));

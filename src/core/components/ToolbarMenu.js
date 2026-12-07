@@ -69,11 +69,12 @@ function mitSeitenAbschnitt(itemsHtml, sektion) {
 /**
  * @param {string} [sektion] Titel der eigenen Einträge. Nur mit Sektion hängt die Seite ihren Abschnitt an.
  * @param {string} [className] Zusatzklasse am Container
+ * @param {string} [toggleClass] Optik des Auslösers, z. B. 'mdc-btn mdc-btn--ghost' für Teilen mit Text
  */
-export function renderToolbarMenu({ toggleId, toggleTitle = 'Weitere Aktionen', toggleIcon = PLUS_ICON, itemsHtml = '', badgeHtml = '', sektion = '', className = '' } = {}) {
+export function renderToolbarMenu({ toggleId, toggleTitle = 'Weitere Aktionen', toggleIcon = PLUS_ICON, itemsHtml = '', badgeHtml = '', sektion = '', className = '', toggleClass = 'toolbar-menu-toggle' } = {}) {
   return `
     <div class="toolbar-menu actions-dropdown-container${className ? ` ${className}` : ''}" data-menu-live>
-      <button type="button" class="toolbar-menu-toggle actions-toggle"${toggleId ? ` id="${escapeHtml(toggleId)}"` : ''} aria-expanded="false" aria-haspopup="true" title="${escapeHtml(toggleTitle)}" aria-label="${escapeHtml(toggleTitle)}">
+      <button type="button" class="${toggleClass} actions-toggle"${toggleId ? ` id="${escapeHtml(toggleId)}"` : ''} aria-expanded="false" aria-haspopup="true" title="${escapeHtml(toggleTitle)}" aria-label="${escapeHtml(toggleTitle)}">
         ${toggleIcon}
         ${badgeHtml}
       </button>

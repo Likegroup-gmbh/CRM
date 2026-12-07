@@ -1,14 +1,15 @@
 // auswertungPane.js
 // Tab „Auswertung“ der Produktion. Rendert über den generischen Pane-Lader (renderAuswertungPane),
-// bindet danach Ansicht und Ebenen-Umschalter „Linie | Produktion | Gesamte Kampagne“ im Slot der
-// Tab-Zeile. Welche Linie, wählt das Linien-Dropdown; es steht nur auf Ebene Linie da.
+// bindet danach Ansicht und Ebenen-Umschalter „Linie | Produktion | Gesamte Kampagne“ rechts in der
+// Werkzeugleiste. Welche Linie, wählt das Linien-Dropdown; es steht nur auf Ebene Linie da.
 // Ansicht und Ebene stehen in der URL (?ansicht=erfassen, ?ebene=linie|kampagne), Standardwerte fehlen dort.
 // Das Team sieht live und erfasst; Kunde und Gast sehen den Platzhalter, bis es die Report-Freigabe gibt.
 
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { OVERFLOW_ICON, renderToolbarMenu } from '../../core/components/ToolbarMenu.js';
+import { renderSeitenButton } from '../../core/components/SeitenButton.js';
 import { bindSegmentSwitches, renderSegmentSwitch } from '../../core/components/SegmentSwitch.js';
-import { clearListenSwitch, effectiveLinie, placeListenSwitch } from '../kampagne/linienScope.js';
+import { effectiveLinie, placeListenSwitch } from '../kampagne/linienScope.js';
 import { selectionToSearch } from '../video-browser/videoBrowserSelection.js';
 import { FINAL_ID } from '../video-browser/videoBrowserFormat.js';
 import { ladeAuswertung, vergiss } from './auswertungDaten.js';
@@ -33,14 +34,38 @@ export const darfErfassen = () => zeigtAuswertung() && window.isInvestor?.() !==
 /** Karte „Kosten pro 1.000 Aufrufe“. Dieselbe Preis-Sicht wie Budget: intern und Investor ja, Kunde und Gast nie. */
 export const darfKostenSehen = () => window.canSeePricing?.() === true;
 
-/** Inhalt des Topbar-Blocks: Freigabe als Primär, Export im Overflow. Bis zur echten Freigabe ohne Funktion. */
-export function renderAuswertungChrome() {
+// Bis zur echten Report-Freigabe ohne Funktion.
+const FREIGABE_HINWEIS = 'Folgt mit der Report-Freigabe';
+
+// Slot rechts in der Werkzeugleiste für den Ebenen-Umschalter, vor der Freigabe
+const EBENE_SLOT_ID = 'kampagne-auswertung-ebene';
+
+/** Rechte Seite der Werkzeugleiste: Ebenen-Umschalter (Slot) und Primär „Für Kunden freigeben“. */
+export function renderAuswertungAktion() {
   if (!zeigtAuswertung()) return '';
-  const hinweis = 'Folgt mit der Report-Freigabe';
-  const eintrag = (label) => `<button type="button" class="action-item action-disabled" role="menuitem" disabled title="${hinweis}">${label}</button>`;
-  return `
-      <button type="button" class="mdc-btn" disabled title="${hinweis}">Für Kunden freigeben</button>
-      ${renderToolbarMenu({ toggleIcon: OVERFLOW_ICON, sektion: 'Auswertung', itemsHtml: `${eintrag('CSV')}${eintrag('PDF')}${eintrag('Teilen')}` })}`;
+  return `<div class="kampagne-tab-slot" id="${EBENE_SLOT_ID}"></div>
+    <button type="button" class="mdc-btn" disabled title="${FREIGABE_HINWEIS}">Für Kunden freigeben</button>`;
+}
+
+/** Ebenen-Umschalter setzen ('' leert). Ohne Werkzeugleiste (Tests, alte Seiten) im Slot der Tab-Zeile. */
+function platziereEbene(html) {
+  const eigener = document.getElementById(EBENE_SLOT_ID);
+  if (!eigener) return placeListenSwitch(html, 'auswertung-ebene', TAB).slot;
+  eigener.innerHTML = html;
+  return eigener;
+}
+
+/** Teilen als Ghost-Button der Topbar. */
+export function renderAuswertungSeitenAktionen() {
+  if (!zeigtAuswertung()) return '';
+  return renderSeitenButton({ icon: 'teilen', label: 'Teilen', title: FREIGABE_HINWEIS, disabled: true });
+}
+
+/** Export im ⋯-Menü der Topbar. */
+export function renderAuswertungMenu() {
+  if (!zeigtAuswertung()) return '';
+  const eintrag = (label) => `<button type="button" class="action-item action-disabled" role="menuitem" disabled title="${FREIGABE_HINWEIS}">${label}</button>`;
+  return renderToolbarMenu({ toggleIcon: OVERFLOW_ICON, sektion: 'Auswertung', itemsHtml: `${eintrag('CSV')}${eintrag('PDF')}` });
 }
 
 /** Mit nur einer Linie ist die Linie die Produktion, dann gibt es die Ebene nicht. */
@@ -170,9 +195,9 @@ function setzeEbenenSchalter(detail) {
   const s = detail._auswertung;
   s.loeseEbene?.();
   s.loeseEbene = null;
-  if (s.zustand.ansicht !== 'report') { clearListenSwitch(TAB); return; }
+  if (s.zustand.ansicht !== 'report') { platziereEbene(''); return; }
   const html = renderSegmentSwitch({ id: 'ebene', options: ebenenVon(detail), value: s.zustand.ebene, attr: EBENE_ATTR });
-  const { slot } = placeListenSwitch(html, 'auswertung-ebene', TAB);
+  const slot = platziereEbene(html);
   if (slot) s.loeseEbene = bindSegmentSwitches(slot, (_id, ebene) => { void setze(detail, { ebene }); }, { attr: EBENE_ATTR });
 }
 
@@ -284,7 +309,7 @@ export function unmountAuswertungPane(detail, { verlassen = false } = {}) {
     s.zaehler = new Map([...s.root.querySelectorAll('[data-count]')].map(el => [el.dataset.count, parseFloat(el.dataset.countValue)]));
   }
   s.root = null;
-  clearListenSwitch(TAB);
+  platziereEbene('');
   if (verlassen) {
     const body = document.querySelector(BODY);
     if (body) delete body.dataset.auswertungEbene;
