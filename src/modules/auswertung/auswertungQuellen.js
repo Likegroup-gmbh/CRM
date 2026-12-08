@@ -27,7 +27,7 @@ export function abrufGrund(link) {
   if (plattform === 'ig_story') return 'Stories liefert die Instagram-API nicht. Screenshot der Story-Insights einfügen.';
   if (plattform === 'tiktok') return TIKTOK_VIDEO.test(text) ? null : 'Im Link fehlt das Video (tiktok.com/@name/video/… oder vm.tiktok.com/…).';
   if (plattform === 'youtube') return 'YouTube ist nicht angebunden. Screenshot der Insights einfügen.';
-  if (!plattform) return 'Abrufen geht nur mit Instagram-Links.';
+  if (!plattform) return 'Abrufen geht nur mit Instagram- und TikTok-Links.';
   if (!SHORTCODE.test(text)) return 'Im Link fehlt der Post (…/reel/… oder …/p/…).';
   return null;
 }
