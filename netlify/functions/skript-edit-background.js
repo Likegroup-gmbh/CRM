@@ -1,8 +1,8 @@
 // Netlify Background Function: Skript-Editor (Chat-basierte Ueberarbeitung)
 // Die pending Assistant-Message in skript_chat_messages IST der Job:
 //   pending -> running -> vorschlag (mit vorschlag_text) | fertig (nur Antwort) | error
-// Modellwahl: nur neue_geschichte auf edit_write mit Thinking.
-// Alles andere edit_fast, ohne Thinking. Rueckfragen laufen woanders.
+// Modellwahl: jeder Edit schreibt am Skript und laeuft auf edit_write (Opus).
+// Rueckfragen schreiben keinen Skripttext und laufen in skript-fragen-background auf Haiku.
 // Kontext + Prompt-Bau: _shared/skript-edit-prompt.js
 
 const { callClaude, extractJson, MODELS } = require('./_shared/anthropic');
@@ -171,21 +171,20 @@ exports.handler = withSkriptHandler(async ({ supabase, user, payload }) => {
       return { statusCode: 200 };
     }
 
-    const stark = message.aktion === 'neue_geschichte';
-
     await setThinking(supabase, 'skript_chat_messages', messageId, {
       step: 'schreiben',
       label: 'Ich formuliere den Vorschlag…'
     });
 
     const result = await callClaude({
-      model: stark ? MODELS.edit_write : MODELS.edit_fast,
+      model: MODELS.edit_write,
       systemBlocks: [{ text: stable, cache: true }],
       userPrompt: task,
       messages,
-      maxTokens: stark ? 16384 : 4096,
-      thinking: stark,
-      thinkingBudget: stark ? 2048 : undefined,
+      // Opus 5.5 denkt immer; die Thinking-Tokens zaehlen in max_tokens mit
+      maxTokens: 16384,
+      thinking: true,
+      thinkingBudget: 2048,
       tool: EDIT_TOOL,
       // Konservativ: ein haengender Claude-Call soll nicht bis zum
       // Netlify-Limit blockieren, sondern als Chat-Fehler sichtbar werden

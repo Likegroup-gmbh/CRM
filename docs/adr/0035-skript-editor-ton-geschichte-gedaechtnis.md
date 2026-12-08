@@ -20,5 +20,5 @@
 - Skript-Aufbau nur Organic und Influencer: Alltag, Problem, Produkt, CTA. Der Alltag ist eine Audience Situation der Persona, wenn sie eine hat. Tarife nur, wenn das Briefing sie zum Thema macht. Der CTA ist eine Empfehlung.
 - Generierung und Neue Geschichte sehen von der Videovorlage nur Hook-Mechanik, Pace und CTA-Mechanik. Neuformulierung sieht die Vorlage nicht.
 - Sekunden kommen aus den gesprochenen Wörtern. Was zu sehen ist ist ein Satz pro Beat, keine Shotlist. Der Skript-Titel ist eine eigene Zelle.
-- Starkes Modell nur für die erste Generierung und Neue Geschichte. Freier Chat, Neuformulierung, Kürzen, Ton und Visual ohne Thinking.
+- Generierung und jeder Editor-Auftrag, der Skripttext schreibt (freier Chat, Neuformulierung, Kürzen, Länger, Ton, Visual, Neue Geschichte), laufen auf Opus. Haiku bleibt bei Rückfragen und bei der Verdichtung der Videovorlage.
 - Nach Generierung und Neuer Geschichte: Wörter gegen die Videolänge, verbotene Claims als Treffer. Nur markieren.

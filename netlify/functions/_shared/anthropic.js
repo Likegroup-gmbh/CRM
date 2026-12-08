@@ -2,8 +2,8 @@
 // Modelle via Env konfigurierbar:
 //   ANTHROPIC_MODEL_WRITE      (Default: claude-opus-5-5)  - Skript-Schreiben
 //   ANTHROPIC_MODEL_DISTILL    (Default: claude-haiku-5-5) - Verdichtung/Labeling
-//   ANTHROPIC_MODEL_EDIT_WRITE (Default: claude-opus-5-5)  - Editor: alle Schreib-Aktionen (mit Extended Thinking)
-//   ANTHROPIC_MODEL_EDIT_FAST  (Default: claude-haiku-5-5) - Editor: freier Chat / Rueckfragen
+//   ANTHROPIC_MODEL_EDIT_WRITE (Default: claude-opus-5-5)  - Editor: jeder Auftrag, der Skripttext schreibt
+//   ANTHROPIC_MODEL_EDIT_FAST  (Default: claude-haiku-5-5) - Rueckfragen, kein Skripttext
 //   ANTHROPIC_MODEL_EXTRACT    (Default: claude-haiku-5-5) - Webseiten-Extraktion (site-extract)
 //   ANTHROPIC_MODEL_EXTRACT_PRODUKT (Default: claude-sonnet-5-5) - Produktseiten: mehr Felder, mehr Interpretation
 //   ANTHROPIC_MODEL_EXTRACT_BRIEFING (Default: claude-sonnet-5-5) - Kundenbriefing-PDF: viele Felder, Mapping
