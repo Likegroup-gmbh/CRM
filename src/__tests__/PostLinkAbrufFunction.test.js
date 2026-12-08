@@ -34,13 +34,19 @@ describe('Shortcode und Sperren', () => {
     expect(extractOwner('https://www.instagram.com/reel/DABC123/')).toBeNull();
   });
 
-  it('Story, TikTok und fehlender Link werden nicht abgerufen', () => {
+  it('Story, ungültiger TikTok-Link und fehlender Link werden nicht abgerufen', () => {
     expect(abrufSperre(post({ link: 'https://instagram.com/stories/lea/123' }))).toMatch(/Stories/);
     expect(abrufSperre(post({ plattform: 'ig_story' }))).toMatch(/Stories/);
-    expect(abrufSperre(post({ link: 'https://www.tiktok.com/@lea/video/1', plattform: 'tiktok' }))).toMatch(/TikTok/);
+    expect(abrufSperre(post({ link: 'https://www.tiktok.com/@lea', plattform: 'tiktok' }))).toMatch(/TikTok-Video-Link/);
+    expect(abrufSperre(post({ link: 'https://www.tiktok.com/@lea/video/1', plattform: 'tiktok' }))).toMatch(/TikTok-Video-Link/);
     expect(abrufSperre(post({ link: '' }))).toMatch(/kein Link/);
     expect(abrufSperre(post({ link: 'https://instagram.com/lea' }))).toMatch(/gültiger/);
     expect(abrufSperre(post())).toBeNull();
+  });
+
+  it('TikTok-Video und Kurzlink sind abrufbar', () => {
+    expect(abrufSperre(post({ link: 'https://www.tiktok.com/@lea/video/7301234567890123456?lang=de', plattform: 'tiktok' }))).toBeNull();
+    expect(abrufSperre(post({ link: 'https://vm.tiktok.com/ZMabc123/', plattform: 'tiktok' }))).toBeNull();
   });
 });
 

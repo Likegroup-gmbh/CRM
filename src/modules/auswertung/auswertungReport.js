@@ -6,6 +6,7 @@ import { renderCardHintHtml } from '../../core/budget/cardHints.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { esc, kompakt, prozent, wertNachArt } from './auswertungFormat.js';
 import { KACHELN, kachelSub, kachelWert } from './auswertungKacheln.js';
+import { STANDARD_KATEGORIE, modellDerKategorie } from './auswertungKategorien.js';
 import { renderTabelle } from './auswertungTabelle.js';
 
 const zaehl = (key, wert, art) => `data-count="${key}" data-count-value="${wert}" data-count-format="${art}"`;
@@ -58,13 +59,15 @@ function leer(team) {
 
 /**
  * Inhalt unter den Unterreitern für die Report-Ansicht. Ohne bestätigten Post sieht das Team schon
- * Kacheln und alle möglichen Posts, nur ohne Zahlen.
- * @param {object} modell - baueModell
- * @param {{ sort?: object, filter?: object, team?: boolean, zeigeKosten?: boolean }} opts
+ * Kacheln und alle möglichen Posts, nur ohne Zahlen. Eine Kategorie (auswertungKategorien) schneidet
+ * Kacheln und Tabelle zu; ob der Report leer ist, entscheidet die ganze Ebene, nicht die Kategorie.
+ * @param {object} basis - baueModell
+ * @param {{ sort?: object, filter?: object, team?: boolean, zeigeKosten?: boolean, kategorie?: string }} opts
  */
-export function renderReport(modell, { sort, filter, team = false, zeigeKosten = false } = {}) {
-  const bestaetigt = modell.fortschritt.bestaetigt > 0;
-  if (!bestaetigt && (!team || !modell.einheiten.length)) return leer(team);
+export function renderReport(basis, { sort, filter, team = false, zeigeKosten = false, kategorie = STANDARD_KATEGORIE } = {}) {
+  const bestaetigt = basis.fortschritt.bestaetigt > 0;
+  if (!bestaetigt && (!team || !basis.einheiten.length)) return leer(team);
+  const modell = modellDerKategorie(basis, kategorie);
   return `
     ${renderKennzahlen(modell, { zeigeKosten })}
     <section class="auswertung-posts" data-auswertung-tabelle>${renderTabelle(modell, { sort, filter, team })}</section>`;
