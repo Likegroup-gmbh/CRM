@@ -6,8 +6,9 @@ import { vi } from 'vitest';
 /**
  * Supabase-Attrappe: Lesen liefert `assets` (bzw. `video`), Schreiben wird in `_log` protokolliert.
  * `_deleteFilter` sammelt die `.eq()`-Filter der letzten delete-Ketten als [spalte, wert].
+ * `tables` liefert für einzelne Tabellen eigene Zeilen (z. B. kooperation_story, kooperation_story_asset).
  */
-export function createTrackingSupabase(assets = [], { video = {} } = {}) {
+export function createTrackingSupabase(assets = [], { video = {}, tables = {} } = {}) {
   const log = [];
   const deleteFilter = [];
 
@@ -28,7 +29,7 @@ export function createTrackingSupabase(assets = [], { video = {} } = {}) {
 
   return {
     from: vi.fn((table) => ({
-      select: vi.fn(() => chainOf(table === 'kooperation_videos' ? [video] : assets)),
+      select: vi.fn(() => chainOf(tables[table] ?? (table === 'kooperation_videos' ? [video] : assets))),
       update: vi.fn((data) => {
         log.push({ op: 'update', table, data });
         return chainOf(null);

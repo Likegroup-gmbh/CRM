@@ -10,6 +10,7 @@ import { fortschrittAbonnieren, fortschrittPatchen, hatAktiveJobs } from './uplo
 import { naechstesFormat } from './upload/uploadFormat.js';
 import { STORY_KINDS, storysTabInhaltHtml } from './storysTabRender.js';
 import { NEUE_STORY, chipAenderung, dateienAufnehmen } from './storysTabQueue.js';
+import { FINAL_FELD, finalLoesen, finalSetzen, istSpiegel } from './storysTabFinal.js';
 import { installStorysTabSlots } from './storysTabSlots.js';
 
 export class StorysTabHandler {
@@ -23,6 +24,7 @@ export class StorysTabHandler {
     this._storySlots = [];
     this._initialized = false;
     this._zielRunde = null;
+    this._finalHinweis = '';
     this._posterSpeicher = createPosterSpeicher();
     this._vorschau = createLokaleVorschau(q => this._vorschauFertig(q));
     this._paneInit();
@@ -43,6 +45,7 @@ export class StorysTabHandler {
     this._storySlots = [];
     this._initialized = false;
     this._zielRunde = null;
+    this._finalHinweis = '';
     this._paneInit();
     this.abmelden();
     window.removeEventListener(UPLOAD_EVENTS.STORYS_DONE, this._onStorysDoneBound);
@@ -80,7 +83,8 @@ export class StorysTabHandler {
     return this._footerStandard({
       aktiv,
       sperre: aktiv ? 'startet nach dem laufenden Upload' : '',
-      frisch: this._storySlots.flatMap(s => s.assets).filter(a => this._istFrisch(a)).length,
+      frisch: this._storySlots.flatMap(s => s.assets).filter(a => !istSpiegel(a) && this._istFrisch(a)).length,
+      hinweis: this._finalHinweis,
     });
   }
 
@@ -108,6 +112,7 @@ export class StorysTabHandler {
     if (name === 'loeschen') this._deleteAsset(el.dataset.id);
     else if (name === 'slot-loeschen') this._deleteSlot(el.dataset.slot);
     else if (name === 'finale-waehlen') this._waehlen({ isFinal: true, slotId: el.dataset.slot });
+    else if (name === 'final-loesen') finalLoesen(this, el.dataset.id);
     else if (name === 'runde-starten') this._rundeSetzen(max + 1);
     else if (name === 'runde-zurueck') this._rundeSetzen(max || 1);
   }
@@ -122,7 +127,8 @@ export class StorysTabHandler {
   }
 
   _wechsel(detail) {
-    chipAenderung(this, detail);
+    if (detail.field === FINAL_FELD) finalSetzen(this, detail.itemId, detail.value);
+    else chipAenderung(this, detail);
   }
 
   // ─── Upload ────────────────────────────────────────────────
@@ -151,6 +157,7 @@ export class StorysTabHandler {
     });
     this._eigeneJobs.add(jobId);
     this._seit ||= Date.now();
+    this._finalHinweis = '';
     bereit.forEach(vorschauFreigeben);
     this._queue = this._queue.filter(q => !istBereit(q));
     this._rendern();

@@ -11,6 +11,7 @@ import { groesseText } from './upload/uploadFormat.js';
 import { bilderTabInhaltHtml } from './bilderTabRender.js';
 import { handleBilderUpload } from './bilderTabUpload.js';
 import { assignImageToVideo, deleteExistingImage, getKoopVideos, loadExistingImages } from './bilderTabExisting.js';
+import { FINAL_FELD, finalLoesen, finalSetzen, istSpiegel } from './bilderTabFinal.js';
 
 export class BilderTabHandler {
   constructor(drawer) {
@@ -26,6 +27,7 @@ export class BilderTabHandler {
     this._initialized = false;
     this._zielRunde = null;
     this._fortschritt = '';
+    this._finalHinweis = '';
     this._posterSpeicher = createPosterSpeicher();
     this._vorschau = createLokaleVorschau(() => this._rendern());
     this._paneInit();
@@ -33,9 +35,9 @@ export class BilderTabHandler {
 
   get isUploading() { return this._isUploadingImages; }
 
-  /** Stills dieses Videos (Zähler im Tab). */
+  /** Stills dieses Videos (Zähler im Tab); Verweise der Finalen Version (Als final) sind keine eigenen Dateien. */
   get anzahl() {
-    return this._existingImages.filter(i => i.video_id && i.video_id === this.drawer.videoId).length;
+    return this._existingImages.filter(i => i.video_id && i.video_id === this.drawer.videoId && !istSpiegel(i)).length;
   }
 
   async ensureInitialized() {
@@ -50,6 +52,7 @@ export class BilderTabHandler {
     this._isUploadingImages = false;
     this._initialized = false;
     this._zielRunde = null;
+    this._finalHinweis = '';
     this._paneInit();
   }
 
@@ -102,7 +105,8 @@ export class BilderTabHandler {
       return { status: this._fortschritt, primaer: { label: 'Wird hochgeladen …', aktion: 'hochladen', disabled: true }, abbrechen: false };
     }
     return this._footerStandard({
-      frisch: this._existingImages.filter(i => this._istFrisch(i)).length,
+      frisch: this._existingImages.filter(i => !istSpiegel(i) && this._istFrisch(i)).length,
+      hinweis: this._finalHinweis,
       wort: ['Bild', 'Bilder'],
     });
   }
@@ -123,6 +127,7 @@ export class BilderTabHandler {
     const max = this._existingVersions.length ? Math.max(...this._existingVersions) : 0;
     if (name === 'loeschen') deleteExistingImage(this, el.dataset.id);
     else if (name === 'finale-waehlen') this._waehlen({ isFinal: true });
+    else if (name === 'final-loesen') finalLoesen(this, el.dataset.id);
     else if (name === 'runde-starten') this._rundeSetzen(max + 1);
     else if (name === 'runde-zurueck') this._rundeSetzen(max || 1);
   }
@@ -135,6 +140,10 @@ export class BilderTabHandler {
   }
 
   _wechsel({ field, itemId, value }) {
+    if (field === FINAL_FELD) {
+      finalSetzen(this, itemId);
+      return;
+    }
     if (field === 'bilder-video-select') {
       assignImageToVideo(this, itemId, value || null);
       return;
@@ -148,6 +157,7 @@ export class BilderTabHandler {
   }
 
   _hochladen() {
+    this._finalHinweis = '';
     return handleBilderUpload(this);
   }
 
