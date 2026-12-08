@@ -13,7 +13,9 @@ import {
   getSourcingStatus,
   waehlbareOptionen
 } from './sourcingStatusOptions.js';
-import { FORMATE, STORY_STATUS_OPTIONS, storyStatus } from './castingFormate.js';
+import {
+  FORMATE, STORY_STATUS_OPTIONS, TIKTOK_STORY_SICHTBAR, formatSichtbar, storyStatus
+} from './castingFormate.js';
 import { renderAbrufButton } from './sourcingProfilZelle.js';
 import { profilHandle } from './sourcingProfilPlattformen.js';
 import { renderMatchingCell } from './sourcingMatching.js';
@@ -187,7 +189,7 @@ function tiktokPreisBlock(detail, item) {
 
 /** Story-Werte je Plattform: Status (nur intern), Reichweite und Link-Klicks aus den Story-Insights */
 function storyBlock(detail, item, schreiben, plattformen) {
-  const formate = FORMATE.filter(f => f.status && plattformen.includes(f.plattform));
+  const formate = FORMATE.filter(f => f.status && formatSichtbar(f) && plattformen.includes(f.plattform));
   if (!formate.length) return '';
   const statusGesperrt = tableSelectDisabled({
     gastReadonly: !!detail.gastReadonly || !!item.isVorschlag,
@@ -331,7 +333,7 @@ export function renderBody(detail, item) {
           ${tiktokPreisBlock(detail, item)}
         </div>
         ${textFeld(item, { label: 'Preis Video TikTok', field: 'preis_tiktok_video', value: item.preis_tiktok_video, schreiben })}
-        ${textFeld(item, { label: 'Preis Story TikTok', field: 'preis_tiktok_story', value: item.preis_tiktok_story, schreiben })}
+        ${TIKTOK_STORY_SICHTBAR ? textFeld(item, { label: 'Preis Story TikTok', field: 'preis_tiktok_story', value: item.preis_tiktok_story, schreiben }) : ''}
         ${textFeld(item, { label: 'Gesamtpreis TikTok', field: 'pricing_tiktok', value: item.pricing_tiktok, schreiben, placeholder: 'Preis…' })}
       ` : ''}
       ${textFeld(item, { label: 'Nutzungsrechte', field: 'nutzungsrechte', value: item.nutzungsrechte, schreiben, rows: 2 })}

@@ -3,6 +3,7 @@
 // (Prototype-Mixin von CreatorAuswahlAddDrawer)
 
 import { CREATOR_TYP_OPTIONS } from './creatorTypeOptions.js';
+import { TIKTOK_STORY_SICHTBAR } from './castingFormate.js';
 import { DEAKTIVIERTE_SPALTEN } from './sourcingSpaltenKatalog.js';
 import { berechneHiddenColumns } from './sourcingSpaltenPreset.js';
 import { escapeAttr } from '../../core/VideoUploadUtils.js';
@@ -19,6 +20,12 @@ export function renderForm() {
   const kategorieOptionsHtml = kategorien
     .map(name => `<option value="${escapeAttr(name)}">${escapeAttr(name)}</option>`)
     .join('');
+
+  const gesamtpreisTiktok = `
+          <div class="form-field">
+            <label class="form-label">Gesamtpreis TikTok</label>
+            <input type="text" name="pricing_tiktok" class="form-input" placeholder="z.B. 500">
+          </div>`;
 
   const searchSection = isDatabaseMode ? `
     <div class="form-field sourcing-search-section">
@@ -157,15 +164,13 @@ export function renderForm() {
             <label class="form-label">Preis TikTok Video</label>
             <input type="text" name="preis_tiktok_video" class="form-input" placeholder="z.B. 400€">
           </div>
+          ${TIKTOK_STORY_SICHTBAR ? `
           <div class="form-field">
             <label class="form-label">Preis TikTok Story</label>
             <input type="text" name="preis_tiktok_story" class="form-input" placeholder="z.B. 200€">
-          </div>
+          </div>` : gesamtpreisTiktok}
         </div>
-        <div class="form-field">
-          <label class="form-label">Gesamtpreis TikTok</label>
-          <input type="text" name="pricing_tiktok" class="form-input" placeholder="z.B. 500">
-        </div>
+        ${TIKTOK_STORY_SICHTBAR ? gesamtpreisTiktok : ''}
         ` : ''}
 
         <div class="form-field">
