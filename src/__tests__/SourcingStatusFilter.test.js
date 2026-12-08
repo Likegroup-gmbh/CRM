@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { renderAddSection, renderItemsTable } from '../modules/creator-auswahl/castingTableRender.js';
+import { CreatorAuswahlDetail } from '../modules/creator-auswahl/CreatorAuswahlDetail.js';
 import {
   SOURCING_TABS,
+  STANDARD_REITER,
   getSourcingTabForItem,
   istAbgelehntOderAbgesagt,
   itemImReiter,
@@ -21,15 +23,27 @@ function parse(html) {
 }
 
 describe('SOURCING_TABS', () => {
-  it('hat "Alle", die Status-Reiter ohne "Abgesagt" und "Abgelehnt"', () => {
+  it('hat die Status-Reiter ohne "Abgesagt" mit "Offen" vorn, dahinter "Abgelehnt" und zuletzt "Alle"', () => {
     expect(SOURCING_TABS.map(t => t.key)).toEqual([
-      'alle', 'offen', 'angefragt', 'in_verhandlung', 'preis_zugesagt',
-      'on_hold', 'zusage', 'gebucht', 'abgelehnt'
+      'offen', 'angefragt', 'in_verhandlung', 'preis_zugesagt',
+      'on_hold', 'zusage', 'gebucht', 'abgelehnt', 'alle'
     ]);
     expect(SOURCING_TABS.map(t => t.label)).toEqual([
-      'Alle', 'Offen', 'Angefragt', 'In Verhandlung', 'Preis zugesagt',
-      'On Hold', 'Zusage', 'Gebucht', 'Abgelehnt'
+      'Offen', 'Angefragt', 'In Verhandlung', 'Preis zugesagt',
+      'On Hold', 'Zusage', 'Gebucht', 'Abgelehnt', 'Alle'
     ]);
+  });
+
+  it('oeffnet mit dem ersten Reiter: STANDARD_REITER ist "Offen", auch ohne activeTab im Kontext', () => {
+    expect(STANDARD_REITER).toBe('offen');
+    expect(SOURCING_TABS[0].key).toBe(STANDARD_REITER);
+
+    const nav = parse(renderTabNavigation({ tabCounts: {}, isKunde: false }))
+      .querySelector('.sourcing-tab-navigation');
+    const aktiv = [...nav.querySelectorAll('.tab-button.active')].map(btn => btn.dataset.sourcingTab);
+    expect(aktiv).toEqual(['offen']);
+    expect(nav.querySelector('.tab-button').dataset.sourcingTab).toBe('offen');
+    expect(new CreatorAuswahlDetail().activeTab).toBe(STANDARD_REITER);
   });
 
   it('sortiert Kundenfeedback Abgelehnt und Status Abgesagt in "Abgelehnt", alles andere in den Status-Reiter', () => {
@@ -78,7 +92,9 @@ describe('SOURCING_TABS', () => {
     expect(nav.classList.contains('monatsblatt-tabs')).toBe(true);
 
     const tabs = [...nav.querySelectorAll('.tab-button')].map(btn => btn.dataset.sourcingTab);
-    expect(tabs).toEqual([...SOURCING_TABS.map(t => t.key), 'bewerbung']);
+    // Reiter ausgeblendeter Altwerte (Preis zugesagt, On Hold) stehen nur mit Eintraegen da
+    expect(tabs).toEqual([...SOURCING_TABS.filter(t => !t.ausgeblendet).map(t => t.key), 'bewerbung']);
+    expect(tabs).toEqual(['offen', 'angefragt', 'in_verhandlung', 'zusage', 'gebucht', 'abgelehnt', 'alle', 'bewerbung']);
     expect(nav.querySelector('[data-sourcing-tab-count="alle"]').textContent).toBe('4');
     expect(nav.querySelector('[data-sourcing-tab-count="angefragt"]').textContent).toBe('3');
     expect(nav.querySelector('[data-sourcing-tab-count="gebucht"]').textContent).toBe('0');

@@ -141,20 +141,21 @@ export const ANKER_ALIASE = {
 };
 
 /**
- * Alle Standardspalten in Renderreihenfolge. Plattform, Views, Preis/Stück,
- * Prognose-CPM, Link-Klicks und Link-CTR stehen je Format (castingFormate.js),
- * Follower und Engagement je Plattform.
+ * Alle Standardspalten in Renderreihenfolge. Hinter dem Namen steht der CPM-Block:
+ * Plattform, Follower, Engagement, Views, Preis/Stück, Prognose-CPM, Link-Klicks und
+ * Link-CTR (je Format, castingFormate.js; Follower und Engagement je Plattform).
  *
- * Dahinter Warum passend?, Kundenentscheidung, Rückmeldung Kunde, Buchungsstatus,
- * Location und Mail; Creator Art (standardmaessig ausgeblendet) steht dahinter.
- * Die abgeschalteten Spalten (DEAKTIVIERTE_SPALTEN) behalten ihren Platz.
+ * Dahinter Einladung, Warum passend?, Kundenentscheidung, Rückmeldung Kunde,
+ * Buchungsstatus, Location und Mail; Creator Art (standardmaessig ausgeblendet) steht
+ * dahinter. Die abgeschalteten Spalten (DEAKTIVIERTE_SPALTEN) behalten ihren Platz.
  */
 export const SOURCING_SPALTEN = [
-  'cp-col-drag', 'cp-col-name', 'cp-col-einladung',
+  'cp-col-drag', 'cp-col-name',
   'cp-col-plattform', 'cp-col-link', 'cp-col-follower', 'cp-col-engagement',
   'cp-col-views-12', 'cp-col-cpm-12', 'cp-col-views-30', 'cp-col-cpm-30',
   'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-prognose-cpm-30',
   'cp-col-link-klicks', 'cp-col-link-ctr',
+  'cp-col-einladung',
   'cp-col-preis-video',
   'cp-col-reichweite-story', 'cp-col-story-preis',
   'cp-col-pricing', 'cp-col-notiz', 'cp-col-kunden-feedback', 'cp-col-feedback', 'cp-col-status',

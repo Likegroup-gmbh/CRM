@@ -2,6 +2,7 @@
 
 import { creatorAuswahlService } from './CreatorAuswahlService.js';
 import { loadBewerbungen } from './bewerbungTab.js';
+import { STANDARD_REITER } from './sourcingTabs.js';
 
 export async function aufnehmenBewerbung(detail, id) {
   const row = (detail.bewerbungen || []).find((entry) => entry.id === id);
@@ -20,7 +21,7 @@ export async function aufnehmenBewerbung(detail, id) {
     if (error) throw error;
     detail.items = await creatorAuswahlService.getItems(detail.listeId);
     detail.bewerbungen = await loadBewerbungen(detail.listeId);
-    detail.activeTab = 'alle';
+    detail.activeTab = STANDARD_REITER;
     await detail.render();
     detail.bindEvents();
     window.toastSystem?.show('In Casting aufgenommen', 'success');

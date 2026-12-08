@@ -1,7 +1,7 @@
 // CastingDetailFilter.js
 // Namenssuche, Status-Reiter und Filterspalte der Casting-Liste (Prototype-Mixin).
 
-import { getSourcingTabForItem, itemImReiter, SOURCING_TABS } from './sourcingTabs.js';
+import { getSourcingTabForItem, itemImReiter, SOURCING_TABS, STANDARD_REITER } from './sourcingTabs.js';
 import { vorschlagToItem } from './CastingVorschlagService.js';
 import { castingFilterDefs, castingFilterGroups, createCastingTableFilter } from './castingFilterSpalte.js';
 import { usableFilters } from '../../core/filterColumn/usableFilters.js';
@@ -119,12 +119,12 @@ export function updateTabCounts() {
   });
 }
 
-// Nach dem Anlegen zum "Alle"-Reiter wechseln (oder bei vorhandenem Eintrag zu dessen Reiter,
-// falls der aktuelle ihn nicht zeigt), damit die Zeile sichtbar ist
+// Nach dem Anlegen in einen Reiter wechseln, der die Zeile zeigt: bei einer neuen leeren Zeile
+// (Status Offen) "Offen", bei vorhandenem Eintrag dessen Reiter - "Alle" und "Offen" bleiben stehen
 export function ensureNewItemVisible(item = null) {
   this.clearSearch();
   if (!item) {
-    if (this.activeTab !== 'alle') this.switchTab('alle');
+    if (!itemImReiter({}, this.activeTab)) this.switchTab(STANDARD_REITER);
     return;
   }
   if (!itemImReiter(item, this.activeTab)) {

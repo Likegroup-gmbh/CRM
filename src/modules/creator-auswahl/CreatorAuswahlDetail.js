@@ -3,7 +3,7 @@
 // Zeilenaenderungen, Status und Bulk liegen als Prototype-Mixins daneben.
 
 import { creatorAuswahlService } from './CreatorAuswahlService.js';
-import { renderTabNavigation } from './sourcingTabs.js';
+import { renderTabNavigation, STANDARD_REITER } from './sourcingTabs.js';
 import {
   SOURCING_ANKER_SPALTEN,
   SOURCING_SPALTEN_LABELS,
@@ -52,7 +52,7 @@ export class CreatorAuswahlDetail {
     this.scrollLeft = 0;
     this.hiddenColumns = [];
     this.kundenCallActive = false;
-    this.activeTab = 'alle';
+    this.activeTab = STANDARD_REITER;
     this.searchQuery = '';
     this.tableFilter = null;
     this.tabelleAnpassenDrawer = null;
