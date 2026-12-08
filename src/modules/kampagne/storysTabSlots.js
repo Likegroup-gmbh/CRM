@@ -6,6 +6,9 @@ import { ablageDateiLoeschen } from '../../core/ablage/ablageApi.js';
 import { istSharePoint, mitAblage } from '../../core/ablage/ablageLink.js';
 import { updateCurrentFlagsForSlot } from '../../core/uploadJobs/runStorysUploadJob.js';
 
+// Alle Ablage-Spalten, damit "Als final" die Quelle vollständig an den Verweis weitergeben kann
+const ASSET_SPALTEN = 'id, story_id, video_id, file_url, file_path, file_name, file_size, titel, version_number, is_current, is_final, variant_name, source_asset_id, created_at';
+
 async function zeileLoeschen(asset) {
   // SharePoint: Zeile direkt nach ihrer Datei löschen. Quelle und Finale teilen die Datei,
   // der Server löscht sie erst, wenn keine andere Zeile mehr auf sie zeigt.
@@ -30,7 +33,7 @@ export function installStorysTabSlots(proto) {
       if (slotIds.length > 0) {
         const { data: assetData } = await window.supabase
           .from('kooperation_story_asset')
-          .select(mitAblage('id, story_id, file_url, file_path, file_name, file_size, version_number, is_current, is_final, variant_name, created_at', 'ablage'))
+          .select(mitAblage(ASSET_SPALTEN))
           .in('story_id', slotIds);
         assets = assetData || [];
       }
