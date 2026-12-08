@@ -2,6 +2,24 @@
 // Standardspalten der Casting-Tabelle: Reihenfolge, Anker, Labels, abgeschaltete und TikTok-Spalten
 
 /**
+ * Das 30er-Fenster (Ø Views 30, Prognose-CPM 30, Preis 30 in der Detailansicht, Views im
+ * Abruf-Toast) ist vorerst nirgends sichtbar. Abruf, Berechnung und DB-Felder (ig_views_30,
+ * cpm_ig_30, tt_views_30) laufen unverändert weiter. `true` blendet alles wieder ein.
+ */
+export const FENSTER_30_SICHTBAR = false;
+
+/** Standardspalten des 30er-Fensters, die mit dem Schalter verschwinden (Preis 30 ist ohnehin aus) */
+const FENSTER_30_SPALTEN = ['cp-col-views-30', 'cp-col-prognose-cpm-30'];
+
+/**
+ * Views fuer Toast und Anzeige: mit 30er-Fenster der belastbarere 30er-Schnitt (reicht
+ * es dafuer nicht, der 12er), sonst nur der 12er.
+ */
+export function sichtbareViews(views30, views12) {
+  return FENSTER_30_SICHTBAR ? views30 ?? views12 : views12;
+}
+
+/**
  * Spalten, die projektweit abgeschaltet sind: sie werden weder gerendert noch
  * im Sichtbarkeits-Drawer angeboten. Zell-Markup und DB-Felder bleiben
  * erhalten - einen Eintrag hier entfernen und die Spalte ist wieder da.
@@ -12,7 +30,8 @@
 export const DEAKTIVIERTE_SPALTEN = [
   'cp-col-ek', 'cp-col-vk',
   'cp-col-link', 'cp-col-cpm-12', 'cp-col-cpm-30',
-  'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing'
+  'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing',
+  ...(FENSTER_30_SICHTBAR ? [] : FENSTER_30_SPALTEN)
 ];
 
 /** TikTok-Spalten, in reinen Instagram- und UGC-Listen ausgeblendet */

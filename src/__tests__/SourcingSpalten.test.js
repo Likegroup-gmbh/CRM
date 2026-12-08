@@ -286,7 +286,9 @@ describe('Sourcing – deaktivierte Spalten (EK/VK)', () => {
     expect(DEAKTIVIERTE_SPALTEN).toEqual([
       'cp-col-ek', 'cp-col-vk',
       'cp-col-link', 'cp-col-cpm-12', 'cp-col-cpm-30',
-      'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing'
+      'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing',
+      // 30er-Fenster vorerst ausgeblendet (FENSTER_30_SICHTBAR in sourcingSpaltenKatalog.js)
+      'cp-col-views-30', 'cp-col-prognose-cpm-30'
     ]);
   });
 });

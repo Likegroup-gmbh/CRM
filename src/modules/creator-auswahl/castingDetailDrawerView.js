@@ -5,7 +5,7 @@ import { renderTableSelect, tableSelectDisabled } from '../../core/components/Ta
 import { icon } from '../../core/icons/IconSystem.js';
 import { renderReelsBlock } from '../creator/creatorReels.js';
 import { CREATOR_TYP_SELECT_OPTIONS } from './creatorTypeOptions.js';
-import { SOURCING_ANKER_SPALTEN } from './sourcingSpaltenKatalog.js';
+import { FENSTER_30_SICHTBAR, SOURCING_ANKER_SPALTEN } from './sourcingSpaltenKatalog.js';
 import {
   KUNDEN_FEEDBACK_OPTIONS,
   SOURCING_STATUS_OPTIONS,
@@ -174,14 +174,14 @@ function preisBlock(detail, item) {
   const ohneTrials = item.ig_stats?.ohne_trials;
   return `
     ${preisZeile(detail, 'Preis 12 Reels', item.ig_views_12, ohneTrials?.views_12)}
-    ${preisZeile(detail, 'Preis 30 Reels', item.ig_views_30, ohneTrials?.views_30)}
+    ${FENSTER_30_SICHTBAR ? preisZeile(detail, 'Preis 30 Reels', item.ig_views_30, ohneTrials?.views_30) : ''}
   `;
 }
 
 function tiktokPreisBlock(detail, item) {
   return `
     ${preisZeile(detail, 'Preis 12 Videos TikTok', item.tt_views_12)}
-    ${preisZeile(detail, 'Preis 30 Videos TikTok', item.tt_views_30)}
+    ${FENSTER_30_SICHTBAR ? preisZeile(detail, 'Preis 30 Videos TikTok', item.tt_views_30) : ''}
   `;
 }
 
