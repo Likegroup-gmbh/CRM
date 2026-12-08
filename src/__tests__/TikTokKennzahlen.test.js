@@ -118,7 +118,9 @@ describe('TikTok-Pool', () => {
   it('schreibt TikTok-Werte immer, Name, Bild und Kontakt nur in leere Felder', () => {
     const pool = bauePoolRecord({ username: 'lea.m', profil, kennzahlen, bild: { url: 'https://s/a.avif' }, pool: null, jetzt });
     const leer = itemUpdateAusPool(pool, { name: '', notiz: '' });
-    expect(leer).toMatchObject({ name: 'Lea M', email: 'lea@example.com', profile_image_url: 'https://s/a.avif', notiz: profil.bio, tt_views_12: 1200 });
+    expect(leer).toMatchObject({ name: 'Lea M', email: 'lea@example.com', profile_image_url: 'https://s/a.avif', tt_views_12: 1200 });
+    // Die Bio landet nie in der Kurzbeschreibung ("Warum passend?" ist Freitext des Teams)
+    expect(leer).not.toHaveProperty('notiz');
 
     const gefuellt = itemUpdateAusPool(pool, { name: 'Lea', email: 'x@y.de', profile_image_url: 'https://ig/bild.avif', notiz: 'steht schon' });
     expect(gefuellt).toMatchObject({ follower_tiktok: 50000, tt_views_30: 1100, tt_fetch_error: null });

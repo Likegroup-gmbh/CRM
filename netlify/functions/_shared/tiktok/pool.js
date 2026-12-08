@@ -5,7 +5,6 @@
 // Pool-Treffer und frischer Lauf schreiben dieselbe Form.
 
 const { CALC_VERSION } = require('../instagram-cpm');
-const { notizNachAbruf } = require('../instagram-engagement');
 const { extractEmail, extractPhone, extractCity } = require('../bio-extract');
 
 const POOL_TABELLE = 'sourcing_creator_tiktok';
@@ -95,8 +94,7 @@ function itemUpdateAusPool(pool, item = {}) {
   if (leer(item.email) && pool.email) update.email = pool.email;
   if (leer(item.telefon) && pool.telefon) update.telefon = pool.telefon;
   if (leer(item.wohnort) && pool.wohnort) update.wohnort = pool.wohnort;
-  const notiz = notizNachAbruf(item.notiz, pool.tt_stats?.biography);
-  if (notiz) update.notiz = notiz;
+  // Die Kurzbeschreibung ("Warum passend?") ist Freitext des Teams, die Bio landet dort nicht.
   return update;
 }
 

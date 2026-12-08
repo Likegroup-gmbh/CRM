@@ -6,7 +6,6 @@ const {
   isRateLimitError,
   storeImagePair
 } = require('./instagram-graph');
-const { notizNachAbruf } = require('./instagram-engagement');
 const {
   formatCpmDebug,
   formatCpmReport
@@ -127,7 +126,9 @@ function emitCpmDebug(username, stats, meta) {
  * dem Cache genau so aussieht wie eine frisch abgerufene.
  *
  * Objektive Instagram-Werte werden ueberschrieben, von Hand gepflegte
- * Kontaktdaten und Namen nur gefuellt wenn sie leer sind.
+ * Kontaktdaten und Namen nur gefuellt wenn sie leer sind. Die Kurzbeschreibung
+ * ("Warum passend?") ist Freitext des Teams und bleibt vom Abruf unberuehrt;
+ * Mail, Telefon und Wohnort lesen wir weiter aus der Bio (bauePoolRecord).
  */
 function buildItemUpdate(pool, item) {
   const update = {
@@ -149,12 +150,6 @@ function buildItemUpdate(pool, item) {
   if (leer(item.email) && pool.email) update.email = pool.email;
   if (leer(item.telefon) && pool.telefon) update.telefon = pool.telefon;
   if (leer(item.wohnort) && pool.wohnort) update.wohnort = pool.wohnort;
-
-  // Die Instagram-Bio als Startpunkt fuer eine leere Kurzbeschreibung.
-  // Ein vorhandener Text (Vorschlagsgrund, Handnotiz) bleibt stehen.
-  const bio = pool.ig_stats?.biography;
-  const notiz = notizNachAbruf(item.notiz, bio);
-  if (notiz) update.notiz = notiz;
 
   return update;
 }

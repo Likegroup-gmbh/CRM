@@ -29,8 +29,8 @@
 //      ablaufen.
 //   -> zusaetzlich werden E-Mail, Telefon und Standort aus der Bio gelesen
 //      (siehe _shared/bio-extract.js). Die API kennt diese Felder nicht,
-//      Creator hinterlegen sie aber oft im Bio-Freitext. Die Bio selbst landet
-//      als Startpunkt in der Kurzbeschreibung, solange die noch leer ist.
+//      Creator hinterlegen sie aber oft im Bio-Freitext. Die Kurzbeschreibung
+//      ("Warum passend?") bleibt Freitext des Teams, die Bio wird dort nicht eingesetzt.
 //
 // Auth: Supabase Bearer-Token. Meta-Token bleibt serverseitig.
 
@@ -102,13 +102,12 @@ exports.handler = async (event) => {
       link_instagram: String(body.link).trim(),
       email: null,
       telefon: null,
-      wohnort: null,
-      notiz: null
+      wohnort: null
     };
   } else {
     const { data, error: loadError } = await supabase
       .from('creator_auswahl_items')
-      .select('id, name, link_instagram, email, telefon, wohnort, notiz, sourcing_creator_id')
+      .select('id, name, link_instagram, email, telefon, wohnort, sourcing_creator_id')
       .eq('id', itemId)
       .single();
     if (loadError || !data) {

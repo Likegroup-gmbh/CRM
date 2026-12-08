@@ -7,7 +7,9 @@
 import { parseSocialLink } from '../../core/format/socialLink.js';
 import { normalizeHandle } from '../creator/creatorProfil.js';
 
-export const IG_TEXT_FIELDS = ['name', 'email', 'telefon', 'wohnort', 'notiz'];
+// Die Kurzbeschreibung ("Warum passend?") fehlt hier bewusst: sie ist Freitext des Teams,
+// der Abruf fuellt sie nie, auch nicht mit der Bio.
+export const IG_TEXT_FIELDS = ['name', 'email', 'telefon', 'wohnort'];
 
 const STAT_KEYS = [
   'sourcing_creator_id',
@@ -22,7 +24,7 @@ const STAT_KEYS = [
 ];
 
 export function leereIgOwners() {
-  return { name: null, email: null, telefon: null, wohnort: null, notiz: null };
+  return { name: null, email: null, telefon: null, wohnort: null };
 }
 
 /** Profil-Handle oder null. Reels, Posts und Freitext loesen keinen Abruf aus. */

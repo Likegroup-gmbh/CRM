@@ -68,20 +68,9 @@ function kartenPosts(media, trialIds, trialAktiv) {
   return { raw, clean, anzeige };
 }
 
-/**
- * Bio nur in eine leere Kurzbeschreibung. Ein vorhandener Text (Vorschlagsgrund,
- * Handnotiz) bleibt. Rueckgabe null heisst: Feld nicht anfassen.
- */
-function notizNachAbruf(notiz, bio) {
-  if (String(notiz ?? '').trim()) return null;
-  const text = String(bio ?? '').trim();
-  return text || null;
-}
-
 module.exports = {
   KARTEN_LIMIT,
   computeEngagementRate,
   engagementFuerProfil,
-  kartenPosts,
-  notizNachAbruf
+  kartenPosts
 };

@@ -150,7 +150,7 @@ function renderColumnHeaderCells(ctx, { includeSelectAll = true } = {}) {
             ${dragCell}
             <th class="${sticky.name} cp-col-name">Creator</th>
             ${renderBereichKopf({ hide, customAt, tkpLabel })}
-            <th class="cp-col-notiz" ${hide('cp-col-notiz')} title="Startet mit der Instagram-Bio, sobald der Creator abgerufen wurde">Warum passend?</th>
+            <th class="cp-col-notiz" ${hide('cp-col-notiz')} title="Freitext fürs Team">Warum passend?</th>
             ${customAt('cp-col-notiz')}
             <th class="cp-col-kunden-feedback" ${hide('cp-col-kunden-feedback')} title="Die Entscheidung des Kunden: Freigegeben, Noch unsicher oder Abgelehnt">Kundenentscheidung</th>
             ${customAt('cp-col-kunden-feedback')}
