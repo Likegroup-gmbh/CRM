@@ -1,6 +1,6 @@
 // auswertungQuellen.js
 // Die beiden Erfassungswege in der Mitte der Erfassen-Ansicht (ADR 0078): Link zum Post mit „Abrufen“ (Instagram
-// Business Discovery, Ergebnis gilt als erfasst) und die Ablage für Insights-Screenshots (Ziehen,
+// Business Discovery, sonst Apify per Link, Ergebnis gilt als erfasst) und die Ablage für Insights-Screenshots (Ziehen,
 // Cmd+V, Dateiauswahl; die KI liest, das Team prüft). Stories und TikTok kann der Abruf nicht: der
 // Link wird trotzdem gespeichert, „Abrufen“ bleibt aus und nennt den Grund.
 
