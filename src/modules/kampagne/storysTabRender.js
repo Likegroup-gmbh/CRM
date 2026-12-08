@@ -10,21 +10,25 @@ import { anzahl, datumText, groesseText, metaText } from './upload/uploadFormat.
 import { jobDateien, jobEintrag } from './upload/uploadFortschritt.js';
 import { istBereit } from './upload/uploadPane.js';
 import { storyChips } from './storysTabQueue.js';
+import { finalChip, spiegelEintrag, spiegelQuelle, storyDateiName } from './storysTabFinal.js';
 
 export const STORY_KINDS = ['storys'];
 
 function bestandEintrag(h, slot, a) {
+  const quelle = spiegelQuelle(slot, a);
+  if (quelle) return spiegelEintrag(h, slot, a, quelle);
   const key = `story:${a.id}`;
   return {
     art: 'bestand',
     key,
-    name: a.titel || a.file_name || `Story ${slot.slot_index}`,
+    name: storyDateiName(slot, a),
     metaHtml: esc(metaText(`Story ${slot.slot_index}`, datumText(a.created_at), groesseText(a.file_size))),
     posterKey: key,
     poster: h._posterSpeicher.url(key),
     typIcon: 'film',
     format: a.is_final ? (a.variant_name || '–') : null,
     tags: h._istFrisch(a) ? [{ text: 'Hochgeladen', ton: 'success' }] : [],
+    chips: a.is_final ? [] : [finalChip(slot, a)],
     aktionen: [{ aktion: 'loeschen', icon: 'trash-alt', titel: 'Löschen', klasse: 'existing-story-delete', attrs: ` data-id="${esc(a.id)}"` }],
   };
 }

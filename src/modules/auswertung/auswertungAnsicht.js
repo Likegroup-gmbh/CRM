@@ -4,8 +4,10 @@
 // (Ansicht, Filter, Sortierung) hält der Aufrufer; Wechsel innerhalb der Ansicht schreiben hinein.
 
 import { bindFilterSelects } from '../../core/filters/FilterSelect.js';
+import { bindSegmentSwitches, renderSegmentSwitch, setSegmentValue, syncSegmentThumbs } from '../../core/components/SegmentSwitch.js';
 import { bindSortableHeaders, syncSortHeaders } from '../../core/list/sortableHeader.js';
 import { renderReport } from './auswertungReport.js';
+import { KATEGORIEN, STANDARD_KATEGORIE, kategorieWert, modellDerKategorie } from './auswertungKategorien.js';
 import { ladePoster, renderTabellenGruppen, tabellenSub } from './auswertungTabelle.js';
 import { STANDARD_SORT } from './auswertungGruppen.js';
 import { entferneFilterPanels, filterAusEvent, leererFilter } from './auswertungFilter.js';
@@ -15,10 +17,45 @@ import { neuerErfassenZustand, renderErfassen } from './auswertungPruefbereich.j
 import { esc, exakt } from './auswertungFormat.js';
 
 export const ANSICHTEN = ['report', 'erfassen'];
+const KATEGORIE_ATTR = 'data-auswertung-kategorie-seg';
 
-/** `ziel` ({ postId } oder { einheitId }) wählt beim nächsten Rendern von Erfassen den Eintrag. */
+/**
+ * `ziel` ({ postId } oder { einheitId }) wählt beim nächsten Rendern von Erfassen den Eintrag.
+ * `kategorie` (Gesamt, Instagram, TikTok, Stories) schneidet Kacheln und Tabelle des Reports zu.
+ */
 export function neuerZustand(teil = {}) {
-  return { ansicht: 'report', ebene: 'produktion', filter: leererFilter(), sort: { ...STANDARD_SORT }, erfassen: neuerErfassenZustand(), ziel: null, ...teil };
+  return {
+    ansicht: 'report',
+    ebene: 'produktion',
+    kategorie: STANDARD_KATEGORIE,
+    filter: leererFilter(),
+    sort: { ...STANDARD_SORT },
+    erfassen: neuerErfassenZustand(),
+    ziel: null,
+    ...teil
+  };
+}
+
+/** Umschalter der Kategorien über Kacheln und Tabelle; bleibt beim Wechsel stehen, in Erfassen versteckt. */
+function kategorieLeiste(zustand) {
+  const schalter = renderSegmentSwitch({
+    id: 'kategorie',
+    options: KATEGORIEN.map(({ value, label }) => ({ value, label })),
+    value: zustand.kategorie,
+    attr: KATEGORIE_ATTR
+  });
+  return `<div class="auswertung-kategorien" data-auswertung-kategorien${zustand.ansicht === 'report' ? '' : ' hidden'}>${schalter}</div>`;
+}
+
+/** Auswahl und Sichtbarkeit des Umschalters dem Zustand angleichen; der Thumb gleitet nur bei Klick. */
+function gleicheKategorienAn(root, zustand) {
+  const leiste = root.querySelector('[data-auswertung-kategorien]');
+  if (!leiste) return;
+  const zeigen = zustand.ansicht === 'report';
+  const warVersteckt = leiste.hidden;
+  leiste.hidden = !zeigen;
+  setSegmentValue(leiste.querySelector(`[${KATEGORIE_ATTR}]`), zustand.kategorie, { attr: KATEGORIE_ATTR });
+  if (zeigen && warVersteckt) syncSegmentThumbs(leiste, { attr: KATEGORIE_ATTR });
 }
 
 const zaehlerHtml = (offen) => (offen ? ` <span class="tab-count">${esc(exakt(offen))}</span>` : '');
@@ -51,7 +88,8 @@ export function renderInhalt(modell, zustand, kontext) {
     filter: zustand.filter,
     sort: zustand.sort,
     team: kontext.team,
-    zeigeKosten: kontext.zeigeKosten
+    zeigeKosten: kontext.zeigeKosten,
+    kategorie: zustand.kategorie
   });
 }
 
@@ -59,6 +97,7 @@ export function renderAnsicht(modell, zustand, kontext) {
   return `
     <div class="budget-tab auswertung" data-auswertung>
       ${kontext.unterreiter ? unterreiter(zustand, kontext.offenErfassen || 0) : ''}
+      ${kategorieLeiste(zustand)}
       <div class="auswertung-inhalt" data-auswertung-inhalt>${renderInhalt(modell, zustand, kontext)}</div>
     </div>`;
 }
@@ -83,6 +122,7 @@ export function ersetzeInhalt(root, modell, zustand, kontext, { posterCache }) {
     btn.classList.toggle('active', an);
     btn.setAttribute('aria-selected', String(an));
   });
+  gleicheKategorienAn(root, zustand);
   belebeAnsicht(root, modell, { vorher, posterCache });
 }
 
@@ -95,9 +135,10 @@ export function ersetzeInhalt(root, modell, zustand, kontext, { posterCache }) {
  * @param {Map} opts.posterCache
  * @param {(ansicht: string, ziel?: { postId?: string, einheitId?: string }) => void} opts.onAnsicht
  * @param {(einheit: object, post: object) => void} [opts.onVideoTab]
+ * @param {(kategorie: string) => void} [opts.onKategorie] - nach dem Wechsel der Kategorie (z. B. URL nachziehen)
  * @returns {() => void} cleanup
  */
-export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAnsicht, onVideoTab }) {
+export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAnsicht, onVideoTab, onKategorie }) {
   const abort = new AbortController();
   const { signal } = abort;
 
@@ -108,7 +149,7 @@ export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAn
   const zeichneTabelle = () => {
     const table = root.querySelector('[data-auswertung-table]');
     if (!table) return;
-    const m = modell();
+    const m = modellDerKategorie(modell(), zustand.kategorie);
     const sub = root.querySelector('[data-auswertung-tabelle-sub]');
     if (sub) sub.textContent = tabellenSub(m, { team: kontext.team, filter: zustand.filter });
     syncSortHeaders(root.querySelector('[data-auswertung-thead]'), zustand.sort);
@@ -127,6 +168,13 @@ export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAn
       zeichneTabelle();
     }
   });
+
+  // Kacheln und Tabelle ändern sich zusammen: den ganzen Inhalt neu setzen, Zähler laufen weiter
+  const loeseKategorien = bindSegmentSwitches(root, (_id, wert) => {
+    zustand.kategorie = kategorieWert(wert);
+    ersetzeInhalt(root, modell(), zustand, kontext, { posterCache });
+    onKategorie?.(zustand.kategorie);
+  }, { attr: KATEGORIE_ATTR });
 
   bindFilterSelects(root, { signal });
   root.addEventListener('change', (e) => {
@@ -183,6 +231,7 @@ export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAn
 
   return () => {
     abort.abort();
+    loeseKategorien();
     entferneFilterPanels();
   };
 }

@@ -10,13 +10,11 @@ import { escapeHtml as esc } from '../../core/format.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { markedSlotsForSource, promoteAssetToFinal, unmarkFinalSlot } from '../../core/PromoteFinalAsset.js';
 import { assetName, groesseText, metaText } from './upload/uploadFormat.js';
+import { HINWEIS, MENUE_TITEL, zeileSperren } from './upload/uploadFinal.js';
 import { loadExistingVideoAssets } from './videoTabExisting.js';
 
 /** Feld des Format-Menüs ("Als final"); beginnt mit dem Tab-Präfix `video-`. */
 export const FINAL_FELD = 'video-final-select';
-
-const MENUE_TITEL = 'Als Finale Version übernehmen';
-const HINWEIS = 'Wird verknüpft, nicht neu hochgeladen.';
 
 const finaleDateien = h => h._existingAssets.filter(a => a.is_final);
 
@@ -77,17 +75,11 @@ export function spiegelEintrag(h, a, quelle) {
   };
 }
 
-const zeileSperren = (h, id) => {
-  const zeile = h._pane()?.querySelector(`[data-key="video:${id}"]`);
-  zeile?.classList.add('is-beschaeftigt');
-  return () => zeile?.classList.remove('is-beschaeftigt');
-};
-
 /** Datei als Finale Version im Format `slot` übernehmen. */
 export async function finalSetzen(h, assetId, slot) {
   const quelle = h._existingAssets.find(a => a.id === assetId && !a.is_final);
   if (!quelle || !FINAL_VARIANTS.includes(slot)) return;
-  const entsperren = zeileSperren(h, assetId);
+  const entsperren = zeileSperren(h, `video:${assetId}`);
   try {
     const videoId = h.drawer.videoId;
     await promoteAssetToFinal('video', { ...quelle, video_id: quelle.video_id || videoId }, slot);
@@ -105,7 +97,7 @@ export async function finalSetzen(h, assetId, slot) {
 export async function finalLoesen(h, assetId) {
   const spiegel = h._existingAssets.find(a => a.id === assetId && istSpiegel(a));
   if (!spiegel) return;
-  const entsperren = zeileSperren(h, assetId);
+  const entsperren = zeileSperren(h, `video:${assetId}`);
   try {
     const videoId = h.drawer.videoId;
     await unmarkFinalSlot('video', videoId, spiegel.variant_name, spiegel.source_asset_id);

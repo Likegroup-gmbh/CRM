@@ -95,7 +95,7 @@ export function herkunftText(post) {
   if (!post) return '';
   const unsicher = unsichereFelder(post).length;
   const quelle = {
-    api: 'Per Link von Instagram abgerufen',
+    api: post.plattform === 'tiktok' ? 'Per Link von TikTok abgerufen' : 'Per Link von Instagram abgerufen',
     ki: `Von der KI aus ${plural(Math.max(post.screenshots || 0, 1), 'Screenshot', 'Screenshots')} gelesen`,
     manuell: 'Manuell eingetragen'
   }[post.source] || 'Manuell eingetragen';

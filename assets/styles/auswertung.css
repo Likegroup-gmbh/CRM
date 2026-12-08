@@ -42,6 +42,16 @@
   margin: 0;
 }
 
+/* Kategorien (Gesamt, Instagram, TikTok, Stories) über den Kacheln, gleiche Einrückung wie diese;
+   in Erfassen versteckt */
+.auswertung-kategorien {
+  padding-left: var(--auswertung-inset);
+}
+
+.auswertung-kategorien[hidden] {
+  display: none;
+}
+
 .auswertung-stats {
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 }

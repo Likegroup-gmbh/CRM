@@ -169,6 +169,30 @@ describe('PromoteFinalAsset', () => {
     }));
   });
 
+  it('Story: Aufheben mit Format betrifft nur dieses Format, ohne Format alle der Quelle', async () => {
+    const del = makeThenable({ error: null });
+    window.supabase = { from: vi.fn(() => ({ delete: () => del })) };
+
+    await unmarkFinalSlot('story', 'v1', '4:5', 'sa1');
+    expect(del.eq).toHaveBeenCalledWith('variant_name', '4:5');
+
+    del.eq.mockClear();
+    await unmarkFinalSlot('story', 'v1', undefined, 'sa1');
+    expect(del.eq).not.toHaveBeenCalledWith('variant_name', expect.anything());
+  });
+
+  it('Story: Markieren in einem zweiten Format löscht nur den Verweis dieses Formats', async () => {
+    const del = makeThenable({ error: null });
+    const ins = makeThenable({ data: { id: 'sf2' }, error: null });
+    ins.single = vi.fn(() => Promise.resolve({ data: { id: 'sf2' }, error: null }));
+    window.supabase = { from: vi.fn(() => ({ delete: () => del, insert: () => ins })) };
+
+    await promoteAssetToFinal('story', { id: 'sa1', story_id: 's1', video_id: 'v1', file_url: 'u', file_path: '/s.mp4' }, '1:1');
+
+    expect(del.eq).toHaveBeenCalledWith('source_asset_id', 'sa1');
+    expect(del.eq).toHaveBeenCalledWith('variant_name', '1:1');
+  });
+
   it('Story: lehnt unbekannte Slots und fehlende Slot-Zuordnung ab', async () => {
     await expect(promoteAssetToFinal('story', { id: 'a', story_id: 's' }, '16:9'))
       .rejects.toThrow(/Unbekannter Final-Slot/);

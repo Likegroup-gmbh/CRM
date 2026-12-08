@@ -250,6 +250,7 @@ async function verarbeiteRueckfrage({ supabase, user, payload }) {
       label: 'Ich formuliere die Rückfragen…'
     });
 
+    // Fragen, kein Skripttext. Der Entwurf danach laeuft in skript-generate auf Opus.
     const result = await callClaude({
       model: MODELS.edit_fast,
       systemBlocks: [{ text: stable, cache: true }],
