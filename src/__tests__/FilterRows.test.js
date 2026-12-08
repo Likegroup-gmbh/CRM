@@ -173,13 +173,15 @@ describe('createTableFilter', () => {
     document.body.appendChild(root);
     table.mount({ root, onChange: (state) => changes.push(state) });
 
-    expect(root.querySelector('.filter-column-sort input[name="konzept-sort"]').value).toBe('manuell');
+    // Die Sortierung steht als Button neben dem Filter, nicht mehr in der Spalte
+    expect(root.querySelector('.filter-column-sort')).toBeNull();
     expect(root.querySelector('.filter-column-group')).not.toBeNull();
+    expect(root.querySelector('.filter-tools [data-filter-sort="konzept"]')).not.toBeNull();
 
-    const input = root.querySelector('input[name="konzept-sort"]');
-    input.value = 'prio';
-    input.dispatchEvent(new Event('change', { bubbles: true }));
+    root.querySelector('#konzept-sort-toggle').click();
+    root.querySelector('.filter-sort__panel [data-value="prio"]').click();
     expect(changes.at(-1).sort).toBe('prio');
+    expect(table.getSort()).toBe('prio');
 
     root.querySelector('#konzept-filter-toggle').click();
     expect(root.querySelector('[data-filter-layout="konzept"]').classList.contains('is-column-collapsed')).toBe(false);

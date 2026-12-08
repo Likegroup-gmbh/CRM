@@ -23,8 +23,38 @@
   height: 18px;
 }
 
-.filter-column-toggle[aria-expanded="true"] {
-  background: var(--bg-secondary);
+/* Sortierung | Filter in der Werkzeugleiste (Paper „Components – Filter & Sortierung“).
+   Beide Buttons sind .mdc-btn--dashed (buttons.css), 28 px hoch, Trenner 1 x 20 px. */
+
+.filter-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+}
+
+.filter-tools__trenner {
+  flex-shrink: 0;
+  width: 1px;
+  height: 20px;
+  background: var(--border-primary);
+}
+
+.filter-sort {
+  display: inline-flex;
+}
+
+.filter-sort-toggle__label {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+      background: var(--gray-50);
+}
+
+/* Panel: Optik der Filter-Selects (filter-select.css), fest unter dem Button */
+.filter-sort__panel {
+  min-width: 200px;
 }
 
 .filter-column {
@@ -35,7 +65,7 @@
   max-height: calc(100vh - 54px - var(--space-lg) * 2);
   overflow: auto;
   background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
+  border-right: 1px solid var(--border-primary);
   
 }
 
@@ -50,10 +80,12 @@
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
   border-bottom: 1px solid var(--border-primary);
+  border-top: 1px solid var(--border-primary);
   position: sticky;
   top: 0;
   background: var(--bg-primary);
   z-index: 1;
+  background: var(--gray-50);
 }
 
 .filter-column__title {

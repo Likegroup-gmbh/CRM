@@ -258,7 +258,7 @@ describe('Sourcing – deaktivierte Spalten (EK/VK)', () => {
     const doc = tableDoc([{ id: 'i1', kategorie: 'Food' }], {
       teilbereiche: ['Food']
     });
-    const colspan = Number(doc.querySelector('.kategorie-header').getAttribute('colspan'));
+    const colspan = Number(doc.querySelector('.category-header-cell').getAttribute('colspan'));
     const sichtbar = Array.from(doc.querySelectorAll('.kategorie-col-header-row th'))
       .filter(th => !th.getAttribute('style')?.includes('display:none')).length;
 

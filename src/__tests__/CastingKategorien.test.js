@@ -34,7 +34,7 @@ function groupedDoc(items, teilbereiche = KATEGORIEN) {
 
 function headerByLabel(doc, label) {
   return Array.from(doc.querySelectorAll('.kategorie-header-row')).find(
-    row => row.querySelector('.kategorie-label')?.textContent.trim() === label
+    row => row.querySelector('.category-name')?.textContent.trim() === label
   );
 }
 
@@ -124,11 +124,17 @@ describe('reorderCastingItemsByKategorien', () => {
 });
 
 describe('renderGroupedItems nach Kategorie', () => {
-  it('rendert leere Kategorien als Kopf mit Zaehler', () => {
+  it('rendert leere Kategorien als Etikett wie in der Konzepte-Tabelle', () => {
     const header = headerByLabel(groupedDoc([]), 'Food');
     expect(header).toBeTruthy();
+    expect(header.classList.contains('category-header-row')).toBe(true);
+    expect(header.classList.contains('category-empty')).toBe(true);
     expect(header.dataset.groupKey).toBe('Food');
-    expect(header.querySelector('.kategorie-count').textContent).toBe('(0)');
+    expect(header.querySelector('.category-pill svg')).not.toBeNull();
+    expect(header.querySelector('.category-linie')).not.toBeNull();
+    expect(header.querySelector('.category-count').textContent).toBe('0');
+    expect(header.querySelector('.category-empty-hint').textContent).toBe('Creator hierher ziehen');
+    expect(header.querySelector('.sourcing-group-select')).not.toBeNull();
   });
 
   it('legt Vorschlaege ohne Kategorie in Ohne Kategorie', () => {
@@ -136,8 +142,8 @@ describe('renderGroupedItems nach Kategorie', () => {
       { id: 'v1', name: 'Jessie', isVorschlag: true, kategorie: null },
       { id: 'i1', name: 'Anna', kategorie: 'Food' }
     ]);
-    expect(headerByLabel(doc, OHNE_KATEGORIE).querySelector('.kategorie-count').textContent).toBe('(1)');
-    expect(headerByLabel(doc, 'Food').querySelector('.kategorie-count').textContent).toBe('(1)');
+    expect(headerByLabel(doc, OHNE_KATEGORIE).querySelector('.category-count').textContent).toBe('1');
+    expect(headerByLabel(doc, 'Food').querySelector('.category-count').textContent).toBe('1');
   });
 
   it('legt jede Kategorie in ein eigenes tbody', () => {
@@ -160,7 +166,17 @@ describe('renderGroupedItems nach Kategorie', () => {
     expect(tbodys[0].querySelector('.kategorie-col-header-row')).toBeNull();
   });
 
-  it('rendert direkt unter jeder grauen Kategorie-Leiste die Spaltenüberschriften und spart das doppelte thead', () => {
+  it('markiert Nicht umsetzen als abgelehnt und behaelt den Gruppen-Schluessel', () => {
+    const doc = groupedDoc([{ id: 'n1', name: 'Nein', kategorie: NICHT_UMSETZEN_KATEGORIE }]);
+    const header = headerByLabel(doc, NICHT_UMSETZEN_KATEGORIE);
+
+    expect(header.classList.contains('category-header-row--abgelehnt')).toBe(true);
+    expect(header.classList.contains('category-empty')).toBe(false);
+    expect(header.dataset.groupKey).toBe(NICHT_UMSETZEN_KEY);
+    expect(header.querySelector('.category-name').textContent).toBe(NICHT_UMSETZEN_KATEGORIE);
+  });
+
+  it('rendert direkt unter jeder Kategorie-Zeile die Spaltenüberschriften und spart das doppelte thead', () => {
     const html = renderItemsTable({
       liste: {},
       items: [

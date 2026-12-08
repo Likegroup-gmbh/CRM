@@ -10,5 +10,3 @@ export const MAIL_ICON = `${icon('envelope-open')}`;
 export const INSTAGRAM_ICON = `${icon('instagram')}`;
 
 export const TIKTOK_ICON = `${icon('tiktok')}`;
-
-export const NICHT_UMSETZEN_ICON = `${icon('x-circle-filled', { className: 'icon-16' })}`;

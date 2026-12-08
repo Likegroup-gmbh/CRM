@@ -11,8 +11,8 @@ import {
   getStickyClasses
 } from './sourcingSpaltenSichtbarkeit.js';
 import { SOURCING_TABS } from './sourcingTabs.js';
-import { NICHT_UMSETZEN_ICON } from './sourcingIcons.js';
 import { getListenTkp } from './castingPreisZellen.js';
+import { renderKategorieZeile } from '../strategie/strategieKategorieZeile.js';
 import { renderCastingActions, renderCastingMenu, renderCastingSeitenAktionen, renderCastingViewTools } from './castingToolbarRender.js';
 import { renderItemRow } from './castingItemRow.js';
 import { renderBereichKopf } from './castingFormatBereich.js';
@@ -176,16 +176,6 @@ function renderColumnHeaderCells(ctx, { includeSelectAll = true } = {}) {
 
 function renderKategorieHeaderRow(group, colCount, ctx) {
   const escapedKey = escapeAttr(group.key);
-  const escapedLabel = escapeAttr(group.label);
-  const rowExtra = group.variant === 'rejected' ? ' kategorie-header-row--rejected' : '';
-  const headerExtra = group.variant === 'rejected'
-    ? ' kategorie-header--rejected'
-    : group.variant === 'default'
-      ? ' kategorie-header--default'
-      : '';
-  const label = group.variant === 'rejected'
-    ? `${NICHT_UMSETZEN_ICON} ${escapedLabel}`
-    : escapedLabel;
   const checkboxTitle = group.key === OHNE_KATEGORIE_KEY
     ? 'Alle ohne Kategorie auswählen'
     : `Alle in '${group.label}' auswählen`;
@@ -193,17 +183,16 @@ function renderKategorieHeaderRow(group, colCount, ctx) {
     ? `<input type="checkbox" class="sourcing-group-select" data-group-key="${escapedKey}" title="${escapeAttr(checkboxTitle)}">`
     : '';
 
-  return `
-      <tr class="kategorie-header-row${rowExtra}" data-group-key="${escapedKey}">
-        <td colspan="${colCount}" class="kategorie-header${headerExtra}">
-          <div class="kategorie-header-content">
-            ${checkbox}
-            <span class="kategorie-label">${label}</span>
-            <span class="kategorie-count">(${group.items.length})</span>
-          </div>
-        </td>
-      </tr>
-    `;
+  return renderKategorieZeile({
+    colCount,
+    kategorie: group.label,
+    anzahl: group.items.length,
+    abgelehnt: group.variant === 'rejected',
+    groupKey: group.key,
+    zusatzKlasse: 'kategorie-header-row',
+    checkboxHtml: checkbox,
+    leerHinweis: 'Creator hierher ziehen'
+  });
 }
 
 function wrapGroupTbody(groupKey, innerHtml) {

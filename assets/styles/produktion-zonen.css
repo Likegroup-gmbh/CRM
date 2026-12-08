@@ -70,7 +70,7 @@
 .kampagne-werkzeugleiste__rechts {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  
   min-width: 0;
 }
 
@@ -108,21 +108,7 @@
   border-color: transparent;
 }
 
-/* Filter in Z4 ist Ghost, geöffnet trägt er Fläche und Rahmen (Paper) */
-.kampagne-werkzeugleiste .filter-column-toggle[aria-expanded="false"] {
-  background: transparent;
-  border-color: transparent;
-  color: var(--gray-700);
-}
-
-.kampagne-werkzeugleiste .filter-column-toggle[aria-expanded="false"]:hover {
-  background: var(--gray-100);
-  border-color: transparent;
-}
-
-.kampagne-werkzeugleiste .filter-column-toggle svg {
-  color: var(--gray-600);
-}
+/* Sortierung und Filter in Z4 sind gestrichelte Buttons (.mdc-btn--dashed, buttons.css), Maße wie alle SM-Buttons oben */
 
 .header-page-actions .toolbar-menu-toggle {
   width: 28px;

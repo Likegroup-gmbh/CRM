@@ -200,7 +200,7 @@ th {
     padding: var(--space-sm);
     border: 1px solid var(--border-primary);
     color: var(--gray-500);
-    font-weight: 400;
+    font-weight: 500;
     font-size: var(--text-xs);
     vertical-align: middle;
     text-align: left;
@@ -2439,10 +2439,21 @@ h3.section-title,
   font-size: var(--text-sm);
   color: var(--color-primary-dark);
   background: var(--gray-50);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
+.filter-chip:hover {
+  background: var(--gray-100);
+  border-color: var(--gray-200);
+}
+
+/* Langer Wert: Label höchstens 240 px, dann Ellipse (voller Text steht im title) */
 .filter-chip-label {
+  max-width: 240px;
+  overflow: hidden;
   font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .filter-chip-remove {
@@ -2463,7 +2474,7 @@ h3.section-title,
 }
 
 .filter-chip-remove:hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--error-50);
   color: var(--color-danger);
 }
 
@@ -3717,53 +3728,10 @@ h3.section-title,
    Strategie Kategorie-Header
    ========================================================================== */
 
-/* Eine Linie je Kante: Oberkante = border-bottom der Zeile darüber (siehe
-   tr:has(+ .category-header-row) unten), Unterkante = border-bottom der Zelle.
-   Ein border-top hier würde in der kollabierten Tabelle gegen die Linie der
-   Vorgängerzeile verlieren und in anderer Farbe durchscheinen. */
-.category-header-cell {
-  background-color: var(--gray-100);
-  font-size: var(--text-xl);
-  border-top: none;
-  border-bottom: 1px solid var(--border-primary);
-  text-align: left;
-}
-
+/* Die Zeile selbst (Etikett und Haarlinie) steht in tabellen-kategorie-zeile.css.
+   Hier bleibt nur die Linie der Zeile darüber: sie ist die einzige Kante über dem Etikett. */
 tr:has(+ .category-header-row) > td {
   border-bottom-color: var(--border-primary);
-}
-
-/* Drag & Drop für Header-Zeilen (als Drop-Target) */
-
-.category-header-row {
-  cursor: default;
-  transition: all 0.2s ease;
-}
-
-/* Drag-Over Effekt für Kategorie-Header */
-
-.category-header-row.drag-over .category-header-cell {
-  background: linear-gradient(135deg, var(--success-bg) 0%, #C3E6CB 100%);
-  border-color: #28A745;
-  color: var(--success-dark);
-  transform: scale(1.01);
-  box-shadow: 0 0 10px rgba(40, 167, 69, 0.3);
-}
-
-/* Leere Kategorie Styling */
-
-.category-header-row.category-empty .category-header-cell {
-  background: var(--gray-50);
-  border-bottom-style: dashed;
-  color: var(--text-muted);
-}
-
-.category-empty-hint {
-  font-size: var(--text-sm);
-  font-weight: normal;
-  margin-left: var(--space-sm);
-  color: var(--text-muted);
-  font-style: italic;
 }
 
 /* Draggable Item Styling */
@@ -4027,74 +3995,8 @@ tr:has(+ .category-header-row) > td {
   white-space: nowrap;
 }
 
-/* Kategorie-Header Zeilen in Tabellen (Sourcing, Strategie) */
-
-.kategorie-header-row {
-  background: var(--gray-100);
-}
-
-.kategorie-header-row td {
-  border: none;
-  border-bottom: 1px solid var(--border-primary);
-  padding: 0;
-}
-
-.data-table .kategorie-header-row > td.kategorie-header {
-  text-align: left;
-  width: auto;
-  min-width: 0;
-  max-width: none;
-  padding: 0;
-  border-right: none;
-}
-
-.kategorie-header {
-  padding: 0;
-  font-weight: 600;
-  font-size: var(--text-sm);
-  color: var(--gray-700);
-  cursor: default;
-}
-
-.kategorie-header .kategorie-header-content {
-  position: sticky;
-  left: 0;
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-sm) var(--space-md);
-}
-
-.kategorie-header--default {
-  background: var(--gray-50);
-  color: var(--gray-500);
-}
-
-.kategorie-header .kategorie-label {
-  margin-right: var(--space-xs);
-}
-
-.kategorie-header .kategorie-count {
-  font-weight: 400;
-  color: var(--gray-500);
-}
-
-/* Kategorie-Header Drag-Over State */
-
-.kategorie-header-row.drag-over {
-  background: var(--color-primary-light);
-}
-
-.kategorie-header-row.drag-over .kategorie-header {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  border: 2px dashed var(--color-primary);
-}
-
-.kategorie-header--rejected {
-  background: var(--red-100);
-  color: var(--red-700);
-  border-top: 2px solid var(--red-300);
-}
+/* Kategorie-Zeile (Konzepte und Casting): Optik in tabellen-kategorie-zeile.css.
+   .kategorie-header-row bleibt der Haken für Auswahl, Drag und Sticky im Casting. */
 
 /* Idee-Placeholder (ohne Video-Link) - neutral wie .strategie-screenshot-placeholder,
    die gestrichelte Border haelt die Entwurfs-Metapher */

@@ -33,12 +33,19 @@
   border-right: 1px solid var(--border-primary);
   border-bottom: 1px solid var(--border-primary);
   font-size: var(--text-xsm);
-  font-weight: 400;
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.drawer-tabelle td {
+  font-weight: 400;
+}
+
+.drawer-tabelle th {
+  font-weight: 500;
 }
 
 .drawer-tabelle th:last-child,
