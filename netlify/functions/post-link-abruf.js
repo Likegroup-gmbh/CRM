@@ -10,12 +10,17 @@
 // sagt warum. Collab-Posts sucht der Abruf beim Creator. Organisches UGC ist kein Collab
 // und liegt auf dem Account aus dem Link oder aus dem Feld Account.
 //
-// Wer den Post unter RLS sieht, darf abrufen (post-zugriff). Der Meta-Token bleibt serverseitig.
+// Findet Meta den Beitrag nicht (anderes Profil, kein Business-Account, Token, Rate-Limit), holt
+// Apify die Zahlen direkt per Link, egal wem der Beitrag gehört (ADR 0093). Meta bleibt der erste
+// Versuch, weil es nichts kostet. Als Account am Post steht danach der echte Besitzer.
+//
+// Wer den Post unter RLS sieht, darf abrufen (post-zugriff). Meta- und Apify-Token bleiben serverseitig.
 
 const { normalizeUsername, isValidUsername } = require('./_shared/instagram-graph');
 const {
   extractShortcode, extractOwner, findeBeitrag, findMediaByShortcode, abrufHinweis, kennzahlenAusMedia, plattformAusMedia
 } = require('./_shared/instagram-post-abruf');
+const { findMediaViaApify } = require('./_shared/instagram-post-apify');
 const {
   TABELLE, POST_SPALTEN, bearer, callerClient, serviceClient, json, postIdAus, liesPostAlsAufrufer
 } = require('./_shared/post-zugriff');
@@ -39,9 +44,9 @@ const screenshotFelder = (post) => Object.keys(post?.confidence || {});
 
 /**
  * Update aus dem Media-Objekt. API-Zahlen ersetzen eigene und manuelle Werte, nie die aus
- * einem Screenshot.
+ * einem Screenshot. postArt ist 'collab' oder 'ugc'.
  */
-function apiPatch(post, media, { username, shortcode, userId, jetzt = new Date(), postArt = 'collab' }) {
+function apiPatch(post, media, { username, shortcode, userId, quelle = 'meta', postArt = 'collab', jetzt = new Date() }) {
   const vomScreenshot = new Set(screenshotFelder(post));
   const metrics = { ...(post.metrics || {}) };
   Object.entries(kennzahlenAusMedia(media)).forEach(([key, wert]) => {
@@ -63,6 +68,7 @@ function apiPatch(post, media, { username, shortcode, userId, jetzt = new Date()
       username,
       shortcode,
       post_art: postArt,
+      quelle,
       abgerufen_at: jetzt.toISOString()
     },
     source: vomScreenshot.size ? 'ki' : 'api',
@@ -88,7 +94,60 @@ async function creatorFuer(service, post) {
   return isValidUsername(creator) ? creator : null;
 }
 
-const defaults = { verifyAuth, callerClient, serviceClient, findMedia: findMediaByShortcode };
+const defaults = {
+  verifyAuth, callerClient, serviceClient, findMedia: findMediaByShortcode, findMediaApify: findMediaViaApify
+};
+
+// Function-Timeout 26 s (netlify.toml); der Rest ist Puffer für Speichern und Antwort
+const LAUFZEIT_MS = 24000;
+
+/** Apify kennt Co-Autoren. Fehlt das Flag, ist ein fremder Besitzer organisches UGC. */
+function artAusApify(apify, creator) {
+  if (apify.collab === true) return 'collab';
+  if (apify.collab === false) return 'ugc';
+  if (apify.username && creator && apify.username !== creator) return 'ugc';
+  return 'collab';
+}
+
+/**
+ * Meta zuerst (kostenlos), bei jedem Fehlschlag Apify per Link.
+ * @returns {Promise<{ ok: true, media: object, konto: string|null, quelle: 'meta'|'apify', postArt: 'collab'|'ugc' }
+ *   | { ok: false, res: object|null, apifyFehler?: string }>}
+ */
+async function holeMedia(d, { creator, benannt, shortcode, start }) {
+  const metaBereit = Boolean((creator || benannt) && process.env.META_ACCESS_TOKEN && process.env.META_IG_USER_ID);
+  const res = metaBereit ? await findeBeitrag({ creator, benannt, shortcode }, d.findMedia) : null;
+  if (res?.ok) return { ok: true, media: res.media, konto: res.username, quelle: 'meta', postArt: res.postArt };
+
+  if (!process.env.APIFY_TOKEN) return { ok: false, res };
+  const verbleibendS = (LAUFZEIT_MS - (Date.now() - start)) / 1000;
+  const apify = await d.findMediaApify(shortcode, { verbleibendS });
+  if (apify.ok) {
+    return {
+      ok: true,
+      media: apify.media,
+      konto: apify.username || benannt || creator,
+      quelle: 'apify',
+      postArt: artAusApify(apify, creator)
+    };
+  }
+  return { ok: false, res, apifyFehler: apify.error };
+}
+
+/** Antwort, wenn weder Meta noch Apify Zahlen geliefert haben. */
+function abrufFehler({ res, apifyFehler }, username) {
+  if (!res) {
+    const hint = `Apify-Abruf fehlgeschlagen: ${apifyFehler}`;
+    return json(502, { error: apifyFehler, hint, retryable: false });
+  }
+  const meta = abrufHinweis(res, username);
+  return json(res.rate_limited ? 429 : 502, {
+    error: res.error,
+    error_code: res.error_code,
+    retryable: Boolean(res.rate_limited),
+    hint: apifyFehler ? `${meta} Auch der Abruf über Apify ist gescheitert: ${apifyFehler}` : meta
+  });
+}
 
 function createHandler(deps = {}) {
   const d = { ...defaults, ...deps };
@@ -114,27 +173,21 @@ function createHandler(deps = {}) {
 
     const creator = await creatorFuer(service, post);
     const benannt = benannterAccount(post);
-    if (!creator && !benannt) {
+    const apifyBereit = Boolean(process.env.APIFY_TOKEN);
+    if (!creator && !benannt && !apifyBereit) {
       const hint = 'Beim Creator ist kein Instagram-Profil hinterlegt – Account am Post eintragen oder Screenshot nutzen.';
       return json(400, { error: hint, hint });
     }
-    if (!process.env.META_ACCESS_TOKEN || !process.env.META_IG_USER_ID) {
+    if ((creator || benannt) && !apifyBereit && (!process.env.META_ACCESS_TOKEN || !process.env.META_IG_USER_ID)) {
       return json(500, { error: 'Meta-Env fehlt (META_ACCESS_TOKEN / META_IG_USER_ID)' });
     }
 
     const shortcode = extractShortcode(post.link);
-    const res = await findeBeitrag({ creator, benannt, shortcode }, d.findMedia);
-    if (!res.ok) {
-      return json(res.rate_limited ? 429 : 502, {
-        error: res.error,
-        error_code: res.error_code,
-        retryable: Boolean(res.rate_limited),
-        hint: abrufHinweis(res, res.username || benannt || creator)
-      });
-    }
+    const gefunden = await holeMedia(d, { creator, benannt, shortcode, start: Date.now() });
+    if (!gefunden.ok) return abrufFehler(gefunden, benannt || creator);
 
-    const patch = apiPatch(post, res.media, {
-      username: res.username, shortcode, userId: auth.user.id, postArt: res.postArt
+    const patch = apiPatch(post, gefunden.media, {
+      username: gefunden.konto, shortcode, userId: auth.user.id, quelle: gefunden.quelle, postArt: gefunden.postArt
     });
     const { data, error } = await service.from(TABELLE).update(patch).eq('id', postId).select(POST_SPALTEN).single();
     if (error) return json(500, { error: `Speichern fehlgeschlagen: ${error.message}` });

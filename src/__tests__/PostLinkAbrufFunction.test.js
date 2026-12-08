@@ -99,6 +99,7 @@ describe('Handler', () => {
   function setup({ zeile = post(), creator = 'lea', findMedia = vi.fn().mockResolvedValue({ ok: true, media }) } = {}) {
     process.env.META_ACCESS_TOKEN = 't';
     process.env.META_IG_USER_ID = 'ig1';
+    delete process.env.APIFY_TOKEN; // der Apify-Weg hat eigene Tests (PostLinkAbrufApify)
     const updates = [];
     const caller = {
       from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: zeile, error: null }) }) }) })
