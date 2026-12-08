@@ -46,10 +46,15 @@ export const CHIP_DOT_STATES = ['is-empty', 'is-idle', 'is-fetched', 'is-error',
  * kommt aus formatLinkLabel und unterscheidet sich damit automatisch je Link -
  * "Reel · @handle" bei einem Beitrag, "@handle" bei einem Profil.
  *
- * @param {{ohneIcon?: boolean}} [opts] ohneIcon: nur die Beschriftung, wenn die Zelle das
- *   Plattform-Icon selbst zeigt (Casting-Link-Spalte)
+ * @param {object} [opts]
+ * @param {boolean} [opts.ohneIcon] nur die Beschriftung, wenn die Zelle das Plattform-Icon
+ *   selbst zeigt (Casting-Link-Spalte)
+ * @param {string} [opts.label] feste Beschriftung statt formatLinkLabel ("Instagram-Profil")
+ * @param {string} [opts.href] macht die Beschriftung zum Link im neuen Tab. Nur dort setzen, wo
+ *   der Chip nicht schon in einem Link steckt (renderStaticChip), sonst ist er verschachtelt
+ * @param {string} [opts.linkTitle] Tooltip des Links
  */
-export function renderPlatformChip(url, handle, { ohneIcon = false } = {}) {
+export function renderPlatformChip(url, handle, { ohneIcon = false, label, href, linkTitle } = {}) {
   if (!url) return '';
 
   const { platform } = parseSocialLink(url);
@@ -57,7 +62,11 @@ export function renderPlatformChip(url, handle, { ohneIcon = false } = {}) {
     ? INSTAGRAM_ICON
     : platform === 'tiktok' ? TIKTOK_ICON : LINK_ICON;
 
-  return `${icon}<span class="chip-cell__label">${escapeHtml(formatLinkLabel(url, handle))}</span>`;
+  const text = escapeHtml(label || formatLinkLabel(url, handle));
+  const beschriftung = href
+    ? `<a class="chip-cell__label chip-cell__label--link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"${linkTitle ? ` title="${escapeHtml(linkTitle)}"` : ''}>${text}</a>`
+    : `<span class="chip-cell__label">${text}</span>`;
+  return `${icon}${beschriftung}`;
 }
 
 /**

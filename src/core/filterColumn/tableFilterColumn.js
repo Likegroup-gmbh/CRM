@@ -3,7 +3,8 @@
 // filtert und sortiert im Browser und merkt sich die Auswahl in der URL.
 //
 // Ablauf: createTableFilter(...) einmal je Tabelle; renderToggle() in die
-// Werkzeugzeile, renderLayout(tabelleHtml) um die Tabelle, nach jedem Rendern
+// Werkzeugzeile (Sortierung | Filter, die Sortierung als eigener Button, nicht in der Spalte),
+// renderLayout(tabelleHtml) um die Tabelle, nach jedem Rendern
 // mount({ root, onChange }). apply(rows) liefert gefilterte, sortierte Zeilen.
 
 import {
@@ -12,8 +13,9 @@ import {
   groupColumnFilters,
   renderColumnBody,
   renderFilterColumnAside,
-  renderFilterToggle
+  renderFilterTools
 } from './filterColumnView.js';
+import { bindSortTool, renderSortTool } from './sortTool.js';
 import { isActive } from './filterColumnValues.js';
 import { filterRows, isManualSort, sortRows } from './filterRows.js';
 import { readPrefixedSelection, writePrefixedSelection } from './filterQueryCodec.js';
@@ -51,8 +53,13 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
     values: initial.values,
     sort: initial.sort,
     abort: null,
-    wired: null
+    wired: null,
+    sortTool: null
   };
+
+  // Mit nur einer Sortierung gibt es nichts zu wählen
+  const hasSortTool = () => state.sorts.length > 1;
+  const sortEntries = () => state.sorts.map(({ id, label }) => ({ id, label }));
 
   const persist = () => {
     if (!persistUrl) return;
@@ -85,6 +92,7 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
     setSort(sort) {
       state.sort = state.sorts.some((entry) => entry.id === sort) ? sort : state.defaultSort;
       persist();
+      state.sortTool?.paint();
     },
 
     filter: (rows) => filterRows(rows, state.filters, state.values),
@@ -92,14 +100,19 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
     apply: (rows) => sortRows(filterRows(rows, state.filters, state.values), sortDef()),
 
     renderToggle({ label = 'Filter' } = {}) {
-      return renderFilterToggle({ key, collapsed: columnStartsCollapsed(storageKey, { defaultCollapsed: true }), label });
+      return renderFilterTools({
+        key,
+        collapsed: columnStartsCollapsed(storageKey, { defaultCollapsed: true }),
+        label,
+        sortHtml: hasSortTool() ? renderSortTool({ key, sorts: sortEntries(), sort: state.sort, defaultSort: state.defaultSort }) : ''
+      });
     },
 
     renderLayout(mainHtml) {
       const collapsed = columnStartsCollapsed(storageKey, { defaultCollapsed: true });
       return `
         <div class="filter-column-layout filter-column-layout--table${collapsed ? ' is-column-collapsed' : ''}" data-filter-layout="${key}">
-          ${renderFilterColumnAside({ key })}
+          ${renderFilterColumnAside({ key, title: 'Filter' })}
           <div class="filter-column-layout__main">
             <div class="filter-column-chips" data-filter-chips="${key}"></div>
             ${mainHtml}
@@ -117,21 +130,33 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
       state.abort?.abort();
       state.abort = null;
       state.wired = null;
+      state.sortTool = null;
       const layout = root?.querySelector(`[data-filter-layout="${key}"]`);
       const column = layout?.querySelector('.filter-column');
       const body = layout?.querySelector('.filter-column__body');
       if (!layout || !column || !body) return;
 
-      body.innerHTML = renderColumnBody(state.filters, state.groups, state.values, {
-        sorts: state.sorts.map(({ id, label }) => ({ id, label })),
-        sort: state.sort,
-        sortName
-      });
+      body.innerHTML = renderColumnBody(state.filters, state.groups, state.values);
 
       const controller = new AbortController();
       state.abort = controller;
       const toggle = (toggleRoot || root).querySelector(`#${key}-filter-toggle`)
         || document.getElementById(`${key}-filter-toggle`);
+      const sortWrap = (toggleRoot || root).querySelector(`[data-filter-sort="${key}"]`)
+        || document.querySelector(`[data-filter-sort="${key}"]`);
+      const onSort = (sort) => {
+        api.setSort(sort);
+        onChange?.({ values: api.getValues(), sort: state.sort });
+      };
+      if (sortWrap && hasSortTool()) {
+        state.sortTool = bindSortTool(sortWrap, {
+          sorts: sortEntries(),
+          defaultSort: state.defaultSort,
+          getSort: () => state.sort,
+          onSort,
+          signal: controller.signal
+        });
+      }
       layout.classList.toggle('is-column-collapsed', columnStartsCollapsed(storageKey, { defaultCollapsed: true }));
       toggle?.setAttribute('aria-expanded', String(!layout.classList.contains('is-column-collapsed')));
 
@@ -151,10 +176,7 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
           api.setValues(values);
           onChange?.({ values: api.getValues(), sort: state.sort });
         },
-        onSort: (sort) => {
-          api.setSort(sort);
-          onChange?.({ values: api.getValues(), sort: state.sort });
-        },
+        onSort,
         signal: controller.signal
       });
       state.wired.renderChips();
@@ -168,6 +190,7 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
       state.abort?.abort();
       state.abort = null;
       state.wired = null;
+      state.sortTool = null;
     }
   };
 

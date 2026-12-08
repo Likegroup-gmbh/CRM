@@ -5,7 +5,7 @@ import { renderTableSelect, tableSelectDisabled } from '../../core/components/Ta
 import { icon } from '../../core/icons/IconSystem.js';
 import { renderReelsBlock } from '../creator/creatorReels.js';
 import { CREATOR_TYP_SELECT_OPTIONS } from './creatorTypeOptions.js';
-import { SOURCING_ANKER_SPALTEN } from './sourcingSpaltenKatalog.js';
+import { FENSTER_30_SICHTBAR, SOURCING_ANKER_SPALTEN } from './sourcingSpaltenKatalog.js';
 import {
   KUNDEN_FEEDBACK_OPTIONS,
   SOURCING_STATUS_OPTIONS,
@@ -13,7 +13,9 @@ import {
   getSourcingStatus,
   waehlbareOptionen
 } from './sourcingStatusOptions.js';
-import { FORMATE, STORY_STATUS_OPTIONS, storyStatus } from './castingFormate.js';
+import {
+  FORMATE, STORY_STATUS_OPTIONS, TIKTOK_STORY_SICHTBAR, formatSichtbar, storyStatus
+} from './castingFormate.js';
 import { renderAbrufButton } from './sourcingProfilZelle.js';
 import { profilHandle } from './sourcingProfilPlattformen.js';
 import { renderMatchingCell } from './sourcingMatching.js';
@@ -174,20 +176,20 @@ function preisBlock(detail, item) {
   const ohneTrials = item.ig_stats?.ohne_trials;
   return `
     ${preisZeile(detail, 'Preis 12 Reels', item.ig_views_12, ohneTrials?.views_12)}
-    ${preisZeile(detail, 'Preis 30 Reels', item.ig_views_30, ohneTrials?.views_30)}
+    ${FENSTER_30_SICHTBAR ? preisZeile(detail, 'Preis 30 Reels', item.ig_views_30, ohneTrials?.views_30) : ''}
   `;
 }
 
 function tiktokPreisBlock(detail, item) {
   return `
     ${preisZeile(detail, 'Preis 12 Videos TikTok', item.tt_views_12)}
-    ${preisZeile(detail, 'Preis 30 Videos TikTok', item.tt_views_30)}
+    ${FENSTER_30_SICHTBAR ? preisZeile(detail, 'Preis 30 Videos TikTok', item.tt_views_30) : ''}
   `;
 }
 
 /** Story-Werte je Plattform: Status (nur intern), Reichweite und Link-Klicks aus den Story-Insights */
 function storyBlock(detail, item, schreiben, plattformen) {
-  const formate = FORMATE.filter(f => f.status && plattformen.includes(f.plattform));
+  const formate = FORMATE.filter(f => f.status && formatSichtbar(f) && plattformen.includes(f.plattform));
   if (!formate.length) return '';
   const statusGesperrt = tableSelectDisabled({
     gastReadonly: !!detail.gastReadonly || !!item.isVorschlag,
@@ -331,7 +333,7 @@ export function renderBody(detail, item) {
           ${tiktokPreisBlock(detail, item)}
         </div>
         ${textFeld(item, { label: 'Preis Video TikTok', field: 'preis_tiktok_video', value: item.preis_tiktok_video, schreiben })}
-        ${textFeld(item, { label: 'Preis Story TikTok', field: 'preis_tiktok_story', value: item.preis_tiktok_story, schreiben })}
+        ${TIKTOK_STORY_SICHTBAR ? textFeld(item, { label: 'Preis Story TikTok', field: 'preis_tiktok_story', value: item.preis_tiktok_story, schreiben }) : ''}
         ${textFeld(item, { label: 'Gesamtpreis TikTok', field: 'pricing_tiktok', value: item.pricing_tiktok, schreiben, placeholder: 'Preis…' })}
       ` : ''}
       ${textFeld(item, { label: 'Nutzungsrechte', field: 'nutzungsrechte', value: item.nutzungsrechte, schreiben, rows: 2 })}

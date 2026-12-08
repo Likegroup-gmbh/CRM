@@ -4,7 +4,7 @@
 // denselben Code, nur die Feldnamen und Texte unterscheiden sich. Dazu die Erkennung, in welches
 // Feld ein eingefuegter Link gehoert (linkZiel).
 
-import { parseSocialLink } from '../../core/format/socialLink.js';
+import { bareInstagramHandle, parseSocialLink } from '../../core/format/socialLink.js';
 
 export const PROFIL_PLATTFORMEN = Object.freeze({
   instagram: Object.freeze({
@@ -41,6 +41,22 @@ export function profilPlattform(plattform) {
 export function profilHandle(item, plattform) {
   const p = profilPlattform(plattform);
   return item?.[p.statsFeld]?.username || parseSocialLink(item?.[p.linkFeld]).handle || '';
+}
+
+/** Der Link zeigt aufs Profil: Profil-URL oder reiner Handle. Beitraege (Reel, Video) und fremde Links nicht. */
+export function istProfilLink(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return false;
+  const { type, host } = parseSocialLink(raw);
+  return type === 'profile' || (type == null && host == null && !!bareInstagramHandle(raw));
+}
+
+/**
+ * Beschriftung des Link-Chips bei einem Profil: "Instagram-Profil" / "TikTok-Profil" statt des
+ * Handles. Bei Beitraegen undefined, dann gilt die Standardbeschriftung ("Reel · @name").
+ */
+export function profilChipLabel(url, plattform) {
+  return istProfilLink(url) ? `${profilPlattform(plattform).name}-Profil` : undefined;
 }
 
 export const formatStand = (wert) => new Date(wert).toLocaleString('de-DE');

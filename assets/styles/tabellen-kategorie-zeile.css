@@ -1,0 +1,150 @@
+/* ==========================================================================
+   Trenner der Konzepte- und der Casting-Tabelle (Paper „06 Konzepte“, Kategorie-Zeile)
+
+   Etikett aus Pille (Icon, Name, Anzahl), danach eine Haarlinie bis zum Tabellenrand.
+   Kein grauer Balken, keine Spaltenlinien und keine Linie unter der Zeile.
+
+   Das Etikett hängt beim Querscrollen links (sticky) und hat einen weißen Grund, die
+   Linie läuft dahinter durch. So bleibt der Abstand von 24 px links und 12 px zur Linie
+   in jeder Scrollstellung gleich.
+
+   Markup: strategieKategorieZeile.js. Die Spezifität ist bewusst höher als die der
+   Zellenregeln in kampagne-tabellen.css und tabellen-seitenrand.css (Rand, Padding
+   der ersten und letzten Zelle). Im Casting bleibt .kategorie-header-row nur der
+   Haken für Auswahl, Drag und die sticky Position.
+   ========================================================================== */
+
+.category-header-row {
+  cursor: default;
+}
+
+.data-table.data-table tr.category-header-row > td.category-header-cell {
+  padding: 0;
+  border: none;
+  background: var(--bg-primary);
+  text-align: left;
+}
+
+.category-trenner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding-top: var(--space-lg);
+  padding-bottom: var(--space-xs);
+}
+
+.category-etikett {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-left: var(--space-lg);
+  padding-right: var(--space-sm);
+  background: var(--bg-primary);
+}
+
+.category-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  box-sizing: border-box;
+  height: 28px;
+  padding-left: var(--space-xs);
+  padding-right: var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+
+.category-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--leading-normal);
+  color: var(--gray-900);
+  white-space: nowrap;
+}
+
+.category-count {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: var(--leading-normal);
+  color: var(--gray-500);
+}
+
+.category-linie {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 1px;
+  background: var(--gray-200);
+}
+
+/* Leere Gruppe: gestrichelte Pille ohne Füllung, Hinweis daneben */
+.category-header-row.category-empty .category-trenner {
+  padding-bottom: var(--space-sm);
+}
+
+.category-header-row.category-empty .category-pill {
+  border-color: var(--gray-300);
+  border-style: dashed;
+  background: transparent;
+}
+
+.category-header-row.category-empty .category-name {
+  color: var(--gray-500);
+}
+
+.category-empty-hint {
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: var(--leading-normal);
+  color: var(--gray-500);
+  white-space: nowrap;
+}
+
+/* KI-Vorschläge: orange wie die Zeilen darunter, sitzt direkt unter dem Spaltenkopf */
+.category-header-row--vorschlag .category-trenner {
+  padding-top: var(--space-md);
+}
+
+.category-header-row--vorschlag .category-pill {
+  background: var(--orange-100);
+}
+
+.category-header-row--vorschlag .category-name {
+  color: var(--orange-800);
+}
+
+.category-header-row--vorschlag .category-count {
+  color: var(--orange-700);
+}
+
+/* Nicht umsetzen (Casting): rote Pille, analog zu den orangen KI-Vorschlägen */
+.category-header-row--abgelehnt .category-pill {
+  background: var(--red-100);
+  color: var(--red-700);
+}
+
+.category-header-row--abgelehnt .category-name,
+.category-header-row--abgelehnt .category-count {
+  color: var(--red-700);
+}
+
+/* Drop-Ziel beim Ziehen: Pille und Linie werden grün */
+.category-header-row.drag-over .category-pill {
+  border-color: var(--green-300);
+  background: var(--success-bg);
+  color: var(--success-dark);
+}
+
+.category-header-row.drag-over .category-name,
+.category-header-row.drag-over .category-count {
+  color: var(--success-dark);
+}
+
+.category-header-row.drag-over .category-linie {
+  background: var(--green-300);
+}

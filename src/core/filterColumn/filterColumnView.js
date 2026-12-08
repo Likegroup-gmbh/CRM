@@ -124,15 +124,26 @@ export function renderColumnBody(filters, groups, values = {}, { sorts = [], sor
   `;
 }
 
+const CHIP_NAMES = 2;
+
+/** Mehrfachauswahl als „A, B +N“ (Paper), alle anderen Werte unverändert. Der volle Text steht im Tooltip. */
+async function chipDisplay(filter, value, full) {
+  if (filter.type === 'multiSelect' && Array.isArray(value) && value.length > CHIP_NAMES) {
+    return `${await formatFilterValue(filter, value.slice(0, CHIP_NAMES))} +${value.length - CHIP_NAMES}`;
+  }
+  return full;
+}
+
 export async function renderChipsHtml(filters, values) {
   const chips = [];
   for (const [id, value] of Object.entries(values || {})) {
     const filter = filters.find((entry) => entry.id === id);
     if (!filter || !isActive(value)) continue;
-    const display = await formatFilterValue(filter, value);
+    const full = await formatFilterValue(filter, value);
+    const display = await chipDisplay(filter, value, full);
     chips.push(`
       <span class="filter-chip" data-filter-id="${esc(id)}">
-        <span class="filter-chip-label">${esc(filter.label)}: ${esc(display)}</span>
+        <span class="filter-chip-label" title="${esc(filter.label)}: ${esc(full)}">${esc(filter.label)}: ${esc(display)}</span>
         <button type="button" class="filter-chip-remove filter-column-chip-remove" data-filter-id="${esc(id)}" aria-label="Filter entfernen">×</button>
       </span>
     `);
@@ -143,14 +154,22 @@ export async function renderChipsHtml(filters, values) {
   return chips.join('');
 }
 
+/** Filter-Button (Paper „Filter & Sortierung“): gestrichelt, mit gesetzten Filtern durchgezogen und mit Zähler. */
 export function renderFilterToggle({ key, collapsed, label = 'Filter' }) {
   return `
-    <button type="button" class="mdc-btn mdc-btn--secondary filter-column-toggle" id="${esc(key)}-filter-toggle" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="${esc(key)}-filter-column">
-      ${icon('filter-alt')}
+    <button type="button" class="mdc-btn mdc-btn--sm mdc-btn--dashed filter-column-toggle" id="${esc(key)}-filter-toggle" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="${esc(key)}-filter-column">
+      ${icon('filter-horizontal')}
       <span>${esc(label)}</span>
       <span class="filter-count-badge" data-filter-total hidden></span>
     </button>
   `;
+}
+
+/** Sortierung | Filter nebeneinander, Trenner dazwischen. Ohne sortHtml nur der Filter-Button. */
+export function renderFilterTools({ key, collapsed, label, sortHtml = '' }) {
+  const filter = renderFilterToggle({ key, collapsed, label });
+  if (!sortHtml) return filter;
+  return `<span class="filter-tools">${sortHtml}<span class="filter-tools__trenner" aria-hidden="true"></span>${filter}</span>`;
 }
 
 export function renderFilterColumnAside({ key, title = 'Sortieren und Filtern' }) {
@@ -180,6 +199,7 @@ export function paintCounts(root, sections, values, toggleBadge) {
   if (toggleBadge) {
     toggleBadge.textContent = String(total);
     toggleBadge.hidden = total === 0;
+    toggleBadge.closest('.filter-column-toggle')?.classList.toggle('is-active', total > 0);
   }
   return total;
 }

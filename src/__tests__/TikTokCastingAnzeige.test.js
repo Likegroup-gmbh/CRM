@@ -118,7 +118,8 @@ describe('TikTok im Casting – Abruf aus der Zeile', () => {
     expect(tiktokProfilAbrufen).toHaveBeenCalledWith(expect.objectContaining({ itemId: 'i1', force: false }));
     expect(detail.items[0]).toMatchObject({ follower_tiktok: 5000, tt_views_30: 1100 });
     expect(detail.refreshItemRow).toHaveBeenCalledWith('i1');
-    expect(window.toastSystem.show).toHaveBeenCalledWith('TikTok-Daten aktualisiert (1.100 Views im Schnitt)', 'success');
+    // Das 30er-Fenster ist ausgeblendet: der Toast nennt den 12er-Schnitt, den die Tabelle zeigt
+    expect(window.toastSystem.show).toHaveBeenCalledWith('TikTok-Daten aktualisiert (900 Views im Schnitt)', 'success');
   });
 
   it('speichert einen geänderten Link vorher und ruft beim zweiten Klick frisch ab', async () => {

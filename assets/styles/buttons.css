@@ -154,6 +154,69 @@ button.is-submit-locked,
   background: var(--gray-100);
 }
 
+/* ===== MDC DASHED BUTTON =====
+   Filter und Sortierung der Werkzeugleiste (Paper „Components – Filter & Sortierung“).
+   Ruhe: gray-50, gestrichelt. Geöffnet (aria-expanded) oder gesetzt (.is-active): durchgezogen.
+   Rahmen gray-200 statt border-primary, weil dieser auf gray-50 kaum zu sehen ist. */
+
+.mdc-btn--dashed {
+  background: var(--gray-50);
+  border: 1px dashed var(--gray-200);
+  color: var(--gray-600);
+}
+
+.mdc-btn--dashed:hover:not([disabled]) {
+  background: var(--gray-100);
+  border-color: var(--gray-300);
+  color: var(--gray-700);
+}
+
+.mdc-btn--dashed:active:not([disabled]) {
+  background: var(--gray-200);
+  border-color: var(--gray-300);
+}
+
+.mdc-btn--dashed:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--border-focus);
+}
+
+.mdc-btn--dashed[aria-expanded="true"],
+.mdc-btn--dashed[aria-expanded="true"]:hover:not([disabled]) {
+  background: var(--gray-100);
+  border-style: solid;
+  border-color: var(--gray-300);
+  color: var(--gray-900);
+}
+
+.mdc-btn--dashed.is-active {
+  background: var(--bg-primary);
+  border-style: solid;
+  border-color: var(--gray-300);
+  color: var(--gray-900);
+}
+
+.mdc-btn--dashed.is-active:hover:not([disabled]) {
+  background: var(--gray-50);
+  border-color: var(--gray-400);
+  color: var(--gray-900);
+}
+
+.mdc-btn--dashed.is-active[aria-expanded="true"],
+.mdc-btn--dashed.is-active[aria-expanded="true"]:hover:not([disabled]) {
+  background: var(--gray-100);
+  border-color: var(--gray-300);
+}
+
+.mdc-btn--dashed[disabled],
+.mdc-btn--dashed[disabled]:hover {
+  background: var(--gray-50);
+  border-style: dashed;
+  border-color: var(--gray-200);
+  color: var(--gray-400);
+  opacity: 1;
+}
+
 /* ===== MDC DISABLED (Combo-Class) =====
    Ausgegraut fuer jede Variante: .mdc-btn .mdc-btn--secondary .mdc-btn--disabled.
    Optik nur ueber die Klasse; das disabled-Attribut sperrt den Klick zusaetzlich. */

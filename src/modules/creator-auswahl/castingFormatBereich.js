@@ -48,10 +48,11 @@ const PLATTFORM_FOLGE = [
 
 /** Spaltenfolge der Formatzeilen; die abgeschalteten Plattformspalten behalten ihren Platz */
 const FORMAT_FOLGE = [
-  'cp-col-einladung', 'cp-col-plattform', 'cp-col-link', 'cp-col-follower', 'cp-col-engagement',
+  'cp-col-plattform', 'cp-col-link', 'cp-col-follower', 'cp-col-engagement',
   'cp-col-views-12', 'cp-col-cpm-12', 'cp-col-views-30', 'cp-col-cpm-30',
   'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-prognose-cpm-30',
   'cp-col-link-klicks', 'cp-col-link-ctr',
+  'cp-col-einladung',
   'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing'
 ];
 

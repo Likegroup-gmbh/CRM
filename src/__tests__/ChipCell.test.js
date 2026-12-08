@@ -43,6 +43,37 @@ describe('renderPlatformChip', () => {
     const chip = renderPlatformChip('https://example.com/x', '"><script>');
     expect(chip).not.toContain('<script>');
   });
+
+  it('nimmt eine feste Beschriftung statt der aus dem Link', () => {
+    const host = mount(renderPlatformChip(PROFIL_URL, 'paulinemary', { label: 'Instagram-Profil' }));
+    const label = host.querySelector('.chip-cell__label');
+
+    expect(label.textContent).toBe('Instagram-Profil');
+    expect(label.tagName).toBe('SPAN');
+  });
+
+  it('macht die Beschriftung mit href zum Link im neuen Tab', () => {
+    const host = mount(renderPlatformChip(PROFIL_URL, '', {
+      label: 'Instagram-Profil', href: PROFIL_URL, linkTitle: '@paulinemary · in neuem Tab öffnen'
+    }));
+    const link = host.querySelector('a.chip-cell__label');
+
+    expect(link.textContent).toBe('Instagram-Profil');
+    expect(link.getAttribute('href')).toBe(PROFIL_URL);
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toBe('noopener noreferrer');
+    expect(link.title).toBe('@paulinemary · in neuem Tab öffnen');
+  });
+
+  it('escaped href, Beschriftung und Tooltip', () => {
+    const chip = renderPlatformChip(PROFIL_URL, '', {
+      label: '"><img src=x onerror=alert(1)>', href: '"><script>alert(1)</script>', linkTitle: '"><b>'
+    });
+
+    expect(chip).not.toContain('<script>');
+    expect(chip).not.toContain('<img');
+    expect(chip).not.toContain('<b>');
+  });
 });
 
 describe('renderChipCell', () => {

@@ -2,12 +2,14 @@
 // Link-Zelle der Casting-Tabelle fuer Instagram und TikTok. Das Geruest liegt zentral in
 // src/core/components/chipCell.js; hier kommt der Inhalt dazu:
 //
-//   [Handle]            [Abrufen] [Profil oeffnen]
+//   [Instagram-Profil]  [Abrufen]
 //   [Stand-Zeile]
 //
-// Alle Aktionen sitzen direkt in der Zeile, es gibt keine schwebende Leiste. Die ueberlagerte
-// vorher die Nachbarzeile, sodass TikTok unter Instagram nicht erreichbar war. Das Profil oeffnet
-// per Klick im neuen Tab (Liste durchklicken), die Stand-Zeile zeigt, wie alt die Daten sind.
+// Die Aktion sitzt direkt in der Zeile, es gibt keine schwebende Leiste. Die ueberlagerte
+// vorher die Nachbarzeile, sodass TikTok unter Instagram nicht erreichbar war. "Instagram-Profil"
+// bzw. "TikTok-Profil" ist selbst der Link und oeffnet das Profil im neuen Tab (Liste durchklicken);
+// die Stand-Zeile zeigt, wie alt die Daten sind. Ein Klick daneben (Stand-Zeile, freie Flaeche)
+// geht ins Eingabefeld, dort steht die URL zum Aendern.
 // Was je Plattform anders ist (Felder, Texte), steht in sourcingProfilPlattformen.js.
 
 import {
@@ -17,7 +19,7 @@ import { escapeHtml } from '../../core/format.js';
 import { socialHref } from '../../core/format/socialLink.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import {
-  abrufZustand, formatStand, formatStandKurz, profilHandle, profilPlattform
+  abrufZustand, formatStand, formatStandKurz, profilChipLabel, profilHandle, profilPlattform
 } from './sourcingProfilPlattformen.js';
 
 function buttonZustand(item, plattform) {
@@ -61,17 +63,11 @@ export function renderAbrufButton(item = {}, plattform = 'instagram', { iconName
 }
 
 /**
- * Rechte Seite der Zelle: Abruf-Button und Link zum Profil. Die Reihenfolge ist fest, auch ohne
- * Link sind beide da (hidden), damit sich nichts verschiebt.
+ * Rechte Seite der Zelle: der Abruf-Button. Ohne Link ist er da, aber hidden, damit sich
+ * die Zellenbreite nicht verschiebt. Das Profil oeffnet der Chip links, nicht ein eigener Button.
  */
 export function renderProfilAktionen(item = {}, plattform = 'instagram') {
-  const p = profilPlattform(plattform);
-  // Ein Handle ohne Schema wuerde sonst als relativer Link /castings/<handle> oeffnen
-  const href = socialHref(item[p.linkFeld], plattform);
-
-  return `${renderAbrufButton(item, plattform, { iconName: 'refresh' })}
-    <a class="profil-oeffnen-btn" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"
-      title="Profil in neuem Tab öffnen" aria-label="${escapeHtml(`${p.name}-Profil öffnen`)}"${href ? '' : ' hidden'}>${icon('arrow-top-right')}</a>`;
+  return renderAbrufButton(item, plattform, { iconName: 'refresh' });
 }
 
 /**
@@ -92,12 +88,21 @@ function renderStandZeile(item, plattform) {
   </span>`;
 }
 
-/** Inhalt des Chips: Handle plus Stand-Zeile. Ohne Link leer, dann bleibt der Platzhalter sichtbar. */
+/**
+ * Inhalt des Chips: "Instagram-Profil" als Link (bei einem Profil-Link; Beitraege behalten ihre
+ * Beschriftung) plus Stand-Zeile. Ohne Link leer, dann bleibt der Platzhalter sichtbar.
+ */
 export function renderProfilChip(item, plattform) {
   const url = item?.[profilPlattform(plattform).linkFeld] || '';
   if (!url) return '';
-  return renderPlatformChip(url, profilHandle(item, plattform), { ohneIcon: true })
-    + renderStandZeile(item, plattform);
+  const handle = profilHandle(item, plattform);
+  return renderPlatformChip(url, handle, {
+    ohneIcon: true,
+    label: profilChipLabel(url, plattform),
+    // Ein Handle ohne Schema wuerde sonst als relativer Link /castings/<handle> oeffnen
+    href: socialHref(url, plattform),
+    linkTitle: handle ? `@${handle} · in neuem Tab öffnen` : 'In neuem Tab öffnen'
+  }) + renderStandZeile(item, plattform);
 }
 
 export function renderProfilZelle(item, plattform) {

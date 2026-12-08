@@ -31,6 +31,7 @@ import { isVideoideeVorschlag, splitVideoideeVorschlaege } from './videoideeVors
 import { actionState } from '../../core/actions/actionState.js';
 import { produktionStartChecks } from '../kooperation/produktionStart.js';
 import { absorbStrategieEdits } from './StrategieDetailTableEvents.js';
+import { renderKategorieZeile } from './strategieKategorieZeile.js';
 
 /** Klartext zu verarbeitung_step fuer die Fortschrittsanzeige in der Zeile. */
 export const VERARBEITUNG_LABELS = {
@@ -238,11 +239,7 @@ export function reorderStrategieItemsByKategorien(items, orderedKategorien) {
 export function renderGroupedItems(detail, groupedItems, colCount, vorschlaege = []) {
   const vorschlagBlock = vorschlaege.length
     ? `
-      <tr class="category-header-row" data-kategorie="KI-Vorschläge" data-vorschlag-group="true">
-        <td colspan="${colCount}" class="category-header-cell">
-          <span class="category-name">KI-Vorschläge</span>
-        </td>
-      </tr>
+      ${renderKategorieZeile({ colCount, kategorie: 'KI-Vorschläge', anzahl: vorschlaege.length, vorschlag: true })}
       ${vorschlaege.map((item, i) => renderItemRow(detail, item, i)).join('')}
     `
     : '';
@@ -269,12 +266,7 @@ export function renderGroupedItems(detail, groupedItems, colCount, vorschlaege =
     if (isEmpty && gefiltert) return '';
     
     return `
-      <tr class="category-header-row ${isEmpty ? 'category-empty' : ''}" data-kategorie="${escapeAttr(kategorie)}">
-        <td colspan="${colCount}" class="category-header-cell">
-          <span class="category-name">${escapeAttr(kategorie)}</span>
-          ${isEmpty ? '<span class="category-empty-hint">(leer - Videos hierher ziehen)</span>' : ''}
-        </td>
-      </tr>
+      ${renderKategorieZeile({ colCount, kategorie, anzahl: items.length })}
       ${items.map(item => renderItemRow(detail, item, item.globalIndex)).join('')}
     `;
   }).join('');

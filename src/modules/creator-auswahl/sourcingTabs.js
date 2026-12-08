@@ -3,16 +3,20 @@
 
 import { SOURCING_STATUS_OPTIONS, getSourcingStatus } from './sourcingStatusOptions.js';
 
-// "Alle" zeigt die aktiven Eintraege, die Status-Reiter teilen sie nach
-// Prozessstatus auf. "Abgelehnt" sammelt Eintraege mit Kundenfeedback
-// "Abgelehnt" oder Prozessstatus "Abgesagt" - die fehlen in allen anderen Reitern.
-// Reiter ausgeblendeter Status (Altwerte) erscheinen nur, solange sie Eintraege haben.
+/** Reiter, mit dem die Casting-Tabelle aufgeht: der erste in der Leiste */
+export const STANDARD_REITER = 'offen';
+
+// Die Status-Reiter teilen die Eintraege nach Prozessstatus auf, "Offen" steht vorn.
+// "Abgelehnt" sammelt Eintraege mit Kundenfeedback "Abgelehnt" oder Prozessstatus
+// "Abgesagt" - die fehlen in allen anderen Reitern. "Alle" steht zuletzt und zeigt
+// die aktiven Eintraege. Reiter ausgeblendeter Status (Altwerte) erscheinen nur,
+// solange sie Eintraege haben.
 export const SOURCING_TABS = [
-  { key: 'alle', label: 'Alle' },
   ...SOURCING_STATUS_OPTIONS
     .filter(o => o.value !== 'absage')
     .map(o => ({ key: o.value, label: o.label, ...(o.ausgeblendet ? { ausgeblendet: true } : {}) })),
-  { key: 'abgelehnt', label: 'Abgelehnt' }
+  { key: 'abgelehnt', label: 'Abgelehnt' },
+  { key: 'alle', label: 'Alle' }
 ];
 
 function zeigtReiter(tab, counts, activeTab) {
@@ -36,7 +40,7 @@ export function itemImReiter(item, tab) {
 }
 
 export function renderTabNavigation(ctx) {
-  const activeTab = ctx.activeTab || 'alle';
+  const activeTab = ctx.activeTab || STANDARD_REITER;
   const counts = ctx.tabCounts || {};
   return `
     <div class="tab-navigation tab-navigation--liste monatsblatt-tabs sourcing-tab-navigation">

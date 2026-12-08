@@ -3,7 +3,7 @@ import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
 const { createHandler, abrufSperre, apiPatch } = require('../../netlify/functions/post-link-abruf.js');
-const { extractShortcode, findMediaByShortcode, kennzahlenAusMedia } = require('../../netlify/functions/_shared/instagram-post-abruf.js');
+const { extractShortcode, extractOwner, findMediaByShortcode, kennzahlenAusMedia } = require('../../netlify/functions/_shared/instagram-post-abruf.js');
 
 const POST_ID = '11111111-2222-3333-4444-555555555555';
 const REEL = 'https://www.instagram.com/reel/DABC123/?igsh=xyz';
@@ -30,6 +30,8 @@ describe('Shortcode und Sperren', () => {
     expect(extractShortcode('https://instagram.com/p/XYZ_9')).toBe('XYZ_9');
     expect(extractShortcode('https://www.instagram.com/lea/reel/QQ1/')).toBe('QQ1');
     expect(extractShortcode('https://instagram.com/lea')).toBeNull();
+    expect(extractOwner('https://www.instagram.com/Marke/reel/DABC123/')).toBe('marke');
+    expect(extractOwner('https://www.instagram.com/reel/DABC123/')).toBeNull();
   });
 
   it('Story, TikTok und fehlender Link werden nicht abgerufen', () => {
@@ -97,6 +99,7 @@ describe('Handler', () => {
   function setup({ zeile = post(), creator = 'lea', findMedia = vi.fn().mockResolvedValue({ ok: true, media }) } = {}) {
     process.env.META_ACCESS_TOKEN = 't';
     process.env.META_IG_USER_ID = 'ig1';
+    delete process.env.APIFY_TOKEN; // der Apify-Weg hat eigene Tests (PostLinkAbrufApify)
     const updates = [];
     const caller = {
       from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: zeile, error: null }) }) }) })
@@ -131,9 +134,35 @@ describe('Handler', () => {
   });
 
   it('Account am Post schlägt den Creator (Collab)', async () => {
-    const { call, findMedia } = setup({ zeile: post({ account_handle: '@marke' }) });
+    const { call, findMedia, updates } = setup({ zeile: post({ account_handle: '@marke' }) });
     await call();
     expect(findMedia).toHaveBeenCalledWith('marke', 'DABC123');
+    expect(updates[0].api_raw.post_art).toBe('collab');
+    expect(updates[0].account_handle).toBe('marke');
+  });
+
+  it('organisches UGC: Shortcode fehlt beim Creator und liegt auf dem Account im Link', async () => {
+    const findMedia = vi.fn(async (user) => (
+      user === 'marke'
+        ? { ok: true, media }
+        : { ok: false, not_found: true, error: 'nicht beim Creator' }
+    ));
+    const link = 'https://www.instagram.com/marke/reel/DABC123/';
+    const { call, updates } = setup({ zeile: post({ link }), findMedia });
+    const res = await call();
+    expect(res.statusCode).toBe(200);
+    expect(findMedia).toHaveBeenCalledWith('marke', 'DABC123');
+    expect(findMedia).toHaveBeenCalledWith('lea', 'DABC123');
+    expect(updates[0].api_raw.post_art).toBe('ugc');
+    expect(updates[0].account_handle).toBe('marke');
+  });
+
+  it('ohne Marken-Account: Hinweis, dass organisches UGC den Account braucht', async () => {
+    const findMedia = vi.fn(async () => ({ ok: false, not_found: true, error: 'weg' }));
+    const { call } = setup({ findMedia });
+    const res = await call();
+    expect(res.statusCode).toBe(502);
+    expect(JSON.parse(res.body).hint).toMatch(/Organisches UGC/);
   });
 
   it('Story-Link: 400 mit Grund, kein Abruf', async () => {

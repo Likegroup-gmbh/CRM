@@ -12,6 +12,7 @@ import { tiktokProfilAbrufen } from '../../core/tiktok/tiktokProfil.js';
 import { enqueueIgFetch } from './igFetchBudget.js';
 import { findProfilZelle } from './sourcingProfilZelle.js';
 import { linkZiel, profilPlattform } from './sourcingProfilPlattformen.js';
+import { sichtbareViews } from './sourcingSpaltenKatalog.js';
 
 const FLASH_MS = 2000;
 
@@ -25,7 +26,7 @@ function poolToast(name, poolFetchedAt) {
   );
 }
 
-/** Der 30er-Schnitt ist der belastbarste Wert; reicht es dafuer nicht, greift der 12er. */
+/** Views je nach Sichtbarkeit des 30er-Fensters (siehe sichtbareViews): sonst zeigt der Toast eine Zahl, die die Tabelle nicht hat. */
 function viewsToast(name, views, zuWenige) {
   window.toastSystem?.show(
     views != null
@@ -162,7 +163,7 @@ export async function handleInstagramFetch(itemId, button) {
   } else if (source === 'pool') {
     poolToast('Instagram', poolFetchedAt);
   } else {
-    viewsToast('Instagram', updated.ig_views_30 ?? updated.ig_views_12, 'zu wenige Reels für eine CPM-Berechnung');
+    viewsToast('Instagram', sichtbareViews(updated.ig_views_30, updated.ig_views_12), 'zu wenige Reels für eine CPM-Berechnung');
   }
   this.warnBeiDoppeltemCreator(this.items.find(i => i.id === itemId) || updated);
 }
@@ -185,7 +186,7 @@ export async function handleTiktokFetch(itemId, button) {
   logTiktokStats(username, source, updated.tt_stats);
 
   if (source === 'pool') poolToast('TikTok', poolFetchedAt);
-  else viewsToast('TikTok', updated.tt_views_30 ?? updated.tt_views_12, 'zu wenige Videos für eine Preisberechnung');
+  else viewsToast('TikTok', sichtbareViews(updated.tt_views_30, updated.tt_views_12), 'zu wenige Videos für eine Preisberechnung');
 }
 
 /**

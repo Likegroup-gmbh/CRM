@@ -21,7 +21,6 @@ function vorschau(handle, extra = {}) {
       email: handle === 'bob' ? '' : 'ada@example.com',
       telefon: null,
       wohnort: 'Hamburg',
-      notiz: 'Bio',
       sourcing_creator_id: 'pool-1',
       ig_views_12: 1000,
       ig_views_30: 2000,
@@ -80,6 +79,17 @@ describe('instagramDrawerFill', () => {
     expect(second.values.email).toBe('');
     expect(second.values.telefon).toBe('123');
     expect(second.values.follower_instagram).toBe('20');
+  });
+
+  it('fasst die Kurzbeschreibung nie an, auch wenn die Vorschau eine mitschickt', () => {
+    const result = applyPreviewToForm(
+      { name: '', email: '', telefon: '', wohnort: '', notiz: 'Mein Text' },
+      leereIgOwners(),
+      { notiz: 'Bio vom Profil', follower_instagram: 1 }
+    );
+    expect(result.values.notiz).toBe('Mein Text');
+    expect(result.owners).not.toHaveProperty('notiz');
+    expect(markUserEdit(result.owners, 'notiz')).toBe(result.owners);
   });
 
   it('schuetzt gefuellte Stammdaten und speichert Reichweite nur zum passenden Link', () => {
@@ -153,7 +163,8 @@ describe('Creator hinzufuegen liest den Instagram-Link', () => {
     expect(document.querySelector('[name="follower_instagram"]').value).toBe('10');
     expect(document.querySelector('[name="email"]').value).toBe('ada@example.com');
     expect(document.querySelector('[name="wohnort"]').value).toBe('Hamburg');
-    expect(document.querySelector('[name="notiz"]').value).toBe('Bio');
+    // "Warum passend?" bleibt leer: die Bio kommt nicht hinein, auch wenn der Abruf sie kennt
+    expect(document.querySelector('[name="notiz"]').value).toBe('');
     expect(document.querySelector('[name="link_instagram"]').value).toBe('https://www.instagram.com/ada/');
     expect(creatorAuswahlService.previewInstagramStats).toHaveBeenCalledTimes(1);
 

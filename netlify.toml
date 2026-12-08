@@ -129,6 +129,11 @@
 [functions."instagram-reels-scraper"]
   timeout = 26
 
+# Link-Abruf der Auswertung (ADR 0078, 0093): erst Meta (bis zu 6 Graph-Calls), bei Fehlschlag ein
+# Apify-Lauf für einen Beitrag mit bis zu 20 s Warten (post-link-abruf.js)
+[functions."post-link-abruf"]
+  timeout = 26
+
 # TikTok-Profilabruf im Casting (ADR 0083): wie tiktok-scraper, je Aufruf bis zu 10 s Warten auf
 # Apify, danach Dataset, Profilbild und Speichern
 [functions."tiktok-profil"]

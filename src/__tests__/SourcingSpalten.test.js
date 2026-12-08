@@ -22,29 +22,44 @@ describe('Sourcing – Spaltenreihenfolge', () => {
       .filter(Boolean);
   }
 
-  it('stellt den Namen mit Bild direkt hinter die Checkbox, danach Einladung und Plattform', () => {
+  it('stellt den Namen mit Bild direkt hinter die Checkbox, danach die Plattform', () => {
     const spalten = reihenfolge(rowDoc().querySelectorAll('tr > td'));
 
-    expect(spalten.slice(0, 4)).toEqual([
-      'cp-col-drag', 'cp-col-name', 'cp-col-einladung', 'cp-col-plattform'
+    expect(spalten.slice(0, 3)).toEqual([
+      'cp-col-drag', 'cp-col-name', 'cp-col-plattform'
     ]);
     expect(SOURCING_SPALTEN).not.toContain('cp-col-bild');
   });
 
-  it('stellt die Plattform hinter die Einladung, den alten Link (abgeschaltet) und die Follower dahinter', () => {
+  it('stellt die Plattform direkt hinter den Namen, den alten Link (abgeschaltet) und die Follower dahinter', () => {
     const ab = SOURCING_SPALTEN.indexOf('cp-col-name');
-    expect(SOURCING_SPALTEN.slice(ab, ab + 5)).toEqual([
-      'cp-col-name', 'cp-col-einladung', 'cp-col-plattform', 'cp-col-link', 'cp-col-follower'
+    expect(SOURCING_SPALTEN.slice(ab, ab + 4)).toEqual([
+      'cp-col-name', 'cp-col-plattform', 'cp-col-link', 'cp-col-follower'
     ]);
   });
 
-  it('rendert Namen, Einladung und Plattform auch im Kopf direkt nebeneinander', () => {
+  it('rendert Namen und Plattform auch im Kopf direkt nebeneinander', () => {
     const kopf = reihenfolge(tableDoc([{ id: 'i1' }]).querySelectorAll('thead th'));
     const ab = kopf.indexOf('cp-col-name');
 
-    expect(kopf.slice(ab, ab + 3)).toEqual([
-      'cp-col-name', 'cp-col-einladung', 'cp-col-plattform'
-    ]);
+    expect(kopf.slice(ab, ab + 2)).toEqual(['cp-col-name', 'cp-col-plattform']);
+  });
+
+  it('zieht den CPM-Block nach vorn: Plattform bis Link-CTR, danach Einladung', () => {
+    const block = [
+      'cp-col-plattform', 'cp-col-follower', 'cp-col-engagement', 'cp-col-views-12',
+      'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-link-klicks', 'cp-col-link-ctr',
+      'cp-col-einladung'
+    ];
+    // Die abgeschalteten Spalten (Link, 30er, ...) bleiben im Markup, sind aber unsichtbar
+    const sichtbar = (spalten) => spalten.filter(c => !DEAKTIVIERTE_SPALTEN.includes(c));
+    const spalten = sichtbar(reihenfolge(rowDoc().querySelectorAll('tr > td')));
+    const kopf = sichtbar(reihenfolge(tableDoc([{ id: 'i1' }]).querySelectorAll('thead th')));
+    const katalog = sichtbar(SOURCING_SPALTEN);
+
+    for (const folge of [spalten, kopf, katalog]) {
+      expect(folge.slice(folge.indexOf('cp-col-name') + 1, folge.indexOf('cp-col-name') + 1 + block.length)).toEqual(block);
+    }
   });
 
   it('ordnet Gesamtpreis, Kurzbeschreibung, Kundenfeedback, Rückmeldung Kunde, Status, Location und Mail in dieser Folge an', () => {
@@ -72,11 +87,11 @@ describe('Sourcing – Spaltenreihenfolge', () => {
     const spalten = reihenfolge(rowDoc().querySelectorAll('tr > td'));
     const ab = spalten.indexOf('cp-col-plattform');
 
-    expect(spalten.slice(ab, ab + 17)).toEqual([
+    expect(spalten.slice(ab, ab + 18)).toEqual([
       'cp-col-plattform', 'cp-col-link', 'cp-col-follower', 'cp-col-engagement',
       'cp-col-views-12', 'cp-col-cpm-12', 'cp-col-views-30', 'cp-col-cpm-30',
       'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-prognose-cpm-30',
-      'cp-col-link-klicks', 'cp-col-link-ctr',
+      'cp-col-link-klicks', 'cp-col-link-ctr', 'cp-col-einladung',
       'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing'
     ]);
   });
@@ -128,7 +143,7 @@ describe('Sourcing – Spaltenreihenfolge', () => {
     const kopf = reihenfolge(doc.querySelectorAll('thead th'));
     const ab = kopf.indexOf('cp-col-name');
 
-    expect(kopf.slice(ab, ab + 4)).toEqual(['cp-col-name', 'cp-col-einladung', 'cp-col-status', 'cp-col-plattform']);
+    expect(kopf.slice(ab, ab + 3)).toEqual(['cp-col-name', 'cp-col-status', 'cp-col-plattform']);
     expect(reihenfolge(doc.querySelectorAll('tbody tr.item-row > td'))).toEqual(kopf);
     expect(getStickyClasses(baseCtx({ columnOrder }))).toEqual({ name: 'col-sticky-2' });
   });
@@ -258,7 +273,7 @@ describe('Sourcing – deaktivierte Spalten (EK/VK)', () => {
     const doc = tableDoc([{ id: 'i1', kategorie: 'Food' }], {
       teilbereiche: ['Food']
     });
-    const colspan = Number(doc.querySelector('.kategorie-header').getAttribute('colspan'));
+    const colspan = Number(doc.querySelector('.category-header-cell').getAttribute('colspan'));
     const sichtbar = Array.from(doc.querySelectorAll('.kategorie-col-header-row th'))
       .filter(th => !th.getAttribute('style')?.includes('display:none')).length;
 
@@ -286,7 +301,9 @@ describe('Sourcing – deaktivierte Spalten (EK/VK)', () => {
     expect(DEAKTIVIERTE_SPALTEN).toEqual([
       'cp-col-ek', 'cp-col-vk',
       'cp-col-link', 'cp-col-cpm-12', 'cp-col-cpm-30',
-      'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing'
+      'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing',
+      // 30er-Fenster vorerst ausgeblendet (FENSTER_30_SICHTBAR in sourcingSpaltenKatalog.js)
+      'cp-col-views-30', 'cp-col-prognose-cpm-30'
     ]);
   });
 });

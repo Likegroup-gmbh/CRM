@@ -396,7 +396,7 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xxs);
+  gap: var(--space-xxxs);
 }
 
 .nav-sections {
@@ -666,12 +666,14 @@
   align-items: center;
   font-size: var(--text-xs);
   color: var(--text-secondary);
+  
 }
 
 .breadcrumb-link {
   color: var(--text-secondary);
   text-decoration: none;
   transition: color 0.2s ease;
+  
 }
 
 .breadcrumb-link:hover {

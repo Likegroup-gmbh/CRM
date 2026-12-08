@@ -180,6 +180,18 @@ describe('Link: Abrufen und Speichern', () => {
     expect(ansicht.form().querySelector('[name="views"], [data-kennzahl="views"]')).not.toBeNull();
   });
 
+  it('organisches UGC: der Marken-Account aus dem Feld geht mit in den Abruf', async () => {
+    speichern.rufeLinkAb.mockImplementation(async id => post(id, 'video:v1', { link: REEL, source: 'api', status: 'confirmed', metrics: { views: 10 } }));
+    ansicht = montiere({ einheiten: [einheit(1)] });
+    tippe(REEL);
+    ansicht.form().querySelector('[name="accountHandle"]').value = '@Marke';
+    ansicht.form().querySelector('[data-erfassen-aktion="abrufen"]').click();
+    await warte();
+    expect(speichern.legePostAn).toHaveBeenCalledWith(expect.objectContaining({
+      einheitId: 'video:v1', plattform: 'ig_reel', link: REEL, accountHandle: 'marke'
+    }));
+  });
+
   it('Story-Link: Abrufen bleibt aus, Enter speichert den Link und öffnet die Felder', async () => {
     const story = 'https://www.instagram.com/stories/creator1/3456789/';
     ansicht = montiere({ einheiten: [einheit(1, { art: 'story' })] });

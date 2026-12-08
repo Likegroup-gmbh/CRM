@@ -34,6 +34,18 @@ export const FORMATE = Object.freeze([
   })
 ]);
 
+/**
+ * TikTok-Stories werden nicht mehr gebraucht: Formatzeile, Story-Status, Reichweite, Link-Klicks und
+ * Preis sind nirgends sichtbar (Tabelle, Detailansicht, Formular). Die DB-Felder (tt_story_*,
+ * preis_tiktok_story) bleiben. `true` blendet alles wieder ein.
+ */
+export const TIKTOK_STORY_SICHTBAR = false;
+
+/** Das Format zeigt die Casting-Ansicht, solange es nicht projektweit abgeschaltet ist */
+export function formatSichtbar(format) {
+  return TIKTOK_STORY_SICHTBAR || format.key !== 'tt_story';
+}
+
 export const STORY_STATUS_NICHT_ANGEFRAGT = 'nicht_angefragt';
 export const STORY_STATUS_ERHALTEN = 'erhalten';
 
@@ -81,7 +93,7 @@ export function sichtbareFormatBloecke(hiddenColumns) {
   return ['instagram', 'tiktok']
     .filter(plattform => plattformSichtbar[plattform])
     .map(plattform => {
-      const formate = FORMATE.filter(f => f.plattform === plattform && !hidden.has(f.presetKey));
+      const formate = FORMATE.filter(f => f.plattform === plattform && formatSichtbar(f) && !hidden.has(f.presetKey));
       return { plattform, formate: formate.length ? formate : [nurLinkZeile(plattform)] };
     });
 }

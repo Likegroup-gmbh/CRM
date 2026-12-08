@@ -96,15 +96,30 @@ describe('CreatorAuswahlDetail – Namenssuche', () => {
     });
   });
 
-  it('wechselt bei ensureNewItemVisible nach Alle bzw. in den Reiter eines vorhandenen Eintrags', () => {
+  it('wechselt bei ensureNewItemVisible nach Offen bzw. in den Reiter eines vorhandenen Eintrags', () => {
     const spy = vi.spyOn(detail, 'rerenderTable').mockImplementation(() => {});
     detail.activeTab = 'abgelehnt';
     detail.ensureNewItemVisible();
-    expect(detail.activeTab).toBe('alle');
+    expect(detail.activeTab).toBe('offen');
 
     detail.ensureNewItemVisible({ id: '6', abgelehnt: true });
     expect(detail.activeTab).toBe('abgelehnt');
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('bleibt bei einer neuen leeren Zeile in "Alle" und "Offen", sonst geht es nach Offen', () => {
+    vi.spyOn(detail, 'rerenderTable').mockImplementation(() => {});
+    for (const reiter of ['alle', 'offen']) {
+      detail.activeTab = reiter;
+      detail.ensureNewItemVisible();
+      expect(detail.activeTab).toBe(reiter);
+    }
+
+    for (const reiter of ['gebucht', 'angefragt', 'bewerbung']) {
+      detail.activeTab = reiter;
+      detail.ensureNewItemVisible();
+      expect(detail.activeTab).toBe('offen');
+    }
   });
 
   it('bleibt bei ensureNewItemVisible in "Alle", wenn der Eintrag aktiv ist, sonst in dessen Status-Reiter', () => {

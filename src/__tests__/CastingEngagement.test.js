@@ -6,7 +6,7 @@ import {
   bioDesEintrags,
   tiktokEngagement
 } from '../modules/creator-auswahl/castingEngagement.js';
-import { notizNachAbruf, computeEngagementRate } from '../../netlify/functions/_shared/instagram-engagement.js';
+import { computeEngagementRate } from '../../netlify/functions/_shared/instagram-engagement.js';
 import { openCastingDetailDrawer, closeCastingDetailDrawer } from '../modules/creator-auswahl/castingDetailDrawer.js';
 
 function rowDoc(item = {}, ctx = {}) {
@@ -67,16 +67,7 @@ describe('Engagement-Rate im Casting', () => {
   });
 });
 
-describe('Kurzbeschreibung beim Instagram-Abruf', () => {
-  it('laesst einen vorhandenen Text stehen', () => {
-    expect(notizNachAbruf('Passt zur Zielgruppe', 'Bio vom Profil')).toBeNull();
-  });
-
-  it('setzt die Bio nur in eine leere Kurzbeschreibung', () => {
-    expect(notizNachAbruf('', 'Bio vom Profil')).toBe('Bio vom Profil');
-    expect(notizNachAbruf('   ', '  ')).toBeNull();
-  });
-
+describe('Engagement-Rate aus Likes und Kommentaren', () => {
   it('rechnet die Rate wie den Durchschnitt aus Likes und Kommentaren', () => {
     const rate = computeEngagementRate([
       { like_count: 10, comments_count: 0 },

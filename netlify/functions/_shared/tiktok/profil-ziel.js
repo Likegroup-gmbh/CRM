@@ -7,7 +7,7 @@ const { profilName } = require('./eingabe');
 const { itemUpdateAusPool, POOL_TABELLE } = require('./pool');
 
 const ITEM_TABELLE = 'creator_auswahl_items';
-const ITEM_SELECT = 'id, name, link_tiktok, email, telefon, wohnort, notiz, profile_image_url';
+const ITEM_SELECT = 'id, name, link_tiktok, email, telefon, wohnort, profile_image_url';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const nichtOk = (status, fehler) => ({ ok: false, status, fehler });

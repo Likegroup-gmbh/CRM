@@ -27,6 +27,12 @@ const ausstehend = new Map();
 export const wirdGeloescht = (postId) => ausstehend.has(postId);
 
 const heuteIso = () => new Date().toISOString().slice(0, 10);
+
+/** Handle aus dem Feld Account, ohne @. Leer, wenn keins da ist. */
+function accountAusForm(form) {
+  const roh = String(form?.querySelector('[name="accountHandle"]')?.value || '').trim().replace(/^@+/, '').toLowerCase();
+  return roh || null;
+}
 const toast = (text, typ = 'info', optionen) => window.toastSystem?.show(text, typ, undefined, optionen);
 
 /** Nächste Plattform für „Weitere Plattform“, null wenn die Einheit schon alle hat. */
@@ -167,11 +173,13 @@ export function erstelleAktionen(ctx) {
       let post = eintrag.post;
       try {
         const plattform = plattformAusLink(link, einheit.art);
+        const accountHandle = accountAusForm(ctx.form());
+        const account = accountHandle ? { accountHandle } : {};
         if (!post) {
-          post = await legePostAn({ einheitId: einheit.id, plattform, dateiId: einheit.dateien?.[0]?.id || null, link });
+          post = await legePostAn({ einheitId: einheit.id, plattform, dateiId: einheit.dateien?.[0]?.id || null, link, ...account });
           ctx.uebernimm(post, { waehle: true });
-        } else if (post.link !== link) {
-          post = await speicherePost(post, { link, plattform });
+        } else if (post.link !== link || (accountHandle && accountHandle !== (post.accountHandle || null))) {
+          post = await speicherePost(post, { link, plattform, ...account });
           ctx.uebernimm(post);
         }
         const fertig = await rufeLinkAb(post.id);

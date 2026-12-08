@@ -7,7 +7,8 @@
 // Beim Tab-Wechsel blendet das CSS es sofort ein, das Mounten ersetzt es live.
 
 import { SearchInput } from '../../core/components/SearchInput.js';
-import { columnStartsCollapsed, renderFilterToggle } from '../../core/filterColumn/filterColumnView.js';
+import { columnStartsCollapsed, renderFilterTools } from '../../core/filterColumn/filterColumnView.js';
+import { renderSortToolGeruest } from '../../core/filterColumn/sortTool.js';
 import { renderCastingActions, renderCastingMenu, renderCastingSeitenAktionen, renderCastingViewTools } from '../creator-auswahl/castingTableRender.js';
 import { addLeisteOffen } from '../creator-auswahl/castingAddLeiste.js';
 import { renderKonzeptActions, renderKonzeptMenu, renderKonzeptSeitenAktionen, renderKonzeptViewTools } from '../strategie/strategieToolbarActions.js';
@@ -101,9 +102,14 @@ function katalogGeruest(tab, detail) {
   return { chrome, view, menu };
 }
 
+// Wie die Live-Werkzeuge: Sortierung | Filter (alle Tabs mit Filterspalte haben mehrere Sortierungen)
 function filterToggle(tab) {
   const key = FILTER_KEY[tab];
-  return renderFilterToggle({ key, collapsed: columnStartsCollapsed(`${key}-filter-column-collapsed`, { defaultCollapsed: true }) });
+  return renderFilterTools({
+    key,
+    collapsed: columnStartsCollapsed(`${key}-filter-column-collapsed`, { defaultCollapsed: true }),
+    sortHtml: renderSortToolGeruest()
+  });
 }
 
 function castingGeruest(detail) {

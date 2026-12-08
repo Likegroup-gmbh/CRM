@@ -144,12 +144,13 @@ describe('Sourcing – Preis Reels (manuell)', () => {
 });
 
 describe('Sourcing – TikTok-Preise (manuell)', () => {
-  it('nimmt TikTok Video- und Story-Preis als Freitext auf', () => {
+  it('nimmt den TikTok-Video-Preis als Freitext auf, die TikTok-Story-Zeile ist abgeschaltet', () => {
     const video = renderCell('cp-col-preis-tt-video', { preis_tiktok_video: '800' });
     const story = renderCell('cp-col-preis-tt-story', { preis_tiktok_story: 'ca. 300' });
 
     expect(video.querySelector('input[data-field="preis_tiktok_video"]').value).toBe('800');
-    expect(story.querySelector('input[data-field="preis_tiktok_story"]').value).toBe('ca. 300');
+    // Das Feld bleibt in der DB, die Zeile zeigt die Tabelle nicht mehr (Schalter TIKTOK_STORY_SICHTBAR)
+    expect(story).toBeNull();
   });
 
   it('steht als gemeinsame Spalte Preis Story direkt vor dem Gesamtpreis', () => {
@@ -164,12 +165,9 @@ describe('Sourcing – TikTok-Preise (manuell)', () => {
 
   it('zeigt Kunden die Werte nur lesend', () => {
     const video = renderCell('cp-col-preis-tt-video', { preis_tiktok_video: '800' }, { isKunde: true });
-    const story = renderCell('cp-col-preis-tt-story', {}, { isKunde: true });
 
     expect(video.querySelector('input')).toBeNull();
     expect(video.querySelector('.cell-text-readonly').textContent.trim()).toBe('800 €');
-    // Story ohne Preis, Insights nicht erhalten
-    expect(story.querySelector('.cell-text-readonly').textContent.trim()).toBe('Fehlt');
   });
 
   it('blendet in der alten Spalte Preis Video nur die TikTok-Zeile aus, wenn ihr Schluessel versteckt ist', () => {
@@ -238,7 +236,6 @@ describe('Sourcing – Euro-Zeichen in den Preisfeldern', () => {
     ['cp-col-preis-reels', 'preis_reels'],
     ['cp-col-preis-story', 'preis_story'],
     ['cp-col-preis-tt-video', 'preis_tiktok_video'],
-    ['cp-col-preis-tt-story', 'preis_tiktok_story'],
     ['cp-col-pricing-ig', 'pricing'],
     ['cp-col-pricing-tt', 'pricing_tiktok'],
     ['cp-col-ek', 'preis_ek'],
