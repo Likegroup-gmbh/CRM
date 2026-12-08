@@ -5,6 +5,9 @@
 import { ablageDateiLoeschen, ablageBildVerschieben } from '../../core/ablage/ablageApi.js';
 import { istSharePoint, mitAblage } from '../../core/ablage/ablageLink.js';
 
+// Alle Ablage-Spalten, damit "Als final" die Quelle vollständig an den Verweis weitergeben kann
+const ASSET_SPALTEN = 'id, kooperation_id, video_id, file_url, file_path, file_name, file_size, titel, version_number, is_current, is_final, variant_name, source_asset_id, created_at';
+
 export function getKoopVideos(h) {
   const videos = h.drawer.metadaten?.videos || [];
   return videos.slice().sort((a, b) => (a.position || 1) - (b.position || 1));
@@ -17,7 +20,7 @@ export async function loadExistingImages(h) {
     } else {
       const { data, error } = await window.supabase
         .from('kooperation_bilder_asset')
-        .select(mitAblage('id, video_id, file_url, file_path, file_name, file_size, titel, version_number, is_current, is_final, variant_name, created_at', 'ablage'))
+        .select(mitAblage(ASSET_SPALTEN))
         .eq('kooperation_id', h.drawer.kooperationId)
         .order('file_name', { ascending: true });
       if (error) throw error;

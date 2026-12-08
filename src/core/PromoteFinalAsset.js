@@ -38,11 +38,14 @@ export async function promoteAssetToFinal(kind, sourceAsset, slot) {
 export async function unmarkFinalSlot(kind, videoId, slot, sourceAssetId) {
   if (kind === 'story') {
     if (!sourceAssetId) throw new Error('sourceAssetId fehlt');
-    const { error } = await window.supabase
+    // Mit Format nur den Verweis in diesem Format, sonst verdrängt jedes weitere Format das vorige
+    let query = window.supabase
       .from('kooperation_story_asset')
       .delete()
       .eq('is_final', true)
       .eq('source_asset_id', sourceAssetId);
+    if (slot) query = query.eq('variant_name', slot);
+    const { error } = await query;
     if (error) throw error;
     return;
   }

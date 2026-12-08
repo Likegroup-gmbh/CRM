@@ -7,6 +7,7 @@ import { MAX_VERSIONS } from '../../core/VideoUploadUtils.js';
 import { escapeHtml as esc } from '../../core/format.js';
 import { aktionsZeileHtml, dropzoneHtml, eintraegeHtml, gruppeHtml } from './upload/uploadBausteine.js';
 import { anzahl, assetName, datumText, groesseText, metaText, rundeKurz } from './upload/uploadFormat.js';
+import { finalChip, spiegelEintrag, spiegelQuelle } from './bilderTabFinal.js';
 
 const videoLabel = v => `Video ${v.position || 1}${v.thema ? ` – ${v.thema}` : ''}`;
 
@@ -23,7 +24,15 @@ function videoChip(h, img) {
   }];
 }
 
+/** Chips eines vorhandenen Stills: Video zuordnen (fremde Stills) bzw. "Als final" (Feedbackschleife dieses Videos). */
+function bestandChips(h, img, zuordnen) {
+  if (zuordnen) return videoChip(h, img);
+  return img.is_final ? [] : [finalChip(h, img)];
+}
+
 function bestandEintrag(h, img, { zuordnen = false } = {}) {
+  const quelle = spiegelQuelle(h, img);
+  if (quelle) return spiegelEintrag(h, img, quelle);
   const key = `still:${img.id}`;
   return {
     art: 'bestand',
@@ -34,7 +43,7 @@ function bestandEintrag(h, img, { zuordnen = false } = {}) {
     poster: h._posterSpeicher.url(key),
     typIcon: 'photo',
     tags: h._istFrisch(img) ? [{ text: 'Hochgeladen', ton: 'success' }] : [],
-    chips: zuordnen ? videoChip(h, img) : [],
+    chips: bestandChips(h, img, zuordnen),
     aktionen: [{ aktion: 'loeschen', icon: 'trash-alt', titel: 'Löschen', klasse: 'existing-image-delete', attrs: ` data-id="${esc(img.id)}"` }],
   };
 }

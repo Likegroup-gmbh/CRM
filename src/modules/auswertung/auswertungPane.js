@@ -2,7 +2,8 @@
 // Tab „Auswertung“ der Produktion. Rendert über den generischen Pane-Lader (renderAuswertungPane),
 // bindet danach Ansicht und Ebenen-Umschalter „Linie | Produktion | Gesamte Kampagne“ rechts in der
 // Werkzeugleiste. Welche Linie, wählt das Linien-Dropdown; es steht nur auf Ebene Linie da.
-// Ansicht und Ebene stehen in der URL (?ansicht=erfassen, ?ebene=linie|kampagne), Standardwerte fehlen dort.
+// Ansicht, Ebene und Kategorie stehen in der URL (?ansicht=erfassen, ?ebene=linie|kampagne,
+// ?kategorie=instagram|tiktok|stories), Standardwerte fehlen dort.
 // Das Team sieht live und erfasst; Kunde und Gast sehen den Platzhalter, bis es die Report-Freigabe gibt.
 
 import { renderEmptyState } from '../../core/components/EmptyState.js';
@@ -14,6 +15,7 @@ import { selectionToSearch } from '../video-browser/videoBrowserSelection.js';
 import { FINAL_ID } from '../video-browser/videoBrowserFormat.js';
 import { ladeAuswertung, vergiss } from './auswertungDaten.js';
 import { baueModell } from './auswertungModell.js';
+import { STANDARD_KATEGORIE, kategorieWert } from './auswertungKategorien.js';
 import { ANSICHTEN, aktualisiereStand, belebeAnsicht, bindeAnsicht, ersetzeInhalt, neuerZustand, renderAnsicht } from './auswertungAnsicht.js';
 import { bindeErfassen } from './auswertungErfassen.js';
 import { bindeErfassenHoehe } from './auswertungErfassenHoehe.js';
@@ -80,7 +82,8 @@ function zustandAusUrl() {
   const ebene = params.get('ebene');
   return neuerZustand({
     ansicht: ANSICHTEN.includes(ansicht) ? ansicht : 'report',
-    ebene: EBENEN.some(e => e.value === ebene) ? ebene : 'produktion'
+    ebene: EBENEN.some(e => e.value === ebene) ? ebene : 'produktion',
+    kategorie: kategorieWert(params.get('kategorie'))
   });
 }
 
@@ -101,6 +104,8 @@ function syncUrl(zustand) {
   else url.searchParams.delete('ansicht');
   if (zustand && zustand.ebene !== 'produktion') url.searchParams.set('ebene', zustand.ebene);
   else url.searchParams.delete('ebene');
+  if (zustand && zustand.kategorie !== STANDARD_KATEGORIE) url.searchParams.set('kategorie', zustand.kategorie);
+  else url.searchParams.delete('kategorie');
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
@@ -280,7 +285,8 @@ export function mountAuswertungPane(detail, pane) {
     kontext: s.kontext,
     posterCache: s.posterCache,
     onAnsicht: (ansicht, ziel) => { void setze(detail, { ansicht, ziel: ziel?.postId || ziel?.einheitId ? ziel : null }); },
-    onVideoTab: (einheit, post) => zumVideoTab(detail, einheit, post)
+    onVideoTab: (einheit, post) => zumVideoTab(detail, einheit, post),
+    onKategorie: () => syncUrl(s.zustand)
   });
   belebeAnsicht(root, s.modell, { vorher: s.zaehler, posterCache: s.posterCache });
   s.loeseHoehe = bindeErfassenHoehe(root);

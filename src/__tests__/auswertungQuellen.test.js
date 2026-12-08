@@ -31,9 +31,10 @@ describe('Link: was „Abrufen“ kann', () => {
     ['', 'Link zum Post einfügen.'],
     ['instagram.com/reel/abc', 'Der Link muss mit https:// beginnen.'],
     ['https://www.instagram.com/stories/creator1/3456789/', /Stories liefert die Instagram-API nicht/],
-    ['https://www.tiktok.com/@creator1/video/123', /TikTok ist nicht angebunden/],
+    ['https://www.tiktok.com/@creator1', /Im Link fehlt das Video/],
+    ['https://www.tiktok.com/@creator1/video/123', /Im Link fehlt das Video/],
     ['https://youtu.be/abc', /YouTube ist nicht angebunden/],
-    ['https://example.com/post/1', 'Abrufen geht nur mit Instagram-Links.'],
+    ['https://example.com/post/1', 'Abrufen geht nur mit Instagram- und TikTok-Links.'],
     ['https://www.instagram.com/creator1/', /Im Link fehlt der Post/]
   ])('%s → gesperrt', (link, grund) => {
     expect(abrufGrund(link)).toEqual(typeof grund === 'string' ? grund : expect.stringMatching(grund));
@@ -45,8 +46,20 @@ describe('Link: was „Abrufen“ kann', () => {
     expect(abrufGrund('https://www.instagram.com/creator1/reel/C9xYz12AbC/')).toBeNull();
   });
 
-  it('Story- und TikTok-Links werden gespeichert, nur nicht abgerufen', () => {
-    expect(nurSpeichern('https://www.tiktok.com/@creator1/video/123')).toBe(true);
+  it.each([
+    'https://www.tiktok.com/@creator.1/video/7301234567890123456',
+    'https://www.tiktok.com/@creator1/video/7301234567890123456?is_from_webapp=1&sender_device=pc',
+    'https://m.tiktok.com/@creator1/photo/7301234567890123456',
+    'https://vm.tiktok.com/ZMabc123/',
+    'https://vt.tiktok.com/ZSabc123'
+  ])('TikTok-Video %s lässt sich abrufen', (link) => {
+    expect(abrufGrund(link)).toBeNull();
+    expect(nurSpeichern(link)).toBe(false);
+  });
+
+  it('Story- und TikTok-Profil-Links werden gespeichert, nur nicht abgerufen', () => {
+    expect(nurSpeichern('https://www.tiktok.com/@creator1')).toBe(true);
+    expect(nurSpeichern('https://www.instagram.com/stories/creator1/3456789/')).toBe(true);
     expect(nurSpeichern(REEL)).toBe(false);
     expect(nurSpeichern('kein link')).toBe(false);
   });
@@ -178,6 +191,29 @@ describe('Link: Abrufen und Speichern', () => {
     expect(ansicht.zustand.erfassen.auswahl).toBe('post:n1');
     expect(ansicht.zustand.erfassen.fertig).toBe(false);
     expect(ansicht.form().querySelector('[name="views"], [data-kennzahl="views"]')).not.toBeNull();
+  });
+
+  it('TikTok-Link: Abrufen kündigt die Wartezeit an und übernimmt die Zahlen von TikTok', async () => {
+    const tiktok = 'https://www.tiktok.com/@creator1/video/7301234567890123456';
+    speichern.rufeLinkAb.mockImplementation(async id => post(id, 'video:v1', { link: tiktok, plattform: 'tiktok', source: 'api', status: 'confirmed', metrics: { views: 48210, likes: 3100 } }));
+    ansicht = montiere({ einheiten: [einheit(1)] });
+    tippe(tiktok);
+    const knopf = ansicht.form().querySelector('[data-erfassen-aktion="abrufen"]');
+    expect(knopf.disabled).toBe(false);
+    knopf.click();
+    await warte();
+    expect(speichern.legePostAn).toHaveBeenCalledWith({ einheitId: 'video:v1', plattform: 'tiktok', dateiId: null, link: tiktok });
+    expect(speichern.rufeLinkAb).toHaveBeenCalledWith('n1');
+    expect(window.toastSystem.show).toHaveBeenCalledWith('TikTok wird abgerufen, das kann bis zu einer halben Minute dauern.', 'info', undefined, undefined);
+    expect(window.toastSystem.show).toHaveBeenCalledWith('Hook 1: 48.210 Aufrufe von TikTok übernommen.', 'success', undefined, undefined);
+    expect(ansicht.zeilen()[0]).toMatchObject({ key: 'post:n1', status: 'erfasst' });
+  });
+
+  it('TikTok-Profil-Link: Abrufen bleibt aus und nennt den Grund', () => {
+    ansicht = montiere({ einheiten: [einheit(1)] });
+    tippe('https://www.tiktok.com/@creator1');
+    expect(ansicht.form().querySelector('[data-erfassen-aktion="abrufen"]').disabled).toBe(true);
+    expect(ansicht.form().querySelector('[data-erfassen-link-hinweis]').textContent).toMatch(/Im Link fehlt das Video/);
   });
 
   it('organisches UGC: der Marken-Account aus dem Feld geht mit in den Abruf', async () => {

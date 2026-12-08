@@ -177,7 +177,9 @@ export function renderTabellenGruppen(modell, { sort = STANDARD_SORT, team = fal
   const lage = filterLage(modell, filter);
   const gruppen = creatorGruppen(modell, { sort, team, filter: lage.filter });
   if (!gruppen.length) {
-    const text = lage.aktiv ? 'Keine Posts für diesen Filter.' : 'Noch keine Posts.';
+    let text = 'Noch keine Posts.';
+    if (lage.aktiv) text = 'Keine Posts für diesen Filter.';
+    else if (modell.kategorieLabel) text = `Noch keine Posts in ${modell.kategorieLabel}.`;
     return `<tbody data-flip-id="leer"><tr><td colspan="${SPALTEN.length}" class="budget-tab__leer">${text}</td></tr></tbody>`;
   }
   const ctx = {

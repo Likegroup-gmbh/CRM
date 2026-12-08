@@ -130,7 +130,8 @@
   timeout = 26
 
 # Link-Abruf der Auswertung (ADR 0078, 0093): erst Meta (bis zu 6 Graph-Calls), bei Fehlschlag ein
-# Apify-Lauf für einen Beitrag mit bis zu 20 s Warten (post-link-abruf.js)
+# Apify-Lauf für einen Beitrag mit bis zu 20 s Warten (post-link-abruf.js). TikTok-Links (ADR 0094)
+# warten je Aufruf höchstens 10 s auf Apify, der Client fragt den Stand ab.
 [functions."post-link-abruf"]
   timeout = 26
 

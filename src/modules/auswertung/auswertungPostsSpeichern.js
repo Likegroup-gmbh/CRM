@@ -1,9 +1,10 @@
 // auswertungPostsSpeichern.js
 // Schreiben der Posts (ADR 0078): anlegen, speichern, bestätigen, löschen, Screenshots hochladen
-// und von der KI lesen lassen, Link bei Instagram abrufen. Jede Funktion gibt den frischen Post
-// zurück, damit die Ansicht ihn tauscht, ohne neu zu laden. Rechte prüft RLS (nur das Team).
+// und von der KI lesen lassen, Link bei Instagram oder TikTok abrufen. Jede Funktion gibt den frischen
+// Post zurück, damit die Ansicht ihn tauscht, ohne neu zu laden. Rechte prüft RLS (nur das Team).
 
 import { authorizedFetch } from '../../core/auth/getAccessToken.js';
+import { laufBisFertig } from '../../core/tiktok/apifyLauf.js';
 import { POST_SELECT, ankerAus, ladePost, postsAusZeilen, spaltenAus } from './auswertungPostsDaten.js';
 import { verkleinere } from './auswertungBildVerkleinern.js';
 import { logKi } from './auswertungKiLauf.js';
@@ -13,6 +14,8 @@ const BUCKET = 'post-screenshots';
 const BILD_TYPEN = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 export const MAX_BILD_BYTES = 10 * 1024 * 1024;
 const URL_GUELTIG_S = 60 * 60;
+// Ein TikTok-Lauf kann länger dauern als eine Function; länger als zwei Minuten wartet niemand
+const ABRUF_MAX_MS = 2 * 60 * 1000;
 
 const mb = (bytes) => `${(bytes / 1048576).toFixed(2)} MB`;
 
@@ -154,14 +157,26 @@ export async function starteScreenshotLesen(postId) {
   if (!response.ok) throw await fehlerAus(response, `Die KI konnte nicht gestartet werden (HTTP ${response.status})`);
 }
 
-/** Zahlen zum Link des Posts bei Instagram holen. Der Link muss vorher gespeichert sein. */
+/**
+ * Zahlen zum Link des Posts bei Instagram oder TikTok holen. Der Link muss vorher gespeichert sein.
+ * Instagram antwortet gleich; ein TikTok-Lauf dauert länger, die Function meldet dann `pending`
+ * mit der runId, und hier wird der Stand abgefragt, bis der Post kommt (ADR 0094).
+ */
 export async function rufeLinkAb(postId) {
-  const response = await authorizedFetch('/.netlify/functions/post-link-abruf', {
-    method: 'POST',
-    body: JSON.stringify({ postId })
+  const frage = async (body) => {
+    const response = await authorizedFetch('/.netlify/functions/post-link-abruf', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    });
+    if (!response.ok) throw await fehlerAus(response, 'Abruf fehlgeschlagen');
+    return response.json();
+  };
+  const result = await laufBisFertig(frage, { postId }, {
+    istFertig: (antwort) => !antwort.pending,
+    standBody: (antwort) => ({ postId, runId: antwort.runId }),
+    maxMs: ABRUF_MAX_MS,
+    zeitText: 'Der Abruf dauert ungewöhnlich lange. Bitte später erneut versuchen.'
   });
-  if (!response.ok) throw await fehlerAus(response, 'Abruf fehlgeschlagen');
-  const result = await response.json();
   const [post] = await postsAusZeilen([result.post]);
   return post;
 }
