@@ -999,7 +999,7 @@ thead {
 /* Mitarbeiterliste: breitere Namensspalte */
 
 .data-table th {
-  font-weight: 400;
+  font-weight: 500;
   color: var(--gray-500);
   
 }
@@ -1633,25 +1633,16 @@ thead {
   vertical-align: top;
 }
 
-/* "Nicht umsetzen" Kategorie - rot/abgeschwächt */
-
-.kategorie-header-row--rejected {
-  background: var(--red-50);
-}
-
-/* Sourcing: Kategorie-Header vertikal sticky unter dem Table-Header */
-
-/* Hintergrund und z-index gehoeren an die Zelle: sticky td verliert den
-   tr-Hintergrund und muss ueber den sticky Spalten (z-index 20) liegen */
+/* Sourcing: Kategorie-Zeile vertikal sticky unter dem Table-Header.
+   Die Optik (Pille, Haarlinie, kein grauer Balken) steht in tabellen-kategorie-zeile.css.
+   Hintergrund und z-index gehoeren an die Zelle: sticky td verliert den
+   tr-Hintergrund und muss ueber den sticky Spalten (z-index 20) liegen. */
 
 .creator-pool-table .kategorie-header-row > td {
   position: sticky;
   top: calc(var(--sticky-add-section-height, 0px) + var(--sticky-thead-height, 37px));
   z-index: 21;
-  background: var(--gray-100);
-  /* Untere Linie kommt aus .kategorie-header-row td (border-bottom, die Tabelle
-     ist border-collapse: separate, die Border bleibt beim Sticky erhalten). Ein
-     zusätzlicher Inset-Schatten würde sie auf 2px verdoppeln. */
+  background: var(--bg-primary);
 }
 
 .creator-pool-table.has-kategorie-headers .kategorie-header-row > td {
@@ -1664,7 +1655,7 @@ thead {
   top: calc(var(--sticky-add-section-height, 0px) + var(--sticky-kategorie-header-height, 37px));
   z-index: 14;
   background: var(--bg-primary);
-  font-weight: 400;
+  font-weight: 500;
   color: var(--gray-500);
   box-shadow: inset 0 -1px 0 0 var(--gray-200);
   border-bottom-style: hidden;
@@ -1675,18 +1666,6 @@ thead {
 .creator-pool-table tbody tr.kategorie-col-header-row:hover,
 .creator-pool-table tbody tr.kategorie-col-header-row:hover > th {
   background: var(--bg-primary);
-}
-
-.creator-pool-table tbody tr.kategorie-header-row:hover {
-  background: var(--gray-100);
-}
-
-.creator-pool-table .kategorie-header-row > td.kategorie-header--default {
-  background: var(--gray-50);
-}
-
-.creator-pool-table .kategorie-header-row > td.kategorie-header--rejected {
-  background: var(--red-50);
 }
 
 /* Strategie-Tabelle: Einheitliches Hover-Verhalten wie andere data-table Varianten */
@@ -3066,7 +3045,7 @@ table.video-versions-table th:last-child { border-right: 1px solid var(--border-
 
 .pe-summary-table th {
   color: var(--gray-500);
-  font-weight: 400;
+  font-weight: 500;
   text-align: left;
   background: var(--gray-50);
 }

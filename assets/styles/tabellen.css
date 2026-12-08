@@ -143,11 +143,18 @@ span.verknuepfung-pill--statisch:hover {
   background: white;
 }
 
-/* Einheitliche Schriftgröße für alle Zellen */
+/* Einheitliche Schriftgröße für alle Zellen, Kopf etwas kräftiger */
 .kooperation-video-grid th,
 .kooperation-video-grid td {
   font-size: var(--text-xsm);
+}
+
+.kooperation-video-grid td {
   font-weight: 400;
+}
+
+.kooperation-video-grid th {
+  font-weight: 500;
 }
 
 /* Standard-Spaltenbreiten für kooperation-video-grid (ch/rem, keine px) */
@@ -483,7 +490,7 @@ span.verknuepfung-pill--statisch:hover {
   top: 0;
   z-index: 20;
   white-space: nowrap;
-  font-weight: 400;
+  font-weight: 500;
   background: var(--gray-50);
 }
 
@@ -1149,7 +1156,10 @@ span.verknuepfung-pill--statisch:hover {
   line-height: 1.4;
 }
 
-/* Gestapelte Video-Inputs */
+/* Gestapelte Video-Inputs.
+   Keine eigene Unterkante: die Trennlinie kommt von .video-field-wrapper
+   bzw. vom border-bottom der Zelle. Eine border-bottom hier lag direkt
+   darueber (Euro-Zeichen oder Whitespace im Template verhindern :last-child). */
 .stacked-video-input {
   display: block;
   width: 100%;
@@ -1159,7 +1169,6 @@ span.verknuepfung-pill--statisch:hover {
   font-size: inherit; /* Erbt von th/td */
   font-weight: inherit; /* Erbt von th/td */
   border: none;
-  border-bottom: 1px solid var(--gray-300);
   border-radius: 0;
   background: inherit; /* Erbt Zebra-Striping von tr */
   box-sizing: border-box;
@@ -1169,10 +1178,6 @@ span.verknuepfung-pill--statisch:hover {
   font-weight: 500;
   color: var(--gray-700);
   font-size: var(--text-sm);
-}
-
-.stacked-video-input:last-child {
-  border-bottom: none;
 }
 
 /* Gestapelte Video-Textareas: Höhe wächst automatisch mit dem Inhalt */
@@ -1197,22 +1202,14 @@ span.verknuepfung-pill--statisch:hover {
   box-sizing: border-box;
 }
 
-.stacked-video-textarea:last-child {
-  border-bottom: none;
-}
-
-/* Gestapelte Video-Checkboxen */
+/* Gestapelte Video-Checkboxen.
+   Trennlinie wie bei den Inputs: nur der Wrapper bzw. die Zelle. */
 .stacked-video-checkbox-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-md);
   min-height: 60px;
-  border-bottom: 1px solid var(--gray-300);
-}
-
-.stacked-video-checkbox-wrapper:last-child {
-  border-bottom: none;
 }
 
 .stacked-video-checkbox {

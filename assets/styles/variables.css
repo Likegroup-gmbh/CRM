@@ -134,7 +134,7 @@ input:-webkit-autofill:focus {
   --text-muted: var(--gray-400);
 
   /* Border Colors */
-  --border-primary: var(--gray-100);
+  --border-primary: #EEEFF1;
   --border-secondary: var(--gray-300);
   --border-focus: var(--gray-600);
 

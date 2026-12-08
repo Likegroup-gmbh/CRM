@@ -134,7 +134,11 @@ describe('Filterspalte in der Produktion', () => {
     const layout = document.querySelector('[data-filter-layout="koop"]');
     expect(layout.classList.contains('is-column-collapsed')).toBe(true);
     expect(layout.querySelector('#kooperationen-videos-container')).not.toBeNull();
-    expect(layout.querySelector('input[name="koop-sort"]').value).toBe('created_desc');
+    // Sortierung als Button neben dem Filter, in der Standard-Sortierung heißt er „Sortierung“
+    const sortierung = document.querySelector('[data-chrome="kooperationen"] [data-filter-sort="koop"]');
+    expect(sortierung.querySelector('[data-sort-label]').textContent).toBe('Sortierung');
+    expect(sortierung.querySelector('[aria-selected="true"]').dataset.value).toBe('created_desc');
+    expect(layout.querySelector('.filter-column-sort')).toBeNull();
   });
 
   it('übernimmt Werte aus der URL in den Store und setzt sie zurück', () => {

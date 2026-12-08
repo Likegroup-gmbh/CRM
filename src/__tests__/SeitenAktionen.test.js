@@ -110,23 +110,27 @@ describe('Zone 1 und 4: Casting und Konzepte im Produktionsflow', () => {
   const casting = { canCreate: true, imFlow: true, liste: {} };
   const konzept = { canEdit: true, canCreate: true, imFlow: true, strategie: {} };
 
-  it('Casting: Spalten als Ghost links, Teilen und Spalten nicht mehr im ⋯', () => {
+  it('Casting: Spalten und Kategorien als Ghost links, Teilen, Spalten und Kategorien nicht mehr im ⋯', () => {
     const view = parse(renderCastingViewTools(casting));
     const menu = parse(renderCastingMenu(casting));
 
     expect(text(view.querySelector('#btn-sourcing-tabelle-anpassen'))).toBe('Spalten');
     expect(iconVon(view.querySelector('#btn-sourcing-tabelle-anpassen'))).toBe('#crm-icon-spalten');
+    expect(text(view.querySelector('#btn-sourcing-kategorien'))).toBe('Kategorien');
+    expect(iconVon(view.querySelector('#btn-sourcing-kategorien'))).toBe('#crm-icon-kategorien');
+    expect([...view.querySelectorAll('.mdc-btn--ghost')].map(text)).toEqual(['Spalten', 'Kategorien']);
     expect(menu.querySelector('#btn-share-sourcing')).toBeNull();
     expect(menu.querySelector('#btn-sourcing-tabelle-anpassen')).toBeNull();
-    expect(menu.querySelector('#btn-sourcing-kategorien')).not.toBeNull();
+    expect(menu.querySelector('#btn-sourcing-kategorien')).toBeNull();
   });
 
-  it('Casting auf der eigenen Seite: Teilen und Tabelle anpassen bleiben im ⋯', () => {
+  it('Casting auf der eigenen Seite: Teilen, Kategorien und Tabelle anpassen bleiben im ⋯', () => {
     const eigen = { canCreate: true, liste: {} };
 
     expect(parse(renderCastingMenu(eigen)).querySelector('.toolbar-menu #btn-share-sourcing')).not.toBeNull();
     expect(parse(renderCastingMenu(eigen)).querySelector('#btn-sourcing-tabelle-anpassen')).not.toBeNull();
-    expect(parse(renderCastingViewTools(eigen)).querySelector('#btn-sourcing-tabelle-anpassen')).toBeNull();
+    expect(parse(renderCastingMenu(eigen)).querySelector('#btn-sourcing-kategorien')).not.toBeNull();
+    expect(parse(renderCastingViewTools(eigen)).querySelector('#btn-sourcing-kategorien')).toBeNull();
   });
 
   it('Creator anschreiben: Ghost mit Mail-Icon im Flow, Main auf der eigenen Seite', () => {
