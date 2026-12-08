@@ -182,11 +182,14 @@ export function erstelleAktionen(ctx) {
           post = await speicherePost(post, { link, plattform, ...account });
           ctx.uebernimm(post);
         }
+        // Ein TikTok-Lauf dauert länger als der Instagram-Abruf: die Wartezeit ankündigen
+        if (plattform === 'tiktok') toast('TikTok wird abgerufen, das kann bis zu einer halben Minute dauern.');
         const fertig = await rufeLinkAb(post.id);
         ctx.uebernimm(fertig);
         const label = ctx.labelFuer(fertig);
+        const quelle = fertig.plattform === 'tiktok' ? 'TikTok' : 'Instagram';
         if (fertig.status !== 'confirmed') {
-          toast(`${label}: Zahlen von Instagram ergänzt. Die gelesenen Werte noch prüfen.`);
+          toast(`${label}: Zahlen von ${quelle} ergänzt. Die gelesenen Werte noch prüfen.`);
           return;
         }
         if (neu) {
@@ -194,7 +197,7 @@ export function erstelleAktionen(ctx) {
           return;
         }
         // Der Eintrag bleibt gewählt und an seinem Platz: erst Zahlen ansehen, dann selbst speichern
-        toast(`${label}: ${exakt(fertig.metrics.views)} Aufrufe von Instagram übernommen.`, 'success');
+        toast(`${label}: ${exakt(fertig.metrics.views)} Aufrufe von ${quelle} übernommen.`, 'success');
       } catch (error) {
         toast(error.message || 'Abruf fehlgeschlagen', error.retryable ? 'warning' : 'error');
       }

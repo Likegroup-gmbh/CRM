@@ -1,7 +1,8 @@
 // videoTableLiveLinkAktion.js
 // Live-Link aus der Kooperationstabelle erfassen (ADR 0078): der Link wird ein Post am Content-Stück.
-// Instagram-Reels und -Posts holen ihre Zahlen sofort; TikTok, YouTube und Stories liefern keine,
-// ihr Post gilt mit dem Link als erfasst. Zahlen ergänzt die Auswertung.
+// Instagram-Reels und -Posts sowie TikTok-Videos holen ihre Zahlen sofort (TikTok braucht einen
+// Apify-Lauf und dauert länger); YouTube und Stories liefern keine, ihr Post gilt mit dem Link als
+// erfasst. Zahlen ergänzt die Auswertung.
 
 import { plattformAusLink } from '../auswertung/auswertungKonfig.js';
 import { abrufGrund } from '../auswertung/auswertungQuellen.js';
@@ -32,6 +33,7 @@ async function erfasse(t, input) {
     const plattform = plattformAusLink(link, 'video');
     let post = await legePostAn({ einheitId: `video:${input.dataset.videoId}`, plattform, link });
     if (!abrufGrund(link)) {
+      if (plattform === 'tiktok') window.toastSystem?.show('TikTok wird abgerufen, das kann bis zu einer halben Minute dauern.', 'info');
       try {
         post = await rufeLinkAb(post.id);
       } catch (error) {
