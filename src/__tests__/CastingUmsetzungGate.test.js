@@ -23,11 +23,13 @@ describe('castingUmsetzungGate', () => {
   it('braucht Prio und Zusage oder Gebucht', () => {
     expect(hatKundenPrio({ prio_1: true })).toBe(true);
     expect(hatKundenPrio({ prio_2: true })).toBe(true);
+    expect(hatKundenPrio({ kunde_freigegeben: true })).toBe(true);
     expect(hatKundenPrio({ abgelehnt: true })).toBe(false);
     expect(hatZusageOderGebucht({ gebucht: true })).toBe(true);
     expect(hatZusageOderGebucht({ zusage: true })).toBe(true);
 
     expect(castingUmsetzungGate({ prio_1: true, zusage: true })).toBe(true);
+    expect(castingUmsetzungGate({ kunde_freigegeben: true, zusage: true })).toBe(true);
     expect(castingUmsetzungGate({ prio_2: true, gebucht: true })).toBe(true);
     expect(castingUmsetzungGate({ prio_1: true })).toBe(false);
     expect(castingUmsetzungGate({ zusage: true })).toBe(false);
@@ -75,51 +77,60 @@ describe('StrategieService Casting-Gates', () => {
     delete window.supabase;
   });
 
-  function fromQueue(byTable) {
+  function fromQueue(byTable, selects = []) {
     window.supabase = {
       from: vi.fn((table) => {
         const queue = byTable[table];
         const next = Array.isArray(queue) ? queue.shift() : queue;
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          order: vi.fn().mockResolvedValue(next),
-          update: vi.fn().mockReturnThis(),
-          single: vi.fn().mockResolvedValue(next)
+        const chain = {
+          select: vi.fn((cols) => {
+            selects.push(cols);
+            return chain;
+          }),
+          eq: vi.fn(() => chain),
+          order: vi.fn(() => Promise.resolve(next)),
+          update: vi.fn(() => chain),
+          single: vi.fn(() => Promise.resolve(next))
         };
+        return chain;
       })
     };
   }
 
   it('laesst getZuordbareCastingItems nur Gate-Eintraege durch, auch ohne creator_id', async () => {
+    const selects = [];
     fromQueue({
       strategie: { data: { id: 's1', creator_auswahl_id: 'cast1' }, error: null },
       creator_auswahl_items: {
         data: [
           { id: 'ok', zusage: true, prio_1: true, creator_id: null },
-          { id: 'noprio', zusage: true, prio_1: false, prio_2: false },
+          { id: 'freigegeben', zusage: true, kunde_freigegeben: true, prio_1: false, prio_2: false },
+          { id: 'noprio', zusage: true, prio_1: false, prio_2: false, kunde_freigegeben: false },
           { id: 'gebucht', gebucht: true, prio_2: true, creator_id: 'c1' }
         ],
         error: null
       }
-    });
+    }, selects);
 
     const result = await strategieService.getZuordbareCastingItems('s1');
-    expect(result.items.map(i => i.id)).toEqual(['ok', 'gebucht']);
+    expect(result.items.map(i => i.id)).toEqual(['ok', 'freigegeben', 'gebucht']);
+    expect(selects.some(cols => String(cols).includes('kunde_freigegeben'))).toBe(true);
   });
 
   it('blockt assignCastingItem ohne Prio', async () => {
+    const selects = [];
     fromQueue({
       strategie_items: { data: { id: 'i1', strategie_id: 's1', creator_auswahl_item_id: null, ist_vorschlag: false }, error: null },
       strategie: { data: { id: 's1', creator_auswahl_id: 'cast1' }, error: null },
       creator_auswahl_items: {
-        data: { id: 'e1', creator_auswahl_id: 'cast1', zusage: true, gebucht: false, prio_1: false, prio_2: false, creator_id: 'c1' },
+        data: { id: 'e1', creator_auswahl_id: 'cast1', zusage: true, gebucht: false, prio_1: false, prio_2: false, kunde_freigegeben: false, creator_id: 'c1' },
         error: null
       }
-    });
+    }, selects);
 
     await expect(strategieService.assignCastingItem('i1', 'e1'))
       .rejects.toThrow(CASTING_UMSETZUNG_GATE_ERROR);
+    expect(selects.some(cols => String(cols).includes('kunde_freigegeben'))).toBe(true);
   });
 
   it('blockt assignCastingItem ohne creator_id', async () => {

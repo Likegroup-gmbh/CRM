@@ -2,31 +2,32 @@
 // Die Kennzahl-Kacheln der Auswertung in der Reihenfolge der Post-Tabelle. Report und Report-PDF
 // lesen beide von hier, damit dieselben Kennzahlen mit denselben Texten dastehen. Jede Kachel
 // steht immer da; ohne Wert zeigt sie „–“ und ihren Leertext.
-// `preis`: nur mit Preis-Sicht, nie im Report-PDF.
+// `preis`: nur mit Preis-Sicht, nie im Report-PDF. `feld`: Kennzahl am Post; eine Kategorie zeigt die
+// Kachel nur, wenn eine ihrer Plattformen das Feld hat (auswertungKategorien).
 
 import { euro, kompakt, plural } from './auswertungFormat.js';
 
 export const KACHELN = [
   {
-    key: 'aufrufe', label: 'Aufrufe', art: 'zahl', wert: k => k.aufrufe,
+    key: 'aufrufe', label: 'Aufrufe', art: 'zahl', feld: 'views', wert: k => k.aufrufe,
     sub: k => `Ø ${kompakt(k.aufrufeProPost)} pro Post`,
     leer: () => 'Summe der bestätigten Posts',
     hint: { formula: 'Σ Aufrufe der bestätigten Posts', hint: 'Ziel-Erreichung = Aufrufe ÷ Ziel' }
   },
   {
-    key: 'likes', label: 'Likes', art: 'zahl', wert: k => k.likes,
+    key: 'likes', label: 'Likes', art: 'zahl', feld: 'likes', wert: k => k.likes,
     sub: k => `aus ${plural(k.likesPosts, 'Post', 'Posts')}`,
     leer: () => 'Summe der bestätigten Posts',
     hint: { formula: 'Σ Likes', hint: 'nur Posts, die den Wert ausweisen' }
   },
   {
-    key: 'kommentare', label: 'Kommentare', art: 'zahl', wert: k => k.kommentare,
+    key: 'kommentare', label: 'Kommentare', art: 'zahl', feld: 'comments', wert: k => k.kommentare,
     sub: k => `aus ${plural(k.kommentarePosts, 'Post', 'Posts')}`,
     leer: () => 'Reels, Posts & TikToks',
     hint: { formula: 'Σ Kommentare', hint: 'Stories haben Antworten statt Kommentare, die zählen bei den Interaktionen' }
   },
   {
-    key: 'reach', label: 'Betrachter', art: 'zahl', wert: k => k.reach,
+    key: 'reach', label: 'Betrachter', art: 'zahl', feld: 'reach', wert: k => k.reach,
     sub: k => `aus ${plural(k.reachPosts, 'Instagram-Post', 'Instagram-Posts')}`,
     leer: () => 'nur Instagram',
     hint: { formula: 'Σ Betrachter', hint: 'Konten, die den Post gesehen haben, jedes einmal (Aufrufe zählen jede Wiedergabe). Nur Instagram – TikTok weist das nicht aus' }
@@ -38,19 +39,19 @@ export const KACHELN = [
     hint: { formula: 'Σ Likes, Kommentare, Geteilt, Gespeichert, Antworten', hint: 'fehlt ein Feld am Post, zählt es 0' }
   },
   {
-    key: 'wiedergabe', label: 'Ø Wiedergabe', art: 'sekunden', wert: k => k.wiedergabe,
+    key: 'wiedergabe', label: 'Ø Wiedergabe', art: 'sekunden', feld: 'avgWatchSec', wert: k => k.wiedergabe,
     sub: k => `über ${plural(k.wiedergabePosts, 'Reel oder TikTok', 'Reels & TikToks')}`,
     leer: () => 'Reels & TikToks',
     hint: { formula: 'Mittel der Ø Wiedergabe je Post', hint: 'nur Posts, die den Wert ausweisen' }
   },
   {
-    key: 'klicks', label: 'Link-Klicks', art: 'zahl', wert: k => k.linkKlicks,
+    key: 'klicks', label: 'Link-Klicks', art: 'zahl', feld: 'linkClicks', wert: k => k.linkKlicks,
     sub: k => `aus ${plural(k.linkKlicksStories, 'Story', 'Stories')}`,
     leer: () => 'nur Instagram-Stories',
     hint: { formula: 'Σ Link-Klicks', hint: 'nur Instagram-Stories' }
   },
   {
-    key: 'sticker', label: 'Sticker-Taps', art: 'zahl', wert: k => k.stickerTaps,
+    key: 'sticker', label: 'Sticker-Taps', art: 'zahl', feld: 'stickerTaps', wert: k => k.stickerTaps,
     sub: k => `aus ${plural(k.stickerTapsStories, 'Story', 'Stories')}`,
     leer: () => 'nur Instagram-Stories',
     hint: { formula: 'Σ „Auf Sticker getippt“', hint: 'nur Instagram-Stories, alle Sticker zusammen (Erwähnung, Hashtag, Ort …). Der Link-Sticker zählt bei den Link-Klicks' }

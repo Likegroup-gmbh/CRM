@@ -34,10 +34,11 @@ describe('Shortcode und Sperren', () => {
     expect(extractOwner('https://www.instagram.com/reel/DABC123/')).toBeNull();
   });
 
-  it('Story, TikTok und fehlender Link werden nicht abgerufen', () => {
+  it('Story, TikTok ohne Video und fehlender Link werden nicht abgerufen', () => {
     expect(abrufSperre(post({ link: 'https://instagram.com/stories/lea/123' }))).toMatch(/Stories/);
     expect(abrufSperre(post({ plattform: 'ig_story' }))).toMatch(/Stories/);
-    expect(abrufSperre(post({ link: 'https://www.tiktok.com/@lea/video/1', plattform: 'tiktok' }))).toMatch(/TikTok/);
+    expect(abrufSperre(post({ link: 'https://www.tiktok.com/@lea', plattform: 'tiktok' }))).toMatch(/TikTok-Video-Link/);
+    expect(abrufSperre(post({ link: 'https://www.tiktok.com/@lea/video/7412345678901234567', plattform: 'tiktok' }))).toBeNull();
     expect(abrufSperre(post({ link: '' }))).toMatch(/kein Link/);
     expect(abrufSperre(post({ link: 'https://instagram.com/lea' }))).toMatch(/gültiger/);
     expect(abrufSperre(post())).toBeNull();

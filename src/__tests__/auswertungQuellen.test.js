@@ -31,9 +31,9 @@ describe('Link: was „Abrufen“ kann', () => {
     ['', 'Link zum Post einfügen.'],
     ['instagram.com/reel/abc', 'Der Link muss mit https:// beginnen.'],
     ['https://www.instagram.com/stories/creator1/3456789/', /Stories liefert die Instagram-API nicht/],
-    ['https://www.tiktok.com/@creator1/video/123', /TikTok ist nicht angebunden/],
+    ['https://www.tiktok.com/@creator1', /Im Link fehlt das Video/],
     ['https://youtu.be/abc', /YouTube ist nicht angebunden/],
-    ['https://example.com/post/1', 'Abrufen geht nur mit Instagram-Links.'],
+    ['https://example.com/post/1', 'Abrufen geht nur mit Instagram- und TikTok-Links.'],
     ['https://www.instagram.com/creator1/', /Im Link fehlt der Post/]
   ])('%s → gesperrt', (link, grund) => {
     expect(abrufGrund(link)).toEqual(typeof grund === 'string' ? grund : expect.stringMatching(grund));
@@ -45,8 +45,16 @@ describe('Link: was „Abrufen“ kann', () => {
     expect(abrufGrund('https://www.instagram.com/creator1/reel/C9xYz12AbC/')).toBeNull();
   });
 
-  it('Story- und TikTok-Links werden gespeichert, nur nicht abgerufen', () => {
-    expect(nurSpeichern('https://www.tiktok.com/@creator1/video/123')).toBe(true);
+  it('TikTok-Videos gehen, auch als Kurzlink und mit Parametern', () => {
+    expect(abrufGrund('https://www.tiktok.com/@creator1/video/7412345678901234567')).toBeNull();
+    expect(abrufGrund('https://www.tiktok.com/@creator.1/video/7412345678901234567?is_from_webapp=1&sender_device=pc')).toBeNull();
+    expect(abrufGrund('https://vm.tiktok.com/ZMabc123/')).toBeNull();
+  });
+
+  it('Story- und YouTube-Links werden gespeichert, nur nicht abgerufen', () => {
+    expect(nurSpeichern('https://www.instagram.com/stories/creator1/3456789/')).toBe(true);
+    expect(nurSpeichern('https://youtu.be/abc')).toBe(true);
+    expect(nurSpeichern('https://www.tiktok.com/@creator1/video/7412345678901234567')).toBe(false);
     expect(nurSpeichern(REEL)).toBe(false);
     expect(nurSpeichern('kein link')).toBe(false);
   });
