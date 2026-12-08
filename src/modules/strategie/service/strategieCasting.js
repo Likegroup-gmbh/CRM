@@ -100,7 +100,7 @@ export async function unlinkCasting(strategieId) {
 /**
  * Ordnet einer Videoidee einen Casting-Eintrag zu. Gates:
  * - Konzept muss mit dem Casting des Eintrags verknuepft sein
- * - Eintrag: Kunden-Prio plus Zusage oder Gebucht plus creator_id
+ * - Eintrag: Kundenentscheidung Freigegeben (oder Altwert Prio) plus Zusage oder Gebucht plus creator_id
  * - Zuordnung ist eingefroren, sobald ein Skript aus der Idee existiert
  */
 export async function assignCastingItem(itemId, auswahlItemId) {
@@ -124,7 +124,7 @@ export async function assignCastingItem(itemId, auswahlItemId) {
 
   const { data: eintrag, error: eErr } = await window.supabase
     .from('creator_auswahl_items')
-    .select('id, creator_auswahl_id, zusage, gebucht, prio_1, prio_2, name, creator_id')
+    .select('id, creator_auswahl_id, zusage, gebucht, kunde_freigegeben, prio_1, prio_2, name, creator_id')
     .eq('id', auswahlItemId)
     .single();
   if (eErr || !eintrag) throw new Error('Casting-Eintrag nicht gefunden');
@@ -162,7 +162,7 @@ export async function unassignCastingItem(itemId) {
 
 /**
  * Eintraege des mit einem Konzept verknuepften Castings, die einer
- * Videoidee zugeordnet werden duerfen (Prio plus Zusage/Gebucht).
+ * Videoidee zugeordnet werden duerfen (Freigegeben bzw. Altwert Prio plus Zusage/Gebucht).
  * Ohne creator_id bleiben sie waehlbar — der Drawer legt den Creator zuerst an.
  */
 export async function getZuordbareCastingItems(strategieId) {
@@ -175,7 +175,7 @@ export async function getZuordbareCastingItems(strategieId) {
 
   const { data, error } = await window.supabase
     .from('creator_auswahl_items')
-    .select('id, name, creator_id, link_instagram, link_tiktok, zusage, gebucht, prio_1, prio_2, profile_image_url, profile_image_thumb_url, creator:creator_id(id, vorname, nachname, profilbild_url, profilbild_thumb_url)')
+    .select('id, name, creator_id, link_instagram, link_tiktok, zusage, gebucht, kunde_freigegeben, prio_1, prio_2, profile_image_url, profile_image_thumb_url, creator:creator_id(id, vorname, nachname, profilbild_url, profilbild_thumb_url)')
     .eq('creator_auswahl_id', strategie.creator_auswahl_id)
     .order('sortierung', { ascending: true });
   if (error) throw error;
