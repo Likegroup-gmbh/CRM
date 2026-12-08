@@ -14,7 +14,7 @@ import { INSTAGRAM_ICON, TIKTOK_ICON } from './sourcingIcons.js';
 import { PLATTFORM_ZEILEN } from './sourcingSpaltenKatalog.js';
 import { listeZeigtTiktok, sichtbarePlattformZeilen } from './sourcingSpaltenSichtbarkeit.js';
 import { renderProfilZelle } from './sourcingProfilZelle.js';
-import { profilHandle, profilPlattform } from './sourcingProfilPlattformen.js';
+import { profilChipLabel, profilHandle, profilPlattform } from './sourcingProfilPlattformen.js';
 import { renderPlatformChip, renderStaticChip } from '../../core/components/chipCell.js';
 
 const PLATTFORMEN = {
@@ -82,7 +82,10 @@ function renderLinkInhalt(item, canWrite, plattform) {
   const href = socialHref(url, plattform);
   const chip = renderStaticChip({
     href,
-    chip: renderPlatformChip(url, profilHandle(item, plattform), { ohneIcon: true }),
+    chip: renderPlatformChip(url, profilHandle(item, plattform), {
+      ohneIcon: true,
+      label: profilChipLabel(url, plattform)
+    }),
     title: name
   });
   return `

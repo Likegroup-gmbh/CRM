@@ -1,15 +1,16 @@
 /* Casting: Link-Zelle (Instagram, TikTok), src/modules/creator-auswahl/sourcingProfilZelle.js
 
-   Aufbau je Zeile:  [Handle / Stand-Zeile]  [Abrufen] [Profil oeffnen]
+   Aufbau je Zeile:  [Instagram-Profil / Stand-Zeile]  [Abrufen]
 
-   Alle Aktionen sitzen in der Zeile selbst. Frueher schwebte eine Hover-Toolbar ueber der
+   Die Aktion sitzt in der Zeile selbst. Frueher schwebte eine Hover-Toolbar ueber der
    Zelle und verdeckte die Nachbarzeile - TikTok unter Instagram war nicht erreichbar.
+   "Instagram-Profil" ist der Link zum Profil (neuer Tab), ein eigener Oeffnen-Button gibt es nicht.
    Basis der Zelle (Chip-Overlay ueber dem Input) steht in tabellen.css (.chip-cell), der
    Abruf-Button in components.css (.profil-abruf-btn, wird auch im Drawer genutzt). */
 
 .chip-cell--profil-abruf {
   --profil-btn: 1.75rem;
-  --profil-aktionen-breite: calc(var(--profil-btn) * 2 + var(--space-xxs) * 2);
+  --profil-aktionen-breite: calc(var(--profil-btn) + var(--space-xxs) * 2);
 }
 
 /* Beim Tippen liegt die URL im Input: sie darf nicht unter die Buttons laufen.
@@ -29,6 +30,32 @@
 
 .chip-cell--profil-abruf:hover .chip-cell__input:not(:focus) {
   background: var(--gray-50);
+}
+
+/* Profil-Link: nur der Text faengt den Klick ab und oeffnet das Profil. Der Chip selbst laesst
+   Klicks durch, damit Stand-Zeile und freie Flaeche ins Eingabefeld fuehren (URL aendern).
+   Sobald das Feld fokussiert ist, liegt die URL darueber: der unsichtbare Link darf dann nichts
+   mehr abfangen. */
+.chip-cell--profil-abruf .chip-cell__label--link {
+  align-self: flex-start;
+  max-width: 100%;
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.chip-cell--profil-abruf .chip-cell__label--link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.chip-cell--profil-abruf .chip-cell__label--link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.chip-cell--profil-abruf .chip-cell__input:focus ~ .chip-cell__chip .chip-cell__label--link {
+  pointer-events: none;
 }
 
 /* ===== Stand-Zeile ===== */
@@ -130,35 +157,6 @@
   color: var(--color-success);
 }
 
-.chip-cell--profil-abruf .profil-oeffnen-btn {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: var(--profil-btn);
-  height: var(--profil-btn);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-lg);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.chip-cell--profil-abruf .profil-oeffnen-btn[hidden] {
-  display: none;
-}
-
-.chip-cell--profil-abruf .profil-oeffnen-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.chip-cell--profil-abruf .profil-oeffnen-btn:hover {
-  border-color: var(--gray-400);
-  background: var(--gray-50);
-}
-
-.chip-cell--profil-abruf .profil-oeffnen-btn:focus-visible,
 .chip-cell--profil-abruf .profil-abruf-btn:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;

@@ -5,7 +5,9 @@ import { setChipCellLoading } from '../core/components/chipCell.js';
 import {
   applyProfilZelleState, findProfilZelle, renderAbrufButton
 } from '../modules/creator-auswahl/sourcingProfilZelle.js';
-import { PROFIL_PLATTFORMEN } from '../modules/creator-auswahl/sourcingProfilPlattformen.js';
+import {
+  PROFIL_PLATTFORMEN, istProfilLink, profilChipLabel
+} from '../modules/creator-auswahl/sourcingProfilPlattformen.js';
 
 const IG_URL = 'https://www.instagram.com/paulinemary/';
 const TT_URL = 'https://www.tiktok.com/@lea.m';
@@ -33,14 +35,15 @@ describe('Casting – Link-Zelle Instagram', () => {
     expect(cell.dataset.id).toBe('i1');
   });
 
-  it('haelt die Roh-URL im Input und zeigt den Handle als Chip', () => {
+  it('haelt die Roh-URL im Input und zeigt "Instagram-Profil" statt des Handles als Chip', () => {
     const cell = zelle({ link_instagram: IG_URL });
 
     expect(cell.querySelector('input[data-field="link_instagram"]').value).toBe(IG_URL);
-    expect(cell.querySelector('.chip-cell__label').textContent).toBe('@paulinemary');
+    expect(cell.querySelector('.chip-cell__label').textContent).toBe('Instagram-Profil');
+    expect(cell.querySelector('.chip-cell__chip').textContent).not.toContain('@paulinemary');
   });
 
-  it('laesst den Handle aus dem Abruf vor dem aus der URL gehen', () => {
+  it('nennt den Handle aus dem Abruf im Tooltip, vor dem aus der URL', () => {
     // creator_auswahl_items hat keine Username-Spalte; der bestaetigte Handle
     // steckt in ig_stats und ist verlaesslicher als der Pfad einer getippten URL.
     const cell = zelle({
@@ -48,33 +51,52 @@ describe('Casting – Link-Zelle Instagram', () => {
       ig_stats: { username: 'echtername' }
     });
 
-    expect(cell.querySelector('.chip-cell__label').textContent).toBe('@echtername');
+    expect(cell.querySelector('.chip-cell__label').title).toBe('@echtername · in neuem Tab öffnen');
   });
 
-  it('legt Abruf-Button und Profil-Link in die Zelle', () => {
+  it('macht "Instagram-Profil" zum Link im neuen Tab, ohne eigenen Oeffnen-Button', () => {
     const cell = zelle({ link_instagram: IG_URL });
-    const link = cell.querySelector('a.profil-oeffnen-btn');
+    const link = cell.querySelector('a.chip-cell__label--link');
 
     expect(cell.querySelector('[data-profil-abruf="instagram"]')).not.toBeNull();
+    expect(link.textContent).toBe('Instagram-Profil');
     expect(link.getAttribute('href')).toBe(IG_URL);
     expect(link.target).toBe('_blank');
     expect(link.rel).toContain('noopener');
-    expect(link.getAttribute('aria-label')).toBe('Instagram-Profil öffnen');
+    expect(cell.querySelector('.profil-oeffnen-btn')).toBeNull();
+    // Der Link liegt im Chip, nicht in einem zweiten Link
+    expect(cell.querySelectorAll('a')).toHaveLength(1);
   });
 
-  it('macht aus einem reinen Handle einen absoluten Profil-Link', () => {
+  it('macht aus einem reinen Handle einen absoluten Profil-Link und nennt ihn Profil', () => {
     // Ohne Schema wuerde der Browser /castings/<handle> relativ oeffnen
-    const href = zelle({ link_instagram: 'paulinemary' }).querySelector('a.profil-oeffnen-btn').getAttribute('href');
+    const link = zelle({ link_instagram: 'paulinemary' }).querySelector('a.chip-cell__label--link');
 
-    expect(href).toBe('https://www.instagram.com/paulinemary');
+    expect(link.getAttribute('href')).toBe('https://www.instagram.com/paulinemary');
+    expect(link.textContent).toBe('Instagram-Profil');
   });
 
-  it('versteckt ohne Link beide Buttons und die Stand-Zeile', () => {
+  it('laesst einem Beitrags-Link seine Beschriftung, er bleibt ein Link', () => {
+    const reel = 'https://www.instagram.com/reel/DABC123/';
+    const link = zelle({ link_instagram: reel }).querySelector('a.chip-cell__label--link');
+
+    expect(link.textContent).toBe('Reel · DABC123');
+    expect(link.getAttribute('href')).toBe(reel);
+  });
+
+  it('macht aus einem unbrauchbaren Link keinen Link', () => {
+    const cell = zelle({ link_instagram: 'javascript:alert(1)' });
+
+    expect(cell.querySelector('a')).toBeNull();
+    expect(cell.querySelector('.chip-cell__label')).not.toBeNull();
+  });
+
+  it('versteckt ohne Link den Abruf-Button und die Stand-Zeile', () => {
     const cell = zelle({});
 
     expect(cell.querySelector('[data-profil-abruf]').hidden).toBe(true);
-    expect(cell.querySelector('a.profil-oeffnen-btn').hidden).toBe(true);
     expect(cell.querySelector('[data-chip-cell-chip]').hidden).toBe(true);
+    expect(cell.querySelector('a')).toBeNull();
   });
 
   it('rendert unabhaengig vom Link-Zustand denselben Zellenaufbau', () => {
@@ -155,14 +177,16 @@ describe('Casting – Link-Zelle Instagram', () => {
     expect(cls({ link_instagram: IG_URL, ig_fetch_error: 'Profil nicht gefunden' })).toContain('is-error');
   });
 
-  it('zeigt Kunden den Handle als anklickbaren Link, das Icon setzt die Zeile', () => {
+  it('zeigt Kunden "Instagram-Profil" als anklickbaren Link, das Icon setzt die Zeile', () => {
     const cell = renderCell('cp-col-link-ig', { link_instagram: IG_URL }, { isKunde: true });
 
     expect(cell.querySelector('.chip-cell')).toBeNull();
     const link = cell.querySelector('a.chip-cell__chip--static');
     expect(link.getAttribute('href')).toBe(IG_URL);
     expect(link.querySelector('svg')).toBeNull();
-    expect(link.textContent).toBe('@paulinemary');
+    expect(link.textContent).toBe('Instagram-Profil');
+    // Der Chip ist selbst der Link, darin steckt kein zweiter
+    expect(cell.querySelectorAll('a')).toHaveLength(1);
   });
 
   it('zieht Chip, Stand-Zeile und Buttons nach einer Eingabe im Feld nach', () => {
@@ -172,22 +196,21 @@ describe('Casting – Link-Zelle Instagram', () => {
     applyProfilZelleState(cell, { id: 'i1', link_instagram: IG_URL }, 'instagram');
 
     expect(cell.querySelector('[data-chip-cell-chip]').hidden).toBe(false);
-    expect(cell.querySelector('.chip-cell__label').textContent).toBe('@paulinemary');
+    expect(cell.querySelector('.chip-cell__label').textContent).toBe('Instagram-Profil');
+    expect(cell.querySelector('a.chip-cell__label--link').getAttribute('href')).toBe(IG_URL);
     expect(cell.querySelector('.chip-cell__stand-text').textContent).toBe('Nicht abgerufen');
     expect(cell.querySelector('[data-profil-abruf="instagram"]').hidden).toBe(false);
     expect(cell.querySelector('[data-profil-abruf="instagram"]').classList.contains('is-empty')).toBe(false);
-    expect(cell.querySelector('a.profil-oeffnen-btn').hidden).toBe(false);
-    expect(cell.querySelector('a.profil-oeffnen-btn').getAttribute('href')).toBe(IG_URL);
   });
 
-  it('nimmt beim Leeren des Links Chip und Buttons wieder weg', () => {
+  it('nimmt beim Leeren des Links Chip und Abruf-Button wieder weg', () => {
     const cell = zelle({ link_instagram: IG_URL });
 
     applyProfilZelleState(cell, { id: 'i1' }, 'instagram');
 
     expect(cell.querySelector('[data-chip-cell-chip]').hidden).toBe(true);
     expect(cell.querySelector('[data-profil-abruf]').hidden).toBe(true);
-    expect(cell.querySelector('a.profil-oeffnen-btn').hidden).toBe(true);
+    expect(cell.querySelector('a')).toBeNull();
   });
 
   it('zeigt waehrend des Abrufs den Ladezustand an der Zelle', () => {
@@ -201,6 +224,24 @@ describe('Casting – Link-Zelle Instagram', () => {
   });
 });
 
+describe('Casting – Beschriftung des Profil-Links', () => {
+  it('erkennt Profil-URLs und reine Handles als Profil, Beitraege und fremde Links nicht', () => {
+    for (const profil of [IG_URL, 'instagram.com/paulinemary', 'paulinemary', '@paulinemary', TT_URL]) {
+      expect(istProfilLink(profil), profil).toBe(true);
+    }
+    for (const anders of ['', null, 'https://www.instagram.com/reel/DABC123/',
+      'https://www.tiktok.com/@lea.m/video/7123456789', 'https://example.com/x', 'https://www.instagram.com']) {
+      expect(istProfilLink(anders), String(anders)).toBe(false);
+    }
+  });
+
+  it('nennt ein Profil "Instagram-Profil" bzw. "TikTok-Profil", sonst gilt die Standardbeschriftung', () => {
+    expect(profilChipLabel(IG_URL, 'instagram')).toBe('Instagram-Profil');
+    expect(profilChipLabel(TT_URL, 'tiktok')).toBe('TikTok-Profil');
+    expect(profilChipLabel('https://www.instagram.com/reel/DABC123/', 'instagram')).toBeUndefined();
+  });
+});
+
 describe('Casting – Link-Zelle TikTok', () => {
   const zelle = (item) => renderCell('cp-col-link-tt', item).querySelector('.chip-cell');
   const button = (item) => zelle(item).querySelector('[data-profil-abruf="tiktok"]');
@@ -211,21 +252,23 @@ describe('Casting – Link-Zelle TikTok', () => {
     expect(cell.dataset.chipCell).toBe(PROFIL_PLATTFORMEN.tiktok.zelle);
     expect(cell.dataset.hoverToolbar).toBeUndefined();
     expect(cell.querySelector('input[data-field="link_tiktok"]').value).toBe(TT_URL);
-    expect(cell.querySelector('.chip-cell__label').textContent).toBe('@lea.m');
+    expect(cell.querySelector('.chip-cell__label').textContent).toBe('TikTok-Profil');
     expect(button({ link_tiktok: TT_URL }).dataset.itemId).toBe('i1');
     expect(button({}).hidden).toBe(true);
   });
 
-  it('oeffnet das TikTok-Profil im neuen Tab', () => {
-    const link = zelle({ link_tiktok: TT_URL }).querySelector('a.profil-oeffnen-btn');
+  it('oeffnet das TikTok-Profil im neuen Tab ueber "TikTok-Profil"', () => {
+    const link = zelle({ link_tiktok: TT_URL }).querySelector('a.chip-cell__label--link');
 
+    expect(link.textContent).toBe('TikTok-Profil');
     expect(link.getAttribute('href')).toBe(TT_URL);
     expect(link.target).toBe('_blank');
-    expect(link.getAttribute('aria-label')).toBe('TikTok-Profil öffnen');
+    expect(link.rel).toContain('noopener');
+    expect(zelle({ link_tiktok: TT_URL }).querySelector('.profil-oeffnen-btn')).toBeNull();
   });
 
   it('nimmt den Handle aus dem letzten Abruf und zeigt dessen Zustand', () => {
-    expect(zelle({ link_tiktok: TT_URL, tt_stats: { username: 'echt' } }).querySelector('.chip-cell__label').textContent).toBe('@echt');
+    expect(zelle({ link_tiktok: TT_URL, tt_stats: { username: 'echt' } }).querySelector('.chip-cell__label').title).toBe('@echt · in neuem Tab öffnen');
 
     const frisch = button({ link_tiktok: TT_URL, tt_fetched_at: ABGERUFEN });
     expect(frisch.classList.contains('is-refresh')).toBe(true);
