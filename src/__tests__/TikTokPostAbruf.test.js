@@ -87,7 +87,7 @@ describe('Lauf: starten, weiterfragen, übernehmen', () => {
     const res = await holeTikTokVideo(LINK, { apify, env: {} });
     expect(res).toMatchObject({ ok: true, video: { id: VIDEO_ID } });
     const [konfig, input, opt] = apify.laufStarten.mock.calls[0];
-    expect(konfig.maxUsd).toBe(0.1);
+    expect(konfig.maxUsd).toBe(0.5);
     expect(input.postURLs).toEqual([KANONISCH]);
     expect(opt).toEqual({ wartenS: 10 });
     expect(apify.laufStand).not.toHaveBeenCalled();

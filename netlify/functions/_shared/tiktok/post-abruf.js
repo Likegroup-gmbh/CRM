@@ -12,7 +12,8 @@ const { actorInput, videoLink } = require('./eingabe');
 const { auswerten } = require('./ergebnis');
 
 // Ein Video kostet wenige Cent; der Deckel schützt vor einem aus dem Ruder laufenden Lauf.
-const MAX_USD = 0.1;
+// Apify lehnt für clockworks~tiktok-scraper jeden Deckel unter 0,50 $ ab (HTTP 400).
+const MAX_USD = 0.5;
 // Lauf-Abfrage (10 s plus Puffer) + Dataset (höchstens 6 s) + Speichern müssen in die 26 s passen
 const WARTEN_S = 10;
 const VIDEO_ID = /\/(?:video|photo)\/(\d{8,25})/;
