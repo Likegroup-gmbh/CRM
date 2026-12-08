@@ -1,6 +1,6 @@
 // sourcingStatusOptions.js
 // Die Status-Checkbox-Spalten der Tabelle sind inzwischen zwei Selects:
-//   1. Buchungsstatus     - der interne Prozess (Offen -> Angefragt -> ... -> Gebucht)
+//   1. Buchungsstatus     - der interne Prozess (Offen -> Angefragt -> ... -> Gebucht / Abgesagt)
 //   2. Kundenentscheidung - die Bewertung durch den Kunden (Freigegeben / Noch unsicher / Abgelehnt)
 // In der DB bleiben es weiterhin einzelne Booleans auf creator_auswahl_items -
 // dieses Modul uebersetzt zwischen beiden Welten. Die beiden Selects schreiben
@@ -20,7 +20,7 @@ export const SOURCING_STATUS_OPTIONS = Object.freeze([
   { value: 'on_hold', label: 'On Hold', color: 'var(--warning)', ausgeblendet: true },
   { value: 'zusage', label: 'Zusage', color: 'var(--green-500)' },
   { value: 'gebucht', label: 'Gebucht', color: 'var(--success)' },
-  { value: 'absage', label: 'Abgesagt', color: 'var(--danger)', ausgeblendet: true }
+  { value: 'absage', label: 'Abgesagt', color: 'var(--danger)' }
 ]);
 
 /** Kundenentscheidung - eigene Spalte, unabhaengig vom Prozessstatus */

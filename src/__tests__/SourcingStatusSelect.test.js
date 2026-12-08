@@ -276,7 +276,7 @@ describe('Sourcing-Zeile – Status-Spalte', () => {
     const select = renderRow({}).querySelector('td.cp-col-status .table-select');
     const werte = Array.from(select.querySelectorAll('.table-select__item')).map(el => el.dataset.value);
 
-    expect(werte).toEqual(['offen', 'angefragt', 'in_verhandlung', 'preis_zugesagt', 'on_hold', 'zusage', 'gebucht', 'absage']);
+    expect(werte).toEqual(['offen', 'angefragt', 'in_verhandlung', 'zusage', 'gebucht', 'absage']);
     expect(select.querySelector('.table-select__item[data-value="prio_1"]')).toBeNull();
     expect(select.querySelector('.table-select__item[data-value="abgelehnt"]')).toBeNull();
   });

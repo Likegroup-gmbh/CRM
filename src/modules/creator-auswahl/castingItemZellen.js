@@ -31,7 +31,7 @@ const KONTAKT_FELDER = {
 
 /**
  * Buchungsstatus-Zelle: der interne Prozess (Offen / Angefragt / In Verhandlung /
- * Zusage / Gebucht). Der Status ist intern - Kunden sehen ihn nur, waehlen
+ * Zusage / Gebucht / Abgesagt). Der Status ist intern - Kunden sehen ihn nur, waehlen
  * duerfen sie nicht. Ihre Entscheidung laeuft ueber die eigene Spalte daneben.
  * Den Anfrage-Stand zeigt die Spalte Einladung; der Indikator hier ist abschaltbar.
  */
