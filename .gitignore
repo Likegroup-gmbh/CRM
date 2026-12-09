@@ -21,3 +21,6 @@ reports/legacy-linien/
 
 # Exports mit Personendaten
 exports/
+
+# Lokale Daten-Dumps. Bereits getrackte Rollback-Dateien bleiben im Baum.
+backups/
