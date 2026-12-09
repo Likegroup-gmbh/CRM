@@ -77,6 +77,7 @@ const nichtGefunden = (error = 'Nicht gefunden') => json(404, { error });
 module.exports = {
   BENUTZER_SELECT,
   klasse,
+  freigeschaltet,
   istStaff,
   istAdmin,
   darfMediaUpload,

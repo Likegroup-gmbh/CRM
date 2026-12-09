@@ -1,7 +1,9 @@
 // Netlify Background Function: Report-PDF (ADR 0080)
-// Druckt die Vorlage aus src/modules/report-pdf mit Chromium zu PDF. Der Client legt den Job
-// in report_pdf_jobs mit dem fertigen View-Model an (eingabe.vm) und stoesst diese Function
-// mit { jobId } an; Fortschritt und Ergebnis laufen ueber die Job-Zeile (Realtime).
+// Druckt eine Vorlage aus src/modules/report-pdf/pdfVorlagen.js mit Chromium zu PDF. Der Client
+// legt den Job in report_pdf_jobs mit Vorlage und fertigem View-Model an (eingabe.vorlage,
+// eingabe.vm; ohne vorlage das Report-PDF) und stoesst diese Function mit { jobId } an;
+// Fortschritt und Ergebnis laufen ueber die Job-Zeile (Realtime).
+// Rufen darf jeder freigeschaltete Nutzer; Vorlagen mit `nurAdmin` (Report-PDF) druckt nur der Admin.
 // Das PDF landet privat unter report-pdfs/vorlagen/<uid>/<jobId>.pdf.
 
 const fs = require('fs/promises');
@@ -10,7 +12,7 @@ const chromium = require('@sparticuz/chromium');
 const puppeteer = require('puppeteer-core');
 const { chromiumExecutablePath, lokalesChrome } = require('./screenshot-utils/chromium-path');
 const { createJobUpdater } = require('./_shared/job-updater');
-const { aufrufer, istAdmin } = require('./_shared/ablage/zugriff');
+const { aufrufer, freigeschaltet, istAdmin } = require('./_shared/ablage/zugriff');
 const { serviceClient, supabaseEnv, parseBody, json, istUuid } = require('./_shared/ablage/konfig');
 
 const TABELLE = 'report_pdf_jobs';
@@ -24,12 +26,12 @@ const VIEWPORT = { width: 1123, height: 794 };
 const LADE_TIMEOUT_MS = 60000;
 
 // Erst beim Aufruf laden: esbuild zieht die ESM-Module aus src/ ins Bundle
-async function ladeVorlage() {
-  const [{ renderReportPdf }, { schriftCss }] = await Promise.all([
-    import('../../src/modules/report-pdf/reportPdfVorlage.js'),
+async function ladeVorlagen() {
+  const [{ pdfVorlage }, { schriftCss }] = await Promise.all([
+    import('../../src/modules/report-pdf/pdfVorlagen.js'),
     import('../../src/modules/report-pdf/reportPdfStil.js'),
   ]);
-  return { renderReportPdf, schriftCss };
+  return { pdfVorlage, schriftCss };
 }
 
 async function schriftDataUrl(name) {
@@ -94,7 +96,7 @@ exports.handler = async (event) => {
 
   const wer = await aufrufer(event, supabase);
   if (!wer.ok) return wer.antwort;
-  if (!istAdmin(wer.benutzer)) return json(403, { error: 'Nur Admins' });
+  if (!freigeschaltet(wer.benutzer)) return json(403, { error: 'Nicht freigeschaltet' });
 
   const { jobId } = parseBody(event) || {};
   if (!istUuid(jobId)) return json(400, { error: 'jobId fehlt' });
@@ -116,13 +118,19 @@ exports.handler = async (event) => {
 
   const job = createJobUpdater(supabase, jobId, { table: TABELLE, withLogs: false });
   try {
-    const { vm, maxJeSeite } = claimed.eingabe || {};
-    if (!vm || !Array.isArray(vm.kacheln)) throw new Error('Eingabe ohne View-Model');
+    const { vorlage: vorlageId, vm, maxJeSeite } = claimed.eingabe || {};
+    const { pdfVorlage, schriftCss } = await ladeVorlagen();
+    const vorlage = pdfVorlage(vorlageId || undefined);
+    if (!vorlage) throw new Error(`Unbekannte Vorlage: ${vorlageId}`);
+    if (vorlage.nurAdmin && !istAdmin(wer.benutzer)) {
+      await job.flushAndUpdate({ status: 'error', error_message: 'Diese Vorlage dürfen nur Admins drucken.' });
+      return json(403, { error: 'Nur Admins' });
+    }
+    if (!vorlage.gueltig(vm)) throw new Error('Eingabe ohne View-Model');
 
     job.step('chromium', 'Chromium startet …');
-    const { renderReportPdf, schriftCss } = await ladeVorlage();
     const fontCss = await eingebetteteSchrift(schriftCss);
-    const html = renderReportPdf(vm, { maxJeSeite: Number(maxJeSeite) || undefined, fontCss });
+    const html = vorlage.render(vm, { maxJeSeite: Number(maxJeSeite) || undefined, fontCss });
 
     job.step('render', 'Seiten werden gesetzt …');
     const { url } = supabaseEnv();

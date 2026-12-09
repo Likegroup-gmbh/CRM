@@ -35,3 +35,17 @@
   border: 0;
   transform-origin: top left;
 }
+
+/* Kalender: Zurück, Weiter und der Zeitraum wie im Kopfband des Kalenders (calendar-band.css) */
+.pv-zeitraum {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.pv-zeitraum__titel {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--gray-900);
+  white-space: nowrap;
+}

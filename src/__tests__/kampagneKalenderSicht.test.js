@@ -88,7 +88,7 @@ describe('Kampagnen-Kalender: Sicht', () => {
     expect(pane.querySelector('[data-kk-liste-zahl]').textContent).toBe('1');
   });
 
-  it('PDF-Export ist ein Platzhalter-Button ganz rechts in der Leiste: Klick tut nichts', async () => {
+  it('PDF-Export steht als Seiten-Button ganz rechts in der Leiste (Export: kalenderPdfExport.test.js)', async () => {
     await zeige();
     const rechts = pane.querySelector('[data-kk-rechts]');
     const pdf = rechts.querySelector('[data-kk-pdf]');
@@ -96,11 +96,6 @@ describe('Kampagnen-Kalender: Sicht', () => {
     expect(pdf.disabled).toBe(false);
     expect(pdf.classList.contains('mdc-btn')).toBe(true);
     expect(rechts.lastElementChild).toBe(pdf);
-    const vorher = pane.innerHTML;
-    pdf.click();
-    expect(pane.innerHTML).toBe(vorher);
-    expect(window.navigateTo).not.toHaveBeenCalled();
-    expect(savePostingDatum).not.toHaveBeenCalled();
   });
 
   it('PDF-Export steht auch für Kunden da', async () => {

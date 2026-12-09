@@ -28,11 +28,14 @@ export const kalenderSectionHtml = (vb) => `
 /** Ohne Produktion (Kampagne ohne Linien-Kontext) gibt es nichts umzuschalten. */
 const hatUmfang = (vb) => !!vb.detail?.produktionId;
 
+/** `linieName` nur für den Titel des Kalender-PDF. */
 function scope(vb) {
+  const linieId = vb._linieId();
   return {
     umfang: hatUmfang(vb) ? vb.kalender.umfang : 'kampagne',
     produktionId: vb.detail.produktionId || null,
-    linieId: vb._linieId()
+    linieId,
+    linieName: linieId ? (vb.detail.linien || []).find(l => l.id === linieId)?.name || '' : ''
   };
 }
 

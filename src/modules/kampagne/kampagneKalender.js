@@ -4,6 +4,7 @@
 // dort mit Umfang (`scope`), der Suche des Tabs, eigener URL (`onState`) und eigenem Öffnen (`oeffne`).
 // Das Team zieht Karten zwischen Tagen und zwischen Kalender und Liste „Ohne Posting-Datum“ und ändert
 // damit das Posting-Datum. Kunden sehen nur. Ein Klick öffnet das Video im Videos-Tab seiner Produktion.
+// „PDF-Export“ druckt den sichtbaren Zeitraum als Kalender-PDF (kampagneKalenderPdf.js), für Team und Kunden.
 // URL der Kampagnenseite: ?sicht=kalender&modus=woche&datum=2026-11-01&dichte=kompakt (Standardwerte fehlen).
 
 import { CalendarGrid } from '../../core/components/CalendarGrid.js';
@@ -17,6 +18,7 @@ import { selectionToSearch } from '../video-browser/videoBrowserSelection.js';
 import { ladeKampagnenKalender } from './kampagneKalenderDaten.js';
 import { kalenderModell, sichtbar, zaehlerText } from './kampagneKalenderModell.js';
 import { DICHTE_ATTR, DICHTEN, SUCHE_ID, chipsHtml, kalenderPaneHtml, karteHtml, listeHtml } from './kampagneKalenderRender.js';
+import { installKalenderPdf } from './kampagneKalenderPdf.js';
 import { installKalenderWeitere } from './kampagneKalenderWeitere.js';
 
 const KARTEN_JE_TAG = 2;
@@ -158,6 +160,7 @@ class KampagneKalender {
       this._render();
     }, { attr: DICHTE_ATTR }));
     pane.querySelector('[data-kk-chips]').addEventListener('click', e => this._onChip(e), { signal: abort.signal });
+    this._bindePdf();
 
     this.grid = new CalendarGrid(pane.querySelector('[data-kk-grid]'), {
       layout: 'band',
@@ -293,6 +296,7 @@ class KampagneKalender {
 }
 
 installKalenderWeitere(KampagneKalender.prototype);
+installKalenderPdf(KampagneKalender.prototype);
 
 /**
  * Ohne `produktionen` lädt der Kalender sie selbst. `rechtsEl` steht rechts in der Leiste hinter dem Zähler,
