@@ -64,8 +64,8 @@ describe('Kampagnen-Kalender: Modell', () => {
     expect(formatTexte(null, null)).toEqual([]);
     const v1 = modell().eintraege.find(e => e.id === 'v1');
     expect(v1.formate).toEqual(['Reel', 'UGC']);
-    expect(formatText(v1)).toBe('Reel · UGC · Video 1');
-    expect(formatText({ formate: [], label: 'Video 2' })).toBe('Video 2');
+    expect(formatText(v1)).toBe('Reel · UGC');
+    expect(formatText({ formate: [], label: 'Video 2' })).toBe('');
   });
 
   it('trennt geplant (nach Datum, dann Creator) und ohne Datum', () => {

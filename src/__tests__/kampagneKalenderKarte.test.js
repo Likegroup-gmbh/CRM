@@ -17,10 +17,10 @@ const karte = (id, dichte) => {
 const text = (el, selektor) => el.querySelector(selektor)?.textContent;
 
 describe('Kampagnen-Kalender: Karte', () => {
-  it('Karte nennt Plattform, Typ und Video-Nr. aus dem Content-Format', () => {
-    expect(text(karte('v1'), '.kk-karte__format')).toBe('Reel · UGC · Video 1');
+  it('Karte nennt Plattform und Typ aus dem Content-Format, ohne Video-Nr.', () => {
+    expect(text(karte('v1'), '.kk-karte__format')).toBe('Reel · UGC');
     expect(karte('v1').querySelector('.kk-karte__format [data-icon]')).not.toBeNull();
-    expect(text(karte('v2'), '.kk-karte__format')).toBe('TikTok · Video 2');
+    expect(text(karte('v2'), '.kk-karte__format')).toBe('TikTok');
   });
 
   it('Kompakt zeigt neben dem Titel auch Creator und Plattform · Typ', () => {
@@ -28,12 +28,12 @@ describe('Kampagnen-Kalender: Karte', () => {
     expect(kompakt.querySelector('.kk-karte--kompakt')).not.toBeNull();
     expect(text(kompakt, '.kk-karte__titel')).toBe('Herbst-Look');
     expect(text(kompakt, '.kk-karte__creator')).toBe('Lea');
-    expect(text(kompakt, '.kk-karte__format')).toBe('Reel · UGC · Video 1');
+    expect(text(kompakt, '.kk-karte__format')).toBe('Reel · UGC');
   });
 
-  it('ohne Format steht nur die Video-Nr., mit Art ohne Plattform die Art', () => {
-    expect(text(karte('v4'), '.kk-karte__format')).toBe('Video 2');
-    expect(text(karte('v3'), '.kk-karte__format')).toBe('Unboxing · Video 1');
+  it('ohne Format keine Formatzeile, mit Art ohne Plattform die Art', () => {
+    expect(karte('v4').querySelector('.kk-karte__format')).toBeNull();
+    expect(text(karte('v3'), '.kk-karte__format')).toBe('Unboxing');
   });
 
   it('der volle Name steht im Markup, nichts wird gekürzt', () => {

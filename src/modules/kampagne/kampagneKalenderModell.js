@@ -47,8 +47,8 @@ export function formatTexte(contentFormat, contentArt) {
   return [...liste.filter(f => FORMATE[f]).map(f => FORMATE[f].label), ...liste.filter(f => !FORMATE[f])];
 }
 
-/** Zeile „Reel · UGC · Video 1“ unter dem Creator: Plattform, Typ, Video-Nummer. */
-export const formatText = (e) => [...(e.formate || []), e.label].filter(Boolean).join(' · ');
+/** Zeile „Reel · UGC“ unter dem Creator: Plattform und Typ, ohne Video-Nummer. Gilt für Ansicht und PDF-Export. */
+export const formatText = (e) => (e.formate || []).filter(Boolean).join(' · ');
 
 const TRENNER = /^[\s\-–—|:·,/]+/;
 

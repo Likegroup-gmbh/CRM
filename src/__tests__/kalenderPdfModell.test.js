@@ -15,11 +15,11 @@ describe('Kalender-PDF: View-Model', () => {
     expect(vm.wochen[0][0]).toMatchObject({ iso: '2026-10-26', imZeitraum: false, eintraege: [] });
     expect(ids(tag(vm, '2026-11-05').eintraege)).toEqual(['v1', 'v2', 'v3']);
     expect(tag(vm, '2026-11-05').eintraege[0]).toMatchObject({
-      creator: 'Lea', initial: 'L', bild: LEA_BILD, titel: 'Herbst-Look', format: 'Reel · UGC · Video 1',
+      creator: 'Lea', initial: 'L', bild: LEA_BILD, titel: 'Herbst-Look', format: 'Reel · UGC',
       produktion: 'Telekom Herbst', farbe: 0
     });
-    expect(tag(vm, '2026-11-05').eintraege[1]).toMatchObject({ creator: 'Lea', bild: LEA_BILD, format: 'TikTok · Video 2' });
-    expect(tag(vm, '2026-11-05').eintraege[2]).toMatchObject({ creator: 'Max', bild: null, format: 'Unboxing · Video 1' });
+    expect(tag(vm, '2026-11-05').eintraege[1]).toMatchObject({ creator: 'Lea', bild: LEA_BILD, format: 'TikTok' });
+    expect(tag(vm, '2026-11-05').eintraege[2]).toMatchObject({ creator: 'Max', bild: null, format: 'Unboxing' });
     expect(tag(vm, '2026-11-12').eintraege[0].farbe).toBe(1);
     expect(vm.zaehler).toBe('4 Videos');
     expect(vm.wochentage).toEqual(['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO']);

@@ -3,7 +3,7 @@
 // Kalender“): Werkzeugleiste (Suche, Mit Vorschau | Nur Text, Produktionen, Zähler, „PDF-Export“), links die
 // Liste „Ohne Posting-Datum“ (nur Team), rechts das CalendarGrid im Layout „band“. Die Popover der Leiste
 // bauen kampagneKalenderProduktionen.js und kampagneKalenderPdf.js.
-// Karte: Poster mit Creator-Bubble, Titel, Creator, Plattform · Typ · Video, Produktion in ihrer Farbe.
+// Karte: Poster mit Creator-Bubble, Titel, Creator, Plattform · Typ, Produktion in ihrer Farbe.
 // Kein Text wird abgeschnitten, lange Namen brechen um.
 
 import { escapeHtml as esc } from '../../core/format.js';
@@ -74,9 +74,11 @@ function posterHtml(e) {
     </span>`;
 }
 
-/** Plattform, Typ und Video-Nr. aus dem Content-Format („Reel · UGC · Video 1“), mit Icon der Plattform. */
+/** Plattform und Typ aus dem Content-Format („Reel · UGC“), mit Icon der Plattform. Ohne Format keine Zeile. */
 function formatZeile(e) {
-  return `<span class="kk-karte__format">${e.format?.icon ? icon(e.format.icon) : ''}<span>${esc(formatText(e))}</span></span>`;
+  const text = formatText(e);
+  if (!text) return '';
+  return `<span class="kk-karte__format">${e.format?.icon ? icon(e.format.icon) : ''}<span>${esc(text)}</span></span>`;
 }
 
 const titelHtml = (e) => (e.titel
