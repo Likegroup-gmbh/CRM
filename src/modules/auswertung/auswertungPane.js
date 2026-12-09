@@ -20,6 +20,8 @@ import { ANSICHTEN, aktualisiereStand, belebeAnsicht, bindeAnsicht, ersetzeInhal
 import { bindeErfassen } from './auswertungErfassen.js';
 import { bindeErfassenHoehe } from './auswertungErfassenHoehe.js';
 import { wirdGeloescht } from './auswertungErfassenAktionen.js';
+import { bindeAlleAbrufen, renderAlleAbrufen, zeigeAlleAbrufen } from './auswertungAlleAbrufen.js';
+import { reportLeer } from './auswertungReport.js';
 import { mitLivePost } from '../kampagne/kampagneLivePerformance.js';
 
 const EBENEN = [
@@ -131,6 +133,8 @@ function rechne(detail) {
     unterreiter: true,
     offenErfassen: baueModell(daten, { ...sicht, ebene: erfassen }).fortschritt.offen
   });
+  // Ohne Posts auf dieser Ebene gibt es nichts neu abzurufen; mit dem ersten Post kommt der Button wieder
+  zeigeAlleAbrufen(!reportLeer(s.modell, s.kontext.team));
 }
 
 /**
@@ -153,6 +157,23 @@ function aenderePost(detail, post, { weg = false } = {}) {
   rechne(detail);
   aktualisiereStand(s.root, s.modell, s.zustand, s.kontext);
   return true;
+}
+
+/**
+ * Posts nach „Alle Videos neu abrufen“ tauschen: ein Rechenlauf, ein Neuzeichnen. In Erfassen bleibt das
+ * Formular stehen (sonst gingen getippte Werte verloren), der Report zieht beim Zurückwechseln nach.
+ */
+function aenderePosts(detail, posts) {
+  const store = detail?.store;
+  if (store?.setLivePosts) store.setLivePosts(posts.reduce((live, post) => mitLivePost(live, post), store.livePosts));
+  vergiss(detail.kampagneId);
+  const s = detail?._auswertung;
+  if (!s?.daten || !s.root?.isConnected) return;
+  const neu = new Map(posts.map(p => [p.id, p]));
+  s.daten = { ...s.daten, posts: (s.daten.posts || []).map(p => neu.get(p.id) || p) };
+  rechne(detail);
+  if (s.zustand.ansicht === 'report') ersetzeInhalt(s.root, s.modell, s.zustand, s.kontext, { posterCache: s.posterCache });
+  aktualisiereStand(s.root, s.modell, s.zustand, s.kontext);
 }
 
 /** Erfassen hängt seine Listener nur, solange die Ansicht zu sehen ist. */
@@ -201,9 +222,14 @@ function setzeEbenenSchalter(detail) {
   s.loeseEbene?.();
   s.loeseEbene = null;
   if (s.zustand.ansicht !== 'report') { platziereEbene(''); return; }
-  const html = renderSegmentSwitch({ id: 'ebene', options: ebenenVon(detail), value: s.zustand.ebene, attr: EBENE_ATTR });
+  // Neben dem Umschalter: „Alle Videos neu abrufen“, wie der Umschalter nur im Report
+  const versteckt = reportLeer(s.modell, s.kontext?.team);
+  const html = renderSegmentSwitch({ id: 'ebene', options: ebenenVon(detail), value: s.zustand.ebene, attr: EBENE_ATTR }) + renderAlleAbrufen({ versteckt });
   const slot = platziereEbene(html);
-  if (slot) s.loeseEbene = bindSegmentSwitches(slot, (_id, ebene) => { void setze(detail, { ebene }); }, { attr: EBENE_ATTR });
+  if (!slot) return;
+  const loeseUmschalter = bindSegmentSwitches(slot, (_id, ebene) => { void setze(detail, { ebene }); }, { attr: EBENE_ATTR });
+  const loeseAbrufen = bindeAlleAbrufen(slot, { posts: () => s.modell?.posts || [], nachher: (posts) => aenderePosts(detail, posts) });
+  s.loeseEbene = () => { loeseUmschalter(); loeseAbrufen(); };
 }
 
 /** Produktion eines Ziels (Post oder Einheit) im aktuellen Modell, null wenn unbekannt. */

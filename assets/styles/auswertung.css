@@ -374,21 +374,6 @@
   background: var(--bg-primary);
 }
 
-/* Kampagnenseite: Umschalter „Produktionen | Kalender | Auswertung“ (kampagneSicht.js) */
-[data-kampagne-sicht-pane][hidden],
-.kampagne-detail-body[data-kampagne-sicht="auswertung"] #btn-new-produktion {
-  display: none;
-}
-
-.summary-card[data-auswertung-oeffnen] {
-  cursor: pointer;
-}
-
-.summary-card[data-auswertung-oeffnen]:focus-visible {
-  outline: 2px solid var(--gray-300);
-  outline-offset: 2px;
-}
-
 @media (max-width: 768px) {
   /* Der Budget-Tab setzt hier links auf 0. In der Auswertung bleibt die Einrückung. */
   .auswertung-stats > .auswertung-stat,

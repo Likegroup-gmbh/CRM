@@ -46,7 +46,7 @@ export class KalenderVorlage extends PdfVorlagePanel {
   }
 
   get hinweis() {
-    return 'Vorlage des Kalender-PDF: der Zeitraum der Kalenderansicht auf einer Seite, im Monat kompakt, in der Woche als Karten mit Poster oder kompakt. Passt ein Tag nicht in seine Zelle, folgen die übrigen Videos auf Seiten „Weitere Videos“. Die Vorlage liegt im Code (<code>src/modules/kalender-pdf/</code>).';
+    return 'Vorlage des Kalender-PDF: der Zeitraum der Kalenderansicht, im Monat kompakt, in der Woche als Karten mit Poster oder kompakt. Jedes Video steht in seiner Tageszelle, volle Wochen werden höher, und wird es zu viel für eine Seite, läuft das Raster auf weiteren Seiten weiter. Die Vorlage liegt im Code (<code>src/modules/kalender-pdf/</code>).';
   }
 
   beginne() {

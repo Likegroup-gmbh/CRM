@@ -71,3 +71,6 @@ export const kachelWert = (kachel, k) => zahl(kachel.wert(k || {}));
 
 /** Unterzeile: mit Wert die Herkunft, ohne Wert der Leertext. */
 export const kachelSub = (kachel, k) => (kachelWert(kachel, k) == null ? kachel.leer(k || {}) : kachel.sub(k || {}));
+
+/** Attribute für den Zähler (auswertungMotion.zaehleHoch) am Wert einer Kachel. */
+export const zaehlAttrs = (key, wert, art) => `data-count="${key}" data-count-value="${wert}" data-count-format="${art}"`;

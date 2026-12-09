@@ -1,0 +1,39 @@
+/* „Alle Videos neu abrufen“ (nur Team), Paper „Button SM / Ghost + Icon · Neu abrufen“ und „· Läuft“.
+   Produktions-Tab: im Slot neben dem Ebenen-Umschalter. Kampagnenseite: rechts in der Kategorien-Leiste. */
+
+/* Z4 rechts: Umschalter, Abrufen und Freigabe mit 12 px Abstand wie im Entwurf */
+#kampagne-auswertung-ebene,
+.kampagne-tab-aktionen[data-chrome="auswertung"] {
+  gap: var(--space-sm);
+}
+
+/* Kampagnenseite: Legende der Aufrufe und Button rechts neben den Kategorien */
+.auswertung-kategorien__rechts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+/* Leerer Report: Button weg (Button-Klassen setzen display und schlagen sonst [hidden]) */
+.auswertung-alle-abrufen[hidden] {
+  display: none;
+}
+
+/* Läuft: Stand im Text, Icon dreht sich, kein Abdunkeln des deaktivierten Buttons */
+.auswertung-alle-abrufen.is-laeuft,
+.auswertung-alle-abrufen.is-laeuft[disabled] {
+  opacity: 1;
+  color: var(--gray-500);
+  cursor: progress;
+}
+
+.auswertung-alle-abrufen.is-laeuft svg {
+  color: var(--gray-400);
+  animation: mdc-spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auswertung-alle-abrufen.is-laeuft svg {
+    animation: none;
+  }
+}

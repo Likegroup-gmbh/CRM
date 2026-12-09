@@ -39,16 +39,32 @@ async function ladeAssets(videoIds) {
   return results.flat();
 }
 
-/** Produktionen der Kampagne in der Reihenfolge der Kampagnenseite (älteste zuerst), sie bestimmt die Farben. */
+/**
+ * Produktionen der Kampagne in der Reihenfolge der Kampagnenseite (älteste zuerst). `farbe` ist die gespeicherte
+ * Wahl, ohne sie bestimmt die Reihenfolge die Farbe.
+ */
 async function ladeProduktionen(kampagneId) {
   if (!window.supabase || !kampagneId) return [];
   const { data, error } = await window.supabase
     .from('produktion')
-    .select('id, name')
+    .select('id, name, farbe')
     .eq('kampagne_id', kampagneId)
     .order('created_at', { ascending: true });
   if (error) throw error;
   return data || [];
+}
+
+/**
+ * Farben an den Produktionen speichern (`produktion.farbe`).
+ * @param {Record<string, number|null>} aenderungen - Produktions-ID → Index in PRODUKTION_FARBEN, null = automatisch
+ */
+export async function speichereProduktionFarben(aenderungen) {
+  const results = await Promise.all(Object.entries(aenderungen).map(([id, farbe]) =>
+    window.supabase.from('produktion').update({ farbe }).eq('id', id).select('id')));
+  const fehler = results.find(r => r.error);
+  if (fehler) throw fehler.error;
+  // RLS lässt ein nicht erlaubtes Update ohne Fehler durch: dann kommt keine Zeile zurück
+  if (results.some(r => !r.data?.length)) throw new Error('Produktion nicht änderbar');
 }
 
 /**

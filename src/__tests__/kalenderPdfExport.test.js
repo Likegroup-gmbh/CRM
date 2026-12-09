@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { PRODUKTIONEN, ROWS } from './kampagneKalenderTestKit.js';
+import { PRODUKTIONEN, ROWS, schalteProduktion } from './kampagneKalenderTestKit.js';
 
 vi.mock('../core/icons/IconSystem.js', () => ({ icon: () => '<svg></svg>' }));
 vi.mock('../core/media/PosterCache.js', () => ({ getPoster: vi.fn(() => Promise.resolve(null)), peekPoster: () => null }));
@@ -66,6 +66,14 @@ describe('Kalender: Button PDF-Export', () => {
   let pane;
   let kal;
   const knopf = () => pane.querySelector('[data-kk-pdf]');
+  const popover = () => pane.querySelector('.kk-popover--pdf');
+
+  async function drucke() {
+    knopf().click();
+    await flush();
+    popover().querySelector('[data-kk-pdf-erstellen]').click();
+    await flush();
+  }
 
   async function zeige(opts = {}) {
     kal = createKampagneKalender(pane, { kampagneId: 'k1', produktionen: PRODUKTIONEN, team: true, ...opts });
@@ -87,16 +95,40 @@ describe('Kalender: Button PDF-Export', () => {
     document.body.innerHTML = '';
   });
 
-  it('druckt, was der Kalender zeigt, und sperrt den Button solange', async () => {
+  it('das Popover zeigt, was ins PDF kommt, samt Dateiname', async () => {
+    await zeige();
+    schalteProduktion(pane, 'p2');
+    knopf().click();
+    await flush();
+    const pop = popover();
+    expect(pop.getAttribute('role')).toBe('dialog');
+    expect(knopf().getAttribute('aria-expanded')).toBe('true');
+    const werte = Object.fromEntries([...pop.querySelectorAll('.kk-pdf__zeile')]
+      .map(z => [z.querySelector('dt').textContent, z.querySelector('dd').textContent]));
+    expect(werte).toEqual({
+      Zeitraum: 'November 2026 · Monat',
+      Produktionen: '2 von 3 sichtbar',
+      Suche: '–',
+      'Videos im PDF': '3 geplant'
+    });
+    expect(pop.querySelector('[data-kk-pdf-datei]').textContent).toBe('Kalender Herbst – November 2026.pdf');
+    expect(pane.querySelector('.kk-popover--produktionen')).toBeNull();
+    knopf().click();
+    expect(popover()).toBeNull();
+    expect(erzeugePdf).not.toHaveBeenCalled();
+  });
+
+  it('„PDF erstellen“ druckt, was der Kalender zeigt, und sperrt den Knopf solange', async () => {
     let fertig;
     erzeugePdf.mockReturnValue(new Promise((resolve) => { fertig = resolve; }));
     await zeige();
-    pane.querySelector('[data-kk-chip="p2"]').click();
-    knopf().click();
-    await flush();
+    schalteProduktion(pane, 'p2');
+    await drucke();
+    expect(popover()).toBeNull();
     expect(knopf().disabled).toBe(true);
     expect(knopf().textContent).toBe('PDF wird erstellt …');
     knopf().click();
+    expect(popover()).toBeNull();
     expect(ladeKalenderKopf).toHaveBeenCalledTimes(1);
 
     const { vm } = erzeugePdf.mock.calls[0][0];
@@ -112,24 +144,23 @@ describe('Kalender: Button PDF-Export', () => {
 
   it('Umfang Produktion im Videos-Tab: Produktion und Linie im Titel, nur deren Videos', async () => {
     await zeige({ scope: () => ({ umfang: 'auswahl', produktionId: 'p2', linieId: null, linieName: 'Reels' }) });
-    knopf().click();
-    await flush();
+    await drucke();
     const { vm } = erzeugePdf.mock.calls[0][0];
     expect(vm.titel).toBe('AOC Winter · Reels');
     expect(vm.untertitel).toBe('Herbst');
     expect(anzahl(vm)).toBe(1);
   });
 
-  it('Fehler: Toast, Button wieder frei, nächster Klick lädt den Kopf neu', async () => {
-    ladeKalenderKopf.mockRejectedValueOnce(new Error('weg'));
+  it('Fehler: Toast, Knopf wieder frei, der nächste Versuch lädt den Kopf neu', async () => {
+    ladeKalenderKopf.mockRejectedValue(new Error('weg'));
     await zeige();
-    knopf().click();
-    await flush();
+    await drucke();
     expect(window.toastSystem.show).toHaveBeenCalledWith('Kalender-PDF fehlgeschlagen: weg', 'error');
     expect(knopf().disabled).toBe(false);
-    knopf().click();
-    await flush();
-    expect(ladeKalenderKopf).toHaveBeenCalledTimes(2);
+    expect(erzeugePdf).not.toHaveBeenCalled();
+
+    ladeKalenderKopf.mockResolvedValue({ kampagne: { id: 'k1', kampagnenname: 'Herbst' }, kunde: KUNDE });
+    await drucke();
     expect(erzeugePdf).toHaveBeenCalledTimes(1);
   });
 });

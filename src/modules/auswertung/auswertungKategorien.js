@@ -7,16 +7,30 @@
 // Kosten und Ziel gehören zur ganzen Produktion, nicht zu einer Plattform. Ihre Kacheln bleiben
 // in einer Kategorie leer, statt den ganzen Verbrauch durch einen Teil der Aufrufe zu teilen.
 
-import { berechneKennzahlen, bestaetigtePosts } from './auswertungKennzahlen.js';
+import { berechneKennzahlen, bestaetigtePosts, interaktionen } from './auswertungKennzahlen.js';
 
 export const STANDARD_KATEGORIE = 'gesamt';
 
+/** `farbe`: Punkt im Umschalter, Balken und Legende der Kennzahlen (Paper „Kennzahlen Entwurf 3“). */
 export const KATEGORIEN = [
   { value: 'gesamt', label: 'Gesamt', plattformen: null },
-  { value: 'instagram', label: 'Instagram', plattformen: ['ig_reel', 'ig_post'] },
-  { value: 'tiktok', label: 'TikTok', plattformen: ['tiktok'] },
-  { value: 'stories', label: 'Stories', plattformen: ['ig_story'] }
+  { value: 'instagram', label: 'Instagram', plattformen: ['ig_reel', 'ig_post'], farbe: 'var(--brand-700)' },
+  { value: 'tiktok', label: 'TikTok', plattformen: ['tiktok'], farbe: 'var(--gray-900)' },
+  { value: 'stories', label: 'Stories', plattformen: ['ig_story'], farbe: 'var(--purple-500)' }
 ];
+
+/**
+ * Aufrufe und Interaktionen der bestätigten Posts je Kategorie (ohne Gesamt), für die geteilten
+ * Balken. Fehlende Werte zählen 0.
+ */
+export function anteileJeKategorie(posts) {
+  const liste = bestaetigtePosts(posts);
+  return KATEGORIEN.filter(k => k.plattformen).map((k) => {
+    const eigene = liste.filter(p => k.plattformen.includes(p.plattform));
+    const aufrufe = eigene.reduce((sum, p) => sum + (Number.isFinite(p.metrics?.views) ? p.metrics.views : 0), 0);
+    return { value: k.value, label: k.label, farbe: k.farbe, aufrufe, interaktionen: eigene.reduce((sum, p) => sum + interaktionen(p), 0) };
+  });
+}
 
 /** Gültige Kategorie, sonst Gesamt (URL, alter Zustand). */
 export const kategorieWert = (value) => (KATEGORIEN.some(k => k.value === value) ? value : STANDARD_KATEGORIE);

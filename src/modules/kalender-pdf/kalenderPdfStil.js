@@ -1,27 +1,40 @@
 // kalenderPdfStil.js
-// Stylesheet des Kalender-PDF als String (ADR 0080), auf dem Rahmen aus pdfRahmen.js. Die Höhen
-// in MASSE sind fest, weil die Vorlage daraus rechnet, wie viele Videos in eine Tageszelle passen;
-// CSS und Vorlage lesen dieselben Zahlen. Die Zeilenhöhe setzt die Vorlage als --zeile am Raster.
+// Stylesheet des Kalender-PDF als String (ADR 0080), auf dem Rahmen aus pdfRahmen.js. Die Maße in
+// MASSE sind fest, weil die Vorlage daraus schätzt, wie hoch eine Wochenzeile wird und wo die Seite
+// umbricht (kalenderPdfZeilen.js, kalenderPdfSeiten.js); CSS und Vorlage lesen dieselben Zahlen. Texte werden nie abgeschnitten, sie
+// brechen um, die Höhe eines Eintrags folgt dem Text, die der Wochenzeilen dem Bedarf der Woche (--zeilen am Raster).
 
 import { PDF_RAHMEN_CSS } from '../report-pdf/pdfRahmen.js';
 
 export const MASSE = {
+  // Seite 297 mm minus 2 × 14 mm Rand
+  innen: 269,
   // Raster samt Wochentagszeile; Seite 189 mm innen minus Kopf, Titelzeile und Fuß
   raster: 141,
   wochentage: 5,
+  // Niedrigste Wochenzeile, damit auch eine leere Woche ihre Tageszahlen lesbar zeigt
+  zeileMin: 10,
   linie: 0.3,
   tagPad: 1,
+  tagPadX: 1.2,
   tagKopf: 3.8,
-  // Eintrag zweizeilig (Titel, Creator · Format) wie die Kompakt-Karte des Kalenders, einzeilig an vollen Tagen
-  eintrag: 6.2,
-  zeile: 3.4,
+  // Eintrag wie die Kompakt-Karte des Kalenders: Avatar mit Profilbild, daneben Titel, Creator, Plattform · Typ
+  eintragPt: 6.2,
+  eintragZeile: 1.2,
+  eintragPadX: 1.2,
+  eintragPadY: 0.9,
   eintragGap: 0.6,
+  avatar: 4.2,
+  avatarGap: 1.2,
+  // Karte der Wochenansicht: Poster mit Profilbild des Creators, daneben der Text; mindestens so hoch wie das Poster
   karte: 18.4,
   karteGap: 1.5,
-  // Spalte der Seite „Weitere Videos“
-  spalte: 150,
-  listeTag: 6,
-  listeZeile: 5.2
+  kartePad: 1.2,
+  karteText: 1.5,
+  kartePt: 6.3,
+  karteZeile: 1.25,
+  poster: 9,
+  produktionPunkt: 2.6
 };
 
 // Hex der Tokens aus PRODUKTION_FARBEN (variables.css) in derselben Reihenfolge: Chromium in der
@@ -40,6 +53,7 @@ export const OHNE_FARBE = { bg: '#fafafa', dot: '#a3a3a3', text: '#525252' };
 
 const M = MASSE;
 const ellipse = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis;';
+const umbruch = 'min-width: 0; overflow-wrap: anywhere;';
 
 export const KALENDER_PDF_CSS = `${PDF_RAHMEN_CSS}
 .kp-titelzeile {
@@ -84,8 +98,7 @@ export const KALENDER_PDF_CSS = `${PDF_RAHMEN_CSS}
   flex: none;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: ${M.wochentage}mm;
-  grid-auto-rows: var(--zeile);
+  grid-template-rows: ${M.wochentage}mm var(--zeilen);
   gap: ${M.linie}mm;
   border-radius: 1.5mm;
   overflow: hidden;
@@ -94,7 +107,7 @@ export const KALENDER_PDF_CSS = `${PDF_RAHMEN_CSS}
 .kp-wt {
   display: flex;
   align-items: center;
-  padding: 0 ${M.tagPad + 0.2}mm;
+  padding: 0 ${M.tagPadX}mm;
   background: #fff;
   font-size: 6.5pt;
   font-weight: 600;
@@ -106,7 +119,7 @@ export const KALENDER_PDF_CSS = `${PDF_RAHMEN_CSS}
   display: flex;
   flex-direction: column;
   gap: ${M.eintragGap}mm;
-  padding: ${M.tagPad}mm ${M.tagPad + 0.2}mm;
+  padding: ${M.tagPad}mm ${M.tagPadX}mm;
   overflow: hidden;
   background: #fff;
 }
@@ -123,7 +136,7 @@ export const KALENDER_PDF_CSS = `${PDF_RAHMEN_CSS}
   font-weight: 600;
 }
 .kp-tag.is-aussen .kp-tag__kopf { color: #a3a3a3; }
-.kp-mehr {
+.kp-forts {
   min-width: 0;
   padding: 0.3mm 1.2mm;
   border-radius: 1.5mm;
@@ -134,62 +147,58 @@ export const KALENDER_PDF_CSS = `${PDF_RAHMEN_CSS}
   ${ellipse}
 }
 
-.kp-eintrag {
-  flex: none;
-  height: ${M.eintrag}mm;
-  display: flex;
-  align-items: center;
-  gap: 1.2mm;
-  padding: 0 1.2mm;
-  border-radius: 0.8mm;
-  background: var(--kp-bg);
-  font-size: 6.2pt;
-  line-height: 1.2;
-}
+/* Avatar: der Anfangsbuchstabe liegt unter dem Profilbild und bleibt stehen, wenn es nicht lädt */
 .kp-avatar {
+  position: relative;
   flex: none;
-  width: 3.8mm;
-  height: 3.8mm;
+  width: ${M.avatar}mm;
+  height: ${M.avatar}mm;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   border-radius: 50%;
   background: #fff;
   font-size: 5.5pt;
   font-weight: 600;
   color: var(--kp-text);
 }
-.kp-eintrag__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.kp-eintrag__titel { min-width: 0; font-weight: 600; ${ellipse} }
-.kp-eintrag__titel.is-leer { font-weight: 400; color: var(--leise); }
-.kp-eintrag__meta { min-width: 0; display: flex; color: #404040; white-space: nowrap; }
-.kp-eintrag__meta > span { min-width: 0; ${ellipse} }
-.kp-eintrag__meta > span + span::before { content: '\\00a0·\\00a0'; color: var(--leise); font-weight: 400; }
-/* Gekürzt wird nur das Hintere; Produktion und Creator vorne bleiben bis zu ihrer Höchstbreite stehen */
-.kp-eintrag__produktion { flex: 0 0 auto; max-width: 55%; font-weight: 600; color: var(--kp-text); }
-.kp-eintrag__creator { flex: 0 1 auto; }
-.kp-eintrag__creator:not(:last-child) { flex: 0 0 auto; max-width: 70%; }
-.kp-eintrag__format { flex: 0 1 auto; color: var(--leise); }
-.kp-eintrag--zeile { height: ${M.zeile}mm; gap: 1mm; padding: 0 1mm; }
-.kp-eintrag--zeile .kp-eintrag__titel { flex: 0 1 auto; }
-.kp-eintrag--zeile .kp-eintrag__meta { flex: 0 0 auto; max-width: 45%; }
-.kp-eintrag--zeile .kp-eintrag__produktion { max-width: none; }
-.kp-eintrag--zeile .kp-eintrag__creator { color: var(--leise); }
+.kp-avatar__bild { position: absolute; inset: 0; background: center / cover no-repeat; }
 
+/* Eintrag: Titel, Creator, darunter Produktion · Plattform · Typ, alles umbrechend */
+.kp-eintrag {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: ${M.avatarGap}mm;
+  padding: ${M.eintragPadY}mm ${M.eintragPadX}mm;
+  border-radius: 0.8mm;
+  background: var(--kp-bg);
+  font-size: ${M.eintragPt}pt;
+  line-height: ${M.eintragZeile};
+}
+.kp-eintrag__text { flex: 1; ${umbruch} display: flex; flex-direction: column; }
+.kp-eintrag__titel { ${umbruch} font-weight: 600; }
+.kp-eintrag__titel.is-leer { font-weight: 400; color: var(--leise); }
+.kp-eintrag__creator { ${umbruch} font-weight: 500; color: #404040; }
+.kp-eintrag__format { ${umbruch} color: var(--leise); }
+.kp-eintrag__produktion { font-weight: 600; color: var(--kp-text); }
+
+/* Karte der Wochenansicht: Poster, Profilbild des Creators unten rechts darauf */
 .kp-karte {
   flex: none;
-  height: ${M.karte}mm;
+  min-height: ${M.karte}mm;
   display: flex;
-  gap: 1.5mm;
-  padding: 1.2mm;
+  gap: ${M.karteText}mm;
+  padding: ${M.kartePad}mm;
   border-radius: 1.2mm;
   background: var(--kp-bg);
   overflow: hidden;
 }
+.kp-karte__medien { position: relative; flex: none; width: ${M.poster}mm; height: ${M.karte - 2 * M.kartePad}mm; }
 .kp-karte__poster {
-  flex: none;
-  width: 9mm;
-  height: ${M.karte - 2.4}mm;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -201,54 +210,26 @@ export const KALENDER_PDF_CSS = `${PDF_RAHMEN_CSS}
   color: var(--kp-dot);
 }
 .kp-karte__poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.kp-karte__text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 6.3pt; line-height: 1.25; }
-.kp-karte__titel {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-weight: 600;
+.kp-karte .kp-avatar--bubble {
+  position: absolute;
+  right: -1.1mm;
+  bottom: -1mm;
+  border: 0.5mm solid var(--kp-bg);
 }
+.kp-karte__text { flex: 1; ${umbruch} display: flex; flex-direction: column; font-size: ${M.kartePt}pt; line-height: ${M.karteZeile}; }
+.kp-karte__titel { ${umbruch} font-weight: 600; }
 .kp-karte__titel.is-leer { font-weight: 400; color: var(--leise); }
-.kp-karte__creator, .kp-karte__format, .kp-karte__produktion span:last-child { ${ellipse} }
-.kp-karte__format { color: var(--leise); }
+.kp-karte__creator { ${umbruch} font-weight: 500; }
+.kp-karte__format { ${umbruch} color: var(--leise); }
 .kp-karte__produktion {
   margin-top: auto;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 1mm;
   min-width: 0;
   font-weight: 600;
   color: var(--kp-text);
 }
-
-/* Seite „Weitere Videos“: Tage, die im Raster nicht ganz Platz hatten */
-.kp-weitere .rp-label { flex: none; margin-bottom: 5mm; }
-.kp-spalten { flex: none; height: ${M.spalte}mm; display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
-.kp-spalte { min-width: 0; }
-.kp-liste-tag {
-  height: ${M.listeTag}mm;
-  display: flex;
-  align-items: flex-end;
-  gap: 1.5mm;
-  padding-bottom: 1mm;
-  border-bottom: 0.3mm solid var(--linie);
-  font-size: 7pt;
-  font-weight: 700;
-}
-.kp-liste-tag span { font-weight: 400; color: var(--leise); }
-.kp-liste-zeile {
-  height: ${M.listeZeile}mm;
-  display: flex;
-  align-items: center;
-  gap: 2mm;
-  border-bottom: 0.2mm solid var(--linie);
-  font-size: 7pt;
-}
-.kp-liste-zeile__titel { flex: 1; min-width: 0; font-weight: 600; ${ellipse} }
-.kp-liste-zeile__titel.is-leer { font-weight: 400; color: var(--leise); }
-.kp-liste-zeile__creator { flex: 0 0 32mm; ${ellipse} }
-.kp-liste-zeile__format { flex: 0 0 20mm; color: var(--leise); ${ellipse} }
-.kp-liste-zeile__produktion { flex: 0 1 auto; max-width: 30mm; font-weight: 600; color: var(--kp-text); ${ellipse} }
+.kp-karte__produktion .kp-dot { margin-top: 0.8mm; }
+.kp-karte__produktion span:last-child { ${umbruch} }
 `;

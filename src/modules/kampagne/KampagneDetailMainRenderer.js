@@ -2,12 +2,14 @@
 // Haupt-Rendering für die Kampagnen-Detailseite (Page-Layout, Tabs, Skeleton)
 
 import { KampagneUtils } from './KampagneUtils.js';
+import { formatEuro } from '../produktion/budgetTabModel.js';
 import { kampagneBudgetPot, verbrauchZeilen } from '../produktion/produktionsbudget.js';
 import { renderSummaryCards } from './KampagneDetailSummaryCards.js';
 import { icon } from '../../core/icons/IconSystem.js';
+import { renderVerbrauchBalken } from '../../core/budget/verbrauchBalken.js';
 import { renderWorkflowTabBar, renderWorkflowPanes, DEFAULT_WORKFLOW_TAB } from './KampagneDetailWorkflow.js';
 import { renderProduktZelle, renderBriefingZelle } from './produktionVerknuepfungen.js';
-import { kampagneSichtAusUrl, renderKampagneSichtPanes, renderKampagneSichtSchalter } from './kampagneSicht.js';
+import { kampagneSichtAusUrl, renderKampagneSichtPanes, renderKampagneSichtTabs, sichtPaneAttrs } from './kampagneSicht.js';
 import { renderTitelSwitcher, titelKontext } from './titelSwitcher.js';
 import { TAB_VIEW_ID } from './workflowChromeGeruest.js';
 import { renderWerkzeugleiste } from './kampagneWerkzeugleiste.js';
@@ -62,7 +64,7 @@ export function renderNotFound(entity = 'Kampagne') {
 export function renderMainPage(state) {
   const {
     kampagneData, koopBudgetSum, koopVideosUsed, koopCreatorsUsed,
-    extraKostenVkSum, ekVkMarginSum, kskUmgebucht, videoStats, isKunde, kampagneId,
+    extraKostenVkSum, ekVkMarginSum, kskUmgebucht, isKunde, kampagneId,
     kooperationFilter = null,
     kooperationen = [], videos = [],
     activeWorkflow = DEFAULT_WORKFLOW_TAB
@@ -146,21 +148,12 @@ function renderProduktionBudget(used, total) {
   if (total <= 0) return '<span class="text-muted">–</span>';
   const amount = parseFloat(used) || 0;
   const pct = KampagneUtils.getProgressPercentage(amount, total);
-  let colorClass = '';
-  if (pct >= 90) colorClass = 'summary-progress-fill--danger';
-  else if (pct >= 75) colorClass = 'summary-progress-fill--warning';
-  return `
-    <div class="budget-progress-cell">
-      <div class="summary-progress">
-        <div class="summary-progress-fill ${colorClass}" style="width: ${pct}%"></div>
-      </div>
-      <span class="budget-progress-label">${KampagneUtils.formatCurrency(amount)} · ${pct}%</span>
-    </div>`;
+  return renderVerbrauchBalken(pct, `${formatEuro(amount)} · ${pct}&nbsp;%`);
 }
 
 function renderKampagneOverview({
   kampagneData, koopBudgetSum, koopVideosUsed, koopCreatorsUsed,
-  extraKostenVkSum, ekVkMarginSum, kskUmgebucht, videoStats, isKunde,
+  extraKostenVkSum, ekVkMarginSum, kskUmgebucht, isKunde,
   kooperationen = [], videos = [], produktionen = [],
   kampagneId, kampagneName, safeLogoUrl, orgLogoAlt
 }) {
@@ -171,7 +164,7 @@ function renderKampagneOverview({
     const briefingName = linien.map(l => l.name).filter(Boolean).join(', ');
     const zeile = zeilen[index] || { eigenesBudget: null, used: null, total: 0 };
     const budgetZelle = zeile.eigenesBudget != null
-      ? KampagneUtils.formatCurrency(zeile.eigenesBudget)
+      ? formatEuro(zeile.eigenesBudget)
       : '<span class="text-muted">–</span>';
     return `
       <tr>
@@ -186,31 +179,38 @@ function renderKampagneOverview({
 
   const sicht = kampagneSichtAusUrl();
   return `
-    ${renderSummaryCards(kampagneData, koopBudgetSum, koopVideosUsed, koopCreatorsUsed, extraKostenVkSum, ekVkMarginSum, videoStats, kskUmgebucht, { kooperationen, videos, isKunde })}
-    <div class="kampagne-detail-body" data-kampagne-sicht="${sicht}">
-      <div class="page-header">
+    <div class="kampagne-detail-body kampagne-uebersicht" data-kampagne-sicht="${sicht}">
+      <header class="page-header">
         ${renderTitelGruppe({
           logoUrl: safeLogoUrl,
           logoAlt: orgLogoAlt,
           label: kampagneName,
           kontext: titelKontext({ mode: 'overview', kampagneId })
         })}
-        <div class="page-header-right">
-          ${renderKampagneSichtSchalter(sicht)}
-        </div>
-      </div>
+      </header>
+      ${renderKampagneSichtTabs(sicht)}
       <div class="content-section">
+        <section class="kampagne-produktionen" ${sichtPaneAttrs('produktionen', sicht)}>
+          ${renderSummaryCards(kampagneData, koopBudgetSum, koopVideosUsed, koopCreatorsUsed, extraKostenVkSum, ekVkMarginSum, kskUmgebucht, { kooperationen, videos, isKunde })}
+          <div class="data-table-container">
+            <table class="data-table kampagne-produktionen__tabelle">
+              <thead>
+                <tr>
+                  <th scope="col" class="kampagne-produktionen__name">Produktion</th>
+                  <th scope="col" class="kampagne-produktionen__produkt">Produkt</th>
+                  <th scope="col">Briefings</th>
+                  <th scope="col" class="kampagne-produktionen__budget">Budget</th>
+                  <th scope="col" class="kampagne-produktionen__verbrauch">Verbrauch</th>
+                  <th scope="col" class="col-actions" aria-label="Aktionen"></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows || `<tr><td colspan="6">Noch keine Produktion. Produktion anlegen oder im Auftrag eine planen.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </section>
         ${renderKampagneSichtPanes(sicht)}
-        <div class="data-table-container" data-kampagne-sicht-pane="produktionen"${sicht === 'produktionen' ? '' : ' hidden'}>
-          <table class="data-table">
-            <thead>
-              <tr><th>Produktion</th><th>Produkt</th><th>Briefings</th><th>Budget</th><th>Verbrauch</th><th class="col-actions"></th></tr>
-            </thead>
-            <tbody>
-              ${rows || `<tr><td colspan="6">Noch keine Produktion. Produktion anlegen oder im Auftrag eine planen.</td></tr>`}
-            </tbody>
-          </table>
-        </div>
       </div>
     </div>`;
 }

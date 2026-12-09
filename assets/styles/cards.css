@@ -199,10 +199,6 @@
   background: var(--bg-primary);
 }
 
-.summary-card:nth-child(2) {
-  border-color: #dee2e6;
-}
-
 .summary-card-breakdown {
   font-size: var(--text-xs);
   color: var(--gray-400);
@@ -298,23 +294,6 @@
 .summary-card:hover,
 .summary-card:focus-within {
   z-index: 2;
-}
-
-/* Live-Performance: klare Hierarchie mit Views als Hero, Likes und Kommentare
-   als Split darunter. Overline schafft Kontext ohne Icon-Beiwerk. */
-
-.summary-card--performance {
-  flex: 2.2 1 20rem;
-  gap: var(--space-md);
-  justify-content: flex-start;
-}
-
-.summary-card__overline {
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--gray-400);
-  font-weight: 500;
 }
 
 /* Task Card Avatar Bubbles - Spezieller Style für Task Cards */

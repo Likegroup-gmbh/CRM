@@ -1854,52 +1854,6 @@ h3.section-title,
   font-weight: 300;
 }
 
-.performance-hero {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-xs);
-}
-
-.performance-hero__value {
-  font-size: var(--text-xxxl);
-  font-weight: 500;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-}
-
-.performance-hero__unit {
-  font-size: var(--text-sm);
-  color: var(--gray-500);
-  font-weight: 400;
-}
-
-.performance-split {
-  display: flex;
-  gap: var(--space-lg);
-  padding-top: var(--space-sm);
-  border-top: 1px solid var(--border-primary);
-}
-
-.performance-split__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xxs);
-  min-width: 0;
-}
-
-.performance-split__value {
-  font-size: var(--text-lg);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-}
-
-.performance-split__label {
-  font-size: var(--text-xs);
-  color: var(--gray-400);
-}
-
 .summary-planned {
   padding: var(--space-xxs) var(--space-xs);
   font-size: 0.8rem;
