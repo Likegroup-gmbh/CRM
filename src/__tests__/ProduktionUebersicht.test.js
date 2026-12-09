@@ -36,7 +36,7 @@ describe('Kampagne als Überübersicht, Produktion als Workflow', () => {
     expect(renderKampagneHeaderActions()).toContain('id="btn-new-produktion"');
     expect(html).toContain('href="/produktion/p1"');
     expect(html).toContain('Neuer Süßer Senf 2.0');
-    expect(html).toContain('summary-cards');
+    expect(html).toContain('data-kampagne-kennzahlen');
     expect(html).not.toContain('data-tab="casting"');
   });
 
@@ -117,9 +117,9 @@ describe('Kampagne als Überübersicht, Produktion als Workflow', () => {
     // 12.500 / 40.000 = 31%, 7.500 / 40.000 = 19%
     expect(html).toContain('style="width: 31%"');
     expect(html).toContain('style="width: 19%"');
-    expect(html).toContain('12.500,00');
-    expect(html).toContain('7.500,00');
-    expect(html).not.toContain('20.000,00');
+    expect(html).toContain('12.500\u00A0€ · 31');
+    expect(html).toContain('7.500\u00A0€ · 19');
+    expect(html).not.toContain('20.000\u00A0€ ·');
   });
 
   it('zeigt die Budget-Spalte mit eigenem Budget oder Platzhalter', () => {
@@ -132,8 +132,8 @@ describe('Kampagne als Überübersicht, Produktion als Workflow', () => {
       ]
     });
 
-    expect(html).toContain('<th>Budget</th>');
-    expect(html).toContain('15.000,00');
+    expect(html).toContain('<th scope="col" class="kampagne-produktionen__budget">Budget</th>');
+    expect(html).toContain('15.000\u00A0€');
     expect(html).toContain('<span class="text-muted">–</span>');
     // Eigenes Budget: nur eigener Verbrauch (1.000 / 15.000 = 7%)
     expect(html).toContain('style="width: 7%"');

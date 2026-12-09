@@ -2,6 +2,9 @@
 // Stylesheet des Report-PDF als String: dieselbe Datei für die Vorschau in PDF-Vorlagen und für
 // Chromium in report-pdf-background. Maße in mm und pt, weil sie 1:1 aufs Papier gehen.
 // Kachelbreite und Posterhöhe setzt die Vorlage als Variablen am body (reportPdfVorlage.js).
+// Seite, Kopf und Fuß kommen aus pdfRahmen.js.
+
+import { PDF_RAHMEN_CSS } from './pdfRahmen.js';
 
 const LATIN = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD';
 const LATIN_EXT = 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF';
@@ -23,85 +26,7 @@ export function schriftCss({ latin = '', latinExt = '' } = {}) {
   return `${face(latinExt, LATIN_EXT)}${face(latin, LATIN)}`;
 }
 
-export const REPORT_PDF_CSS = `
-@page { size: 297mm 210mm; margin: 0; }
-* { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --akzent: rgb(243 11 97);
-  --text: #111827;
-  --leise: #6b7280;
-  --linie: #e5e7eb;
-  --grund: #f6f6f7;
-  --rahmen: #ececee;
-}
-html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body {
-  font-family: 'Geist', 'Helvetica Neue', Arial, sans-serif;
-  font-size: 9pt;
-  line-height: 1.3;
-  color: var(--text);
-  -webkit-font-smoothing: antialiased;
-}
-
-.rp-seite {
-  width: 297mm;
-  height: 210mm;
-  padding: 12mm 14mm 9mm;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--grund);
-  break-after: page;
-  page-break-after: always;
-}
-.rp-seite:last-child { break-after: auto; page-break-after: auto; }
-
-.rp-kopf {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 4mm;
-  margin-bottom: 7mm;
-  border-bottom: 0.3mm solid var(--linie);
-}
-.rp-lockup { display: flex; align-items: center; gap: 2.5mm; height: 9mm; }
-.rp-lockup__kunde { display: block; max-height: 9mm; max-width: 32mm; object-fit: contain; }
-.rp-lockup__name { font-size: 10pt; font-weight: 600; }
-.rp-lockup__x { font-size: 9pt; color: var(--leise); }
-.rp-lockup__lg { display: block; height: 7mm; width: auto; }
-.rp-kopf__meta {
-  font-size: 8pt;
-  font-weight: 500;
-  text-transform: uppercase;
-  color: var(--leise);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 150mm;
-}
-
-.rp-label {
-  display: flex;
-  align-items: center;
-  gap: 3mm;
-  font-size: 7.5pt;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--akzent);
-}
-.rp-label::before { content: ''; width: 7mm; height: 0.35mm; background: var(--akzent); }
-
-.rp-fuss {
-  flex: none;
-  margin-top: auto;
-  padding-top: 4mm;
-  display: flex;
-  justify-content: space-between;
-  font-size: 6.5pt;
-  color: var(--leise);
-}
-
+export const REPORT_PDF_CSS = `${PDF_RAHMEN_CSS}
 /* Deckblatt */
 .rp-deckblatt__inhalt {
   flex: 1;
@@ -118,7 +43,6 @@ body {
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-.rp-punkt { color: var(--akzent); }
 .rp-untertitel { margin-bottom: 3mm; font-size: 11pt; font-weight: 500; }
 .rp-intro { font-size: 10pt; line-height: 1.45; color: var(--leise); }
 .rp-kennzahlen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4mm; }
@@ -193,12 +117,4 @@ body {
 .rp-wert { display: flex; flex-direction: column; min-width: 0; }
 .rp-wert__zahl { font-size: 10.5pt; font-weight: 700; }
 .rp-wert__label { font-size: 6.5pt; color: var(--leise); }
-
-/* Vorschau im Browser: Seiten untereinander, die PDF (print) bleibt unberührt */
-@media screen {
-  html { background: transparent; }
-  body { padding: 8mm; }
-  .rp-seite { margin: 0 auto 8mm; box-shadow: 0 1mm 4mm rgb(0 0 0 / 0.12); }
-  .rp-seite:last-child { margin-bottom: 0; }
-}
 `;

@@ -4,6 +4,9 @@
 // dort mit Umfang (`scope`), der Suche des Tabs, eigener URL (`onState`) und eigenem Öffnen (`oeffne`).
 // Das Team zieht Karten zwischen Tagen und zwischen Kalender und Liste „Ohne Posting-Datum“ und ändert
 // damit das Posting-Datum. Kunden sehen nur. Ein Klick öffnet das Video im Videos-Tab seiner Produktion.
+// „Produktionen“ blendet Produktionen aus und färbt sie um, die Farbe liegt an der Produktion
+// (kampagneKalenderProduktionen.js). „PDF-Export“ druckt den sichtbaren Zeitraum als Kalender-PDF
+// (kampagneKalenderPdf.js), beides für Team und Kunden.
 // URL der Kampagnenseite: ?sicht=kalender&modus=woche&datum=2026-11-01&dichte=kompakt (Standardwerte fehlen).
 
 import { CalendarGrid } from '../../core/components/CalendarGrid.js';
@@ -16,7 +19,9 @@ import { bindKalenderListe } from '../video-browser/videoBrowserKalenderListe.js
 import { selectionToSearch } from '../video-browser/videoBrowserSelection.js';
 import { ladeKampagnenKalender } from './kampagneKalenderDaten.js';
 import { kalenderModell, sichtbar, zaehlerText } from './kampagneKalenderModell.js';
-import { DICHTE_ATTR, DICHTEN, SUCHE_ID, chipsHtml, kalenderPaneHtml, karteHtml, listeHtml } from './kampagneKalenderRender.js';
+import { DICHTE_ATTR, DICHTEN, SUCHE_ID, kalenderPaneHtml, karteHtml, listeHtml } from './kampagneKalenderRender.js';
+import { installKalenderPdf } from './kampagneKalenderPdf.js';
+import { installKalenderProduktionen } from './kampagneKalenderProduktionen.js';
 import { installKalenderWeitere } from './kampagneKalenderWeitere.js';
 
 const KARTEN_JE_TAG = 2;
@@ -70,6 +75,7 @@ class KampagneKalender {
     this.datum = url.datum;
     this.suche = '';
     this.ausgeblendet = new Set();
+    this.farben = {};
     this.rows = null;
     this.dateien = new Map();
     this.modell = { eintraege: [], produktionen: [] };
@@ -95,7 +101,7 @@ class KampagneKalender {
 
   hide() {
     this.aktiv = false;
-    this._schliesseWeitere();
+    this._schliessePopover();
     if (!this.onState) ersetzeSuche(kalenderInUrl(window.location.search, null));
   }
 
@@ -114,7 +120,7 @@ class KampagneKalender {
   destroy() {
     this.destroyed = true;
     this.gen += 1;
-    this._schliesseWeitere();
+    this._schliessePopover();
     this.abort.abort();
     this.cleanups.forEach(fn => fn());
     this.cleanups = [];
@@ -157,7 +163,8 @@ class KampagneKalender {
       this._syncUrl();
       this._render();
     }, { attr: DICHTE_ATTR }));
-    pane.querySelector('[data-kk-chips]').addEventListener('click', e => this._onChip(e), { signal: abort.signal });
+    this._bindeProduktionen();
+    this._bindePdf();
 
     this.grid = new CalendarGrid(pane.querySelector('[data-kk-grid]'), {
       layout: 'band',
@@ -190,7 +197,7 @@ class KampagneKalender {
 
   _neuesModell() {
     this.modell = kalenderModell(this.rows || [], {
-      produktionen: this.produktionen || [], dateien: this.dateien, scope: this.scope?.()
+      produktionen: this.produktionen || [], dateien: this.dateien, scope: this.scope?.(), farben: this.farben
     });
   }
 
@@ -199,7 +206,7 @@ class KampagneKalender {
     this.sicht = sichtbar(this.modell, { suche: this.suche, ausgeblendet: this.ausgeblendet });
     this._schliesseWeitere();
     this.grid.render();
-    this.pane.querySelector('[data-kk-chips]').innerHTML = chipsHtml(this.modell.produktionen, this.ausgeblendet);
+    this._renderProduktionenKnopf();
     this.pane.querySelector('[data-kk-zaehler]').textContent = this.rows ? zaehlerText(this.sicht) : '';
     const body = this.pane.querySelector('[data-kk-liste-body]');
     if (body) {
@@ -231,13 +238,10 @@ class KampagneKalender {
     return this.modell.eintraege.find(e => e.id === id) || null;
   }
 
-  _onChip(e) {
-    const chip = e.target.closest('[data-kk-chip]');
-    if (!chip) return;
-    const id = chip.dataset.kkChip || null;
-    if (this.ausgeblendet.has(id)) this.ausgeblendet.delete(id);
-    else this.ausgeblendet.add(id);
-    this._render();
+  _schliessePopover() {
+    this._schliesseWeitere();
+    this._schliesseProduktionen();
+    this._schliessePdf();
   }
 
   _onGridState(view, anchor) {
@@ -293,6 +297,8 @@ class KampagneKalender {
 }
 
 installKalenderWeitere(KampagneKalender.prototype);
+installKalenderProduktionen(KampagneKalender.prototype);
+installKalenderPdf(KampagneKalender.prototype);
 
 /**
  * Ohne `produktionen` lädt der Kalender sie selbst. `rechtsEl` steht rechts in der Leiste hinter dem Zähler,

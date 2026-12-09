@@ -9,7 +9,7 @@ import { PLATTFORM_FELDER } from '../auswertung/auswertungKonfig.js';
 
 export const BEISPIEL_PRODUKTION = { id: 'beispiel-produktion', name: 'Herbst-Kampagne – Produktion 1', linien: [] };
 
-const CREATOR = [
+export const BEISPIEL_CREATOR = [
   { name: 'Lena Hoffmann', handle: 'lena.hoffmann' },
   { name: 'Maximilian von Eschenbach-Rothenburg', handle: 'max.vom.eschenbach.official' },
   { name: 'Aylin Demir', handle: 'aylin.dmr' },
@@ -53,7 +53,8 @@ function metrics(i, plattform) {
   return out;
 }
 
-function posterSvg(i, ratio, name) {
+/** Poster als data-URL: Verlauf mit Initialen und Seitenverhältnis. */
+export function posterSvg(i, ratio, name) {
   const [w, h] = ratio === '4:5' ? [400, 500] : [360, 640];
   const [a, b] = FARBEN[i % FARBEN.length];
   const initialen = name.split(/\s+/).map(t => t[0]).slice(0, 2).join('');
@@ -62,6 +63,18 @@ function posterSvg(i, ratio, name) {
     + '<rect width="100%" height="100%" fill="url(#g)"/>'
     + `<text x="50%" y="50%" fill="rgba(255,255,255,0.9)" font-family="Arial, sans-serif" font-size="${Math.round(w / 5)}" font-weight="700" text-anchor="middle" dominant-baseline="middle">${initialen}</text>`
     + `<text x="50%" y="${h - 28}" fill="rgba(255,255,255,0.75)" font-family="Arial, sans-serif" font-size="${Math.round(w / 15)}" text-anchor="middle">${ratio}</text>`
+    + '</svg>';
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** Profilbild als data-URL: quadratischer Verlauf mit Initialen. */
+export function avatarSvg(i, name) {
+  const [a, b] = FARBEN[i % FARBEN.length];
+  const initialen = name.split(/\s+/).map(t => t[0]).slice(0, 2).join('');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
+    + `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`
+    + '<rect width="100%" height="100%" fill="url(#g)"/>'
+    + `<text x="50%" y="50%" fill="rgba(255,255,255,0.92)" font-family="Arial, sans-serif" font-size="54" font-weight="700" text-anchor="middle" dominant-baseline="central">${initialen}</text>`
     + '</svg>';
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
@@ -81,7 +94,7 @@ export function beispielDaten(anzahl) {
   const posts = [];
   const posterUrls = new Map();
   for (let i = 0; i < n; i += 1) {
-    const creator = CREATOR[i % CREATOR.length];
+    const creator = BEISPIEL_CREATOR[i % BEISPIEL_CREATOR.length];
     const plattform = PLATTFORM_FOLGE[i % PLATTFORM_FOLGE.length];
     const art = plattform === 'ig_story' ? 'story' : 'video';
     const dateiId = `beispiel-datei-${i}`;
@@ -91,7 +104,7 @@ export function beispielDaten(anzahl) {
       art,
       label: art === 'story' ? 'Story 1' : `Video ${i + 1}`,
       titel: '',
-      creator: { id: `beispiel-creator-${i % CREATOR.length}`, name: creator.name, handle: creator.handle },
+      creator: { id: `beispiel-creator-${i % BEISPIEL_CREATOR.length}`, name: creator.name, handle: creator.handle },
       produktion: { id: BEISPIEL_PRODUKTION.id, name: BEISPIEL_PRODUKTION.name },
       linie: null,
       erwartet: true,

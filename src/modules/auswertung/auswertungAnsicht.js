@@ -6,7 +6,7 @@
 import { bindFilterSelects } from '../../core/filters/FilterSelect.js';
 import { bindSegmentSwitches, renderSegmentSwitch, setSegmentValue, syncSegmentThumbs } from '../../core/components/SegmentSwitch.js';
 import { bindSortableHeaders, syncSortHeaders } from '../../core/list/sortableHeader.js';
-import { renderReport } from './auswertungReport.js';
+import { renderReport, reportLeer } from './auswertungReport.js';
 import { KATEGORIEN, STANDARD_KATEGORIE, kategorieWert, modellDerKategorie } from './auswertungKategorien.js';
 import { ladePoster, renderTabellenGruppen, tabellenSub } from './auswertungTabelle.js';
 import { STANDARD_SORT } from './auswertungGruppen.js';
@@ -15,6 +15,8 @@ import { liesZaehler, wechsleZeilen, zaehleHoch } from './auswertungMotion.js';
 import { oeffnePostPanel } from './auswertungPanel.js';
 import { neuerErfassenZustand, renderErfassen } from './auswertungPruefbereich.js';
 import { esc, exakt } from './auswertungFormat.js';
+import { auswertungLegendeHtml } from './auswertungKennzahlGruppen.js';
+import { renderAlleAbrufen } from './auswertungAlleAbrufen.js';
 
 export const ANSICHTEN = ['report', 'erfassen'];
 const KATEGORIE_ATTR = 'data-auswertung-kategorie-seg';
@@ -37,21 +39,37 @@ export function neuerZustand(teil = {}) {
 }
 
 /** Umschalter der Kategorien über Kacheln und Tabelle; bleibt beim Wechsel stehen, in Erfassen versteckt. */
-function kategorieLeiste(zustand) {
+/**
+ * Auf der Kampagnenseite (ohne Unterreiter) steht der Umschalter als Werkzeugleiste in Z4, rechts die
+ * Legende der Plattformen zu den Kennzahl-Balken und „Alle Videos neu abrufen“.
+ */
+function kategorieLeiste(zustand, { unterreiter: mitUnterreiter = true, team = false } = {}, modell = null) {
   const schalter = renderSegmentSwitch({
     id: 'kategorie',
     options: KATEGORIEN.map(({ value, label }) => ({ value, label })),
     value: zustand.kategorie,
     attr: KATEGORIE_ATTR
   });
-  return `<div class="auswertung-kategorien" data-auswertung-kategorien${zustand.ansicht === 'report' ? '' : ' hidden'}>${schalter}</div>`;
+  // Nur im Report und nur, wenn er Posts zeigt; im leeren Report gäbe es nichts zu schneiden oder abzurufen
+  const versteckt = zustand.ansicht === 'report' && !reportLeer(modell, team) ? '' : ' hidden';
+  if (mitUnterreiter) return `<div class="auswertung-kategorien" data-auswertung-kategorien${versteckt}>${schalter}</div>`;
+  return `
+    <div class="auswertung-kategorien kampagne-werkzeugleiste" data-auswertung-kategorien${versteckt}>
+      ${schalter}
+      <div class="auswertung-kategorien__rechts">
+        <div class="auswertung-legende" data-auswertung-legende aria-label="Aufrufe je Plattform">${auswertungLegendeHtml(modell)}</div>
+        ${renderAlleAbrufen()}
+      </div>
+    </div>`;
 }
 
 /** Auswahl und Sichtbarkeit des Umschalters dem Zustand angleichen; der Thumb gleitet nur bei Klick. */
-function gleicheKategorienAn(root, zustand) {
+function gleicheKategorienAn(root, zustand, modell, { team = false } = {}) {
   const leiste = root.querySelector('[data-auswertung-kategorien]');
   if (!leiste) return;
-  const zeigen = zustand.ansicht === 'report';
+  const legende = leiste.querySelector('[data-auswertung-legende]');
+  if (legende) legende.innerHTML = auswertungLegendeHtml(modell);
+  const zeigen = zustand.ansicht === 'report' && !reportLeer(modell, team);
   const warVersteckt = leiste.hidden;
   leiste.hidden = !zeigen;
   setSegmentValue(leiste.querySelector(`[${KATEGORIE_ATTR}]`), zustand.kategorie, { attr: KATEGORIE_ATTR });
@@ -89,7 +107,8 @@ export function renderInhalt(modell, zustand, kontext) {
     sort: zustand.sort,
     team: kontext.team,
     zeigeKosten: kontext.zeigeKosten,
-    kategorie: zustand.kategorie
+    kategorie: zustand.kategorie,
+    gruppiert: !kontext.unterreiter
   });
 }
 
@@ -97,7 +116,7 @@ export function renderAnsicht(modell, zustand, kontext) {
   return `
     <div class="budget-tab auswertung" data-auswertung>
       ${kontext.unterreiter ? unterreiter(zustand, kontext.offenErfassen || 0) : ''}
-      ${kategorieLeiste(zustand)}
+      ${kategorieLeiste(zustand, kontext, modell)}
       <div class="auswertung-inhalt" data-auswertung-inhalt>${renderInhalt(modell, zustand, kontext)}</div>
     </div>`;
 }
@@ -122,7 +141,7 @@ export function ersetzeInhalt(root, modell, zustand, kontext, { posterCache }) {
     btn.classList.toggle('active', an);
     btn.setAttribute('aria-selected', String(an));
   });
-  gleicheKategorienAn(root, zustand);
+  gleicheKategorienAn(root, zustand, modell, kontext);
   belebeAnsicht(root, modell, { vorher, posterCache });
 }
 

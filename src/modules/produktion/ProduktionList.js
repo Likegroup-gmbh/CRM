@@ -4,6 +4,7 @@
 import { KampagneUtils } from '../kampagne/KampagneUtils.js';
 import { resolveEmptyState } from '../../core/components/EmptyState.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
+import { renderVerbrauchBalken } from '../../core/budget/verbrauchBalken.js';
 import {
   namedLinks,
   produktLinksFromJunction,
@@ -58,16 +59,7 @@ function renderVerbrauch(used, total) {
   if (total <= 0) return '<span class="text-muted">–</span>';
   const amount = parseFloat(used) || 0;
   const pct = KampagneUtils.getProgressPercentage(amount, total);
-  let colorClass = '';
-  if (pct >= 90) colorClass = 'summary-progress-fill--danger';
-  else if (pct >= 75) colorClass = 'summary-progress-fill--warning';
-  return `
-    <div class="budget-progress-cell">
-      <div class="summary-progress">
-        <div class="summary-progress-fill ${colorClass}" style="width: ${pct}%"></div>
-      </div>
-      <span class="budget-progress-label">${KampagneUtils.formatCurrency(amount)} · ${pct}%</span>
-    </div>`;
+  return renderVerbrauchBalken(pct, `${KampagneUtils.formatCurrency(amount)} · ${pct}%`);
 }
 
 function textBits(values) {

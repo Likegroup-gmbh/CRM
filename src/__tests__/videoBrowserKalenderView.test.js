@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDateLocal } from '../core/calendarDates.js';
 import { CALENDAR_DRAG_TYPE } from '../core/components/calendarGridDnd.js';
+import { produktionenNamen } from './kampagneKalenderTestKit.js';
 
 const HEUTE = formatDateLocal(new Date());
 
@@ -154,7 +155,7 @@ describe('VideoBrowser Kalender', () => {
     expect(ctx.pane.querySelector('[data-vb-kal-card="v2"] .kk-karte__titel').textContent).toBe('Direkt');
     // Dieselben Karten wie auf der Kampagnenseite: Produktion in ihrer Farbe
     expect(ctx.pane.querySelector('[data-cal-event="v1"] .kk-karte__produktion').textContent).toBe('Prod');
-    expect([...ctx.pane.querySelectorAll('.kk-chip__name')].map(n => n.textContent)).toEqual(['Prod']);
+    expect(produktionenNamen(ctx.pane)).toEqual(['Prod']);
 
     click(seg(ctx.pane, 'view', 'ordner'));
     expect(root.dataset.vbView).toBe('ordner');
@@ -169,7 +170,7 @@ describe('VideoBrowser Kalender', () => {
     expect(eventIds(ctx.pane).sort()).toEqual(['v1', 'v9']);
     expect(window.location.search).toContain('umfang=kampagne');
     expect(umfang(ctx.pane, 'kampagne').getAttribute('aria-checked')).toBe('true');
-    expect([...ctx.pane.querySelectorAll('.kk-chip__name')].map(n => n.textContent)).toEqual(['Prod', 'Andere']);
+    expect(produktionenNamen(ctx.pane)).toEqual(['Prod', 'Andere']);
   });
 
   it('Karten | Kompakt steht in der URL', async () => {

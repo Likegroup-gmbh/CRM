@@ -136,7 +136,7 @@ export function koopAnzahlFuerProduktion(row, koops) {
 }
 
 const PRODUKTION_LIST_SELECT = `
-  id, name, budget, kampagne_id, produkt_id, created_at,
+  id, name, budget, farbe, kampagne_id, produkt_id, created_at,
   produkt:produkt_id(id, name),
   briefings:campaign_briefings!produktion_id(
     id, aktivierung_name, persona_ids, is_draft, ist_altbestand, created_at,
@@ -249,7 +249,7 @@ export async function listProduktionen(kampagneId) {
   if (!kampagneId || !window.supabase) return [];
   const { data, error } = await window.supabase
     .from('produktion')
-    .select(`id, name, budget, kampagne_id, produkt_id, created_at, produkt:produkt_id(id, name), ${BRIEFINGS_EMBED}`)
+    .select(`id, name, budget, farbe, kampagne_id, produkt_id, created_at, produkt:produkt_id(id, name), ${BRIEFINGS_EMBED}`)
     .eq('kampagne_id', kampagneId)
     .order('created_at', { ascending: true });
   if (error) throw error;
@@ -260,7 +260,7 @@ export async function loadProduktion(produktionId) {
   if (!produktionId || !window.supabase) return null;
   const { data, error } = await window.supabase
     .from('produktion')
-    .select(`id, name, budget, kampagne_id, produkt_id, created_at, produkt:produkt_id(id, name), ${BRIEFINGS_EMBED}`)
+    .select(`id, name, budget, farbe, kampagne_id, produkt_id, created_at, produkt:produkt_id(id, name), ${BRIEFINGS_EMBED}`)
     .eq('id', produktionId)
     .maybeSingle();
   if (error) throw error;

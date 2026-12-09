@@ -57,6 +57,18 @@ export const CARD_HINTS = {
   offenCreator: {
     formula: 'Creator-Budget − gebuchte VK',
     hint: 'noch nicht gebuchtes Creator-Budget'
+  },
+  videos: {
+    formula: 'Σ Videoanzahl der gebuchten Kooperationen',
+    hint: 'Ziel aus den Kampagnen- bzw. Auftragsdetails'
+  },
+  creators: {
+    formula: 'Kooperationen mit gebuchtem Creator',
+    hint: 'Platzhalter zählen nicht'
+  },
+  videosJeCreator: {
+    formula: 'Gebuchte Videos ÷ gebuchte Creator',
+    hint: 'wie viele Videos ein Creator im Schnitt liefert'
   }
 };
 

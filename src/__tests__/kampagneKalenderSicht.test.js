@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { PRODUKTIONEN, ROWS } from './kampagneKalenderTestKit.js';
+import { PRODUKTIONEN, ROWS, produktionenNamen } from './kampagneKalenderTestKit.js';
 
 vi.mock('../core/icons/IconSystem.js', () => ({ icon: () => '<svg></svg>' }));
 vi.mock('../core/media/PosterCache.js', () => ({ getPoster: vi.fn(() => Promise.resolve(null)), peekPoster: () => null }));
@@ -37,9 +37,9 @@ afterEach(() => {
 });
 
 describe('Kampagnen-Kalender: Sicht', () => {
-  it('zeigt Chips je Produktion, Karten im Monat und die Liste fürs Team', async () => {
+  it('zeigt die Produktionen im Popover, Karten im Monat und die Liste fürs Team', async () => {
     await zeige();
-    expect([...pane.querySelectorAll('.kk-chip__name')].map(n => n.textContent)).toEqual(['Telekom Herbst', 'AOC Winter', 'Ohne Produktion']);
+    expect(produktionenNamen(pane)).toEqual(['Telekom Herbst', 'AOC Winter', 'Ohne Produktion']);
     expect(pane.querySelector('[data-cal-titel]').textContent).toBe('November 2026');
     expect(pane.querySelectorAll('[data-cal-drop="2026-11-05"] [data-cal-event]')).toHaveLength(2);
     expect(pane.querySelector('[data-kk-liste-zahl]').textContent).toBe('2');
@@ -50,17 +50,6 @@ describe('Kampagnen-Kalender: Sicht', () => {
     await zeige({ team: false });
     expect(pane.querySelector('[data-kk-liste]')).toBeNull();
     expect(pane.querySelector('[data-cal-event][draggable="true"]')).toBeNull();
-  });
-
-  it('ein Chip blendet die Produktion aus und wieder ein', async () => {
-    await zeige();
-    const chip = () => pane.querySelector('[data-kk-chip="p1"]');
-    chip().click();
-    expect(chip().getAttribute('aria-pressed')).toBe('false');
-    expect(pane.querySelector('[data-cal-event="v1"]')).toBeNull();
-    expect(pane.querySelector('[data-cal-event="v5"]')).not.toBeNull();
-    chip().click();
-    expect(pane.querySelector('[data-cal-event="v1"]')).not.toBeNull();
   });
 
   it('„+1 weitere“ öffnet das Popover mit allen Videos des Tages, Escape schließt es', async () => {
@@ -88,7 +77,7 @@ describe('Kampagnen-Kalender: Sicht', () => {
     expect(pane.querySelector('[data-kk-liste-zahl]').textContent).toBe('1');
   });
 
-  it('PDF-Export ist ein Platzhalter-Button ganz rechts in der Leiste: Klick tut nichts', async () => {
+  it('PDF-Export steht als Seiten-Button ganz rechts in der Leiste (Export: kalenderPdfExport.test.js)', async () => {
     await zeige();
     const rechts = pane.querySelector('[data-kk-rechts]');
     const pdf = rechts.querySelector('[data-kk-pdf]');
@@ -96,11 +85,6 @@ describe('Kampagnen-Kalender: Sicht', () => {
     expect(pdf.disabled).toBe(false);
     expect(pdf.classList.contains('mdc-btn')).toBe(true);
     expect(rechts.lastElementChild).toBe(pdf);
-    const vorher = pane.innerHTML;
-    pdf.click();
-    expect(pane.innerHTML).toBe(vorher);
-    expect(window.navigateTo).not.toHaveBeenCalled();
-    expect(savePostingDatum).not.toHaveBeenCalled();
   });
 
   it('PDF-Export steht auch für Kunden da', async () => {

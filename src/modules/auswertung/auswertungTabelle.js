@@ -220,7 +220,7 @@ export function renderTabelle(modell, { sort = STANDARD_SORT, team = false, filt
   return `
     <div class="budget-tab__section-head auswertung-posts__kopf">
       <div>
-        <h4 class="budget-tab__section-title">Posts</h4>
+        <h3 class="budget-tab__section-title">Posts</h3>
         <p class="budget-tab__section-sub" data-auswertung-tabelle-sub>${esc(tabellenSub(modell, { team, filter }))}</p>
       </div>
       ${renderFilterLeiste(filterLage(modell, filter))}

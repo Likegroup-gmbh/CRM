@@ -6,9 +6,10 @@
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { selectionToSearch } from '../video-browser/videoBrowserSelection.js';
 import { FINAL_ID } from '../video-browser/videoBrowserFormat.js';
-import { ladeAuswertung } from './auswertungDaten.js';
+import { ladeAuswertung, vergiss } from './auswertungDaten.js';
 import { baueModell } from './auswertungModell.js';
-import { belebeAnsicht, bindeAnsicht, neuerZustand, renderAnsicht } from './auswertungAnsicht.js';
+import { belebeAnsicht, bindeAnsicht, ersetzeInhalt, neuerZustand, renderAnsicht } from './auswertungAnsicht.js';
+import { bindeAlleAbrufen } from './auswertungAlleAbrufen.js';
 import { darfKostenSehen } from './auswertungPane.js';
 
 function produktionFuerErfassen(modell, { postId, einheitId } = {}) {
@@ -34,7 +35,7 @@ async function zeigeReport(kampagneId, s, pane) {
   }
   if (token !== s.token || !pane.isConnected) return;
 
-  const modell = baueModell(daten, { ebene: 'kampagne' });
+  let modell = baueModell(daten, { ebene: 'kampagne' });
   const zustand = neuerZustand({ ebene: 'kampagne' });
   const kontext = { team: true, zeigeKosten: darfKostenSehen(), unterreiter: false };
   pane.innerHTML = renderAnsicht(modell, zustand, kontext);
@@ -54,6 +55,21 @@ async function zeigeReport(kampagneId, s, pane) {
     }
   });
   belebeAnsicht(root, modell, { posterCache: s.posterCache });
+
+  // „Alle Videos neu abrufen“: frische Posts einsetzen, Kacheln und Tabelle neu rechnen
+  const loeseAbrufen = bindeAlleAbrufen(root, {
+    posts: () => modell.posts,
+    nachher: (posts) => {
+      vergiss(kampagneId);
+      if (token !== s.token || !root.isConnected) return;
+      const neu = new Map(posts.map(p => [p.id, p]));
+      daten = { ...daten, posts: (daten.posts || []).map(p => neu.get(p.id) || p) };
+      modell = baueModell(daten, { ebene: 'kampagne' });
+      ersetzeInhalt(root, modell, zustand, kontext, { posterCache: s.posterCache });
+    }
+  });
+  const loeseAnsicht = s.loeseAnsicht;
+  s.loeseAnsicht = () => { loeseAnsicht(); loeseAbrufen(); };
   s.geladen = true;
 }
 

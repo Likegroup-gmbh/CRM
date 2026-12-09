@@ -11,6 +11,7 @@ const ORDNER = [
   'src/modules/briefing',
   'src/modules/auswertung',
   'src/modules/report-pdf',
+  'src/modules/kalender-pdf',
   'src/core/animation',
   'supabase/functions/share-list',
   'supabase/functions/einladung',
@@ -46,11 +47,11 @@ const DATEI_MUSTER = [
   { ordner: 'src/modules/persona', muster: /^(personaFormEinbettung|personaListAktionen|personaFilterSpalte)/i },
   { ordner: 'src/core/doc', muster: /^docEinbettung/i },
   { ordner: 'src/modules/video-browser', muster: /^(videoBrowserKalender|videoBrowserView|videoBrowserVollansicht|videoBrowserVerknuepfungen|videoBrowserAdapterWrite|videoBrowserHost|videoBrowserDetailEvents|videoBrowserShowcase|videoBrowserRenderShowcase|videoBrowserSuche|videoBrowserKommentarAutoren)/i },
-  { ordner: 'src/modules/admin', muster: /^(PdfVorlagen|medienablage|TikTokApi|tiktokApi|InstagramCpm|instagramCpm)/i },
+  { ordner: 'src/modules/admin', muster: /^(PdfVorlage|medienablage|TikTokApi|tiktokApi|InstagramCpm|instagramCpm)/i },
   { ordner: 'netlify/functions', muster: /^(tiktok-|instagram-reels-|instagram-bild|ablage-fremdlink|ablage-freigabe)/i },
   { ordner: 'src/modules/creator', muster: /^(CreatorListForm|creatorTiktokPrefill|creatorProfilLaden|creatorInstagramPrefill)/ },
   { ordner: 'src/modules/creator-auswahl', muster: /^(sourcingProfil|sourcingSpalten|CastingDetail(ProfilAbruf|QuickAdd|RowActions|Events|Bulk|Freigabe|ZeilenStatus)|castingAddLeiste|CreatorAuswahlDetail|castingDetailDrawer|castingEngagement|castingPlattformZellen|castingPreisZellen|castingItem|castingTableRender|castingRealtime|castingFreigabe)/ },
-  { ordner: 'src/__tests__', muster: /^(share|guest|einladung|skriptPaket|skriptPdfAuswahl|accountReturn|zugang|dateigroesse|briefing|auswertung|calendar|videoBrowserKalender|videoBrowserShowcase|videoBrowserVollansicht|videoBrowserVerknuepfungen|videoBrowserSuche|searchableSelect|verknuepfung|tableVerknuepfungen|ablageOrdnerLink|tabSlider|viewToggleSlider|produktionFlow|docEinbettung|skriptImFlow|reportPdf|VerifyAuthStaffCache|AblageCascade|AblageSpalte|CustomUploadJob|MediaSrc|RohmaterialService|VideoRohmaterialRenderer|VertragPdfUpload|medienablage|TikTok|sourcingZelleKit|CastingPlattformzeilen|CastingAddLeiste|creatorTiktokPrefill|creatorInstagramPrefill|CreatorAnlegen|InstagramCpm|InstagramReels|SourcingPreisZelle|SourcingViewsPreisZelle|SourcingHiddenColumnsMigration|CastingFreigabe|ZipDownload|AblageFreigabeVideo|AblageFremdlink|ablageVideoLinkTestKit|VideoTableSharePointLink|WorkflowChromeGeruest|ProduktHinzufuegen|LinkVideoidee|LinkSkript|ProduktLinkVorschau|ProduktAuslesenServer|VideoUploadDrawer|VideoCodec|exportHinweis|UsableFilters|KampagneVertraegePane)/i },
+  { ordner: 'src/__tests__', muster: /^(share|guest|einladung|skriptPaket|skriptPdfAuswahl|accountReturn|zugang|dateigroesse|briefing|auswertung|calendar|videoBrowserKalender|videoBrowserShowcase|videoBrowserVollansicht|videoBrowserVerknuepfungen|videoBrowserSuche|searchableSelect|verknuepfung|tableVerknuepfungen|ablageOrdnerLink|tabSlider|viewToggleSlider|produktionFlow|docEinbettung|skriptImFlow|reportPdf|kalenderPdf|VerifyAuthStaffCache|AblageCascade|AblageSpalte|CustomUploadJob|MediaSrc|RohmaterialService|VideoRohmaterialRenderer|VertragPdfUpload|medienablage|TikTok|sourcingZelleKit|CastingPlattformzeilen|CastingAddLeiste|creatorTiktokPrefill|creatorInstagramPrefill|CreatorAnlegen|InstagramCpm|InstagramReels|SourcingPreisZelle|SourcingViewsPreisZelle|SourcingHiddenColumnsMigration|CastingFreigabe|ZipDownload|AblageFreigabeVideo|AblageFremdlink|ablageVideoLinkTestKit|VideoTableSharePointLink|WorkflowChromeGeruest|ProduktHinzufuegen|LinkVideoidee|LinkSkript|ProduktLinkVorschau|ProduktAuslesenServer|VideoUploadDrawer|VideoCodec|exportHinweis|UsableFilters|KampagneVertraegePane)/i },
   { ordner: 'netlify/functions/_shared', muster: /^instagram-cpm-/ },
 ];
 
