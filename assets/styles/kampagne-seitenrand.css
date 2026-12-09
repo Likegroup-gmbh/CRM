@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Seitenrand im Kampagnen-Flow außerhalb der Produktion (Paper „Seitenrand: links und rechts gleich")
+
+   Die Produktion steht auf 24 px (produktion-zonen.css, tabellen-seitenrand.css). Damit der Rand
+   beim Klick von der Kampagnen-Liste über Ordnerblatt und Kampagne bis in die Produktion nicht
+   springt, haben auch diese Seiten 24 px. Alles hängt an der Route (data-bereich am Seitenrahmen,
+   seitenBereich.js), nicht an der Seite selbst.
+
+   - Topbar (Z1): produktion-zonen.css
+   - Tabellen der Kampagnen-Liste: Zellregeln in tabellen-seitenrand.css
+   - Hier: Werkzeugleiste der Liste, Zurück-Leiste im Ordnerblatt, Pagination, Kachelband der Kampagne
+   ========================================================================== */
+
+.main-content[data-bereich="kampagne"] {
+  --kampagne-seitenrand: var(--space-lg);
+}
+
+/* Liste: Suche, Ansicht, Filter und Aktionen. Ordnerblatt: Zurück-Leiste. */
+.main-content[data-bereich="kampagne"] .kampagne-list-page,
+.main-content[data-bereich="kampagne"] #kampagnen-content-container .table-filter-wrapper {
+  padding-left: var(--kampagne-seitenrand);
+  padding-right: var(--kampagne-seitenrand);
+}
+
+/* Pagination unter der Tabelle (Zeige 1-3 von 3 / Einträge pro Seite) */
+.main-content[data-bereich="kampagne"] #kampagnen-content-container .pagination-wrapper {
+  padding-left: var(--kampagne-seitenrand);
+  padding-right: var(--kampagne-seitenrand);
+}
+
+/* Kampagne: die Kacheln über Titel und Tabelle sitzen auf derselben Kante wie beide */
+.main-content[data-bereich="kampagne"] .auftragsdetails-summary {
+  padding-left: var(--kampagne-seitenrand);
+  padding-right: var(--kampagne-seitenrand);
+}
