@@ -1,6 +1,6 @@
 // videoTableFeedbackAktion.js
-// Schnell-Kommentar der Spalte "Upload & Feedback": Enter speichert einen Video-Kommentar an der
-// aktuellen Fassung (kooperation_video_zeitkommentar mit asset_id), ohne Zeitstempel.
+// Schnell-Kommentar der Spalte "Upload & Feedback": Enter oder Verlassen des Feldes speichert einen
+// Video-Kommentar an der aktuellen Fassung (kooperation_video_zeitkommentar mit asset_id), ohne Zeitstempel.
 
 import { saveZeitkommentar } from '../video-browser/videoBrowserAdapterWrite.js';
 import { applyZeitkommentarChange } from './videoTableZeitkommentare.js';
@@ -47,6 +47,13 @@ async function sende(t, input) {
 export function feedbackTaste(t, e) {
   if (e.target.dataset?.action !== 'feedback-schnell' || e.key !== 'Enter' || e.isComposing) return false;
   e.preventDefault();
+  void sende(t, e.target);
+  return true;
+}
+
+/** Ohne Enter ginge der Text beim nächsten Neuaufbau der Zelle verloren. */
+export function feedbackVerlassen(t, e) {
+  if (e.target.dataset?.action !== 'feedback-schnell') return false;
   void sende(t, e.target);
   return true;
 }
