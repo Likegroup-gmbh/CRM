@@ -9,7 +9,7 @@ import { PLATTFORM_FELDER } from '../auswertung/auswertungKonfig.js';
 
 export const BEISPIEL_PRODUKTION = { id: 'beispiel-produktion', name: 'Herbst-Kampagne – Produktion 1', linien: [] };
 
-const CREATOR = [
+export const BEISPIEL_CREATOR = [
   { name: 'Lena Hoffmann', handle: 'lena.hoffmann' },
   { name: 'Maximilian von Eschenbach-Rothenburg', handle: 'max.vom.eschenbach.official' },
   { name: 'Aylin Demir', handle: 'aylin.dmr' },
@@ -53,7 +53,8 @@ function metrics(i, plattform) {
   return out;
 }
 
-function posterSvg(i, ratio, name) {
+/** Poster als data-URL: Verlauf mit Initialen und Seitenverhältnis. */
+export function posterSvg(i, ratio, name) {
   const [w, h] = ratio === '4:5' ? [400, 500] : [360, 640];
   const [a, b] = FARBEN[i % FARBEN.length];
   const initialen = name.split(/\s+/).map(t => t[0]).slice(0, 2).join('');
@@ -81,7 +82,7 @@ export function beispielDaten(anzahl) {
   const posts = [];
   const posterUrls = new Map();
   for (let i = 0; i < n; i += 1) {
-    const creator = CREATOR[i % CREATOR.length];
+    const creator = BEISPIEL_CREATOR[i % BEISPIEL_CREATOR.length];
     const plattform = PLATTFORM_FOLGE[i % PLATTFORM_FOLGE.length];
     const art = plattform === 'ig_story' ? 'story' : 'video';
     const dateiId = `beispiel-datei-${i}`;
@@ -91,7 +92,7 @@ export function beispielDaten(anzahl) {
       art,
       label: art === 'story' ? 'Story 1' : `Video ${i + 1}`,
       titel: '',
-      creator: { id: `beispiel-creator-${i % CREATOR.length}`, name: creator.name, handle: creator.handle },
+      creator: { id: `beispiel-creator-${i % BEISPIEL_CREATOR.length}`, name: creator.name, handle: creator.handle },
       produktion: { id: BEISPIEL_PRODUKTION.id, name: BEISPIEL_PRODUKTION.name },
       linie: null,
       erwartet: true,

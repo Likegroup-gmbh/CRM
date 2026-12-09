@@ -1,6 +1,6 @@
 // kampagneKalenderRender.js
 // Markup des Kalenders (Sicht „Kalender“ der Kampagnenseite und Videos-Tab, Paper „12 · Videos · Kalender ·
-// V7“): Werkzeugleiste (Suche, Karten | Kompakt, Produktions-Chips, Zähler, Platzhalter „PDF-Export“), links die Liste
+// V7“): Werkzeugleiste (Suche, Karten | Kompakt, Produktions-Chips, Zähler, „PDF-Export“), links die Liste
 // „Ohne Posting-Datum“ (nur Team), rechts das CalendarGrid im Layout „band“.
 // Karte: Poster mit Creator-Bubble, Titel, Creator, Format · Video, Produktion in ihrer Farbe.
 
@@ -18,7 +18,7 @@ export const DICHTEN = ['karten', 'kompakt'];
 
 const farbStil = (farbe) => `--kk-bg:${farbe.bg};--kk-dot:${farbe.dot};--kk-text:${farbe.text}`;
 
-/** Platzhalter: sieht aus wie ein Seiten-Button (Ghost), ohne Funktion, bis der PDF-Export kommt. Steht ganz rechts in der Leiste. */
+/** Seiten-Button (Ghost) ganz rechts in der Leiste; den Klick bindet kampagneKalenderPdf.js. */
 const pdfExportHtml = () => renderSeitenButton({
   icon: 'herunterladen', label: 'PDF-Export', title: 'Kalender als PDF exportieren', attrs: { 'data-kk-pdf': '' }
 });

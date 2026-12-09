@@ -71,7 +71,7 @@ export async function posterLinks(refs) {
 }
 
 /** Logo der Marke, sonst des Unternehmens, als data-URL; große Dateien als JPEG verkleinert. */
-async function logoDataUrl(url) {
+export async function logoDataUrl(url) {
   const roh = await loadCustomerLogoPng(url);
   if (!roh || roh.length <= LOGO_MAX_ZEICHEN) return roh;
   return (await toPdfImageDataUrl(roh, { maxEdge: 400 }))?.dataUrl || null;

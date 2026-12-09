@@ -3,7 +3,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 const { erzeugeReportPdf } = vi.hoisted(() => ({ erzeugeReportPdf: vi.fn() }));
 vi.mock('../modules/report-pdf/reportPdfJob.js', () => ({
   SCHRITTE: { render: 'Seiten werden gesetzt …' },
-  erzeugeReportPdf
+  erzeugeReportPdf,
+  erzeugePdf: vi.fn(),
+  dateinameFuer: vi.fn()
 }));
 
 const { listProduktionen } = vi.hoisted(() => ({ listProduktionen: vi.fn() }));
@@ -102,13 +104,13 @@ describe('PDF-Vorlagen: Seite', () => {
     root().querySelector('[data-pv-quelle-opt][data-value="produktion"]').click();
     await flush();
     const select = root().querySelector('[data-pv-kampagne]');
-    page.activePage.ladeProduktionVm = vi.fn();
+    page.activePage.panel.ladeProduktionVm = vi.fn();
     setze(select, 'k1', 'change');
     await flush();
     expect(listProduktionen).toHaveBeenCalledWith('k1');
     const optionen = [...root().querySelectorAll('[data-pv-produktion] option')].map(o => o.textContent);
     expect(optionen).toEqual(['Produktion wählen', 'Mit Posts']);
-    expect(page.activePage.produktionId).toBe('p2');
+    expect(page.activePage.panel.produktionId).toBe('p2');
   });
 
   it('PDF erzeugen schickt das View-Model und die Kacheln je Seite', async () => {

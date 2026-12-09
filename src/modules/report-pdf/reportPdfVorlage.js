@@ -5,7 +5,7 @@
 // Jede Seite ist ein fester Block A4 quer; umbrochen wird hier, nicht von Chrome.
 
 import { escapeHtml as esc } from '../../core/format.js';
-import { LIKEGROUP, LIKEGROUP_LOGO_SVG } from '../../core/pdf/PdfBrand.js';
+import { bildUrl, fussHtml, kopfHtml as rahmenKopfHtml, pdfDokument } from './pdfRahmen.js';
 import { MAX_JE_SEITE, seitenAus, spaltenFuer } from './reportPdfSeiten.js';
 import { REPORT_PDF_CSS } from './reportPdfStil.js';
 
@@ -15,13 +15,6 @@ const LUECKE_MM = 5;
 // Höher passt der Text der Kachel nicht mehr auf die Seite
 const BILD_MAX_MM = 100;
 
-const LOGO_SRC = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(LIKEGROUP_LOGO_SVG)}`;
-const ANSCHRIFT = `${LIKEGROUP.name} · ${LIKEGROUP.street} · ${LIKEGROUP.zip} ${LIKEGROUP.city}`;
-
-// Chromium in der Function lädt nur, was hier durchkommt (dazu die Request-Sperre dort)
-const SICHER = /^(https:\/\/|data:image\/)/i;
-const bildUrl = (url) => (typeof url === 'string' && SICHER.test(url) ? url : '');
-
 const mm = (v) => Math.round(v * 10) / 10;
 
 /** Kachelbreite und Posterhöhe in mm: 9:16, höchstens BILD_MAX_MM hoch. */
@@ -30,28 +23,7 @@ export function kachelMasse(spalten) {
   return { breite: mm(breite), bild: mm(Math.min((breite * 16) / 9, BILD_MAX_MM)) };
 }
 
-function lockupHtml(kunde) {
-  const lg = `<img class="rp-lockup__lg" src="${LOGO_SRC}" alt="LikeGroup">`;
-  if (!kunde) return lg;
-  const logo = bildUrl(kunde.logoUrl);
-  const links = logo
-    ? `<img class="rp-lockup__kunde" src="${esc(logo)}" alt="${esc(kunde.name)}">`
-    : `<span class="rp-lockup__name">${esc(kunde.name)}</span>`;
-  if (!logo && !kunde.name) return lg;
-  return `${links}<span class="rp-lockup__x">×</span>${lg}`;
-}
-
-function kopfHtml(vm) {
-  const meta = [vm.titel, vm.zeitraum].filter(Boolean).join(' · ');
-  return `
-    <header class="rp-kopf">
-      <div class="rp-lockup">${lockupHtml(vm.kunde)}</div>
-      <div class="rp-kopf__meta">${esc(meta)}</div>
-    </header>`;
-}
-
-const fussHtml = (nr, gesamt) => `
-    <footer class="rp-fuss"><span>${esc(ANSCHRIFT)}</span><span>Seite ${nr} von ${gesamt}</span></footer>`;
+const kopfHtml = (vm) => rahmenKopfHtml({ kunde: vm.kunde, meta: [vm.titel, vm.zeitraum].filter(Boolean).join(' · ') });
 
 function kennzahlHtml(k) {
   return `
@@ -129,14 +101,11 @@ export function renderReportPdf(vm, { maxJeSeite = MAX_JE_SEITE, fontCss = '' } 
     von += seite.length;
     return html;
   });
-  return `<!doctype html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<title>${esc(vm?.titel || 'Report')}</title>
-<style>${fontCss}${REPORT_PDF_CSS}</style>
-</head>
-<body style="--kachel-breite: ${breite}mm; --bild-hoehe: ${bild}mm; --luecke: ${LUECKE_MM}mm">${deckblattHtml(vm || {}, gesamt)}${kachelSeiten.join('')}
-</body>
-</html>`;
+  return pdfDokument({
+    titel: vm?.titel || 'Report',
+    css: REPORT_PDF_CSS,
+    fontCss,
+    bodyStyle: `--kachel-breite: ${breite}mm; --bild-hoehe: ${bild}mm; --luecke: ${LUECKE_MM}mm`,
+    seiten: [deckblattHtml(vm || {}, gesamt), ...kachelSeiten]
+  });
 }

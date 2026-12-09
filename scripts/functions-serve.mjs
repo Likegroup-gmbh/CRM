@@ -2,6 +2,8 @@
 // Die CLI ist keine Projekt-Abhängigkeit und auf dieser Maschine nicht im PATH.
 // Vite proxyt /.netlify/functions hierher. Background-Functions antworten sofort
 // mit 202 und laufen danach weiter, wie auf Netlify.
+// Node behält geladene Functions und die PDF-Vorlagen aus src/ im Cache: `npm run dev:functions`
+// startet deshalb per --watch-path neu, sobald sich dort etwas ändert (laufende Jobs brechen dabei ab).
 
 import http from 'node:http';
 import { createRequire } from 'node:module';

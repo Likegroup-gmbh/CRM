@@ -1,7 +1,7 @@
 // reportPdfJob.js
-// Probe-PDF aus PDF-Vorlagen: Job in report_pdf_jobs anlegen (View-Model als `eingabe`),
-// report-pdf-background anstoßen, auf done/error warten und die Datei über einen Signed URL
-// herunterladen. Gewartet wird per Polling; Realtime weckt die Schleife früher.
+// Probe-PDF aus PDF-Vorlagen: Job in report_pdf_jobs anlegen (Vorlage und View-Model als
+// `eingabe`), report-pdf-background anstoßen, auf done/error warten und die Datei über einen
+// Signed URL herunterladen. Gewartet wird per Polling; Realtime weckt die Schleife früher.
 
 import { authorizedFetch } from '../../core/auth/getAccessToken.js';
 
@@ -20,9 +20,9 @@ export const SCHRITTE = {
 };
 
 /** „Report-PDF Herbst-Kampagne – Produktion 1.pdf“, ohne Zeichen, die Dateisysteme stören. */
-export function dateinameFuer(titel) {
+export function dateinameFuer(titel, praefix = 'Report-PDF') {
   const sauber = String(titel || 'Report').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return `Report-PDF ${sauber || 'Report'}.pdf`;
+  return `${praefix} ${sauber || 'Report'}.pdf`;
 }
 
 function schlafen(ms, wecker) {
@@ -66,17 +66,19 @@ function herunterladen(url, dateiname) {
 }
 
 /**
- * @param {{ vm: object, maxJeSeite: number, onSchritt?: (schritt: string) => void }} auftrag
+ * @param {{ vorlage: string, vm: object, optionen?: object, dateiname: string,
+ *   onSchritt?: (schritt: string) => void }} auftrag - vorlage: Schlüssel in pdfVorlagen.js;
+ *   optionen gehen neben vm in die Eingabe (Report: maxJeSeite)
  * @returns {Promise<{ pfad: string, url: string }>}
  */
-export async function erzeugeReportPdf({ vm, maxJeSeite, onSchritt }) {
+export async function erzeugePdf({ vorlage, vm, optionen = {}, dateiname, onSchritt }) {
   const sb = window.supabase;
   const { data: sitzung } = await sb.auth.getSession();
   const userId = sitzung?.session?.user?.id;
   if (!userId) throw new Error('Keine aktive Sitzung');
 
   const { data: job, error } = await sb.from(TABELLE)
-    .insert({ eingabe: { vm, maxJeSeite }, created_by: userId })
+    .insert({ eingabe: { ...optionen, vorlage, vm }, created_by: userId })
     .select('id').single();
   if (error) {
     const grund = error.message || error.code || (error.status ? `HTTP ${error.status}` : 'unbekannt');
@@ -90,10 +92,14 @@ export async function erzeugeReportPdf({ vm, maxJeSeite, onSchritt }) {
   const pfad = row.result?.pfad;
   if (!pfad) throw new Error('Die Function hat keine Datei gemeldet.');
 
-  const dateiname = dateinameFuer(vm?.titel);
   const { data: link, error: linkError } = await sb.storage.from(BUCKET)
     .createSignedUrl(pfad, LINK_SEKUNDEN, { download: dateiname });
   if (linkError || !link?.signedUrl) throw new Error(`Download-Link fehlt: ${linkError?.message || 'unbekannt'}`);
   herunterladen(link.signedUrl, dateiname);
   return { pfad, url: link.signedUrl };
+}
+
+/** @param {{ vm: object, maxJeSeite: number, onSchritt?: (schritt: string) => void }} auftrag */
+export function erzeugeReportPdf({ vm, maxJeSeite, onSchritt }) {
+  return erzeugePdf({ vorlage: 'report', vm, optionen: { maxJeSeite }, dateiname: dateinameFuer(vm?.titel), onSchritt });
 }

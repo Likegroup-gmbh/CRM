@@ -4,7 +4,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "vite --port 3000 --strictPort",
-    "dev:functions": "node scripts/functions-serve.mjs",
+    "dev:functions": "node --watch-path=netlify/functions --watch-path=src/modules/report-pdf --watch-path=src/modules/kalender-pdf --watch-preserve-output scripts/functions-serve.mjs",
     "dev:all": "node scripts/dev-all.mjs",
     "build": "vite build",
     "preview": "vite preview",
