@@ -100,6 +100,7 @@ import '../assets/styles/anschreiben.css';
 import '../assets/styles/creator-anfrage.css';
 import '../assets/styles/casting-formate.css';
 import '../assets/styles/tabellen-seitenrand.css';
+import '../assets/styles/kampagne-seitenrand.css';
 import '../assets/styles/kennzahl-gruppen.css';
 import '../assets/styles/kampagne-uebersicht.css';
 import '../assets/styles/tabellen-kategorie-zeile.css';

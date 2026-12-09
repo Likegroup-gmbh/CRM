@@ -12,30 +12,39 @@
 
    Die Spezifität ist bewusst höher als die der Einzelregeln in tables.css, tabellen.css
    und forms.css, die diese Zellen sonst mit 12 bis 16 px belassen.
+
+   Dieselben Zellregeln gelten für die Kampagnen-Liste (.kampagne-table-container), damit der
+   Rand beim Klick von der Liste in die Kampagne und die Produktion nicht springt.
    ========================================================================== */
 
-.kampagne-detail-body {
+.kampagne-detail-body,
+.kampagne-table-container {
   --tabelle-rand: var(--space-lg);
   --tabelle-auswahl-breite: 53px;
   --tabelle-aktionen-breite: 80px;
 }
 
+/* Kampagnen-Liste: die Checkbox-Spalte ist sticky, die Namensspalte klebt rechts daneben (forms.css) */
+.kampagne-table-container {
+  --kampagne-col-checkbox-width: var(--tabelle-auswahl-breite);
+}
+
 /* --- Erste und letzte Zelle jeder Tabelle --- */
 
-.kampagne-detail-body .data-table.data-table th:first-child,
-.kampagne-detail-body .data-table.data-table td:first-child {
+:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table th:first-child,
+:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table td:first-child {
   padding-left: var(--tabelle-rand);
 }
 
-.kampagne-detail-body .data-table.data-table th:last-child,
-.kampagne-detail-body .data-table.data-table td:last-child {
+:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table th:last-child,
+:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table td:last-child {
   padding-right: var(--tabelle-rand);
 }
 
 /* --- Auswahl-Zelle (Checkbox, Griff) --- */
 
-.kampagne-detail-body .data-table.data-table th.col-checkbox:first-child,
-.kampagne-detail-body .data-table.data-table td.col-checkbox:first-child,
+:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table th.col-checkbox:first-child,
+:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table td.col-checkbox:first-child,
 .kampagne-detail-body .data-table.data-table--skripte th.col-drag:first-child,
 .kampagne-detail-body .data-table.data-table--skripte td.col-drag:first-child {
   width: var(--tabelle-auswahl-breite);
@@ -112,8 +121,8 @@
 
 /* --- Aktionen-Zelle --- */
 
-.kampagne-detail-body .data-table.data-table th.col-actions,
-.kampagne-detail-body .data-table.data-table td.col-actions,
+:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table th.col-actions,
+:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table td.col-actions,
 .kampagne-detail-body .kooperation-video-grid thead th.col-header.col-actions,
 .kampagne-detail-body .kooperation-video-grid tbody td.grid-cell.col-actions {
   width: var(--tabelle-aktionen-breite);
