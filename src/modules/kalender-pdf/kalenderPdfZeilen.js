@@ -84,7 +84,7 @@ const titelText = (e) => e.titel || 'Ohne Titel';
 
 /**
  * Dritte Zeile eines Eintrags so, wie eintragHtml sie setzt: Produktion halbfett (nur wenn das PDF mehrere
- * zeigt), dahinter Plattform · Typ · Video-Nr. normal.
+ * zeigt), dahinter Plattform · Typ normal.
  */
 const extraTeile = (e, { mitProduktion = false } = {}) => {
   const format = punkte(e.format);

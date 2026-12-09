@@ -1,7 +1,7 @@
 // kalenderPdfEintrag.js
 // Markup der Videos im Kalender-PDF: Eintrag in der Tageszelle (Monat, Woche kompakt) und Karte der Wochenansicht.
 // Beide zeigen das Profilbild des Creators (der Anfangsbuchstabe liegt
-// darunter, falls das Bild nicht lädt) und kürzen nichts ab: Titel, Creator und „Plattform · Typ · Video“ brechen um.
+// darunter, falls das Bild nicht lädt) und kürzen nichts ab: Titel, Creator und „Plattform · Typ“ brechen um.
 // Reine Funktionen ohne DOM wie die Vorlage.
 
 import { escapeHtml as esc } from '../../core/format.js';
@@ -34,7 +34,7 @@ export function avatarHtml(e, klasse = '') {
 }
 
 /**
- * Wie die Kompakt-Karte des Kalenders: Avatar, Titel, Creator, darunter Plattform · Typ · Video, bei mehreren
+ * Wie die Kompakt-Karte des Kalenders: Avatar, Titel, Creator, darunter Plattform · Typ, bei mehreren
  * Produktionen im PDF mit der Produktion davor.
  */
 export function eintragHtml(e, { mitProduktion }) {
