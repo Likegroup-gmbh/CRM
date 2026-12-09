@@ -1,11 +1,12 @@
 // kalenderPdfBeispiel.js
 // Beispieldaten des Kalender-PDF für PDF-Vorlagen: Zeilen wie loadPostingVideos sie liefert, durch
 // dasselbe kalenderModell wie der Kalender der Kampagnenseite. Drei Produktionen mit gemeinsamem
-// Namensanfang, ein Video ohne Produktion, Titel lang, kurz und leer, Videos ohne Poster und ohne
-// Posting-Datum, und ein voller Tag, damit „+N weitere“ zu sehen ist. Feste Werte, kein Zufall.
+// Namensanfang, ein Video ohne Produktion, Titel lang, kurz und leer, Creator mit langem Namen, mit und
+// ohne Profilbild, Plattform mit Typ (UGC …), Videos ohne Poster und ohne Posting-Datum, und ein voller
+// Tag, damit die Wochenzeile mitwächst. Feste Werte, kein Zufall.
 
 import { kalenderModell } from '../kampagne/kampagneKalenderModell.js';
-import { BEISPIEL_CREATOR, posterSvg } from '../report-pdf/reportPdfBeispiel.js';
+import { BEISPIEL_CREATOR, avatarSvg, posterSvg } from '../report-pdf/reportPdfBeispiel.js';
 
 export const BEISPIEL_ANKER = '2026-11-01';
 const VOLLER_TAG = 10;
@@ -17,7 +18,10 @@ const PRODUKTIONEN = [
   { id: 'beispiel-tech', name: 'Herbst-Kampagne – Tech' }
 ];
 
-const FORMATE = [['Instagram Reel'], ['TikTok'], ['Instagram Reel'], ['Instagram Story'], ['YouTube Short']];
+const FORMATE = [
+  ['Instagram Reel', 'UGC'], ['TikTok'], ['Instagram Reel', 'Influencer'], ['Instagram Story', 'IGC'],
+  ['YouTube Short', 'Partnership Ad']
+];
 
 const TITEL = [
   'Unboxing im Herbstlook',
@@ -29,6 +33,8 @@ const TITEL = [
 ];
 
 const ohnePoster = (i) => i % 7 === 5;
+// Jeder dritte Creator hat kein Profilbild: dann steht sein Anfangsbuchstabe im Avatar
+const ohneProfilbild = (creatorIndex) => creatorIndex % 3 === 2;
 const ohneDatum = (i) => i % 9 === 8;
 const ohneProduktion = (i) => i % 13 === 12;
 
@@ -43,6 +49,7 @@ function zeile(i) {
   const c = BEISPIEL_CREATOR[i % BEISPIEL_CREATOR.length];
   const produktion = ohneProduktion(i) ? null : PRODUKTIONEN[i % PRODUKTIONEN.length];
   const [vorname, ...rest] = c.name.split(' ');
+  const creatorIndex = i % BEISPIEL_CREATOR.length;
   const koopId = `beispiel-koop-${i % BEISPIEL_CREATOR.length}-${produktion?.id || 'ohne'}`;
   return {
     id: `beispiel-video-${i}`,
@@ -61,7 +68,11 @@ function zeile(i) {
       produktion_id: produktion?.id || null,
       briefing_id: null,
       kampagne_id: 'beispiel-kampagne',
-      creator: { vorname, nachname: rest.join(' ') },
+      creator: {
+        vorname,
+        nachname: rest.join(' '),
+        profilbild_thumb_url: ohneProfilbild(creatorIndex) ? null : avatarSvg(creatorIndex, c.name)
+      },
       linie: null
     }
   };

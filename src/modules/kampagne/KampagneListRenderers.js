@@ -9,6 +9,7 @@ import { KampagneUtils } from './KampagneUtils.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
 import { resolveEmptyState } from '../../core/components/EmptyState.js';
 import { icon } from '../../core/icons/IconSystem.js';
+import { renderVerbrauchBalken } from '../../core/budget/verbrauchBalken.js';
 import { renderTableIdentity } from '../../core/format/tableIdentity.js';
 import { renderToolbarMenu, renderToolbarMenuItem } from '../../core/components/ToolbarMenu.js';
 import { getHideCompleted } from './kampagneListPrefs.js';
@@ -259,19 +260,7 @@ export function renderBudgetProgress(kampagne) {
   if (total <= 0) return '<span class="text-muted">-</span>';
 
   const pct = KampagneUtils.getProgressPercentage(used, total);
-  const remainPct = Math.max(0, 100 - pct);
-  let colorClass = '';
-  if (pct >= 90) colorClass = 'summary-progress-fill--danger';
-  else if (pct >= 75) colorClass = 'summary-progress-fill--warning';
-
-  return `
-    <div class="budget-progress-cell">
-      <div class="summary-progress">
-        <div class="summary-progress-fill ${colorClass}" style="width: ${pct}%"></div>
-      </div>
-      <span class="budget-progress-label">${remainPct}%</span>
-    </div>
-  `;
+  return renderVerbrauchBalken(pct, `${Math.max(0, 100 - pct)}%`);
 }
 
 export function renderArtTags(artArray) {

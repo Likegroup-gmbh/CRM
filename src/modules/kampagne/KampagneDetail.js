@@ -12,7 +12,7 @@ import { getRouteConfig } from '../../core/breadcrumbRoutes.js';
 import { loadCriticalData as _loadCriticalData, loadFullTableData } from './KampagneDetailDataLoader.js';
 import { renderPageLoading, renderNotFound, renderMainPage } from './KampagneDetailMainRenderer.js';
 import { mountKampagneHeaderActions } from './kampagneHeaderActions.js';
-import { updateSummaryCardsDOM, updateVideoStatsCardDOM } from './KampagneDetailSummaryCards.js';
+import { updateSummaryCardsDOM } from './KampagneDetailSummaryCards.js';
 import { setupEvents, teardownEvents } from './KampagneDetailEvents.js';
 import { showEditForm as _showEditForm } from './KampagneDetailEditHandler.js';
 import { KampagneDetailStore } from './KampagneDetailStore.js';
@@ -384,7 +384,7 @@ export class KampagneDetail {
     this.kskUmgebucht = summary.kskUmgebucht;
     this.videoStats = summary.videoStats;
 
-    this._bindVideoStatsCard();
+    this._bindVideoSummary();
     this._bindFilteredSummaryCards();
   }
 
@@ -405,11 +405,11 @@ export class KampagneDetail {
   }
 
   /**
-   * Live-Performance-Karte an den Store haengen: Stats-Abruf, manuelle Korrektur
-   * und Realtime laufen alle ueber updateVideo, die Karte zieht dann mit.
+   * Summary-Karten an den Store haengen: Preise, Stats-Abruf, manuelle Korrektur
+   * und Realtime laufen alle ueber updateVideo, die Karten ziehen dann mit.
    * Die Listener sterben mit store.destroy() beim naechsten init().
    */
-  _bindVideoStatsCard() {
+  _bindVideoSummary() {
     if (!this.store) return;
 
     const refresh = () => {
@@ -454,7 +454,6 @@ export class KampagneDetail {
       { animate, ...this._summaryRows() }
     );
     setOffenePlatzhalterZahl(this.store.kooperationen);
-    updateVideoStatsCardDOM(summary.videoStats, { animate });
   }
 
   /** Ungefilterte Kooperationen + Videos: der UGC-Rest ist der Auftragstopf, nicht der Tag-Filter. */
@@ -528,7 +527,6 @@ export class KampagneDetail {
     }
 
     updateSummaryCardsDOM(this.kampagneData, this.koopBudgetSum, this.koopVideosUsed, this.koopCreatorsUsed, this.extraKostenVkSum, this.ekVkMarginSum, this.kskUmgebucht, this._summaryRows());
-    updateVideoStatsCardDOM(this.videoStats);
 
     await this.kooperationenVideoTable.loadAssetsAndCommentsForVisible();
     startWorkflowPrefetch(this);

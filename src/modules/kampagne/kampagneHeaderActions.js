@@ -63,8 +63,8 @@ export function renderKampagneHeaderActions() {
   const canCreateBriefing = window.canCreate?.('briefing') ?? false;
   return `
     <div class="header-page-actions__group">
-      ${canEdit ? '<button type="button" id="btn-edit-kampagne" class="mdc-btn mdc-btn--secondary">Bearbeiten</button>' : ''}
-      ${canCreateBriefing ? '<button type="button" id="btn-new-produktion" class="mdc-btn">Produktion anlegen</button>' : ''}
+      ${canEdit ? renderSeitenButton({ id: 'btn-edit-kampagne', icon: 'bearbeiten', label: 'Bearbeiten', variant: 'secondary' }) : ''}
+      ${canCreateBriefing ? renderSeitenButton({ id: 'btn-new-produktion', icon: 'hinzufuegen', label: 'Produktion anlegen', variant: 'main' }) : ''}
     </div>`;
 }
 

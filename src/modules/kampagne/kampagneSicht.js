@@ -1,15 +1,14 @@
 // kampagneSicht.js
-// Kampagnenseite: Umschalter „Produktionen | Kalender | Auswertung“ im Seitenkopf. Jede Sicht ist ein
-// Pane mit data-kampagne-sicht-pane, Kalender (kampagneKalender.js) und Auswertung
-// (auswertungKampagne.js) laden erst beim ersten Einblenden. ?sicht= hält die Wahl in der URL.
-// Die Auswertung sieht nur das Team; die Kachel „Live-Performance“ öffnet sie.
+// Kampagnenseite: Tab-Leiste „Produktionen | Kalender | Auswertung“ unter dem Titel (Z3, Paper
+// „Kampagne · 00 Übersicht“). Jede Sicht ist ein Tabpanel mit data-kampagne-sicht-pane, Kalender
+// (kampagneKalender.js) und Auswertung (auswertungKampagne.js) laden erst beim ersten Einblenden.
+// ?sicht= hält die Wahl in der URL. Die Auswertung sieht nur das Team.
 
-import { bindSegmentSwitches, moveSegmentThumb, renderSegmentSwitch, setSegmentValue } from '../../core/components/SegmentSwitch.js';
 import { createKampagnenAuswertung } from '../auswertung/auswertungKampagne.js';
 import { zeigtAuswertung } from '../auswertung/auswertungPane.js';
 import { createKampagneKalender } from './kampagneKalender.js';
 
-const SICHT_ATTR = 'data-kampagne-sicht-seg';
+const TAB_ATTR = 'data-kampagne-sicht-tab';
 const BODY = '.kampagne-detail-body[data-kampagne-sicht]';
 const STANDARD = 'produktionen';
 
@@ -26,13 +25,24 @@ export function kampagneSichtAusUrl(search = window.location.search) {
   return sichten().some(o => o.value === sicht) ? sicht : STANDARD;
 }
 
-export function renderKampagneSichtSchalter(sicht) {
-  return renderSegmentSwitch({ id: 'sicht', options: sichten(), value: sicht, attr: SICHT_ATTR });
+/** Roving Tabindex: nur der aktive Tab liegt in der Tab-Reihenfolge, Pfeiltasten wechseln. */
+export function renderKampagneSichtTabs(sicht) {
+  const tabs = sichten().map(({ value, label }) => {
+    const an = value === sicht;
+    return `<button type="button" class="tab-button${an ? ' active' : ''}" role="tab" id="kampagne-sicht-tab-${value}"
+      aria-selected="${an}" aria-controls="kampagne-sicht-${value}" tabindex="${an ? 0 : -1}" ${TAB_ATTR}="${value}">${label}</button>`;
+  }).join('');
+  return `<div class="tab-navigation kampagne-sicht-tabs" role="tablist" aria-label="Sichten der Kampagne">${tabs}</div>`;
 }
 
-/** Panes der Sichten Kalender und Auswertung, die Produktionsliste rendert der Aufrufer selbst. */
+/** Attribute eines Sicht-Panels, damit Tab und Panel sich gegenseitig benennen. */
+export function sichtPaneAttrs(name, sicht) {
+  return `id="kampagne-sicht-${name}" role="tabpanel" aria-labelledby="kampagne-sicht-tab-${name}" data-kampagne-sicht-pane="${name}"${sicht === name ? '' : ' hidden'}`;
+}
+
+/** Panels der Sichten Kalender und Auswertung, das Produktionen-Panel rendert der Aufrufer selbst. */
 export function renderKampagneSichtPanes(sicht) {
-  const pane = (name, klasse) => `<div class="${klasse}" data-kampagne-sicht-pane="${name}"${sicht === name ? '' : ' hidden'}></div>`;
+  const pane = (name, klasse) => `<section class="${klasse}" ${sichtPaneAttrs(name, sicht)}></section>`;
   return `${pane('kalender', 'kampagne-kalender')}${zeigtAuswertung() ? pane('auswertung', 'kampagne-auswertung') : ''}`;
 }
 
@@ -56,6 +66,23 @@ function erzeuge(detail, sicht, pane) {
   return null;
 }
 
+function markiereTabs(leiste, sicht) {
+  leiste?.querySelectorAll(`[${TAB_ATTR}]`).forEach((tab) => {
+    const an = tab.getAttribute(TAB_ATTR) === sicht;
+    tab.classList.toggle('active', an);
+    tab.setAttribute('aria-selected', String(an));
+    tab.tabIndex = an ? 0 : -1;
+  });
+}
+
+function naechsterTab(tabs, i, key) {
+  if (key === 'ArrowRight') return tabs[(i + 1) % tabs.length];
+  if (key === 'ArrowLeft') return tabs[(i - 1 + tabs.length) % tabs.length];
+  if (key === 'Home') return tabs[0];
+  if (key === 'End') return tabs[tabs.length - 1];
+  return null;
+}
+
 /**
  * Nach dem Rendern der Kampagnenseite binden. Räumt sich mit `signal` (Teardown der Seite) ab.
  * @param {object} detail - KampagneDetail
@@ -64,6 +91,7 @@ function erzeuge(detail, sicht, pane) {
 export function bindKampagneSicht(detail, signal) {
   const body = document.querySelector(BODY);
   if (detail.mode !== 'overview' || !body) return;
+  const leiste = body.querySelector('.kampagne-sicht-tabs');
   const controller = new Map();
   let aktiv = body.dataset.kampagneSicht;
 
@@ -71,6 +99,7 @@ export function bindKampagneSicht(detail, signal) {
     if (sicht !== aktiv) controller.get(aktiv)?.hide();
     aktiv = sicht;
     body.dataset.kampagneSicht = sicht;
+    markiereTabs(leiste, sicht);
     body.querySelectorAll('[data-kampagne-sicht-pane]').forEach((p) => {
       p.hidden = p.dataset.kampagneSichtPane !== sicht;
     });
@@ -81,27 +110,22 @@ export function bindKampagneSicht(detail, signal) {
     controller.get(sicht)?.show();
   };
 
-  const loeseSchalter = bindSegmentSwitches(body.querySelector('.page-header-right'), (_id, sicht) => zeige(sicht), { attr: SICHT_ATTR });
-
-  // Kachel „Live-Performance“: Umschalter mitziehen und zur Auswertung scrollen
-  const oeffneAuswertung = () => {
-    const gruppe = body.querySelector(`[${SICHT_ATTR}]`);
-    if (setSegmentValue(gruppe, 'auswertung', { attr: SICHT_ATTR })) moveSegmentThumb(gruppe);
-    zeige('auswertung');
-    body.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-  const kachel = (e) => zeigtAuswertung() && e.target.closest?.('[data-auswertung-oeffnen]');
-  document.addEventListener('click', (e) => { if (kachel(e)) oeffneAuswertung(); }, { signal });
-  document.addEventListener('keydown', (e) => {
-    if ((e.key !== 'Enter' && e.key !== ' ') || !kachel(e)) return;
+  leiste?.addEventListener('click', (e) => {
+    const tab = e.target.closest?.(`[${TAB_ATTR}]`);
+    if (tab && tab.getAttribute(TAB_ATTR) !== aktiv) zeige(tab.getAttribute(TAB_ATTR));
+  }, { signal });
+  leiste?.addEventListener('keydown', (e) => {
+    const tabs = [...leiste.querySelectorAll(`[${TAB_ATTR}]`)];
+    const ziel = naechsterTab(tabs, tabs.indexOf(e.target), e.key);
+    if (!ziel) return;
     e.preventDefault();
-    oeffneAuswertung();
+    ziel.focus();
+    zeige(ziel.getAttribute(TAB_ATTR));
   }, { signal });
 
   signal.addEventListener('abort', () => {
     controller.forEach(c => c?.destroy());
     controller.clear();
-    loeseSchalter();
   }, { once: true });
 
   if (aktiv !== STANDARD) zeige(aktiv);

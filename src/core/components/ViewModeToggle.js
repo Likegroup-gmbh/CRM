@@ -11,6 +11,8 @@ const MODE_ICONS = {
   table: 'list-bullet',
   folder: 'folder',
   showcase: 'squares-2x2',
+  vorschau: 'mit-vorschau',
+  text: 'nur-text',
 };
 
 export class ViewModeToggle {

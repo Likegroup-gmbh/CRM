@@ -223,7 +223,7 @@ describe('Produktionsbudget in der Oberfläche', () => {
         briefing: { aktivierung_name: 'Serum' }
       }]
     });
-    expect(html).toContain('1.000,00');
+    expect(html).toContain('1.000\u00A0€ · 7');
     expect(html).toContain('href="/produktion/p1"');
 
     const workflow = renderMainPage({
@@ -235,7 +235,7 @@ describe('Produktionsbudget in der Oberfläche', () => {
     });
     expect(workflow).not.toContain('Produktionsbudget');
     expect(workflow).not.toContain('Verbrauch');
-    expect(workflow).not.toContain('15.000,00');
+    expect(workflow).not.toContain('15.000');
   });
 
   it('zeigt im Schritt Name, Budget und den Rest', () => {

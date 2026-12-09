@@ -80,6 +80,12 @@ export function calculateEkVkTotals(kooperationen, videos) {
   return { ekSum, vkSum, marginSum, incompleteSum, incompleteRows, vkOhneEk, rows };
 }
 
+/** KSK-Topf des Auftrags (Auftragsdetails), 0 solange Agenturleistungen oder KSK aus sind. */
+export function kskTopfWert(details) {
+  const d = details || {};
+  return (d.agency_services_enabled && d.ksk_enabled) ? (parseFloat(d.ksk_value) || 0) : 0;
+}
+
 /**
  * Full Agency Fee summary including base fee, EK/VK margin and visibility flags.
  */
@@ -99,9 +105,7 @@ export function calculateAgencyFeeSummary(details, kooperationen, videos, { vari
 
   // Einheitlich fuer UGC und Influencer: der im Auftrag gepflegte KSK-Topf.
   const kskAuto = false;
-  const kskValue = (d.agency_services_enabled && d.ksk_enabled)
-    ? (parseFloat(d.ksk_value) || 0)
-    : 0;
+  const kskValue = kskTopfWert(d);
 
   const showAgencyFeeCard = true;
   const showKskCard = Boolean(d.agency_services_enabled && d.ksk_enabled && kskValue > 0);

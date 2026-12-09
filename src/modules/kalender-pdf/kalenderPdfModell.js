@@ -4,12 +4,13 @@
 // Suche und ausgeblendete Produktionen wirken wie im Kalender (sichtbar). Alles kommt fertig
 // formatiert heraus, die Vorlage in der Function braucht keine Datumsrechnung. Die Farbe einer
 // Produktion steht als Index in PRODUKTION_FARBEN (-1: ohne Produktion), nicht als CSS-Wert.
+// `format` nennt Plattform, Typ (UGC …) und Video-Nr. aus dem Content-Format, `bild` das Profilbild des Creators.
 
 import {
   WEEKDAY_LABELS, addDays, addMonths, buildMonth, buildWeek, formatDateLocal, formatMonthTitle,
   formatWeekTitle, getWeekStart, isInPeriod, parseDateOnly
 } from '../../core/calendarDates.js';
-import { PRODUKTION_FARBEN, sichtbar } from '../kampagne/kampagneKalenderModell.js';
+import { PRODUKTION_FARBEN, formatText, sichtbar } from '../kampagne/kampagneKalenderModell.js';
 
 export const MODI = ['monat', 'woche'];
 const VIEW = { monat: 'month', woche: 'week' };
@@ -60,7 +61,8 @@ function eintragVm(e, posterUrls) {
     titel: e.titel || '',
     creator: e.creator,
     initial: String(e.creator || '?').trim().charAt(0).toUpperCase() || '?',
-    format: [e.format?.label, e.label].filter(Boolean).join(' · '),
+    bild: e.creatorBild || null,
+    format: formatText(e),
     produktion: e.produktion.kurz,
     farbe: farbIndex(e.produktion.farbe),
     posterUrl: posterUrls.get(e.id) || null

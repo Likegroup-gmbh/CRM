@@ -67,6 +67,18 @@ export function posterSvg(i, ratio, name) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+/** Profilbild als data-URL: quadratischer Verlauf mit Initialen. */
+export function avatarSvg(i, name) {
+  const [a, b] = FARBEN[i % FARBEN.length];
+  const initialen = name.split(/\s+/).map(t => t[0]).slice(0, 2).join('');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
+    + `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`
+    + '<rect width="100%" height="100%" fill="url(#g)"/>'
+    + `<text x="50%" y="50%" fill="rgba(255,255,255,0.92)" font-family="Arial, sans-serif" font-size="54" font-weight="700" text-anchor="middle" dominant-baseline="central">${initialen}</text>`
+    + '</svg>';
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 function postDatum(i) {
   return new Date(Date.UTC(2026, 9, 5 + i * 3)).toISOString().slice(0, 10);
 }

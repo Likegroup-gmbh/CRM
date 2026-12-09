@@ -1,0 +1,155 @@
+/* ==========================================================================
+   Kampagnenseite, Übersicht (Paper „Kampagne · 00 Übersicht“, kampagneSicht.js)
+   Z1 bis Z3 aus produktion-zonen.css, Tabellenrahmen aus kampagne-tabellen.css und
+   tabellen-seitenrand.css, Kalender aus kampagne-kalender*.css. Hier nur, was die
+   drei Sichten Produktionen, Kalender und Auswertung davon abweichen.
+   ========================================================================== */
+
+[data-kampagne-sicht-pane][hidden] {
+  display: none;
+}
+
+/* Spaltenköpfe der Übersicht liegen weiß auf 48 px, die Linie darüber bringt das Band davor mit */
+.kampagne-detail-body.kampagne-uebersicht .data-table thead th {
+  height: 48px;
+  border-top: none;
+  font-size: var(--text-xs);
+  background: var(--bg-primary);
+}
+
+/* --- Produktionen: Kennzahl-Gruppen 32 px unter den Tabs, die Tabelle 48 px darunter --- */
+
+.kampagne-produktionen {
+  /* Spaltenbreiten der Tabelle: die Kennzahl-Gruppen darüber nehmen dieselben Maße */
+  --spalte-name: 260px;
+  --spalte-produkt: 240px;
+  --spalte-budget: 140px;
+  --spalte-verbrauch: 280px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxl);
+  padding-top: var(--space-xl);
+}
+
+/* Die Gruppen liegen bündig über den Tabellenspalten (Paper „Kennzahlen Entwurf 2“):
+   Budget über Produktion + Produkt, Verbrauch über Briefings, Buchungen über Budget +
+   Verbrauch + Aktionen. Die Linien der Gruppen sind dann die Spaltenlinien der Tabelle.
+   Unter 1680 px bleibt für Briefings (und damit die mittlere Gruppe) zu wenig Platz, dort teilen
+   sich die Gruppen die Breite zu gleichen Teilen. */
+@media (min-width: 1680px) {
+  .kampagne-produktionen .kennzahl-gruppe:first-child {
+    flex: 0 0 calc(var(--spalte-name) + var(--spalte-produkt));
+  }
+
+  .kampagne-produktionen .kennzahl-gruppe:last-child {
+    flex: 0 0 calc(var(--spalte-budget) + var(--spalte-verbrauch) + var(--tabelle-aktionen-breite));
+  }
+
+  /* Trenner der beiden Nebenwerte links auf der Linie zwischen Produktion und Produkt */
+  .kampagne-produktionen .kennzahl-gruppe:first-child .kennzahl-gruppe__neben:has(> .kennzahl:nth-child(2)) {
+    grid-template-columns: var(--spalte-name) minmax(0, 1fr);
+  }
+}
+
+.kampagne-detail-body.kampagne-uebersicht .kampagne-produktionen__tabelle thead th {
+  border-top: 1px solid var(--border-primary);
+  background: var(--gray-50);
+}
+
+.kampagne-produktionen__tabelle td {
+  height: 65px;
+  font-size: var(--text-xs);
+}
+
+.kampagne-produktionen__name {
+  width: var(--spalte-name);
+}
+
+.kampagne-produktionen__produkt {
+  width: var(--spalte-produkt);
+}
+
+.kampagne-produktionen__budget {
+  width: var(--spalte-budget);
+}
+
+.kampagne-produktionen__verbrauch {
+  width: var(--spalte-verbrauch);
+}
+
+/* --- Auswertung: Werkzeugleiste, Kennzahlen und Kopf der Posts liegen ohne Abstand aufeinander --- */
+
+.kampagne-auswertung .budget-tab.auswertung,
+.kampagne-auswertung .auswertung-inhalt {
+  gap: 0;
+}
+
+.kampagne-auswertung .budget-tab.auswertung {
+  padding-bottom: 0;
+}
+
+.kampagne-auswertung .auswertung-posts__kopf {
+  padding: var(--space-lg) var(--space-lg) var(--space-sm);
+}
+
+/* Werkzeugleiste: Kategorien links mit Punkt je Plattform, rechts die Legende der Aufrufe.
+   Im leeren Report (hidden) bleibt sie weg, das display hier würde sonst [hidden] überstimmen. */
+.kampagne-auswertung .auswertung-kategorien.kampagne-werkzeugleiste:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.kampagne-auswertung [data-auswertung-kategorie-seg-opt]:not([data-value="gesamt"])::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--kz-farbe);
+}
+
+.kampagne-auswertung [data-auswertung-kategorie-seg-opt][data-value="instagram"] { --kz-farbe: var(--brand-700); }
+.kampagne-auswertung [data-auswertung-kategorie-seg-opt][data-value="tiktok"] { --kz-farbe: var(--gray-900); }
+.kampagne-auswertung [data-auswertung-kategorie-seg-opt][data-value="stories"] { --kz-farbe: var(--purple-500); }
+
+.auswertung-legende {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.auswertung-legende:empty {
+  display: none;
+}
+
+.auswertung-legende__titel {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.auswertung-legende .kennzahl-legende li {
+  color: var(--gray-700);
+}
+
+.kampagne-auswertung .kennzahl__balken {
+  padding-top: var(--space-md);
+}
+
+.kampagne-auswertung .budget-tab__section-title {
+  line-height: 27px;
+}
+
+/* Filter der Posts in SM wie die Werkzeugleiste: 176 × 28 */
+.kampagne-auswertung .auswertung-filter .filter-select__trigger {
+  justify-content: space-between;
+  gap: var(--space-xs);
+  height: 28px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { OHNE_PRODUKTION, PRODUKTION_FARBEN, formatVon, kalenderModell, kurzNamen, sichtbar, zaehlerText } from '../modules/kampagne/kampagneKalenderModell.js';
+import { OHNE_PRODUKTION, PRODUKTION_FARBEN, formatText, formatTexte, formatVon, kalenderModell, kurzNamen, sichtbar, zaehlerText } from '../modules/kampagne/kampagneKalenderModell.js';
 import { kalenderAusUrl, kalenderInUrl } from '../modules/kampagne/kampagneKalender.js';
 import { PRODUKTIONEN, ROWS, ids } from './kampagneKalenderTestKit.js';
 
@@ -14,6 +14,21 @@ describe('Kampagnen-Kalender: Modell', () => {
     expect(produktionen[0].farbe).toBe(PRODUKTION_FARBEN[0]);
     expect(produktionen[1].farbe).toBe(PRODUKTION_FARBEN[1]);
     expect(produktionen[2].name).toBe(OHNE_PRODUKTION);
+  });
+
+  it('gewählte Farben überschreiben die Reihenfolge, ungültige fallen zurück', () => {
+    const { produktionen } = kalenderModell(ROWS, { produktionen: PRODUKTIONEN, farben: { p1: 5, p2: 99 } });
+    expect(produktionen[0].farbe).toBe(PRODUKTION_FARBEN[5]);
+    expect(produktionen[1].farbe).toBe(PRODUKTION_FARBEN[1]);
+  });
+
+  it('die an der Produktion gespeicherte Farbe gilt, die der Sitzung schlägt sie, null heißt automatisch', () => {
+    const gespeichert = PRODUKTIONEN.map(p => (p.id === 'p1' ? { ...p, farbe: 4 } : p));
+    const farbe = (farben) => kalenderModell(ROWS, { produktionen: gespeichert, farben }).produktionen[0].farbe;
+    expect(farbe(null)).toBe(PRODUKTION_FARBEN[4]);
+    expect(farbe({ p1: 6 })).toBe(PRODUKTION_FARBEN[6]);
+    expect(farbe({ p1: null })).toBe(PRODUKTION_FARBEN[0]);
+    expect(farbe({ p2: 3 })).toBe(PRODUKTION_FARBEN[4]);
   });
 
   it('hängt Produktion, Format und Posterdatei an', () => {
@@ -33,11 +48,24 @@ describe('Kampagnen-Kalender: Modell', () => {
     expect(p.map(x => [x.name, x.kurz])).toEqual([['AOC - Herbst', 'Herbst'], ['AOC - Winter', 'Winter'], [OHNE_PRODUKTION, OHNE_PRODUKTION]]);
   });
 
-  it('Format: erstes Content-Format, sonst Content-Art', () => {
+  it('Format fürs Icon: erste Plattform, sonst erstes Format, sonst Content-Art', () => {
     expect(formatVon(['TikTok', 'Instagram Reel'])).toEqual({ label: 'TikTok', icon: 'tiktok' });
+    expect(formatVon(['UGC', 'TikTok'])).toEqual({ label: 'TikTok', icon: 'tiktok' });
+    expect(formatVon(['UGC'])).toEqual({ label: 'UGC', icon: null });
     expect(formatVon([], 'Unboxing')).toEqual({ label: 'Unboxing', icon: null });
     expect(formatVon(['Pinterest'])).toEqual({ label: 'Pinterest', icon: null });
     expect(formatVon(null, null)).toBeNull();
+  });
+
+  it('Etikett nennt alle Formate: erst die Plattformen kurz, dann der Typ, sonst Content-Art', () => {
+    expect(formatTexte(['UGC', 'Instagram Reel'])).toEqual(['Reel', 'UGC']);
+    expect(formatTexte(['Instagram Story', 'TikTok', 'Influencer', 'Partnership Ad', 'TikTok'])).toEqual(['Story', 'TikTok', 'Influencer', 'Partnership Ad']);
+    expect(formatTexte([], 'Unboxing')).toEqual(['Unboxing']);
+    expect(formatTexte(null, null)).toEqual([]);
+    const v1 = modell().eintraege.find(e => e.id === 'v1');
+    expect(v1.formate).toEqual(['Reel', 'UGC']);
+    expect(formatText(v1)).toBe('Reel · UGC · Video 1');
+    expect(formatText({ formate: [], label: 'Video 2' })).toBe('Video 2');
   });
 
   it('trennt geplant (nach Datum, dann Creator) und ohne Datum', () => {

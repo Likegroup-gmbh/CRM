@@ -1,16 +1,20 @@
 // kampagneKalenderRender.js
-// Markup des Kalenders (Sicht „Kalender“ der Kampagnenseite und Videos-Tab, Paper „12 · Videos · Kalender ·
-// V7“): Werkzeugleiste (Suche, Karten | Kompakt, Produktions-Chips, Zähler, „PDF-Export“), links die Liste
-// „Ohne Posting-Datum“ (nur Team), rechts das CalendarGrid im Layout „band“.
-// Karte: Poster mit Creator-Bubble, Titel, Creator, Format · Video, Produktion in ihrer Farbe.
+// Markup des Kalenders (Sicht „Kalender“ der Kampagnenseite und Videos-Tab, Paper „Kampagne · 00 Übersicht ·
+// Kalender“): Werkzeugleiste (Suche, Mit Vorschau | Nur Text, Produktionen, Zähler, „PDF-Export“), links die
+// Liste „Ohne Posting-Datum“ (nur Team), rechts das CalendarGrid im Layout „band“. Die Popover der Leiste
+// bauen kampagneKalenderProduktionen.js und kampagneKalenderPdf.js.
+// Karte: Poster mit Creator-Bubble, Titel, Creator, Plattform · Typ · Video, Produktion in ihrer Farbe.
+// Kein Text wird abgeschnitten, lange Namen brechen um.
 
 import { escapeHtml as esc } from '../../core/format.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
 import { renderSegmentSwitch } from '../../core/components/SegmentSwitch.js';
-import { renderSeitenButton } from '../../core/components/SeitenButton.js';
 import { peekPoster } from '../../core/media/PosterCache.js';
+import { formatText } from './kampagneKalenderModell.js';
+import { pdfExportHtml } from './kampagneKalenderPdf.js';
+import { produktionenKnopfHtml } from './kampagneKalenderProduktionen.js';
 
 export const SUCHE_ID = 'kampagne-kalender';
 export const DICHTE_ATTR = 'data-kk-dichte-seg';
@@ -18,19 +22,20 @@ export const DICHTEN = ['karten', 'kompakt'];
 
 const farbStil = (farbe) => `--kk-bg:${farbe.bg};--kk-dot:${farbe.dot};--kk-text:${farbe.text}`;
 
-/** Seiten-Button (Ghost) ganz rechts in der Leiste; den Klick bindet kampagneKalenderPdf.js. */
-const pdfExportHtml = () => renderSeitenButton({
-  icon: 'herunterladen', label: 'PDF-Export', title: 'Kalender als PDF exportieren', attrs: { 'data-kk-pdf': '' }
-});
+// Werte bleiben „karten“ | „kompakt“ (URL ?dichte=, PDF), nur die Beschriftung folgt Paper
+const DICHTE_OPTIONEN = [
+  { value: 'karten', label: 'Mit Vorschau', icon: 'vorschau' },
+  { value: 'kompakt', label: 'Nur Text', icon: 'text' }
+];
 
 /** `suche: false`: die Suche sitzt beim Aufrufer (Videos-Tab), die Leiste hat kein eigenes Feld. */
 export function kalenderPaneHtml({ team, dichte, suche = true }) {
   return `
     <div class="kampagne-werkzeugleiste kk-leiste">
       <div class="kampagne-werkzeugleiste__links">
-        ${suche ? SearchInput.render(SUCHE_ID, { placeholder: 'Suchen…' }) : ''}
-        ${renderSegmentSwitch({ id: 'dichte', options: [{ value: 'karten', label: 'Karten' }, { value: 'kompakt', label: 'Kompakt' }], value: dichte, attr: DICHTE_ATTR })}
-        <div class="kk-chips" data-kk-chips></div>
+        ${suche ? SearchInput.render(SUCHE_ID, { placeholder: 'Video suchen…' }) : ''}
+        ${renderSegmentSwitch({ id: 'Ansicht', options: DICHTE_OPTIONEN, value: dichte, attr: DICHTE_ATTR })}
+        ${produktionenKnopfHtml()}
       </div>
       <div class="kampagne-werkzeugleiste__rechts" data-kk-rechts>
         <span class="kk-zaehler" data-kk-zaehler></span>
@@ -45,21 +50,6 @@ export function kalenderPaneHtml({ team, dichte, suche = true }) {
         </aside>` : ''}
       <div class="kk-grid" data-kk-grid></div>
     </section>`;
-}
-
-/** Chips je Produktion mit Anzahl. Klick blendet die Produktion aus und wieder ein. */
-export function chipsHtml(produktionen, ausgeblendet) {
-  if (!produktionen.length) return '';
-  return `<span class="kk-chips__label">Produktionen</span>${produktionen.map((p) => {
-    const an = !ausgeblendet.has(p.id);
-    return `
-      <button type="button" class="kk-chip${an ? '' : ' is-aus'}" data-kk-chip="${esc(p.id ?? '')}" aria-pressed="${an}"
-        title="${esc(p.name)} · ${an ? 'Ausblenden' : 'Einblenden'}" style="${farbStil(p.farbe)}">
-        <span class="kk-chip__dot" aria-hidden="true"></span>
-        <span class="kk-chip__name">${esc(p.kurz)}</span>
-        <span class="kk-chip__zahl">${p.anzahl}</span>
-      </button>`;
-  }).join('')}`;
 }
 
 function initial(name) {
@@ -84,9 +74,9 @@ function posterHtml(e) {
     </span>`;
 }
 
+/** Plattform, Typ und Video-Nr. aus dem Content-Format („Reel · UGC · Video 1“), mit Icon der Plattform. */
 function formatZeile(e) {
-  const text = [e.format?.label, e.label].filter(Boolean).join(' · ');
-  return `<span class="kk-karte__format">${e.format?.icon ? icon(e.format.icon) : ''}<span>${esc(text)}</span></span>`;
+  return `<span class="kk-karte__format">${e.format?.icon ? icon(e.format.icon) : ''}<span>${esc(formatText(e))}</span></span>`;
 }
 
 const titelHtml = (e) => (e.titel
@@ -101,7 +91,8 @@ export function karteHtml(e, dichte = 'karten') {
         ${bubbleHtml(e, 'kk-karte__avatar')}
         <span class="kk-karte__angaben">
           ${titelHtml(e)}
-          <span class="kk-karte__format">${e.format?.icon ? icon(e.format.icon) : ''}<span>${esc(e.creator)}</span></span>
+          <span class="kk-karte__creator">${esc(e.creator)}</span>
+          ${formatZeile(e)}
         </span>
       </span>`;
   }

@@ -28,12 +28,27 @@ const FORMATE = {
   'YouTube Long': { label: 'YouTube', icon: 'play-circle' }
 };
 
-/** Content-Format fürs Etikett: das erste der Liste, sonst das Altfeld Content-Art. */
+/** Content-Format für das Icon: die erste Plattform der Liste (sonst das erste Format), sonst das Altfeld Content-Art. */
 export function formatVon(contentFormat, contentArt) {
-  const erstes = (contentFormat || [])[0];
+  const liste = contentFormat || [];
+  const erstes = liste.find(f => FORMATE[f]) || liste[0];
   if (erstes) return FORMATE[erstes] || { label: erstes, icon: null };
   return contentArt ? { label: contentArt, icon: null } : null;
 }
+
+/**
+ * Alle Content-Formate fürs Etikett: erst die Plattformen kurz (Reel, TikTok), dann der Typ (UGC,
+ * Influencer …), jedes einmal. Ohne Content-Format das Altfeld Content-Art.
+ * @returns {string[]}
+ */
+export function formatTexte(contentFormat, contentArt) {
+  const liste = [...new Set(contentFormat || [])];
+  if (!liste.length) return contentArt ? [contentArt] : [];
+  return [...liste.filter(f => FORMATE[f]).map(f => FORMATE[f].label), ...liste.filter(f => !FORMATE[f])];
+}
+
+/** Zeile „Reel · UGC · Video 1“ unter dem Creator: Plattform, Typ, Video-Nummer. */
+export const formatText = (e) => [...(e.formate || []), e.label].filter(Boolean).join(' · ');
 
 const TRENNER = /^[\s\-–—|:·,/]+/;
 
@@ -53,23 +68,36 @@ export function kurzNamen(namen) {
   return n && kurz.every(Boolean) ? kurz : namen;
 }
 
-function produktionIndex(produktionen) {
+/**
+ * Farbe als Index in PRODUKTION_FARBEN: die Wahl dieser Sitzung (`farben`, null = automatisch), sonst die
+ * gespeicherte (`produktion.farbe`), sonst die der Reihenfolge.
+ */
+function farbIndex(farben, p, i) {
+  const sitzung = farben?.[p.id];
+  const wahl = sitzung === undefined ? p.farbe : sitzung;
+  return Number.isInteger(wahl) && PRODUKTION_FARBEN[wahl] ? wahl : i % PRODUKTION_FARBEN.length;
+}
+
+function produktionIndex(produktionen, farben) {
   const liste = produktionen || [];
   const namen = liste.map(p => p.name || 'Produktion');
   const kurz = kurzNamen(namen);
   return new Map(liste.map((p, i) => [p.id, {
-    id: p.id, name: namen[i], kurz: kurz[i], farbe: PRODUKTION_FARBEN[i % PRODUKTION_FARBEN.length]
+    id: p.id, name: namen[i], kurz: kurz[i], farbe: PRODUKTION_FARBEN[farbIndex(farben, p, i)]
   }]));
 }
 
 /**
  * Die Farben hängen an allen Produktionen der Kampagne, auch wenn `scope` (Umfang im Videos-Tab) nur eine zeigt.
+ * Die gespeicherte Wahl steht an der Produktion (`farbe`, Index in PRODUKTION_FARBEN), `farben` überschreibt sie je
+ * Produktions-ID für die Sitzung (Popover „Produktionen“, null = automatisch).
  * @param {object[]} rows - loadPostingVideos
- * @param {{ produktionen?: Array<{ id: string, name?: string }>, dateien?: Map<string, object>, scope?: object }} ctx
+ * @param {{ produktionen?: Array<{ id: string, name?: string, farbe?: number|null }>, dateien?: Map<string, object>,
+ *   scope?: object, farben?: Record<string, number|null> }} ctx
  * @returns {{ eintraege: object[], produktionen: Array<{ id: string|null, name: string, farbe: object, anzahl: number }> }}
  */
-export function kalenderModell(rows, { produktionen = [], dateien = new Map(), scope = undefined } = {}) {
-  const index = produktionIndex(produktionen);
+export function kalenderModell(rows, { produktionen = [], dateien = new Map(), scope = undefined, farben = null } = {}) {
+  const index = produktionIndex(produktionen, farben);
   const ohne = { id: null, name: OHNE_PRODUKTION, kurz: OHNE_PRODUKTION, farbe: OHNE_FARBE };
   const eintraege = videoEintraege(rows, scope).map((e) => {
     const produktion = index.get(e.produktionId) || ohne;
@@ -77,6 +105,7 @@ export function kalenderModell(rows, { produktionen = [], dateien = new Map(), s
       ...e,
       produktion,
       format: formatVon(e.contentFormat, e.contentArt),
+      formate: formatTexte(e.contentFormat, e.contentArt),
       datei: dateien.get(e.id) || null,
       suche: `${e.suche} ${sucheNormal(produktion.name)}`
     };
