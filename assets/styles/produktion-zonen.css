@@ -5,11 +5,13 @@
    Z3 Tabs 40 px, Linie unten, rechts leer.
    Z4 Werkzeugleiste 32 px unter den Tabs: links Ansicht (Filter, Spalten als Ghost), rechts Ghost und Main, nie ein ⋯.
    Seitenrand 24 px in Z1 bis Z4, der Inhalt darunter läuft randlos.
+   Derselbe Rand gilt im ganzen Kampagnen-Flow: Liste, Ordnerblatt, Kampagne, Produktion (kampagne-seitenrand.css).
    Buttons, ⋯ und Suche in Z1 und Z4 sind SM (28 px).
 --------------------------------------------------------------------------- */
 
-/* Z1 */
-.main-content:has(> .main-wrapper > .kampagne-detail-body) > .main-header {
+/* Z1: hängt an der Route (data-bereich, seitenBereich.js), nicht am Inhalt. Beim Seitenwechsel
+   ist der Inhalt kurz leer oder ein Spinner, die Topbar soll dort nicht auf 16 px springen. */
+.main-content[data-bereich="kampagne"] > .main-header {
   height: 56px;
   padding: 0 var(--space-lg);
 }

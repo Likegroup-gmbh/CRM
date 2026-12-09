@@ -13,6 +13,7 @@ import { unregisterHeaderChatToggle } from './chat/HeaderChatSlot.js';
 import { navMark } from './dev/navTrace.js';
 import { prepareRoute } from './navigation/prepareRoute.js';
 import { activateModule } from './navigation/activateModule.js';
+import { setSeitenBereich } from './navigation/seitenBereich.js';
 export { OptionsManager };
 
 export class ModuleRegistry {
@@ -133,6 +134,7 @@ export class ModuleRegistry {
   async _doNavigate(route, skipPushState = false, { replace = false } = {}) {
     const prepared = await prepareRoute(this, route, skipPushState, { replace });
     if (!prepared.proceed) return prepared.value;
+    setSeitenBereich(prepared.segment);
     return activateModule(this, prepared);
   }
 
@@ -183,6 +185,7 @@ export class ModuleRegistry {
   }
 
   _showDashboard() {
+    setSeitenBereich(null);
     if (this.currentModule && this.currentModule.destroy) {
       this.currentModule.destroy();
       this.currentModule = null;
