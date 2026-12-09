@@ -6,7 +6,7 @@
 import { produktKlick, produktAenderung } from './videoTableProduktAktionen.js';
 import { anzahlKlick, formatAuswahl } from './videoTableFormatAktionen.js';
 import { konzeptKlick, konzeptAenderung } from './videoTableKonzeptAktionen.js';
-import { feedbackTaste } from './videoTableFeedbackAktion.js';
+import { feedbackTaste, feedbackVerlassen } from './videoTableFeedbackAktion.js';
 import { freigabeAenderung } from './videoTableFreigabeAktion.js';
 import { liveLinkAenderung, liveLinkKlick, liveLinkVerlassen } from './videoTableLiveLinkAktion.js';
 
@@ -23,7 +23,9 @@ export function bindKooperationsZellen(t, container, signal) {
   container.addEventListener('keydown', (e) => {
     if (!liveLinkVerlassen(e)) feedbackTaste(t, e);
   }, { signal });
-  container.addEventListener('focusout', liveLinkVerlassen, { signal });
+  container.addEventListener('focusout', (e) => {
+    if (!liveLinkVerlassen(e)) feedbackVerlassen(t, e);
+  }, { signal });
   document.addEventListener('table-select-change', (e) => {
     formatAuswahl(t, container, e);
   }, { signal });
