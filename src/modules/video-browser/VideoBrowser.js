@@ -1,19 +1,18 @@
 // VideoBrowser.js
 // Controller des Videos-Tabs (Produktion → Videos): Spaltenbrowser mit vier Ebenen
 // (Kooperation → Video/Story → Ordner → Datei), Pfadleiste, Detailbereich, Upload-Zone,
-// Kommentare mit Timecode. Weitere Darstellungen: Showcase (Grid der Finalen Versionen) und Kalender
-// (Posting-Daten), umschaltbar über "Ordner | Showcase | Kalender" oben im Tab (videoBrowserView.js).
+// Kommentare mit Timecode. Weitere Darstellungen: Showcase (Grid der Finalen Versionen), Kalender
+// (Posting-Daten) und Übersicht (je Creator), umschaltbar oben im Tab (videoBrowserView.js).
 //
 // Zustand: Auswahl (URL: ?k=&v=&f=&i=), Baum aus videoBrowserLogic.buildTree.
 // Rechte nur über canFeature/Features (videoTeamSicht, mediaUpload, skriptKommentieren).
-// Events, Kommentare, Titel, Aktionen und Uploads liegen in eigenen Modulen (videoBrowser*.js).
+// Events, Kommentare, Titel, Aktionen und Uploads liegen in eigenen Modulen (videoBrowser*.js),
+// Layout und Detailbereich als Mixins (videoBrowserLayout.js, videoBrowserDetailRender.js).
 
 import { renderEmptyState } from '../../core/components/EmptyState.js';
-import { loadVideoBrowserData, saveWiedergabeMessung } from './VideoBrowserAdapter.js';
+import { loadVideoBrowserData } from './VideoBrowserAdapter.js';
 import { createMotion } from './videoBrowserMotion.js';
-import { mountPlayer } from './VideoBrowserPlayer.js';
-import { prefetchLinks, stopWarming, warmNeighbors } from './videoBrowserMedia.js';
-import { prefetchPosters } from '../../core/media/PosterCache.js';
+import { stopWarming } from './videoBrowserMedia.js';
 import { createUploader } from './VideoBrowserUpload.js';
 import {
   EMPTY_SELECTION,
@@ -27,22 +26,15 @@ import {
   validateSelection,
   withAutoItem
 } from './videoBrowserLogic.js';
-import { renderColumns, renderDetail, renderPath } from './videoBrowserRender.js';
-import { finalBarHtml, headHtml, metaHtml } from './videoBrowserRenderItem.js';
-import { tabsHtml } from './videoBrowserRenderTabs.js';
-import { commentsOf } from './videoBrowserRenderComments.js';
+import { renderPath } from './videoBrowserRender.js';
 import { bindEvents } from './videoBrowserEvents.js';
 import { initKoopState, revealKoop, scrollSelectedKoop } from './videoBrowserKoopState.js';
-import { ladeFreieOrdner } from './videoBrowserAblage.js';
-import { highlightComment, syncPinTime } from './videoBrowserComments.js';
-import { syncCaptionClamp } from './videoBrowserCaption.js';
-import { defaultTab, setDetailTab } from './videoBrowserTabs.js';
-import { closeTagField, refreshTagField } from './videoBrowserTagField.js';
-import { formatTime } from '../../core/media/mediaPlayerIcons.js';
+import { defaultTab } from './videoBrowserTabs.js';
 import { currentUploads, uploadChanged, uploadSettled, uploadsAdded } from './videoBrowserUploadState.js';
 import { bindLiveUpdates } from './videoBrowserLive.js';
 import { rohZuruecksetzen } from './videoBrowserRoh.js';
-import { sucheOrdner } from './videoBrowserSucheAnsicht.js';
+import { installLayout } from './videoBrowserLayout.js';
+import { installDetailRender } from './videoBrowserDetailRender.js';
 import {
   destroyView,
   initView,
@@ -54,9 +46,6 @@ import {
   viewToolbarHtml,
   writeUrl
 } from './videoBrowserView.js';
-
-/** Spätestens dann werden die Nachbarn vorgewärmt, auch wenn das aktive Video noch lädt. */
-const WARM_GATE_MS = 4000;
 
 export function clearVideoBrowserUrl() {
   writeUrl(EMPTY_SELECTION);
@@ -218,19 +207,6 @@ class VideoBrowser {
     this.detailInner = this.root.querySelector('[data-vb-detail-inner]');
   }
 
-  _fit() {
-    // Höhe kommt aus dem Flex-Layout (video-browser.css). Hier nur die
-    // Pfadleiste, die von der Spaltenbreite abhängt.
-    const apply = () => {
-      if (this.destroyed || !this.root?.isConnected) return;
-      this._syncLayout();
-    };
-    apply();
-    window.addEventListener('resize', apply);
-    this.cleanups.push(() => window.removeEventListener('resize', apply));
-    document.fonts?.ready?.then(apply);
-  }
-
   _ctx() {
     const resolved = resolveSelection(this.tree, this.sel);
     return {
@@ -292,197 +268,6 @@ class VideoBrowser {
     this._renderColumns(ctx);
   }
 
-  /**
-   * Medien vorbereiten, bevor geklickt wird: Links der Dateien im offenen Ordner und der
-   * Ordner mit nur einer Datei (werden beim Öffnen automatisch gewählt). Die Nachbarn der
-   * gewählten Datei werden erst vorgewärmt, wenn das aktive Video durchspielbar ist (oder
-   * nach WARM_GATE_MS), damit sie ihm keine Bandbreite wegnehmen.
-   */
-  _prefetchMedia(ctx) {
-    clearTimeout(this._warmTimer);
-    const gen = this._warmGen = (this._warmGen || 0) + 1;
-    const { row, folder, item } = ctx.resolved;
-    const candidates = [...(folder?.items || [])];
-    for (const f of row?.folders || []) {
-      if (f.kind !== 'raw' && f.items.length === 1) candidates.push(f.items[0]);
-    }
-    prefetchLinks(candidates);
-    prefetchPosters(candidates);
-    if (!folder || !item) return;
-    const i = folder.items.findIndex(x => x.id === item.id);
-    const neighbors = [folder.items[i - 1], folder.items[i + 1]].filter(Boolean);
-    if (!neighbors.length) return;
-    const fallback = new Promise((resolve) => { this._warmTimer = setTimeout(resolve, WARM_GATE_MS); });
-    Promise.race([this.player?.whenReady?.() || Promise.resolve(), fallback]).then(() => {
-      if (!this.destroyed && gen === this._warmGen) warmNeighbors(neighbors);
-    });
-  }
-
-  /**
-   * Die Pfadleiste zeigt dasselbe wie die Spaltenköpfe. Sie erscheint nur, wenn die Spalten
-   * horizontal scrollen (dann ist der Anfang nicht mehr zu sehen).
-   */
-  _syncLayout() {
-    if (!this.root) return;
-    // Im Showcase und im Kalender sind Pfadleiste und Spalten ausgeblendet (Breite 0): nichts messen.
-    // Im Kalender übernimmt die Liste links (nur Team) die Rolle der ersten Spalte.
-    if (this.view !== 'ordner') {
-      this.root.classList.remove('vb--path');
-      return;
-    }
-    // offsetWidth statt scrollWidth: Einblend-Animationen verschieben Spalten per transform.
-    const scrolls = !!this.colsEl
-      && [...this.colsEl.children].reduce((sum, col) => sum + col.offsetWidth, 0) > this.colsEl.clientWidth + 1;
-    this.root.classList.toggle('vb--path', scrolls);
-    this._syncKoopSegment();
-  }
-
-  /** Indikator des Umschalters Creator | Linie auf den aktiven Wert setzen (nach Render und Resize). */
-  _syncKoopSegment() {
-    const seg = this.colsEl?.querySelector('[data-vb-seg="koopgruppe"]');
-    if (seg) this.motion?.tabIndicator(seg, { animate: false });
-  }
-
-  _renderColumns(ctx, { fromDepth = null } = {}) {
-    const scrolls = new Map([...this.colsEl.querySelectorAll('.vb-col')].map(c => [c.dataset.depth, c.querySelector('[data-vb-body]')?.scrollTop || 0]));
-    const badgesBefore = new Map([...this.colsEl.querySelectorAll('[data-badge-key]')].map(b => [b.dataset.badgeKey, b.textContent]));
-    // Gruppenköpfe haben keine Auswahl, an der _applyFocus den Fokus wiederfinden könnte
-    const focusedHead = document.activeElement?.closest?.('[data-vb-koopgroup]')?.dataset.vbKoopgroup;
-
-    this.colsEl.innerHTML = renderColumns(ctx).join('');
-    sucheOrdner(this);
-    this._syncKoopSegment();
-    if (focusedHead) this.colsEl.querySelector(`[data-vb-koopgroup="${cssEscape(focusedHead)}"]`)?.focus({ preventScroll: true });
-    const cols = [...this.colsEl.querySelectorAll('.vb-col')];
-    cols.forEach((col) => {
-      const body = col.querySelector('[data-vb-body]');
-      if (body) body.scrollTop = scrolls.get(col.dataset.depth) || 0;
-    });
-
-    if (fromDepth !== null) {
-      this.motion.columnsIn(cols, { fromDepth, scroller: this.colsEl });
-    } else {
-      // A11: Zähler, die sich ändern
-      this.colsEl.querySelectorAll('[data-badge-key]').forEach((b) => {
-        const was = badgesBefore.get(b.dataset.badgeKey);
-        if (was !== undefined && was !== b.textContent) this.motion.badgeBump(b);
-      });
-    }
-  }
-
-  /** Stimmt die Datei im Detail mit der Auswahl überein (und läuft der Player), reicht ein Teil-Render. */
-  _canPatch(ctx) {
-    const { item } = ctx.resolved;
-    return !!item && this._shownKey === item.id
-      && !!this.detailInner.querySelector('[data-vb-region="head"]');
-  }
-
-  _renderDetail(ctx, { animate = false } = {}) {
-    this._destroyPlayer();
-    this._closeTagField();
-    this.renaming = null;
-    this.renamingFile = null;
-    this.captionEdit = null;
-    this.detailInner.innerHTML = renderDetail(ctx);
-    syncCaptionClamp(this);
-    void ladeFreieOrdner(this);
-
-    const host = this.detailInner.querySelector('[data-vb-player-host]');
-    const { row, item } = ctx.resolved;
-    this._shownKey = item?.id || null;
-    if (host && item) {
-      const comments = commentsOf(row, item);
-      this._lastTime = 0;
-      this.player = mountPlayer(host, {
-        item,
-        ratio: item.ratio,
-        comments,
-        motion: this.motion,
-        onTime: (sec) => { this._lastTime = sec; syncPinTime(this, sec, item.id); },
-        onMarker: (commentId) => {
-          // Ein Klick auf einen Marker zeigt den Kommentar: erst in den Tab, dann hervorheben
-          setDetailTab(this, 'kommentare');
-          highlightComment(this, commentId);
-        },
-        onMessung: (messung) => saveWiedergabeMessung(messung, { team: this.team })
-      });
-      this._fillDuration();
-    }
-
-    if (animate) this.motion.detailIn(this.detailEl);
-  }
-
-  /**
-   * Teil-Render: Kopf (ohne laufende Titelbearbeitung), Final-Leiste und Tabs werden ersetzt.
-   * Die Vorschau bleibt unberührt, die Wiedergabe läuft weiter. Ein Textfeld mit Fokus im Tab
-   * (Kommentar, Dateiname) wird nicht überschrieben.
-   */
-  _patchDetail(ctx) {
-    const inner = this.detailInner;
-    const { row, item } = ctx.resolved;
-    const swap = (name, html) => {
-      const el = inner.querySelector(`[data-vb-region="${name}"]`);
-      if (el) el.innerHTML = html;
-      return el;
-    };
-
-    if (this.renaming) swap('meta', metaHtml(ctx));
-    else swap('head', headHtml(ctx));
-
-    // Der Fokus bleibt auf dem Schalter, auch wenn sein Element neu entsteht
-    const finalBefore = inner.querySelector('[data-vb-final-toggle]')?.getAttribute('aria-pressed');
-    const finalRegion = inner.querySelector('[data-vb-region="final"]');
-    const hadFocus = !!finalRegion && finalRegion.contains(document.activeElement);
-    swap('final', finalBarHtml(ctx));
-    const finalToggle = inner.querySelector('[data-vb-final-toggle]');
-    if (hadFocus && finalToggle) finalToggle.focus({ preventScroll: true });
-    if (finalToggle && finalBefore != null && finalBefore !== finalToggle.getAttribute('aria-pressed')) {
-      this.motion.starPop(finalToggle.querySelector('[data-vb-final-star]'));
-    }
-
-    const active = document.activeElement;
-    const typing = !!active && inner.contains(active) && /^(INPUT|TEXTAREA)$/.test(active.tagName)
-      && !!active.closest('[data-vb-region="tabs"]');
-    const tabs = inner.querySelector('[data-vb-region="tabs"]');
-    if (tabs && typing) {
-      const count = tabs.querySelector('[data-vb-tab-count]');
-      if (count) count.textContent = String(commentsOf(row, item).length);
-    } else if (tabs) {
-      this._closeTagField();
-      tabs.innerHTML = tabsHtml(ctx);
-      syncCaptionClamp(this);
-      syncPinTime(this, this._lastTime, item.id);
-      this._fillDuration();
-    }
-    this.player?.setMarkers?.(commentsOf(row, item));
-  }
-
-  /** Dauer aus dem Player in die Eigenschaftszeile schreiben, sobald die Datei sie kennt. */
-  _fillDuration() {
-    const fill = () => {
-      if (this.destroyed) return;
-      const dur = this.player?.getDuration?.();
-      const el = this.detailInner?.querySelector('[data-vb-prop-duration]');
-      if (el && dur > 0) el.textContent = formatTime(dur);
-    };
-    fill();
-    this.player?.whenReady?.().then(fill);
-  }
-
-  _closeTagField() {
-    closeTagField(this, { focus: false });
-  }
-
-  /** Chips und Auswahlliste des Tag-Feldes nach einer Änderung angleichen (ruft videoBrowserTags.js). */
-  _refreshTagField() {
-    refreshTagField(this);
-  }
-
-  _destroyPlayer() {
-    this.player?.destroy();
-    this.player = null;
-  }
-
   /* ---- Auswahl ---- */
 
   _setSel(sel) {
@@ -531,6 +316,9 @@ class VideoBrowser {
     el?.focus({ preventScroll: true });
   }
 }
+
+installLayout(VideoBrowser.prototype);
+installDetailRender(VideoBrowser.prototype);
 
 /* ------------------------------------------------------------------ */
 /* Anbindung an die Produktions-Detailseite                            */

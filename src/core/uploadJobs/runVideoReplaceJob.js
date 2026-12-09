@@ -3,7 +3,7 @@
 // Die alte SharePoint-Datei räumt der Server ab (ersetzen im Ziel-Request). Altbestand
 // außerhalb von SharePoint bleibt liegen, die Zeile zeigt danach auf die neue Datei.
 
-import { buildVersionedFileName } from '../VideoUploadUtils.js';
+import { uploadFileName } from '../VideoUploadUtils.js';
 import { ablageZielHolen, hochladenNachSharePoint, sharePointAssetFelder, uploadVerwerfen } from '../ablage/ablageUpload.js';
 import { trackUploadProgress } from './uploadFortschritt.js';
 import { titelAusDateiname } from './runVideoUploadJob.js';
@@ -17,15 +17,7 @@ export async function runVideoReplaceJob(ctx) {
   if (!file) throw new Error('file fehlt');
   if (!assetId) throw new Error('assetId fehlt');
 
-  const ext = file.name.split('.').pop() || 'mp4';
-  const fileName = buildVersionedFileName(
-    metadaten?.creatorName || '',
-    metadaten?.unternehmen || '',
-    metadaten?.kampagne || '',
-    metadaten?.videoPosition || 1,
-    versionNumber,
-    ext
-  );
+  const fileName = uploadFileName(file.name) || `video.${file.name.split('.').pop() || 'mp4'}`;
 
   updateItem(item.id, { status: 'uploading', loaded: 0, total: file.size });
 

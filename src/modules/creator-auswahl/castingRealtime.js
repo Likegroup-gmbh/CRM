@@ -6,6 +6,7 @@
 import { hasUnsavedTextEdit, rememberTextBaseline } from '../../core/table/textFieldBaseline.js';
 import { plattformenDerEintraege } from './sourcingSpaltenSichtbarkeit.js';
 import { getSourcingTabForItem } from './sourcingTabs.js';
+import { subscribeAnfrageStand } from '../creator-anfrage/creatorAnfrageIndikator.js';
 import { FORMATE, STORY_ZAHL_FELDER } from './castingFormate.js';
 
 const IGNORED_KEYS = new Set(['updated_at']);
@@ -104,7 +105,10 @@ export function rerenderUnlessTyping(detail) {
   return true;
 }
 
-/** Live-Abo der Casting-Zeilen und eigenen Spaltenwerte; liefert die Abmelde-Funktion. */
+/**
+ * Abo der Einträge, eigenen Spalten und Creator-Anfragen eines Castings.
+ * @returns {() => void} Cleanup
+ */
 export function subscribeCastingRealtime(detail, { loadItems } = {}) {
   if (!window.supabase?.channel || !detail.listeId) return () => {};
   const listeId = detail.listeId;
@@ -129,9 +133,11 @@ export function subscribeCastingRealtime(detail, { loadItems } = {}) {
     root: () => detail._getRoot(),
     onRerender: () => rerenderUnlessTyping(detail)
   });
+  const releaseAnfrage = subscribeAnfrageStand(detail, () => rerenderUnlessTyping(detail));
   return () => {
     window.supabase.removeChannel(channel);
     releaseValues();
+    releaseAnfrage();
   };
 }
 

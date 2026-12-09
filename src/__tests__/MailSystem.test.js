@@ -333,7 +333,7 @@ describe('Farben', () => {
 describe('Netlify-Brücke', () => {
   it('liefert dieselben Templates wie die Edge Functions', () => {
     const bruecke = require('../../netlify/functions/_shared/mail-system.js');
-    for (const name of ['einladungMail', 'einreichungMail', 'teilenMail', 'creatorUploadMail', 'anschreibenMail', 'managementAnfrageMail', 'authMail']) {
+    for (const name of ['einladungMail', 'einreichungMail', 'teilenMail', 'creatorUploadMail', 'anschreibenMail', 'managementAnfrageMail', 'creatorAnfrageMail', 'anfrageAntwortHinweisMail', 'authMail']) {
       expect(typeof bruecke[name]).toBe('function');
     }
     const eingabe = { betreff: 'B', textHtml: '<p>X</p>', basisUrl: BASIS };

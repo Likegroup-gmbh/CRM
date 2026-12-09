@@ -130,15 +130,26 @@ export function koopGroupToSearch(search, mode) {
   return qs ? `?${qs}` : '';
 }
 
-/* Ansicht: ?ansicht=showcase|ordner|kalender. Ohne Wert öffnet ein Link auf eine Datei (k) den Ordner, sonst der Showcase. */
+/* Ansicht: ?ansicht=showcase|ordner|kalender|uebersicht. Ohne Wert öffnet ein Link auf eine Datei (k) den
+   Ordner, sonst die zuletzt genutzte Ansicht (`gemerkt`) oder der Showcase. */
 
-const ANSICHTEN = ['showcase', 'ordner', 'kalender'];
+export const ANSICHTEN = ['showcase', 'ordner', 'kalender', 'uebersicht'];
 
-export function ansichtFromSearch(search) {
+export function ansichtFromSearch(search, gemerkt = null) {
   const params = new URLSearchParams(search || '');
   const ansicht = params.get('ansicht');
   if (ANSICHTEN.includes(ansicht)) return ansicht;
-  return params.get('k') ? 'ordner' : 'showcase';
+  if (params.get('k')) return 'ordner';
+  return ANSICHTEN.includes(gemerkt) ? gemerkt : 'showcase';
+}
+
+/** Läuft nach `ordnerToSearch`: `ansicht=uebersicht` steht drin, solange die Übersicht offen ist. */
+export function uebersichtToSearch(search, on) {
+  const params = new URLSearchParams(search || '');
+  if (params.get('ansicht') === 'uebersicht') params.delete('ansicht');
+  if (on) params.set('ansicht', 'uebersicht');
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
 }
 
 /** Läuft nach `kalenderToSearch`: `ansicht=ordner` steht drin, solange der Ordner offen ist. */

@@ -101,10 +101,13 @@ export function renderCreatorVideosTable(detail) {
     const sanitize = (v) => window.validatorSystem.sanitizeHtml(v);
     const videoDisplayName = row.videoName || row.videoTitel;
     const videoHtml = row.videoLink
-      ? `<a href="${sanitize(row.videoLink)}" target="_blank" rel="noopener noreferrer" class="table-link">
-           ${sanitize(videoDisplayName)}
-           ${icon('external-link', { className: 'icon-14' })}
-         </a>`
+      ? renderVerknuepfungPill({
+        kind: 'video',
+        labelHtml: sanitize(videoDisplayName),
+        href: row.videoLink,
+        attrs: 'target="_blank" rel="noopener noreferrer"',
+        trailingHtml: icon('external-link', { className: 'verknuepfung-pill__icon' })
+      })
       : (videoDisplayName && videoDisplayName !== '-' ? sanitize(videoDisplayName) : '-');
     
     const creatorLinkHtml = isKunde

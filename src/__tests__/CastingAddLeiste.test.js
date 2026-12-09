@@ -32,11 +32,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Button „Creator hinzufügen“ in der Werkzeugleiste', () => {
-  it('steht im Flow als Main mit Plus und ist bei offener Leiste deaktiviert', () => {
+  it('steht im Flow als Main mit Plus nach Creator anschreiben und ist bei offener Leiste deaktiviert', () => {
     const knoepfe = [...parse(renderCastingActions(flow)).querySelectorAll('button')];
     const hinzufuegen = knoepfe.find(b => text(b) === 'Creator hinzufügen');
 
-    expect(knoepfe.map(text)).toEqual(['Creator hinzufügen']);
+    expect(knoepfe.map(text)).toEqual(['Creator anschreiben', 'Creator hinzufügen']);
     expect(hinzufuegen.id).toBe(ADD_LEISTE_BUTTON_ID);
     expect(hinzufuegen.className).toBe('mdc-btn mdc-btn--disabled');
     expect(hinzufuegen.querySelector('use').getAttribute('href')).toBe('#crm-icon-hinzufuegen');

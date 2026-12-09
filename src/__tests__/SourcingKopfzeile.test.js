@@ -66,7 +66,7 @@ describe('Sourcing – Kopfzeile der Detailtabelle', () => {
     expect(name.closest('.add-item-actions-left')).not.toBeNull();
   });
 
-  it('Suche, dann Vorschlag | Overflow; Kunden sehen nur die Suche', () => {
+  it('Suche, dann Vorschlag | Creator anschreiben (primär) | Overflow; Kunden sehen nur die Suche', () => {
     const doc = kopf();
     const rechts = doc.querySelector('.add-item-actions-right');
     const kinder = Array.from(rechts.children);
@@ -74,9 +74,11 @@ describe('Sourcing – Kopfzeile der Detailtabelle', () => {
     expect(doc.querySelector('#btn-open-add-drawer')).toBeNull();
     expect(kinder[0].querySelector('#sourcing-item-search-input')).not.toBeNull();
     expect(kinder[1].id).toBe('casting-vorschlag-block');
-    expect(doc.querySelector('#btn-creator-anfrage')).toBeNull();
-    expect(kinder[2].classList.contains('toolbar-menu')).toBe(true);
-    expect(kinder[2].querySelector('#btn-management-anfrage')).not.toBeNull();
+    expect(kinder[2].id).toBe('btn-creator-anfrage');
+    expect(kinder[2].textContent).toContain('Creator anschreiben');
+    expect(kinder[2].classList.contains('mdc-btn--secondary')).toBe(false);
+    expect(kinder[3].classList.contains('toolbar-menu')).toBe(true);
+    expect(kinder[3].querySelector('#btn-management-anfrage')).not.toBeNull();
 
     const kundenDoc = kopf({ isKunde: true, canCreate: false });
     expect(kundenDoc.querySelector('#sourcing-item-search-input')).not.toBeNull();
@@ -96,7 +98,7 @@ describe('Sourcing – Kopfzeile der Detailtabelle', () => {
     expect(ansicht.querySelector('#filter-toggle')).not.toBeNull();
     expect(ansicht.querySelector('#btn-creator-anfrage')).toBeNull();
     expect(aktionen.querySelector('#sourcing-item-search-input')).toBeNull();
-    expect(aktionen.querySelector('#casting-vorschlag-block')).not.toBeNull();
+    expect(aktionen.querySelector('#btn-creator-anfrage')).not.toBeNull();
     expect(aktionen.querySelector('.toolbar-menu')).toBeNull();
     expect(menu.querySelector('#btn-sourcing-toolbar-menu use').getAttribute('href')).toBe('#crm-icon-ellipsis-horizontal');
     expect(renderCastingMenu({ canCreate: false })).toBe('');

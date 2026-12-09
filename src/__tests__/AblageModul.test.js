@@ -34,6 +34,14 @@ describe('pfad: eine Namensregel', () => {
     expect(pfad.dateiname('C:\\fake\\clip?.mov')).toBe('clip-.mov');
   });
 
+  it('Dateiname: falsch dekodiertes UTF-8 repariert, C1-Steuerzeichen raus', () => {
+    expect(pfad.dateiname('Rechnungsnr. 2026-790 \u00e2\u0080\u0093 LikeGroup GmbH.pdf')).toBe('Rechnungsnr. 2026-790 – LikeGroup GmbH.pdf');
+    expect(pfad.dateiname('Nr. 790 a\u0302\u0080\u0093 LikeGroup.pdf')).toBe('Nr. 790 – LikeGroup.pdf');
+    expect(pfad.dateiname('\u00c3\u009cber_Adobe.pdf')).toBe('Über_Adobe.pdf');
+    expect(pfad.dateiname('Kaputt \u0093 mit € .pdf')).toBe('Kaputt mit €.pdf');
+    expect(pfad.dateiname('Café Ã la carte.pdf')).toBe('Café Ã la carte.pdf');
+  });
+
   it('Zaehler "(2)" vor der Endung bzw. am Ende', () => {
     expect(pfad.mitZaehler('Lisa', 1)).toBe('Lisa');
     expect(pfad.mitZaehler('Lisa', 2)).toBe('Lisa (2)');

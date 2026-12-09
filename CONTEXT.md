@@ -283,6 +283,10 @@ _Avoid_: Untertabelle, Lane
 Ein Casting schickt einem Ansprechpartner eines Managements eine eigene Mail mit eigenem Link, ohne Anhang. Über den Link schlägt diese Person Creator vor. Zwei Personen desselben Managements bekommen zwei Links und sehen die Vorschläge der anderen nicht.
 _Avoid_: Briefing-Anschreiben, Selbst-Bewerbung
 
+**Creator-Anfrage**:
+Ein Casting fragt Casting-Einträge per Mail an, ob die Creator für die Kampagne Interesse haben (ADR 0086). Hat der Creator ein aktives Management, geht die Mail an das Management, gebündelt für alle seine Creator im Casting; sonst an den Creator, notfalls an die Mail am Eintrag. Jede Mail hat einen eigenen Link: Dort antwortet der Empfänger je Creator mit Interesse oder Kein Interesse. Die Anfrage setzt den Status Angefragt, Interesse setzt In Verhandlung, Kein Interesse setzt Abgesagt. Nachfassen ist eine zweite Creator-Anfrage an dieselbe Adresse.
+_Avoid_: Anschreiben, Management-Anfrage, Kontaktieren
+
 **Bewerbung**:
 Ein Creator-Vorschlag über eine Management-Anfrage: Vorname, Nachname und mindestens ein Profil-Link. Liegt im Reiter Bewerbung und ist für den Kunden unsichtbar, auch unter Alle. Aufnehmen macht daraus einen Casting-Eintrag mit Status Offen, ohne Creator-Datensatz. Verwerfen entfernt sie. Dieselbe Person von zwei Managements bleibt zweimal liegen, bis das Team eine aufnimmt.
 _Avoid_: Casting-Vorschlag, Casting-Eintrag, Selbst-Bewerbung
@@ -597,7 +601,7 @@ _Avoid_: Platzhalter (das ist die Kooperation ohne Creator), Slot, leeres Video
 Eine Überarbeitungsrunde desselben Kooperationsvideos (`version_number`, max 3).
 Steht im Dateinamen als `v1`/`v2`/`v3` hinter der Video-Nr.
 Alle Dateien (Videos und Bilder) liegen flach im Ordner, ohne Varianten-Ordner (A/B/C). Der Typ kommt aus der Dateiendung, auch bei Ablage im Finder bzw. SharePoint. Der Name ist der Dateiname (Titel).
-In SharePoint liegt eine Runde als `Daten/<Firma>/Medien/…/<Kampagne>/[<Produktion>/]<Kooperation>/Videos/Video_N/Feedbackschleife_K` (bzw. `Finale_Version`) und enthält alles, was der Creator in dieser Runde liefert: Videos und Bilder flach, Stories im Unterordner `Story_K` (ADR 0065). Neben `Medien/` liegen je Unternehmen `Verträge/` (ADR 0067), `Rechnungen/` und `Aufträge/` (ADR 0068). Es gibt keine eigenen Ordner `Storys/` oder `Bilder/` mehr. Bekannte Abweichung: der Altbestand in Dropbox behält seine alte Struktur.
+In SharePoint liegt eine Runde als `Daten/<Firma>/Medien/…/<Kampagne>/[<Produktion>/]<Kooperation>/Videos/Video_N/Feedbackschleife_K` (bzw. `Finale_Version`) und enthält alles, was der Creator in dieser Runde liefert: Videos und Bilder flach, Stories im Unterordner `Story_K` (ADR 0065). Neben `Medien/` liegen je Unternehmen `Verträge/` (ADR 0067), `Rechnungen/` und `Aufträge/` (ADR 0068). Es gibt keine eigenen Ordner `Storys/` oder `Bilder/` mehr. Bekannte Abweichung: Altbestand, der noch nicht umgezogen ist (ADR 0085), liegt weiter in Dropbox in seiner alten Struktur.
 _Avoid_: Version (alleinstehend), Revision
 
 **Story**:
@@ -686,7 +690,7 @@ Eine Upload-Spalte (Typ Datei-Upload) legt ihre Dateien in SharePoint unter `<Ko
 _Avoid_: Custom Column (in der UI)
 
 **Altbestand (Ablage)**:
-Datei-Zeile, deren Datei nicht in SharePoint liegt (`ablage = 'dropbox'`): alte Uploads, Dokumente und Spalten-Dateien aus Dropbox oder externe Links. Öffnet nur als Link in einem neuen Tab, spielt nicht im Player, hat kein Poster und lässt sich weder verschieben noch umbenennen. Löschen entfernt nur die Zeile. Mit dem Ende des Dropbox-Kontos sind die Links tot (ADR 0082).
+Datei-Zeile, deren Datei nicht in SharePoint liegt (`ablage = 'dropbox'`): alte Uploads, Dokumente und Spalten-Dateien aus Dropbox oder externe Links. Öffnet nur als Link in einem neuen Tab, spielt nicht im Player, hat kein Poster und lässt sich weder verschieben noch umbenennen. Löschen entfernt nur die Zeile. Mit dem Ende des Dropbox-Kontos sind die Links tot (ADR 0082). `scripts/medienablage/altbestand-umziehen.mjs` zieht den Altbestand an seinen fachlichen Ort in SharePoint (Spalten-Dateien nach `<Kooperation>/<Spaltenname>/`) und stellt die Zeile um. Waisen ohne Kooperation, Video oder Bezug bleiben Link (ADR 0085).
 Nicht die Altbestand-Linie (übernommene V1-Linie ohne Briefing).
 _Avoid_: Dropbox-Asset, Legacy, externer Link (alleinstehend)
 

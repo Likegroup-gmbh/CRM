@@ -7,6 +7,8 @@ import {
   videoSelect,
   CREATOR_SELECT,
   VERSAND_SELECT,
+  VIDEO_SHAREPOINT_SELECT,
+  mitSharePointLinks,
   loadVideoFeedbackComments,
   loadStillFeedbackComments,
   loadZeitkommentare
@@ -58,7 +60,7 @@ async function loadBaseQueries(t, koopIds, creatorIds) {
   t._startPerformanceTracking('Query: kooperation_versand');
 
   const sb = window.supabase;
-  const [videosResult, creatorsResult, vertraegeResult, versandResult, statusResult, tagsResult] = await Promise.allSettled([
+  const [videosResult, creatorsResult, vertraegeResult, versandResult, statusResult, tagsResult, linkResult] = await Promise.allSettled([
     batchInQuery(sb.from('kooperation_videos'), videoSelect(t.isKundeRole()), 'kooperation_id', koopIds,
       q => q.order('position', { ascending: true })),
     batchInQuery(sb.from('creator'), CREATOR_SELECT, 'id', creatorIds),
@@ -67,7 +69,8 @@ async function loadBaseQueries(t, koopIds, creatorIds) {
     sb.from('kampagne_status')
       .select('id, name, sort_order')
       .order('sort_order', { ascending: true }),
-    batchInQuery(sb.from('kooperation_tags'), 'kooperation_id, tag_id, kooperation_tag_typen(id, name)', 'kooperation_id', koopIds)
+    batchInQuery(sb.from('kooperation_tags'), 'kooperation_id, tag_id, kooperation_tag_typen(id, name)', 'kooperation_id', koopIds),
+    batchInQuery(sb.from('kooperation_videos'), VIDEO_SHAREPOINT_SELECT, 'kooperation_id', koopIds)
   ]);
 
   t._endPerformanceTracking('Query: kooperation_videos', videosResult.status === 'fulfilled', videosResult.reason);
@@ -77,7 +80,7 @@ async function loadBaseQueries(t, koopIds, creatorIds) {
   const dataOf = (result) => result.status === 'fulfilled' ? (result.value.data || []) : [];
   t.statusOptions = dataOf(statusResult);
   return {
-    allVideos: dataOf(videosResult),
+    allVideos: mitSharePointLinks(dataOf(videosResult), dataOf(linkResult)),
     creators: dataOf(creatorsResult),
     vertraege: dataOf(vertraegeResult),
     versandInfos: dataOf(versandResult),

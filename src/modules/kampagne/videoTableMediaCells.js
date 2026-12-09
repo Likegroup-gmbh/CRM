@@ -13,6 +13,7 @@ import {
   renderVerknuepfenPill
 } from '../../core/ui/verknuepfungPill.js';
 import { escapeHtml } from './videoTableFieldCells.js';
+import { escapeHtml as escAttr } from '../../core/format.js';
 import { skriptFlowUrlSync } from '../skripte/skriptFlowZiel.js';
 const PLAY_ICON = `${icon('play-circle')}`;
 const FOLDER_ICON = `${icon('folder-open')}`;
@@ -21,6 +22,10 @@ const BILDER_ICON = `${icon('photo')}`;
 const GEAR_ICON = `${icon('cog')}`;
 const UPLOAD_ICON = `${icon('upload')}`;
 const UPLOAD_BTN = 'mdc-btn mdc-btn--secondary mdc-btn--sm video-upload-btn';
+const SP_LINK_ICON = `${icon('link')}`;
+const SP_TEILEN_ICON = `${icon('share-nodes')}`;
+const SP_OEFFNEN_ICON = `${icon('arrow-top-right-on-square')}`;
+const SP_ENTFERNEN_ICON = `${icon('x-mark')}`;
 
 /** Namen in Konzept-, Skript- und Produkt-Pills werden ab hier mit „…“ gekürzt. */
 export const ZELLEN_PILL_ZEICHEN = 28;
@@ -69,6 +74,25 @@ export function renderSkriptCell(koop, video, table = null) {
   return `<span class="no-strategie-hint">Noch kein Skript verknüpft</span>`;
 }
 
+/**
+ * Von Hand hinterlegter SharePoint-Link (nur Team). Ohne Link: ein Klick übernimmt ihn aus der
+ * Zwischenablage. Mit Link: Kunden-Link kopieren, in SharePoint öffnen, entfernen.
+ */
+export function sharePointLinkHtml(video) {
+  const id = escAttr(video.id);
+  if (video._spBusy) {
+    return `<span class="media-pill-btn sp-link-btn is-busy" aria-busy="true" title="SharePoint-Link wird geprüft…">${SP_LINK_ICON}</span>`;
+  }
+  if (!video.sharepoint_link) {
+    return `<button type="button" class="media-pill-btn sp-link-btn" data-action="sp-link-einfuegen" data-video-id="${id}" title="SharePoint-Link hinterlegen: Link kopieren und hier klicken (oder Zeile anklicken und einfügen)" aria-label="SharePoint-Link hinterlegen">${SP_LINK_ICON}</button>`;
+  }
+  return `<span class="sp-link-pill" data-video-id="${id}">`
+    + `<button type="button" class="media-pill-btn sp-link-btn sp-link-btn--gesetzt" data-action="sp-link-teilen" data-video-id="${id}" title="Kunden-Link kopieren (1 Jahr, ohne Anmeldung)" aria-label="Kunden-Link kopieren">${SP_TEILEN_ICON}</button>`
+    + `<a class="media-pill-btn" href="${escAttr(video.sharepoint_link)}" target="_blank" rel="noopener noreferrer" title="In SharePoint öffnen" aria-label="In SharePoint öffnen">${SP_OEFFNEN_ICON}</a>`
+    + `<button type="button" class="media-pill-btn sp-link-entfernen" data-action="sp-link-entfernen" data-video-id="${id}" title="SharePoint-Link entfernen" aria-label="SharePoint-Link entfernen">${SP_ENTFERNEN_ICON}</button>`
+    + '</span>';
+}
+
 export function renderContentCell(koop, video) {
   const canUpload = window.canFeature?.('mediaUpload') ?? false;
   const folderUrl = video.folder_url;
@@ -90,6 +114,8 @@ export function renderContentCell(koop, video) {
   if (hasStorys) {
     buttons.push(`<button type="button" class="media-pill-btn media-action-btn" data-action="view-storys" data-video-id="${video.id}" data-kooperation-id="${koop.id}" title="Storys ansehen">${STORYS_ICON}</button>`);
   }
+
+  if (canUpload) buttons.push(sharePointLinkHtml(video));
 
   if (canUpload) {
     if (hasContent) {

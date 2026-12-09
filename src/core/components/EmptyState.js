@@ -16,6 +16,9 @@
 //                Buttons tragen data-empty-action; Klicks via bindEmptyStateActions delegieren.
 //   actionsHtml: Alternativ fertiges HTML (nicht escaped!)
 //   size:        'small' fuer Sidebar-/Drawer-Kontexte
+//   sectionTitle: setzt die Tab-Kopfzeile (renderSectionHeader) ueber den Leerzustand,
+//                damit die Linie unter dem Kopf auch ohne Tabelle durchgeht
+//                (nur renderEmptyState; createEmptyState liefert nur das erste Element)
 //
 // Performance: Render-Ergebnisse sind gecacht (LRU), Icons leben in einem
 // einmalig injizierten SVG-Sprite (<use>), createEmptyState klont geparste
@@ -116,9 +119,10 @@ function renderActions(actions, actionsHtml) {
 }
 
 function buildEmptyStateHtml(state) {
-  const { icon, title, text, actions, actionsHtml, size } = state;
+  const { icon, title, text, actions, actionsHtml, size, sectionTitle } = state;
   const cls = size === 'small' ? 'empty-state empty-state-small' : 'empty-state';
   return `
+    ${sectionTitle ? renderSectionHeader({ title: sectionTitle }) : ''}
     <div class="${cls}">
       ${renderIcon(icon)}
       ${title ? `<h3>${escHtml(title)}</h3>` : ''}
@@ -170,6 +174,7 @@ function cacheSet(key, value) {
  * @param {Array<{label: string, action: string, variant?: 'primary'|'secondary'}>} [state.actions]
  * @param {string} [state.actionsHtml] - Alternativ: fertiges HTML (nicht escaped!)
  * @param {string} [state.size] - 'small' fuer kompakte Darstellung
+ * @param {string} [state.sectionTitle] - Tab-Kopfzeile ueber dem Leerzustand
  * @returns {string} HTML
  */
 export function renderEmptyState(state = {}) {

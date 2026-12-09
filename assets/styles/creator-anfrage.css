@@ -1,0 +1,330 @@
+/* ============================================================
+   Creator-Anfrage (Drawer "Creator anschreiben" + Indikator)
+   Drawer-Shell aus modals-drawers.css, Abschnitte aus anschreiben.css.
+   ============================================================ */
+
+.creator-anfrage-drawer {
+  width: min(1180px, 94vw);
+}
+
+.creator-anfrage-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Zwei Spalten, die jede für sich scrollen: links das Template, rechts die Einstellungen (Empfänger) */
+.creator-anfrage-drawer .drawer-body.creator-anfrage-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--space-lg);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.creator-anfrage-spalte {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.creator-anfrage-spalte--einstellungen {
+  padding-left: var(--space-lg);
+  border-left: var(--border-xs) solid var(--border-primary);
+}
+
+.creator-anfrage-text-kopf {
+  margin-bottom: var(--space-sm);
+}
+
+@media (max-width: 1000px) {
+  .creator-anfrage-drawer .drawer-body.creator-anfrage-body {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .creator-anfrage-spalte {
+    overflow: visible;
+  }
+
+  .creator-anfrage-spalte--einstellungen {
+    margin-top: var(--space-lg);
+    padding: var(--space-lg) 0 0;
+    border-left: none;
+    border-top: var(--border-xs) solid var(--border-primary);
+  }
+}
+
+.creator-anfrage-leiste {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-xs);
+  background: var(--bg-primary);
+}
+
+.creator-anfrage-suche.search-input-field {
+  flex: 1;
+  min-width: 160px;
+  width: auto;
+  padding-right: var(--space-sm);
+}
+
+.creator-anfrage-drawer .drawer-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.creator-anfrage-summe {
+  font-size: var(--text-xsm);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.creator-anfrage-drawer .drawer-footer .anschreiben-feedback {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-xsm);
+}
+
+.creator-anfrage-drawer .drawer-footer .anschreiben-feedback[hidden] + .mdc-btn {
+  margin-left: auto;
+}
+
+/* ─── Empfängerliste ──────────────────────────────────────── */
+
+/* System-Toggle (forms.css) in der Zeile: ohne Abstand links, die Zeile ist das label */
+.creator-anfrage-schalter.toggle-switch {
+  flex-shrink: 0;
+  margin-left: 0;
+  transform-origin: left center;
+}
+
+/* Teil-Auswahl bei „Alle auswählen“: Knopf in der Mitte */
+.creator-anfrage-schalter input:indeterminate + .toggle-slider {
+  background-color: var(--gray-500);
+}
+
+.creator-anfrage-schalter input:indeterminate + .toggle-slider:before {
+  transform: translateX(var(--space-10));
+}
+
+.creator-anfrage-alle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.creator-anfrage-alle__zahl {
+  margin-left: auto;
+  font-size: var(--text-xsm);
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+.creator-anfrage-zeilen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.creator-anfrage-zeile {
+  display: grid;
+  grid-template-columns: var(--space-38) minmax(0, 0.8fr) minmax(0, 1.6fr) minmax(0, 0.6fr);
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 34px;
+  padding: var(--space-xxs) var(--space-sm);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.creator-anfrage-zeile:hover {
+  background: var(--gray-50);
+}
+
+/* Einträge desselben Managements: gestrichelte Trennlinie innerhalb der Gruppe */
+.creator-anfrage-zeilen li:has(+ li > .is-folge) > .creator-anfrage-zeile {
+  border-bottom-style: dashed;
+}
+
+.creator-anfrage-zeile--ohne {
+  cursor: default;
+}
+
+.creator-anfrage-zeile__name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.creator-anfrage-zeile__ziel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.creator-anfrage-zeile__firma {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-xsm);
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.creator-anfrage-zeile__ziel > .creator-anfrage-zeile__mail {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* System-Dropdown (FilterSelect) in der Zeile: kompakt, schrumpft mit der Spalte */
+.creator-anfrage-zeile__wahl {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.creator-anfrage-zeile__wahl .filter-select {
+  min-width: 0;
+}
+
+.creator-anfrage-zeile__wahl .filter-select__trigger {
+  height: 26px;
+  padding: 0 var(--space-xs);
+  font-size: var(--text-xsm);
+}
+
+.creator-anfrage-zeile__ziel input.input {
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--space-sm);
+  font-size: var(--text-xsm);
+}
+
+.creator-anfrage-zeile__mail,
+.creator-anfrage-zeile__meta {
+  overflow: hidden;
+  font-size: var(--text-xsm);
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.creator-anfrage-zeile__meta {
+  text-align: right;
+}
+
+.creator-anfrage-badge {
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-sm);
+  background: var(--gray-100);
+  font-size: var(--text-xxs, 11px);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ─── Text ────────────────────────────────────────────────── */
+
+/* Vorlagen-Dropdown füllt die Zeile, die Buttons daneben behalten ihre Breite */
+.creator-anfrage-vorlage {
+  flex: 1;
+  min-width: 0;
+}
+
+.creator-anfrage-spalte--text textarea[data-body] {
+  min-height: 260px;
+  resize: vertical;
+}
+
+.creator-anfrage-neu {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.creator-anfrage-neu[hidden] {
+  display: none;
+}
+
+.creator-anfrage-neu input[type="text"] {
+  flex: 1;
+}
+
+.creator-anfrage-neu__geteilt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  font-size: var(--text-xsm);
+  white-space: nowrap;
+}
+
+.creator-anfrage-betreff {
+  margin: var(--space-sm) 0;
+}
+
+.creator-anfrage-vorschau {
+  margin-top: var(--space-sm);
+  font-size: var(--text-sm);
+}
+
+.creator-anfrage-vorschau summary {
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.creator-anfrage-vorschau__betreff {
+  margin: var(--space-sm) 0 var(--space-xs);
+  font-weight: 600;
+}
+
+.creator-anfrage-vorschau__text {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--gray-50);
+  font-family: inherit;
+  white-space: pre-wrap;
+}
+
+/* ─── Indikator in der Status-Zelle ─────────────────────────── */
+
+.anfrage-indikator {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  font-size: var(--text-xxs, 11px);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.anfrage-indikator svg {
+  width: 12px;
+  height: 12px;
+}
+
+.anfrage-indikator.is-interesse {
+  color: var(--green-600);
+}
+
+.anfrage-indikator.is-kein-interesse {
+  color: var(--danger);
+}

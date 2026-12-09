@@ -19,8 +19,14 @@ lehrgang/
 # Berichte der Altbestand-Linien-Migration (enthalten Kundendaten)
 reports/legacy-linien/
 
+# Berichte des Altbestand-Umzugs nach SharePoint (Dateinamen und Links von Kunden)
+reports/altbestand-umzug/
+
 # Exports mit Personendaten
 exports/
+
+# Lokaler Cache der Vitest-Erweiterung (SQLite-Dateien)
+.vitest-ls-*
 
 # Lokale Daten-Dumps. Bereits getrackte Rollback-Dateien bleiben im Baum.
 backups/

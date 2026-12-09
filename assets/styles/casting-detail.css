@@ -194,8 +194,8 @@
 .casting-freigabe-btn[data-state="done"][disabled] {
   opacity: 1;
   cursor: default;
-  background: var(--success-row);
-  border-color: var(--green-200);
+  background: var(--green-100);
+  border-color: var(--green-300);
   color: var(--green-700);
 }
 

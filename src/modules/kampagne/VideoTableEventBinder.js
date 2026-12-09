@@ -17,6 +17,7 @@ import { ablageLinkKlick } from '../../core/ablage/ablageOrdnerLink.js';
 import { oeffneCreatorSetzen } from '../kooperation/platzhalterSetzen.js';
 import { freigabeLokal, freigabeNachziehen } from './videoTableFreigabeUi.js';
 import { bindKooperationsZellen } from './videoTableZellenBinder.js';
+import { bindSharePointLink } from './videoTableSharePointLinkAktion.js';
 export class VideoTableEventBinder {
   constructor(table) {
     this.table = table;
@@ -234,6 +235,7 @@ export class VideoTableEventBinder {
     }, { signal });
 
     bindKooperationsZellen(t, container, signal);
+    bindSharePointLink(t, container, signal);
 
     t._finalBulkDownload?.bind(container, signal);
     t._finalBulkDownload?.syncAfterRender();

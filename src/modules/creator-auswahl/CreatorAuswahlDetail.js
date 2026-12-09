@@ -25,6 +25,7 @@ import { castingDetailZeilenStatusMethods } from './CastingDetailZeilenStatus.js
 import { castingDetailLinksMethods } from './CastingDetailLinks.js';
 import { castingDetailBulkMethods } from './CastingDetailBulk.js';
 import { subscribeCastingRealtime } from './castingRealtime.js';
+import { ladeIndikatorStand } from '../creator-anfrage/creatorAnfrageIndikator.js';
 import { castingDetailQuickAddMethods } from './CastingDetailQuickAdd.js';
 import { castingAddLeisteMethods } from './castingAddLeiste.js';
 import { castingExcelImportMethods } from './castingExcelImport.js';
@@ -151,13 +152,15 @@ export class CreatorAuswahlDetail {
       if (veraltet()) return;
       this.liste = liste;
       this.items = items;
-      const [bewerbungen] = await Promise.all([
+      const [bewerbungen, anfrageStand] = await Promise.all([
         this.isKunde ? [] : loadBewerbungen(listeId),
+        ladeIndikatorStand(this),
         this._ladeFreigegebeneCreatorIds(),
         this.vorschlagPanel.vorladen(listeId)
       ]);
       if (veraltet()) return;
       this.bewerbungen = bewerbungen;
+      this.anfrageStand = anfrageStand;
 
       this.loadColumnVisibilitySettings();
 
@@ -198,6 +201,11 @@ export class CreatorAuswahlDetail {
     this._realtimeCleanup = subscribeCastingRealtime(this, {
       loadItems: () => creatorAuswahlService.getItems(listeId)
     });
+  }
+
+  async reloadAnfrageStand() {
+    this.anfrageStand = await ladeIndikatorStand(this);
+    this.rerenderTable();
   }
 
   _unsubscribeRealtime() {
@@ -273,6 +281,7 @@ export class CreatorAuswahlDetail {
       filterToggleHtml: this.tableFilter?.renderToggle() || '',
       tabCounts: this.getTabCounts(),
       bewerbungen: this.bewerbungen || [],
+      anfrageStand: this.anfrageStand || {},
       liste: this.liste,
       isKunde: this.isKunde,
       canCreate,

@@ -1,5 +1,5 @@
 // castingToolbarRender.js
-// Werkzeuge der Casting-Liste: Suche, Filter und Spalten (Ansicht), Vorschlag und Creator hinzufügen
+// Werkzeuge der Casting-Liste: Suche, Filter und Spalten (Ansicht), Vorschlag und Creator anschreiben
 // (Aktionen), Teilen (Seitenaktion) und das ⋯-Menü. Im Produktionsflow (`ctx.imFlow`) stehen Spalten,
 // Kategorien und Teilen als Buttons in Werkzeugleiste und Topbar, auf der eigenen Seite bleiben sie im ⋯.
 
@@ -54,16 +54,25 @@ export function renderCastingViewTools(ctx = {}) {
 }
 
 /**
- * Aktionen: Vorschlag, Creator hinzufügen. Im Produktionsflow rechts in der Werkzeugleiste:
- * Creator hinzufügen (Main, deaktiviert bei offener Leiste).
+ * Aktionen: Vorschlag, Creator anschreiben. Im Produktionsflow rechts in der Werkzeugleiste:
+ * Creator anschreiben (Ghost), danach Creator hinzufügen (Main, deaktiviert bei offener Leiste).
  */
 export function renderCastingActions(ctx = {}) {
+  const anschreiben = ctx.canCreate
+    ? renderSeitenButton({
+      id: 'btn-creator-anfrage',
+      icon: 'email-senden',
+      label: 'Creator anschreiben',
+      variant: ctx.imFlow ? 'ghost' : 'main',
+      title: 'Alle Creator mit Mail anfragen, mit Management über das Management'
+    })
+    : '';
   const hinzufuegen = zeigtAddLeisteButton(ctx)
     ? renderCreatorHinzufuegenButton({ offen: ctx.addLeisteOffen !== false })
     : '';
   return `
         <div id="casting-vorschlag-block"></div>
-        ${hinzufuegen}
+        ${anschreiben}${hinzufuegen}
   `;
 }
 
