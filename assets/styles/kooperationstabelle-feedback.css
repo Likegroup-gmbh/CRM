@@ -19,11 +19,22 @@
 /* Links: Aktionen nebeneinander, mittig */
 .kooperation-video-grid .upload-feedback__dateien {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-xs);
+  min-width: 0;
   padding: var(--space-sm);
   border-right: 1px solid var(--border-primary);
+}
+/* .media-pill-btn ist in forms.css 100 % breit: ohne diese Regel fuellt V1 die
+   Spalte und schiebt "Neue Fassung" ueber den Rand in die Nachbarspalten. */
+.kooperation-video-grid .upload-feedback__dateien > .media-pill-btn,
+.kooperation-video-grid .upload-feedback__dateien > .mdc-btn {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 .kooperation-video-grid .upload-feedback__fassung { font-weight: 600; }
 .kooperation-video-grid .upload-feedback__upload { white-space: nowrap; }
