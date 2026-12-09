@@ -41,8 +41,11 @@ describe('VideoRowHeightSync – Hoehenangleich pro data-video-id', () => {
 
     expect(c1v1.style.minHeight).toBe('100px');
     expect(c2v1.style.minHeight).toBe('100px');
+    expect(c1v1.style.flexBasis).toBe('100px');
+    expect(c2v1.style.flexBasis).toBe('100px');
     expect(c1v2.style.minHeight).toBe('30px');
     expect(c2v2.style.minHeight).toBe('30px');
+    expect(c1v2.style.flexBasis).toBe('30px');
   });
 
   it('ignoriert versteckte Wrapper (display:none -> offsetParent null)', () => {
@@ -91,6 +94,7 @@ describe('VideoRowHeightSync – Hoehenangleich pro data-video-id', () => {
     new VideoRowHeightSync(container).sync();
 
     expect(w.style.minHeight).toBe('30px');
+    expect(w.style.flexBasis).toBe('30px');
     expect(container.querySelector('.is-hoehen-messung')).toBeNull();
   });
 
@@ -107,6 +111,7 @@ describe('VideoRowHeightSync – Hoehenangleich pro data-video-id', () => {
     const r1 = makeWrapper('v1', 50);
     const r2 = makeWrapper('v1', 80);
     r2.style.minHeight = '80px';
+    r2.style.flexBasis = '80px';
     container = makeContainer([[r1], [r2]]);
 
     const sync = new VideoRowHeightSync(container);
@@ -115,8 +120,10 @@ describe('VideoRowHeightSync – Hoehenangleich pro data-video-id', () => {
     flushRaf();
 
     expect(r1.style.minHeight).toBe('50px');
+    expect(r1.style.flexBasis).toBe('50px');
     // Nachbarzeile wurde nicht zurueckgesetzt/neu geschrieben
     expect(r2.style.minHeight).toBe('80px');
+    expect(r2.style.flexBasis).toBe('80px');
 
     vi.unstubAllGlobals();
   });

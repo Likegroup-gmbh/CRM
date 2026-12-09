@@ -7,6 +7,12 @@
 // Weissraum unter kurzen Feldern (Videonummer, Kosten, ...), wenn das Feedback
 // in derselben Reihe lang ist.
 //
+// min-height allein reicht nicht: ist die Kooperation hoeher als die Summe
+// der Videos, verteilt flex-grow den Rest auf die Inhaltshoehe jeder Spalte.
+// Kurze Spalten (Schalter) und hohe (Upload & Feedback) laufen dann auseinander
+// und die Trennlinien stehen schief. flex-basis auf dieselbe Hoehe legt die
+// gemeinsame Startlinie, der Rest wird gleichmaessig aufgeteilt.
+//
 // Mess-/Schreibphasen sind getrennt (reset -> measure -> apply) und per
 // requestAnimationFrame gebuendelt, um Reflow-Stuerme zu vermeiden.
 
@@ -72,10 +78,14 @@ export class VideoRowHeightSync {
 
     const rowWrappers = rows.map(row => Array.from(row.querySelectorAll('.video-field-wrapper')));
 
-    // Phase 1 (write): alle min-height zuruecksetzen, damit Schrumpfen moeglich ist.
+    // Phase 1 (write): min-height und flex-basis zuruecksetzen, damit die
+    // Messung die Inhaltshoehe sieht und Schrumpfen moeglich bleibt.
     for (const row of rows) row.classList.add(MESS_KLASSE);
     for (const wrappers of rowWrappers) {
-      for (const w of wrappers) w.style.minHeight = '';
+      for (const w of wrappers) {
+        w.style.minHeight = '';
+        w.style.flexBasis = '';
+      }
     }
 
     // Phase 2 (read): pro Zeile je data-video-id die groesste Hoehe ermitteln.
@@ -90,14 +100,18 @@ export class VideoRowHeightSync {
       return maxByVideo;
     });
 
-    // Phase 3 (write): allen Wrappern einer Gruppe die Gruppenhoehe als min-height geben.
+    // Phase 3 (write): allen Wrappern einer Gruppe dieselbe Basis geben.
     for (const row of rows) row.classList.remove(MESS_KLASSE);
     rowWrappers.forEach((wrappers, i) => {
       const maxByVideo = plans[i];
       for (const w of wrappers) {
         if (!this._isVisible(w)) continue;
         const max = maxByVideo.get(w.dataset.videoId || '');
-        if (max && max > 0) w.style.minHeight = `${Math.ceil(max)}px`;
+        if (max && max > 0) {
+          const px = `${Math.ceil(max)}px`;
+          w.style.minHeight = px;
+          w.style.flexBasis = px;
+        }
       }
     });
   }
