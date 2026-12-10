@@ -10,6 +10,8 @@ import {
   getDefaultColumnIds,
   TEAM_ONLY_COLUMNS
 } from '../modules/kampagne/columns/ColumnRegistry.js';
+import { videoSelect } from '../modules/kampagne/videoTableQueries.js';
+import { renderEkInner } from '../modules/kampagne/videoTableKostenZellen.js';
 
 describe('Video-Spalten Sichtbarkeit', () => {
   it('blendet Altspalten ohne Eintrag aus', () => {
@@ -48,7 +50,7 @@ describe('Video-Spalten Sichtbarkeit', () => {
 describe('Neue Kooperationstabelle (ADR 0088)', () => {
   const NEU = [
     'col-nr', 'col-creator', 'col-status', 'col-vertrag', 'col-produkt', 'col-content-format',
-    'col-anzahl-videos', 'col-video-name', 'col-vk-video', 'col-extra-kosten', 'col-idee-strategie',
+    'col-anzahl-videos', 'col-video-name', 'col-ek-video', 'col-vk-video', 'col-extra-kosten', 'col-idee-strategie',
     'col-skript', 'col-video-content-deadline', 'col-posting-datum', 'col-upload-feedback',
     'col-freigabe', 'col-link-live'
   ];
@@ -68,9 +70,12 @@ describe('Neue Kooperationstabelle (ADR 0088)', () => {
 
   it('neue Spalten sind ohne Eintrag sichtbar, Altspalten nur mit show-Marker', () => {
     const vorher = window.permissionSystem;
+    const vorherPreise = window.canSeePricing;
     window.permissionSystem = { canEdit: () => true };
+    window.canSeePricing = () => true;
     for (const id of NEU) expect(isColumnVisible(id, [], false), id).toBe(true);
     window.permissionSystem = vorher;
+    window.canSeePricing = vorherPreise;
     for (const id of ALT) {
       expect(isColumnVisible(id, [], false), id).toBe(false);
       expect(isColumnVisible(id, [showColumnKey(id)], false), id).toBe(true);
@@ -82,13 +87,37 @@ describe('Neue Kooperationstabelle (ADR 0088)', () => {
     for (const id of ALT) expect(ids, id).toContain(id);
   });
 
-  it('Kunden sehen weder Vertrag noch Kosten, Extrakosten oder Live-Link', () => {
-    for (const id of ['col-vertrag', 'col-vk-video', 'col-extra-kosten', 'col-link-live']) {
+  it('Kunden sehen weder Vertrag noch EK, Extrakosten oder Live-Link', () => {
+    for (const id of ['col-vertrag', 'col-ek-video', 'col-extra-kosten', 'col-link-live']) {
       expect(isColumnVisible(id, [showColumnKey(id)], true), id).toBe(false);
     }
-    for (const id of ['col-produkt', 'col-idee-strategie', 'col-skript', 'col-freigabe', 'col-upload-feedback']) {
+    for (const id of ['col-vk-video', 'col-produkt', 'col-idee-strategie', 'col-skript', 'col-freigabe', 'col-upload-feedback']) {
       expect(isColumnVisible(id, [], true), id).toBe(true);
     }
+  });
+
+  it('EK und VK sind getrennte Spalten, EK braucht das Preisrecht', () => {
+    const ids = getDefaultColumnIds();
+    expect(ids.indexOf('col-vk-video')).toBe(ids.indexOf('col-ek-video') + 1);
+    const vorher = window.canSeePricing;
+    window.canSeePricing = () => false;
+    expect(isColumnVisible('col-ek-video', [], false)).toBe(false);
+    expect(isColumnVisible('col-vk-video', [], false)).toBe(true);
+    window.canSeePricing = () => true;
+    expect(isColumnVisible('col-ek-video', [], false)).toBe(true);
+    window.canSeePricing = vorher;
+  });
+
+  it('EK-Zelle zeigt den Einkaufspreis des Content-Stücks, ohne Wert einen Strich', () => {
+    expect(renderEkInner({ einkaufspreis_netto: 1250 })).toContain('1.250,00 €');
+    expect(renderEkInner({ einkaufspreis_netto: null })).toContain('—');
+    expect(renderEkInner({ einkaufspreis_netto: 0 })).toContain('—');
+  });
+
+  it('Kunden laden den Verkaufspreis (VK), nie den Einkaufspreis', () => {
+    expect(videoSelect(true)).toMatch(/\bverkaufspreis_netto\b/);
+    expect(videoSelect(true)).not.toMatch(/einkaufspreis/);
+    expect(videoSelect(false)).toMatch(/einkaufspreis_netto/);
   });
 });
 

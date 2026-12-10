@@ -42,6 +42,11 @@ export function renderKostenInner(ctx, video) {
   });
 }
 
+/** EK je Content-Stück, nur Anzeige: die Summe der Kooperation pflegt das Formular. */
+export function renderEkInner(video) {
+  return `<div class="video-vk-text">${lesetext(video.einkaufspreis_netto)}</div>`;
+}
+
 export function renderExtraKostenEingabe(ctx) {
   return betragsfeld({
     entity: 'kooperation',
