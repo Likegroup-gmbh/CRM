@@ -80,16 +80,17 @@ describe('Spiegelung: Tabelle', () => {
     expect(zeile(d, 'p2').querySelectorAll('td')).toHaveLength(zeile(d, 'p1').querySelectorAll('td').length - 1 - 2);
   });
 
-  it('das Team sieht die Spiegelung markiert, Kunden zwei normale Posts', () => {
+  it('Team und Kunde sehen die Spiegelung markiert, das Plus hat nur das Team (ADR 0097)', () => {
     const modell = modellAus([REEL, TIKTOK]);
-    const team = parse(renderTabellenGruppen(modell, { team: true }));
-    expect(zeile(team, 'p2').classList.contains('auswertung-zeile--spiegel')).toBe(true);
-    expect(zeile(team, 'p2').querySelector('.auswertung-tabelle__sub').textContent).toMatch(/^Spiegelung · /);
-    expect(zeile(team, 'p1').classList.contains('auswertung-zeile--spiegel')).toBe(false);
+    [true, false].forEach((team) => {
+      const d = parse(renderTabellenGruppen(modell, { team, zeigeKosten: true }));
+      expect(zeile(d, 'p2').classList.contains('auswertung-zeile--spiegel')).toBe(true);
+      expect(zeile(d, 'p2').querySelector('.auswertung-tabelle__sub').textContent).toMatch(/^Spiegelung · /);
+      expect(zeile(d, 'p1').classList.contains('auswertung-zeile--spiegel')).toBe(false);
+      expect(zeile(d, 'p1').querySelector('td.auswertung-tabelle__cpm').getAttribute('rowspan')).toBe('2');
+    });
 
     const kunde = renderTabellenGruppen(modell, { team: false, spiegeln: true });
-    expect(kunde).not.toContain('auswertung-zeile--spiegel');
-    expect(kunde).not.toContain('Spiegelung');
     expect(kunde).not.toContain('data-auswertung-spiegeln');
   });
 

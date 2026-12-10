@@ -148,7 +148,7 @@ describe('Report des Kunden', () => {
     return root;
   };
 
-  it('zeigt Kennzahlen, Posts und PDF-Export, aber nichts zum Erfassen, Abrufen oder Spiegeln', async () => {
+  it('zeigt Kennzahlen, Posts, Ist-CPM und PDF-Export, aber nichts zum Erfassen, Abrufen oder Spiegeln', async () => {
     const root = await rendere();
 
     expect(root.querySelector('[data-auswertung]')).not.toBeNull();
@@ -158,7 +158,8 @@ describe('Report des Kunden', () => {
     expect(root.querySelector('[data-auswertung-pdf]')).not.toBeNull();
     expect(root.querySelector('[data-auswertung-spiegeln]')).toBeNull();
     expect(root.querySelector('[data-auswertung-erfassen]')).toBeNull();
-    expect(root.textContent).not.toContain('Kosten pro 1.000 Aufrufe');
+    expect(root.textContent).toContain('Kosten pro 1.000 Aufrufe');
+    expect(root.querySelector('.auswertung-tabelle__cpm')).not.toBeNull();
   });
 
   it('Kampagnenseite: „Alle Videos neu abrufen“ steht nur im Team da', () => {

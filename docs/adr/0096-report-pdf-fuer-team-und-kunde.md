@@ -5,7 +5,7 @@ ADR 0080 ließ nur den Admin das Report-PDF drucken: Das View-Model kommt vom Cl
 ## Entscheidung
 
 - **Der Knopf „PDF-Export“ steht für jeden, der die Auswertung sieht:** Admin, Mitarbeiter, Kunde und Kunde-Editor, im Produktions-Tab und auf der Kampagnenseite. Gäste sehen die Auswertung nicht und damit auch den Knopf nicht.
-- **Das Popover und das PDF des Kunden sind das des Teams ohne Preis-Sicht:** kein Ist-CPM, keine Kosten, nur bestätigte Posts. Der Hinweis „Das PDF geht an den Kunden“ entfällt für ihn.
+- **Das Popover und das PDF des Kunden sind das des Teams ohne Preis-Sicht:** kein Ist-CPM, keine Kosten, nur bestätigte Posts. Der Hinweis „Das PDF geht an den Kunden“ entfällt für ihn. *Seit ADR 0097 hat er den Schalter „Ist-CPM“ wie das Team.*
 - **Die Function prüft die Rolle statt „nur Admin“:** `rollen` je Vorlage in `pdfVorlagen.js`. Das Report-PDF drucken `admin`, `mitarbeiter`, `kunde` und `kunde_editor`, das Kalender-PDF jeder freigeschaltete Nutzer. Die Tabellen `report_pdf_jobs` und der Bucket `report-pdfs` brauchten schon seit 20270109 keine Änderung: jeder legt Jobs an und liest nur seine eigenen PDFs.
 
 ## Warum das vertretbar ist
