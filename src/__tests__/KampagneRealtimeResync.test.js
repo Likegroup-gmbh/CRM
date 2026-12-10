@@ -3,10 +3,10 @@ import {
   acquireKampagneChannel,
   __resetKampagneChannels,
   RECONNECT_BASE_MS,
-  RESYNC_AFTER_HIDDEN_MS,
   RESYNC_JITTER_MS,
   RESYNC_MIN_GAP_MS
 } from '../modules/kampagne/kampagneRealtimeChannel.js';
+import { PAUSE_NACH_MS } from '../core/realtimePause.js';
 import { makeSupabase, setVisibility } from './kampagneRealtimeTestKit.js';
 
 // Nach einem Realtime-Aussetzer reconnecten alle Tabs gleichzeitig. Jeder Resync laedt die
@@ -89,10 +89,11 @@ describe('kampagneRealtimeChannel Resync-Drossel', () => {
     acquireKampagneChannel('k1', { onChange: vi.fn(), onResync });
     setVisibility('hidden');
     abbrechenUndNeu(0);
-    vi.advanceTimersByTime(RESYNC_AFTER_HIDDEN_MS + 1000);
+    vi.advanceTimersByTime(PAUSE_NACH_MS + 1000);
 
-    channels[2].statusCb('SUBSCRIBED');
     setVisibility('visible');
+    expect(onResync).toHaveBeenCalledTimes(1);
+    for (const c of channels.slice(-2)) c.statusCb('SUBSCRIBED');
     vi.advanceTimersByTime(RESYNC_MIN_GAP_MS * 2);
 
     expect(onResync).toHaveBeenCalledTimes(1);

@@ -1,5 +1,6 @@
 // Performance Monitor – muss erster Import sein (self-initialising side-effect)
 import { navMark, tracedFetch } from './core/dev/navTrace.js';
+import { limitFetch, FETCH_LIMIT } from './core/fetchLimiter.js';
 
 // Dev-Mode Listener Monitor (muss vor allen anderen addEventListener-Aufrufen laufen)
 import { initListenerMonitor } from './core/dev/ListenerMonitor.js';
@@ -448,7 +449,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.CONFIG.SUPABASE.KEY,
         {
           global: {
-            fetch: tracedFetch((...args) => window.fetch(...args)),
+            fetch: limitFetch(tracedFetch((...args) => window.fetch(...args)), FETCH_LIMIT),
           },
         }
       );
