@@ -7,10 +7,10 @@ ADR 0077 und 0078 sahen vor, dass Kunde und Gast nie Live-Daten lesen, sondern e
 - **Der Kunde sieht den Tab Auswertung** auf der Kampagnenseite (Sicht neben Produktionen und Kalender) und in der Produktion, mit demselben Report: Kennzahlen, Kategorien (Gesamt, Instagram, TikTok, Stories), Ebene (Linie, Produktion, Kampagne) und Tabelle der Posts samt Detail-Panel.
 - **Nur lesend.** Der Kunde hat weder Unterreiter „Erfassen“ noch „Alle Videos neu abrufen“, „Für Kunden freigeben“, Teilen, CSV und Spiegeln. Den PDF-Export hat er wie das Team (ADR 0096). `?ansicht=erfassen` öffnet bei ihm den Report. Im Detail-Panel fehlen Herkunft (Link, KI, manuell) und Screenshots.
 - **Nur bestätigte Posts.** Offene Zeilen („Zahlen fehlen“, „Zahlen prüfen“), KI-Entwürfe und Einheiten ohne Post gibt es für den Kunden nicht. Ohne bestätigten Post steht „Noch keine Zahlen“.
-- **Preise bleiben an der Preis-Sicht.** Ist-CPM und „Kosten pro 1.000 Aufrufe“ hängen wie bisher an `canSeePricing`, der Kunde sieht sie nie.
+- **Preise bleiben an der Preis-Sicht.** Ist-CPM und „Kosten pro 1.000 Aufrufe“ hängen wie bisher an `canSeePricing`, der Kunde sieht sie nie. *Überholt durch ADR 0097: der Kunde sieht beides auf Basis des VK.*
 - **Gäste (Freigabelink) bleiben beim Platzhalter „Auswertung folgt“.** `isKunde()` zählt Gäste mit, die Auswertung schließt sie aus.
 - **Lesen über eine Function, nicht über die Tabelle.** `kunde_posts_lesen(kampagne, produktion)` (SECURITY DEFINER, Migration 20270112) liefert bestätigte Posts der eigenen Kooperationen (Rollen kunde und kunde_editor, ohne Testunternehmen) mit fester Spaltenliste ohne `api_raw`, Screenshot-Pfade, KI-Felder und Bestätiger. Die Tabelle `kooperation_post` bleibt für Kunden gesperrt.
-- **Einheiten und Videos wie im Videos-Tab.** Der Kunde lädt den Video-Baum mit `team: false`, also ohne Rohmaterial, Videoideen und Team-Spalten. Die Kosten je Video (`verkaufspreis_netto`) lädt er gar nicht erst, sie speisen nur Ist-CPM und Kostenkachel.
+- **Einheiten und Videos wie im Videos-Tab.** Der Kunde lädt den Video-Baum mit `team: false`, also ohne Rohmaterial, Videoideen und Team-Spalten. Die Kosten je Video (`verkaufspreis_netto`) lädt er gar nicht erst, sie speisen nur Ist-CPM und Kostenkachel. *Seit ADR 0097 lädt er sie.*
 
 ## Verworfen
 

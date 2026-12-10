@@ -3,8 +3,8 @@
 // ein Video als Story oder Feed-Post geht nach TikTok). Technisch ein weiterer Post an derselben
 // Einheit. Er teilt sich deshalb die Kosten des Videos (auswertungCpm) und bekommt keinen eigenen
 // CPM. Original ist der zuerst gepostete bestätigte Post,
-// jeder weitere Post der Einheit ist Spiegelung. Rein ohne DOM. Markierung und Aktion sieht nur das
-// Team (Tabelle mit `team`, Erfassen), Kunden sehen zwei normale Posts.
+// jeder weitere Post der Einheit ist Spiegelung. Rein ohne DOM. Die Markierung sehen Team und Kunde,
+// anlegen (Plus an der Zeile, Erfassen) nur das Team.
 
 import { bestaetigtePosts } from './auswertungKennzahlen.js';
 

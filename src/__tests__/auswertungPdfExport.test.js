@@ -101,7 +101,21 @@ describe('Auswertung: PDF-Export', () => {
     loese();
   });
 
-  it('Kunde: Knopf und Popover wie im Team, aber ohne Ist-CPM und ohne Hinweis auf den Kunden', async () => {
+  it('Kunde: Ist-CPM wie im Team, der Hinweis nennt Kosten statt VK (ADR 0097)', async () => {
+    const { loese } = aufbau({ zeigeKosten: true, team: false });
+    knopf().click();
+    expect(popover().querySelector('[data-auswertung-pdf-cpm]')).not.toBeNull();
+    const hinweis = popover().querySelector('.kk-pdf__hinweis').textContent;
+    expect(hinweis).toContain('Kosten je 1.000 Aufrufe');
+    expect(hinweis).not.toContain('VK');
+    popover().querySelector('[data-auswertung-pdf-erstellen]').click();
+    await warte();
+    await warte();
+    expect(erzeugeReportPdf.mock.calls[0][0].vm.mitCpm).toBe(true);
+    loese();
+  });
+
+  it('Kunde ohne Kosten-Sicht: Knopf und Popover ohne Ist-CPM und ohne Hinweis auf den Kunden', async () => {
     const { loese } = aufbau({ zeigeKosten: false, team: false });
     expect(knopf()).not.toBeNull();
     knopf().click();

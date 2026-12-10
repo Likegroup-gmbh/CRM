@@ -26,11 +26,17 @@ const CPM_OPTIONEN = [{ value: 'mit', label: 'Mit' }, { value: 'ohne', label: 'O
 const HINWEIS_KUNDE = 'Nur bestätigte Posts, nach Aufrufen sortiert.';
 const HINWEIS = `${HINWEIS_KUNDE} Das PDF geht an den Kunden: Kosten stehen nie darin.`;
 const HINWEIS_CPM = ' Der Ist-CPM (VK je 1.000 Aufrufe) nur mit „Mit“.';
+const HINWEIS_CPM_KUNDE = ' Der Ist-CPM (Kosten je 1.000 Aufrufe) nur mit „Mit“.';
 
 const toast = (type, text) => window.toastSystem?.show?.(text, type);
 
 const zeileHtml = (label, wert) => `
       <div class="kk-pdf__zeile"><dt>${esc(label)}</dt><dd>${esc(wert)}</dd></div>`;
+
+function hinweis({ team, zeigeKosten }) {
+  const cpm = team ? HINWEIS_CPM : HINWEIS_CPM_KUNDE;
+  return (team ? HINWEIS : HINWEIS_KUNDE) + (zeigeKosten ? cpm : '');
+}
 
 function popoverHtml({ modell, m, sicht, zeigeKosten, mitCpm, team }) {
   const posts = bestaetigtePosts(m.posts).length;
@@ -49,7 +55,7 @@ function popoverHtml({ modell, m, sicht, zeigeKosten, mitCpm, team }) {
       ${zeileHtml('Filter', filterText(modell, sicht))}
       ${zeileHtml('Posts im PDF', posts ? plural(posts, 'Post', 'Posts') : 'keine')}${cpm}
     </dl>
-    <p class="kk-pdf__hinweis">${icon('information-circle')}<span>${esc((team ? HINWEIS : HINWEIS_KUNDE) + (zeigeKosten ? HINWEIS_CPM : ''))}</span></p>
+    <p class="kk-pdf__hinweis">${icon('information-circle')}<span>${esc(hinweis({ team, zeigeKosten }))}</span></p>
     <div class="kk-popover__fuss">
       <span class="kk-pdf__datei" data-auswertung-pdf-datei></span>
       ${renderSeitenButton({

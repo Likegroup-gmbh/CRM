@@ -1,4 +1,4 @@
-// Was der Kunde für die Auswertung lädt: Video-Baum ohne Team-Spalten, keine Preise (ADR 0095).
+// Was der Kunde für die Auswertung lädt: Video-Baum ohne Team-Spalten, Kosten nur als VK (ADR 0095, ADR 0097).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,14 +29,22 @@ afterEach(() => {
 });
 
 describe('ladeEinheiten', () => {
-  it('Kunde: Baum ohne Team-Spalten und keine Kosten aus den Kooperationen', async () => {
+  it('Kunde: Baum ohne Team-Spalten, Kosten (VK) für den Ist-CPM', async () => {
     window.isKunde = () => true;
+    const from = fakeSupabase();
+
+    await ladeEinheiten({ kampagneId: 'k1', produktion, ebene: 'produktion' });
+
+    expect(loadVideoBrowserData).toHaveBeenCalledWith(expect.objectContaining({ team: false }));
+    expect(buildTree).toHaveBeenCalledWith(expect.anything(), { team: false });
+    expect(from).toHaveBeenCalledWith('kooperationen');
+  });
+
+  it('ohne Rolle: keine Kosten aus den Kooperationen', async () => {
     const from = fakeSupabase();
 
     const ergebnis = await ladeEinheiten({ kampagneId: 'k1', produktion, ebene: 'produktion' });
 
-    expect(loadVideoBrowserData).toHaveBeenCalledWith(expect.objectContaining({ team: false }));
-    expect(buildTree).toHaveBeenCalledWith(expect.anything(), { team: false });
     expect(from).not.toHaveBeenCalled();
     expect(ergebnis.kostenJeVideo).toEqual({});
   });
