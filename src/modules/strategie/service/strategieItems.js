@@ -138,53 +138,7 @@ export async function deleteStrategieItem(id) {
   console.log('✅ Item erfolgreich gelöscht');
 }
 
-/**
- * Sortierung mehrerer Items aktualisieren
- */
-export async function updateItemsSortierung(items) {
-  const updates = items.map((item, index) => ({
-    id: item.id,
-    sortierung: index
-  }));
-
-  const promises = updates.map(update =>
-    window.supabase
-      .from('strategie_items')
-      .update({ sortierung: update.sortierung })
-      .eq('id', update.id)
-  );
-
-  const results = await Promise.all(promises);
-
-  const errors = results.filter(r => r.error);
-  if (errors.length > 0) {
-    console.error('Fehler beim Aktualisieren der Sortierung:', errors);
-    throw new Error('Sortierung konnte nicht aktualisiert werden');
-  }
-}
-
-/**
- * Sortierung und Teilbereich mehrerer Items aktualisieren
- */
-export async function updateItemsSortierungWithTeilbereich(items) {
-  const promises = items.map((item, index) =>
-    window.supabase
-      .from('strategie_items')
-      .update({
-        sortierung: index,
-        teilbereich: item.teilbereich
-      })
-      .eq('id', item.id)
-  );
-
-  const results = await Promise.all(promises);
-
-  const errors = results.filter(r => r.error);
-  if (errors.length > 0) {
-    console.error('Fehler beim Aktualisieren der Sortierung/Teilbereich:', errors);
-    throw new Error('Sortierung konnte nicht aktualisiert werden');
-  }
-}
+export { updateItemsSortierung, updateItemsSortierungWithTeilbereich } from './strategieSortierung.js';
 
 /**
  * Verarbeitung eines Items anstossen: Screenshot + Transkription laufen in

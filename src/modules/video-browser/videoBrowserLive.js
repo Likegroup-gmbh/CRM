@@ -72,7 +72,14 @@ export function bindLiveUpdates(vb) {
     onChange: (table, payload) => {
       if (betrifft(vb, table, payload)) planen();
     },
-    onResync: planen
+    onResync: planen,
+    // Nach einer Pause nur neu laden, wenn in der Zeit eigene Videos oder Medien kamen
+    onNachholen: (aenderungen) => {
+      const relevant = ['kooperation_medien_stand', 'kooperation_videos'].some(table => (
+        (aenderungen?.[table] || []).some(row => betrifft(vb, table, { new: row }))
+      ));
+      if (relevant) planen();
+    }
   });
 
   vb.cleanups.push(() => {

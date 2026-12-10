@@ -24,6 +24,7 @@ import {
 import { applyZeitkommentarChange, patchZeitkommentarLists } from './videoTableZeitkommentare.js';
 import { makeCustomColumnId } from './columns/ColumnRegistry.js';
 import { refreshKoopMedia } from './videoTableMediaRefresh.js';
+import { nachholen } from './videoTableNachholen.js';
 
 // Eine Datei erzeugt mehrere Writes (Insert, Flags, Echo nach dem Verschieben)
 export const MEDIEN_DEBOUNCE_MS = 700;
@@ -45,7 +46,8 @@ export class VideoTableRealtimeHandler {
     // Wechsel und kurze Navigationen (Gnadenfrist). Hier nur Listener anmelden.
     this._releaseChannel = acquireKampagneChannel(this.table.kampagneId, {
       onChange: (tableName, payload) => this._onRealtimeChange(tableName, payload),
-      onResync: () => this._resync()
+      onResync: () => this._resync(),
+      onNachholen: (aenderungen) => nachholen(this, aenderungen)
     });
   }
 
