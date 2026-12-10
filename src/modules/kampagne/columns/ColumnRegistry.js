@@ -15,7 +15,8 @@ const DEFAULT_COLUMNS = [
   { id: 'col-content-format', label: 'Content-Format', dataCol: '10f', configurable: true },
   { id: 'col-anzahl-videos', label: 'Anzahl gebuchter Videos', dataCol: '1e', configurable: true },
   { id: 'col-video-name', label: 'Videoname', dataCol: '18b', configurable: true },
-  { id: 'col-vk-video', label: 'Kosten', dataCol: '10b', configurable: true },
+  { id: 'col-ek-video', label: 'EK', dataCol: '10a', configurable: true },
+  { id: 'col-vk-video', label: 'VK', dataCol: '10b', configurable: true },
   { id: 'col-extra-kosten', label: 'Extrakosten', dataCol: '1d', configurable: true },
   { id: 'col-idee-strategie', label: 'Konzept', dataCol: '11b', configurable: true },
   { id: 'col-skript', label: 'Skript', dataCol: '11c', configurable: true },
@@ -73,8 +74,12 @@ const DEFAULT_HIDDEN_COLUMNS = new Set([
 // Lesen aus kooperation_post, das Kunden per RLS nicht sehen.
 export const TEAM_ONLY_COLUMNS = new Set(['col-link-live', 'col-stats-views', 'col-stats-likes', 'col-stats-comments']);
 
-// Preise und Vertrag: Kunden nie, auch nicht über "Tabelle anpassen".
-const KUNDE_HIDDEN_COLUMNS = new Set(['col-vertrag', 'col-nutzungsrechte', 'col-vk-video', 'col-extra-kosten', 'col-actions']);
+// Vertrag, EK und Extrakosten: Kunden nie, auch nicht über "Tabelle anpassen".
+// VK (col-vk-video) ist der Preis des Kunden und bleibt sichtbar (nur lesend).
+const KUNDE_HIDDEN_COLUMNS = new Set(['col-vertrag', 'col-nutzungsrechte', 'col-ek-video', 'col-extra-kosten', 'col-actions']);
+
+// EK ist Kalkulation: nur Rollen mit Preisrecht (Team, Investor), nie Kunden.
+const PREISRECHT_COLUMNS = new Set(['col-ek-video']);
 
 export function showColumnKey(colId) {
   return `show:${colId}`;
@@ -233,6 +238,7 @@ export function isColumnVisible(colId, hiddenColumns, isKunde) {
   if (colId === 'col-nr' || colId === 'col-creator' || colId === 'col-status') return true;
 
   if (isKunde && (KUNDE_HIDDEN_COLUMNS.has(colId) || TEAM_ONLY_COLUMNS.has(colId))) return false;
+  if (PREISRECHT_COLUMNS.has(colId) && window.canSeePricing?.() === false) return false;
 
   // Aktionen/Vertrag sind Write-UI: view-only Rollen (Investor) sehen sie nicht
   const canEdit = window.permissionSystem?.canEdit('kooperation') ?? false;

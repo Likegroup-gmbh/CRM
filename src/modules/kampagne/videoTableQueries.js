@@ -63,9 +63,9 @@ const VIDEO_SELECT_BASIS = 'id, kooperation_id, position, asset_url, content_art
 
 export const VIDEO_SELECT = `${VIDEO_SELECT_BASIS}, einkaufspreis_netto, verkaufspreis_netto`;
 
-/** Kunden sehen keine Preise. */
+/** Kunden sehen den Verkaufspreis (Spalte "Kosten"), nie den Einkaufspreis. */
 export function videoSelect(isKunde) {
-  return isKunde ? VIDEO_SELECT_BASIS : VIDEO_SELECT;
+  return isKunde ? `${VIDEO_SELECT_BASIS}, verkaufspreis_netto` : VIDEO_SELECT;
 }
 
 export const CREATOR_SELECT = 'id, vorname, nachname, profilbild_url, profilbild_thumb_url, instagram, instagram_follower, tiktok, tiktok_follower, telefonnummer, lieferadresse_strasse, lieferadresse_hausnummer, lieferadresse_plz, lieferadresse_stadt, lieferadresse_land';
