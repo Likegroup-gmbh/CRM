@@ -1,7 +1,7 @@
 // auswertungPanel.js
 // Detail-Panel eines Posts (Spec 5.5) in der bestehenden Drawer-Schale: Kontext, Poster, Aufrufe
-// mit Interaktionen, alle Kennzahlen der Plattform, Herkunft (Link, KI oder manuell) und für das
-// Team die Screenshots sowie die Sprünge in Erfassen und in den Video-Tab. Esc schließt, danach
+// mit Interaktionen, alle Kennzahlen der Plattform und für das Team Herkunft (Link, KI oder
+// manuell), Screenshots sowie die Sprünge in Erfassen und in den Video-Tab. Esc schließt, danach
 // geht der Fokus zurück auf die Zeile.
 
 import { openDrawer } from '../creator/creatorDrawer.js';
@@ -89,8 +89,7 @@ export function oeffnePostPanel({ post, einheit, team, posterCache, zurueck = nu
         ${eckdaten(post)}
         <h4 class="drawer-section-title">Kennzahlen</h4>
         ${kennzahlenListe(post)}
-        <h4 class="drawer-section-title">Herkunft</h4>
-        ${herkunft(post, { team })}
+        ${team ? `<h4 class="drawer-section-title">Herkunft</h4>${herkunft(post, { team })}` : ''}
       </div>`
   });
 

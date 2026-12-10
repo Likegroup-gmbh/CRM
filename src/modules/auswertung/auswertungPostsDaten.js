@@ -1,7 +1,10 @@
 // auswertungPostsDaten.js
 // Posts der Auswertung aus kooperation_post (ADR 0076, ADR 0078): DB-Zeile ↔ Post des Reports.
 // einheitId ist dieselbe wie in einheitenAusBaum (video:/story:/still: plus ID), dateiId die
-// gepostete Finale Version (beim Still der Still selbst). Lesen darf nur das Team (RLS).
+// gepostete Finale Version (beim Still der Still selbst). Die Tabelle liest nur das Team (RLS), der
+// Kunde bekommt seine bestätigten Posts über kunde_posts_lesen (ADR 0095).
+
+import { zeigtAuswertung } from './auswertungRolle.js';
 
 // Gleich zu POST_SPALTEN in netlify/functions/_shared/post-zugriff.js (auswertungKonfigSync.test.js)
 export const POST_SELECT = [
@@ -119,12 +122,37 @@ export async function postsAusZeilen(rows) {
   return (rows || []).map(r => postAusZeile(r, namen));
 }
 
+// Function nicht angelegt (Migration 20270112 fehlt noch): PostgREST meldet PGRST202, Postgres 42883
+const FUNKTION_FEHLT = new Set(['PGRST202', '42883']);
+
 /**
- * Posts der Kampagne, mit `produktionId` nur die dieser Produktion.
+ * Kunden lesen kooperation_post nie direkt, sondern bestätigte Posts über die Function
+ * kunde_posts_lesen (feste Spaltenliste, Scope der eigenen Kooperationen). Fehlt sie noch, bleibt die
+ * Liste leer; der Report sagt dann „Noch keine Zahlen“.
+ */
+async function ladeKundenPosts({ kampagneId, produktionId }) {
+  const { data, error } = await window.supabase.rpc('kunde_posts_lesen', {
+    p_kampagne_id: kampagneId,
+    p_produktion_id: produktionId
+  });
+  if (error) {
+    if (FUNKTION_FEHLT.has(error.code)) {
+      console.warn('Auswertung: kunde_posts_lesen fehlt, Report bleibt leer', error.message || error);
+      return [];
+    }
+    throw error;
+  }
+  return postsAusZeilen(data || []);
+}
+
+/**
+ * Posts der Kampagne, mit `produktionId` nur die dieser Produktion. Das Team liest die Tabelle, der Kunde
+ * nur seine bestätigten Posts über die Function.
  * @returns {Promise<object[]>}
  */
 export async function ladePosts({ kampagneId, produktionId = null }) {
   if (!window.supabase || !kampagneId) return [];
+  if (!zeigtAuswertung()) return ladeKundenPosts({ kampagneId, produktionId });
   let query = window.supabase.from('kooperation_post').select(POST_SELECT).eq('kampagne_id', kampagneId);
   if (produktionId) query = query.eq('produktion_id', produktionId);
   const { data, error } = await query.order('created_at', { ascending: true });

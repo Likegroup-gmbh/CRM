@@ -59,7 +59,7 @@ function kategorieLeiste(zustand, { unterreiter: mitUnterreiter = true, team = f
       ${schalter}
       <div class="auswertung-kategorien__rechts">
         <div class="auswertung-legende" data-auswertung-legende aria-label="Aufrufe je Plattform">${auswertungLegendeHtml(modell)}</div>
-        ${renderAlleAbrufen()}
+        ${team ? renderAlleAbrufen() : ''}
       </div>
     </div>`;
 }

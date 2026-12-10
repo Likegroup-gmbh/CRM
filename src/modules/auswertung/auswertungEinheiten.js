@@ -9,6 +9,7 @@ import { loadVideoBrowserData } from '../video-browser/VideoBrowserAdapter.js';
 import { buildTree } from '../video-browser/videoBrowserTree.js';
 import { FINAL_ID, storyName, videoName } from '../video-browser/videoBrowserFormat.js';
 import { listProduktionen } from '../produktion/ProduktionService.js';
+import { zeigtAuswertung } from './auswertungRolle.js';
 
 const PAID = 'paid_creator_ads';
 const TAG_GRUPPEN = { Persona: 'persona', Ansatz: 'ansatz', Plattform: 'plattform' };
@@ -117,13 +118,15 @@ export function einheitInLinie(einheit, linieId) {
 }
 
 async function ladeProduktion(kampagneId, produktion) {
+  // Wie der Videos-Tab: Kunden lesen ohne Team-Spalten, Rohmaterial und Videoideen
+  const team = zeigtAuswertung();
   const raw = await loadVideoBrowserData({
     kampagneId,
     produktionId: produktion.id,
     linien: produktion.linien || [],
-    team: true
+    team
   });
-  const tree = buildTree(raw, { team: true });
+  const tree = buildTree(raw, { team });
   return einheitenAusBaum(tree, { produktion, tagTypen: raw.tagTypen, stories: raw.stories, videos: raw.videos });
 }
 
@@ -165,9 +168,10 @@ export async function ladeEinheiten({ kampagneId, produktion = null, ebene }) {
   const produktionen = ebene === 'kampagne' || !produktion
     ? await listProduktionen(kampagneId)
     : [produktion];
+  // Kosten speisen nur Ist-CPM und Kostenkachel; der Kunde sieht beides nie, die Preise bleiben im Server
   const [listen, kostenJeVideo] = await Promise.all([
     Promise.all(produktionen.map(p => ladeProduktion(kampagneId, p))),
-    ladeKosten(kampagneId)
+    zeigtAuswertung() ? ladeKosten(kampagneId) : {}
   ]);
   return { einheiten: listen.flat(), produktionen, kostenJeVideo };
 }
