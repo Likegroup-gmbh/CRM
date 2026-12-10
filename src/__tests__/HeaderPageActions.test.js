@@ -193,7 +193,7 @@ describe('Aktionen von Kampagne und Produktion', () => {
     });
   });
 
-  it('Auswertung: Freigabe und Teilen gesperrt, Exporte im ⋯ der Topbar', () => {
+  it('Auswertung: Freigabe und Teilen gesperrt, CSV im ⋯ der Topbar (PDF sitzt neben den Filtern)', () => {
     const block = chrome(renderProduktionHeaderActions({}), 'auswertung');
     const items = [...block.querySelectorAll('.actions-dropdown .action-item')].map(b => b.textContent.trim());
     const teilen = block.querySelector('.mdc-btn--ghost');
@@ -202,6 +202,6 @@ describe('Aktionen von Kampagne und Produktion', () => {
     expect(aktionen('auswertung').querySelector('button[disabled]').textContent).toContain('Für Kunden freigeben');
     expect(teilen.textContent.trim()).toBe('Teilen');
     expect(teilen.disabled).toBe(true);
-    expect(items).toEqual(['CSV', 'PDF']);
+    expect(items).toEqual(['CSV']);
   });
 });

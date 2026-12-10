@@ -48,9 +48,10 @@ export function messTage(post) {
 /**
  * Die Kennzahlen des Reports plus Unterzeilen-Werte.
  * @param {object[]} posts - alle Posts der Ebene; gezählt werden nur bestätigte
- * @param {{ verbrauch?: number|null, zielAufrufe?: number|null }} [kontext]
+ * @param {{ cpm?: { kosten: number|null, cpm: number|null, videos: number }|null, zielAufrufe?: number|null }} [kontext]
+ *   `cpm`: Ergebnis von istCpm (auswertungCpm.js) für dieselben Posts
  */
-export function berechneKennzahlen(posts, { verbrauch = null, zielAufrufe = null } = {}) {
+export function berechneKennzahlen(posts, { cpm = null, zielAufrufe = null } = {}) {
   const liste = bestaetigtePosts(posts);
   const anzahl = liste.length;
   const aufrufe = summeUeber(liste, 'views').summe;
@@ -63,7 +64,6 @@ export function berechneKennzahlen(posts, { verbrauch = null, zielAufrufe = null
   const klicks = summeUeber(stories, 'linkClicks');
   const sticker = summeUeber(stories, 'stickerTaps');
   const ziel = zahl(zielAufrufe);
-  const kosten = zahl(verbrauch);
   return {
     anzahl,
     aufrufe,
@@ -84,8 +84,9 @@ export function berechneKennzahlen(posts, { verbrauch = null, zielAufrufe = null
     linkKlicksStories: klicks.anzahl,
     stickerTaps: sticker.summe,
     stickerTapsStories: sticker.anzahl,
-    verbrauch: kosten && kosten > 0 ? kosten : null,
-    kostenPro1000: kosten && kosten > 0 && aufrufe > 0 ? (kosten / aufrufe) * 1000 : null
+    kosten: zahl(cpm?.kosten),
+    kostenVideos: cpm?.videos || 0,
+    kostenPro1000: zahl(cpm?.cpm)
   };
 }
 

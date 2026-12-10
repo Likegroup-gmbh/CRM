@@ -10,7 +10,23 @@ import { ladeAuswertung, vergiss } from './auswertungDaten.js';
 import { baueModell } from './auswertungModell.js';
 import { belebeAnsicht, bindeAnsicht, ersetzeInhalt, neuerZustand, renderAnsicht } from './auswertungAnsicht.js';
 import { bindeAlleAbrufen } from './auswertungAlleAbrufen.js';
-import { darfKostenSehen } from './auswertungPane.js';
+import { darfErfassen, darfKostenSehen } from './auswertungPane.js';
+import { legeSpiegelungAn } from './auswertungPostsSpeichern.js';
+
+/** Plus an der Zeile: Spiegelung anlegen, dann im Erfassen ihrer Produktion öffnen. */
+async function spiegele(kampagneId, modell, post, plattform, knopf) {
+  if (!darfErfassen()) return;
+  if (knopf) knopf.disabled = true;
+  try {
+    const neu = await legeSpiegelungAn(post, plattform);
+    vergiss(kampagneId);
+    const produktionId = modell.einheitenById.get(post.einheitId)?.produktion?.id;
+    if (produktionId) window.navigateTo(`/produktion/${produktionId}?tab=auswertung&ansicht=erfassen&post=${encodeURIComponent(neu.id)}`);
+  } catch (error) {
+    window.toastSystem?.show(`Spiegelung nicht angelegt: ${error.message}`, 'error');
+    if (knopf?.isConnected) knopf.disabled = false;
+  }
+}
 
 function produktionFuerErfassen(modell, { postId, einheitId } = {}) {
   const post = postId ? modell.posts.find(p => p.id === postId) : null;
@@ -37,7 +53,7 @@ async function zeigeReport(kampagneId, s, pane) {
 
   let modell = baueModell(daten, { ebene: 'kampagne' });
   const zustand = neuerZustand({ ebene: 'kampagne' });
-  const kontext = { team: true, zeigeKosten: darfKostenSehen(), unterreiter: false };
+  const kontext = { team: true, zeigeKosten: darfKostenSehen(), spiegeln: darfErfassen(), unterreiter: false };
   pane.innerHTML = renderAnsicht(modell, zustand, kontext);
   const root = pane.querySelector('[data-auswertung]');
   s.loeseAnsicht = bindeAnsicht(root, {
@@ -52,7 +68,9 @@ async function zeigeReport(kampagneId, s, pane) {
     onVideoTab: (einheit, post) => {
       const sel = { kooperationId: einheit.kooperationId, videoId: einheit.videoId, folderId: FINAL_ID, itemId: post.dateiId };
       window.navigateTo(`/produktion/${einheit.produktion.id}${selectionToSearch('?tab=videos', sel)}`);
-    }
+    },
+    onSpiegeln: (post, plattform, knopf) => { void spiegele(kampagneId, modell, post, plattform, knopf); },
+    kampagneId
   });
   belebeAnsicht(root, modell, { posterCache: s.posterCache });
 

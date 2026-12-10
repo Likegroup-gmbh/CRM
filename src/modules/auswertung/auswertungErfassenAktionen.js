@@ -1,7 +1,7 @@
 // auswertungErfassenAktionen.js
 // Was die Erfassen-Ansicht schreibt (ADR 0078): Screenshots hochladen und lesen lassen, Link
 // abrufen, bestätigen und speichern, verwerfen und Zahlen löschen (Rückgängig über eine Verzögerung),
-// manuell eintragen, weitere Plattform, KI-Lauf beobachten. Das Zeichnen übernimmt der Aufrufer über
+// manuell eintragen, weitere Plattform bzw. Spiegelung, KI-Lauf beobachten. Das Zeichnen übernimmt der Aufrufer über
 // `ctx`; hier steht nur der Ablauf.
 
 import { STANDARD_PLATTFORM, plattformAusLink } from './auswertungKonfig.js';
@@ -9,9 +9,10 @@ import { exakt, plural, unsichereFelder } from './auswertungFormat.js';
 import { abrufGrund } from './auswertungQuellen.js';
 import { bestaetigungsTeil, liesFormular, pflichtFehler, zeigeFeldFehler } from './auswertungFormular.js';
 import {
-  beendeKiLauf, bestaetigePost, bildFehler, ladeScreenshotsHoch, legePostAn, loeschePost, nimmBestaetigungZurueck,
-  rufeLinkAb, setzeKiStatus, speicherePost, starteScreenshotLesen
+  beendeKiLauf, bestaetigePost, bildFehler, ladeScreenshotsHoch, legePostAn, legeSpiegelungAn, loeschePost,
+  nimmBestaetigungZurueck, rufeLinkAb, setzeKiStatus, speicherePost, starteScreenshotLesen
 } from './auswertungPostsSpeichern.js';
+import { spiegelPlattform } from './auswertungSpiegelung.js';
 import { laufDauer, logKi, sekunden, warteAufKi } from './auswertungKiLauf.js';
 
 // Etwas länger als der Toast mit „Rückgängig“ steht (ToastSystem ACTION_DURATION)
@@ -320,17 +321,21 @@ export function erstelleAktionen(ctx) {
   async function weiterePlattform() {
     const eintrag = ctx.eintrag();
     if (!eintrag?.post) return;
-    const plattform = freiePlattform(eintrag.einheit, ctx.postsDerEinheit(eintrag.einheit.id));
+    const posts = ctx.postsDerEinheit(eintrag.einheit.id);
+    const spiegel = spiegelPlattform(eintrag.post, posts);
+    const plattform = spiegel || freiePlattform(eintrag.einheit, posts);
     if (!plattform) {
       toast('Für jede Plattform gibt es schon einen Post.');
       return;
     }
     await gesperrt(async () => {
       try {
-        const post = await legePostAn({
-          einheitId: eintrag.einheit.id, plattform, dateiId: eintrag.post.dateiId,
-          postedAt: eintrag.post.postedAt, measuredAt: heuteIso()
-        });
+        const post = spiegel
+          ? await legeSpiegelungAn(eintrag.post, spiegel)
+          : await legePostAn({
+            einheitId: eintrag.einheit.id, plattform, dateiId: eintrag.post.dateiId,
+            postedAt: eintrag.post.postedAt, measuredAt: heuteIso()
+          });
         ctx.uebernimm(post, { waehle: true, fokus: true });
       } catch (error) {
         toast(`Anlegen fehlgeschlagen: ${error.message}`, 'error');

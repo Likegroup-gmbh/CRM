@@ -20,7 +20,7 @@ const einheit = (id, extra = {}) => ({
 });
 
 const modellAus = (einheiten, posts = []) => baueModell(
-  { einheiten, posts, verbrauch: [], produktionen: [produktion] },
+  { einheiten, posts, kostenJeVideo: {}, produktionen: [produktion] },
   { ebene: 'produktion', produktionId: 'p1' }
 );
 
@@ -138,25 +138,35 @@ describe('Report mit bestätigten Posts', () => {
     expect(zellen.slice(-2)).toEqual(['31', '7']);
   });
 
-  it('zeigt Kosten pro 1.000 Aufrufe nur mit Preis-Sicht', () => {
+  it('zeigt Kosten pro 1.000 Aufrufe und die Spalte Ist-CPM nur mit Preis-Sicht', () => {
     const modell = baueModell(
       {
-        einheiten: [einheit('a')],
+        einheiten: [einheit('a', { videoId: 'v-a' })],
         posts: [bestaetigt('p1', { views: 20000 })],
-        verbrauch: [{ produktionId: 'p1', briefingId: null, betrag: 4000 }],
+        kostenJeVideo: { 'v-a': 400 },
         produktionen: [produktion]
       },
       { ebene: 'produktion', produktionId: 'p1' }
     );
     const ohne = renderReport(modell, { team: false, zeigeKosten: false });
     expect(ohne).not.toContain('Kosten pro 1.000 Aufrufe');
-    expect(ohne).not.toContain('Verbrauch');
-    expect(ohne).not.toContain('4.000');
+    expect(ohne).not.toContain('Ist-CPM');
+    expect(ohne).not.toContain('EK');
 
     const mit = renderReport(modell, { team: true, zeigeKosten: true });
-    expect(mit).toContain('Kosten pro 1.000 Aufrufe');
-    expect(mit).toContain('4.000');
-    expect(mit).toContain('Verbrauch');
+    const d = new DOMParser().parseFromString(mit, 'text/html');
+    const kachel = [...d.querySelectorAll('.auswertung-stat')].find(k => k.textContent.includes('Kosten pro 1.000 Aufrufe'));
+    expect(kachel.querySelector('[data-count="kosten"]').dataset.countValue).toBe('20');
+    expect(kachel.querySelector('.budget-tab__stat-sub').textContent.replace(/\u00a0/g, ' ')).toBe('400 € Kosten aus 1 Video');
+    expect(kachel.querySelector('.budget-tab__stat-label .kennzahl-gruppe__status').textContent).toBe('Top');
+    expect(kachel.querySelector('.auswertung-cpm__skala--voll')).not.toBeNull();
+    expect(mit).not.toMatch(/\bEK\b|Einkauf/);
+
+    const kopf = [...d.querySelectorAll('thead th')].at(-1);
+    expect(kopf.textContent.trim()).toBe('Ist-CPM');
+    const zelle = d.querySelector('tr[data-post-id="p1"] td.auswertung-tabelle__cpm');
+    expect(zelle.hasAttribute('rowspan')).toBe(false);
+    expect(zelle.querySelector('.auswertung-cpm').getAttribute('aria-label').replace(/\u00a0/g, ' ')).toBe('Ist-CPM 20 €, Top');
   });
 
   it('Creator-Spalte: Thumb und Name als Link zum Creator, der Name steht nicht mehr unter dem Post', () => {

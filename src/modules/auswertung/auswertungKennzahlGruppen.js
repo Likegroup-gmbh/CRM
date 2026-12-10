@@ -8,6 +8,7 @@ import { renderKennzahlGruppen, renderKennzahlLegende } from '../../core/compone
 import { kompakt, prozent, wertNachArt } from './auswertungFormat.js';
 import { KACHELN, kachelSub, kachelWert, zaehlAttrs } from './auswertungKacheln.js';
 import { anteileJeKategorie } from './auswertungKategorien.js';
+import { cpmStatus, renderCpmKennzahl } from './auswertungCpmZelle.js';
 
 const KACHEL = Object.fromEntries(KACHELN.map(k => [k.key, k]));
 
@@ -66,11 +67,13 @@ export function renderKennzahlGruppenAuswertung(modell, { zeigeKosten = false } 
     const [haupt, ...neben] = g.haupt === 'kosten' && !zeigeKosten ? g.neben : [g.haupt, ...g.neben];
     const hauptwert = kennzahl(haupt, k);
     if (haupt === 'aufrufe') hauptwert.balken = aufrufeBalken(k, anteile);
+    if (haupt === 'kosten') hauptwert.zusatzHtml = renderCpmKennzahl(k.kostenPro1000);
     if (haupt === 'interaktionen') {
       hauptwert.balken = interaktionenBalken(k, anteile);
       if (k.interaktionen != null && k.aufrufe > 0) hauptwert.sub += ` · ${dezimal((k.interaktionen / k.aufrufe) * 100)} je 100 Aufrufe`;
     }
-    return { key: g.key, titel: g.titel, frage: g.frage, haupt: hauptwert, neben: neben.map(key => kennzahl(key, k)) };
+    const status = haupt === 'kosten' ? cpmStatus(k.kostenPro1000) : null;
+    return { key: g.key, titel: g.titel, frage: g.frage, status, haupt: hauptwert, neben: neben.map(key => kennzahl(key, k)) };
   });
   return renderKennzahlGruppen(gruppen, { idPrefix: 'auswertung-kennzahlen', klasse: 'auswertung-kennzahl-gruppen' });
 }

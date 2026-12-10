@@ -57,9 +57,9 @@ export const KACHELN = [
   },
   {
     key: 'kosten', label: 'Kosten pro 1.000 Aufrufe', art: 'euro', wert: k => k.kostenPro1000, preis: true,
-    sub: k => `${euro(k.verbrauch)} Verbrauch`,
-    leer: k => (k.kategorie ? 'nur in Gesamt' : k.verbrauch ? `${euro(k.verbrauch)} Verbrauch` : 'noch kein Verbrauch'),
-    hint: { formula: 'Verbrauch ÷ Aufrufe × 1.000', hint: 'Verbrauch: VK netto der Videos plus Zusatzkosten der Kooperationen' }
+    sub: k => `${euro(k.kosten)} Kosten aus ${plural(k.kostenVideos, 'Video', 'Videos')}`,
+    leer: () => 'noch kein Video mit Kosten und Zahlen',
+    hint: { formula: 'Kosten ÷ Aufrufe × 1.000', hint: 'Nur Videos mit Kosten und bestätigten Posts. Läuft ein Video auf mehreren Posts, teilen sie sich seine Kosten nach Aufrufen' }
   }
 ];
 

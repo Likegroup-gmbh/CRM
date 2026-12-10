@@ -1,0 +1,151 @@
+/* Ist-CPM der Auswertung (Paper „Ist-CPM · Entwurf D · Wort + Skala ohne Ziel“):
+   Wort der Stufe und Wert in einer Zeile, darunter fünf gleich breite Stufen à 32 px. Nur die
+   getroffene Stufe ist kräftig, der schwarze Punkt mit weißem Rand zeigt die Lage darin. */
+
+.auswertung-cpm {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: 168px;
+  vertical-align: top;
+}
+
+.auswertung-cpm--leer {
+  color: var(--gray-400);
+}
+
+.auswertung-cpm__kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.auswertung-cpm__wort {
+  font-weight: 600;
+}
+
+.auswertung-cpm__wort--top,
+.auswertung-cpm__wort--guenstig { color: var(--green-700); }
+.auswertung-cpm__wort--ueblich { color: var(--amber-700); }
+.auswertung-cpm__wort--teuer { color: var(--orange-700); }
+.auswertung-cpm__wort--sehr-teuer { color: var(--red-700); }
+
+.auswertung-cpm__wert {
+  font-weight: 500;
+  color: var(--gray-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.auswertung-cpm__skala {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 168px;
+  height: 16px;
+}
+
+.auswertung-cpm__segment {
+  flex: 0 0 32px;
+  height: 6px;
+  border-radius: var(--radius-full);
+}
+
+.auswertung-cpm__segment--top,
+.auswertung-cpm__segment--guenstig { background: var(--green-100); }
+.auswertung-cpm__segment--ueblich { background: var(--amber-100); }
+.auswertung-cpm__segment--teuer { background: var(--orange-100); }
+.auswertung-cpm__segment--sehr-teuer { background: var(--red-100); }
+
+.auswertung-cpm__segment--top.auswertung-cpm__segment--aktiv { background: var(--green-700); }
+.auswertung-cpm__segment--guenstig.auswertung-cpm__segment--aktiv { background: var(--green-500); }
+.auswertung-cpm__segment--ueblich.auswertung-cpm__segment--aktiv { background: var(--amber-400); }
+.auswertung-cpm__segment--teuer.auswertung-cpm__segment--aktiv { background: var(--orange-500); }
+.auswertung-cpm__segment--sehr-teuer.auswertung-cpm__segment--aktiv { background: var(--red-600); }
+
+.auswertung-cpm__punkt {
+  position: absolute;
+  top: 2px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-white);
+  border-radius: var(--radius-full);
+  background: var(--gray-900);
+}
+
+/* Spalte in der Post-Tabelle, eine Zelle je Video (rowspan über Spiegelungen) */
+.auswertung-tabelle th.auswertung-tabelle__cpm,
+.auswertung-tabelle td.auswertung-tabelle__cpm {
+  min-width: 200px;
+  padding-right: var(--auswertung-inset);
+}
+
+/* Unter einer CPM-Zelle mit rowspan ist die letzte Zelle der Zeile nicht die letzte Spalte:
+   ihr Trenner zum CPM bleibt, obwohl die Kampagnen-Tabellen dem :last-child den border-right nehmen */
+.kampagne-detail-body .auswertung-tabelle .data-table:has(th.auswertung-tabelle__cpm)
+  tr.auswertung-zeile:not(:has(> td.auswertung-tabelle__cpm)) > td:last-child {
+  border-right: 1px solid var(--border-primary);
+}
+
+/* Kennzahl „Kosten pro 1.000 Aufrufe“ (Paper „Ist-CPM · Kachel · Entwurf F · Tag im Kopf“): Skala
+   über die volle Breite, so hoch und so weit vom Wert wie die Balken von Aufrufe und Interaktionen
+   (.kennzahl__balken). Grenzen mittig auf den Lücken, die der getroffenen Stufe dunkel. */
+.kennzahl__zusatz {
+  margin: 0;
+}
+
+.auswertung-cpm-kennzahl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-top: var(--space-sm);
+}
+
+.auswertung-cpm__skala--voll {
+  width: 100%;
+  height: 8px;
+}
+
+.auswertung-cpm__skala--voll .auswertung-cpm__segment {
+  flex: 1 1 0;
+  height: 100%;
+}
+
+.auswertung-cpm__skala--voll .auswertung-cpm__punkt {
+  top: -3px;
+  width: 14px;
+  height: 14px;
+  left: clamp(0px, calc((100% - 8px) * var(--cpm-lage) + var(--cpm-luecken) - 7px), calc(100% - 14px));
+}
+
+.auswertung-cpm__grenzen {
+  position: relative;
+  height: 18px;
+  color: var(--gray-400);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.auswertung-cpm__grenze {
+  position: absolute;
+  top: 0;
+  left: calc((100% - 8px) * var(--cpm-lage) + var(--cpm-luecken));
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.auswertung-cpm__grenze--aktiv {
+  color: var(--gray-900);
+  font-weight: 500;
+}
+
+/* Report-Kachel ohne Gruppenkopf: Tag in der Label-Zeile, ohne die Zeile höher zu machen */
+.budget-tab__stat-label .kennzahl-gruppe__status {
+  margin-block: calc(var(--space-xxs) * -1);
+}

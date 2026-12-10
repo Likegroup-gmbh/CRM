@@ -34,6 +34,8 @@ const FARBEN = [
 // Jeder siebte Post hat kein Poster, jeder fünfte ist 4:5
 const ohnePoster = (i) => i % 7 === 5;
 const ratioVon = (i) => (i % 5 === 3 ? '4:5' : '9:16');
+// Kosten nur an Videos, jedes sechste ohne (Ist-CPM „–“)
+const kostenVon = (i, art) => (art === 'video' && i % 6 !== 1 ? 600 + ((i * 7) % 5) * 250 : null);
 
 function wert(i, key) {
   if (key === 'comments' && i % 6 === 4) return undefined;
@@ -93,15 +95,20 @@ export function beispielDaten(anzahl) {
   const einheiten = [];
   const posts = [];
   const posterUrls = new Map();
+  const kostenJeVideo = {};
   for (let i = 0; i < n; i += 1) {
     const creator = BEISPIEL_CREATOR[i % BEISPIEL_CREATOR.length];
     const plattform = PLATTFORM_FOLGE[i % PLATTFORM_FOLGE.length];
     const art = plattform === 'ig_story' ? 'story' : 'video';
     const dateiId = `beispiel-datei-${i}`;
     const ratio = ratioVon(i);
+    const videoId = art === 'video' ? `beispiel-video-${i}` : null;
+    const kosten = kostenVon(i, art);
+    if (videoId && kosten) kostenJeVideo[videoId] = kosten;
     einheiten.push({
       id: `${art}:beispiel-${i}`,
       art,
+      videoId,
       label: art === 'story' ? 'Story 1' : `Video ${i + 1}`,
       titel: '',
       creator: { id: `beispiel-creator-${i % BEISPIEL_CREATOR.length}`, name: creator.name, handle: creator.handle },
@@ -123,7 +130,7 @@ export function beispielDaten(anzahl) {
     if (!ohnePoster(i)) posterUrls.set(dateiId, posterSvg(i, ratio, creator.name));
   }
   return {
-    basis: { einheiten, posts, verbrauch: [], produktionen: [BEISPIEL_PRODUKTION], zielFuer: () => null },
+    basis: { einheiten, posts, kostenJeVideo, produktionen: [BEISPIEL_PRODUKTION], zielFuer: () => null },
     produktionId: BEISPIEL_PRODUKTION.id,
     kontext: {
       titel: BEISPIEL_PRODUKTION.name,

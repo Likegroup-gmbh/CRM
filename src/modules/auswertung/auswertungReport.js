@@ -9,6 +9,7 @@ import { KACHELN, kachelSub, kachelWert, zaehlAttrs as zaehl } from './auswertun
 import { STANDARD_KATEGORIE, modellDerKategorie } from './auswertungKategorien.js';
 import { renderTabelle } from './auswertungTabelle.js';
 import { renderKennzahlGruppenAuswertung } from './auswertungKennzahlGruppen.js';
+import { renderCpmKennzahl, renderCpmStatus } from './auswertungCpmZelle.js';
 
 function zielFortschritt(k) {
   if (k.zielQuote == null) return '';
@@ -29,11 +30,12 @@ function renderKarte(karte, k) {
     : `<div class="budget-tab__stat-value" ${zaehl(karte.key, wert, karte.art)}>${esc(wertNachArt(karte.art, wert))}</div>`;
   return `
     <div class="budget-tab__stat auswertung-stat">
-      <div class="budget-tab__stat-label">${esc(karte.label)}</div>
+      <div class="budget-tab__stat-label">${esc(karte.label)}${karte.key === 'kosten' ? renderCpmStatus(wert) : ''}</div>
       ${renderCardHintHtml(karte.hint)}
       ${wertHtml}
       <div class="budget-tab__stat-sub" title="${esc(sub)}">${esc(sub)}</div>
       ${karte.key === 'aufrufe' ? zielFortschritt(k) : ''}
+      ${karte.key === 'kosten' ? renderCpmKennzahl(wert) : ''}
     </div>`;
 }
 
@@ -69,12 +71,13 @@ function leer(team) {
  * Kacheln und Tabelle zu; ob der Report leer ist, entscheidet die ganze Ebene, nicht die Kategorie.
  * @param {object} basis - baueModell
  * `gruppiert`: Kennzahlen als Gruppen (Kampagnenseite) statt Kacheln.
- * @param {{ sort?: object, filter?: object, team?: boolean, zeigeKosten?: boolean, kategorie?: string, gruppiert?: boolean }} opts
+ * `spiegeln`: Plus „Auf TikTok spiegeln“ in der Tabelle (nur mit `team`).
+ * @param {{ sort?: object, filter?: object, team?: boolean, zeigeKosten?: boolean, spiegeln?: boolean, kategorie?: string, gruppiert?: boolean }} opts
  */
-export function renderReport(basis, { sort, filter, team = false, zeigeKosten = false, kategorie = STANDARD_KATEGORIE, gruppiert = false } = {}) {
+export function renderReport(basis, { sort, filter, team = false, zeigeKosten = false, spiegeln = false, kategorie = STANDARD_KATEGORIE, gruppiert = false } = {}) {
   if (reportLeer(basis, team)) return leer(team);
   const modell = modellDerKategorie(basis, kategorie);
   return `
     ${gruppiert ? renderKennzahlGruppenAuswertung(modell, { zeigeKosten }) : renderKennzahlen(modell, { zeigeKosten })}
-    <section class="auswertung-posts" data-auswertung-tabelle>${renderTabelle(modell, { sort, filter, team })}</section>`;
+    <section class="auswertung-posts" data-auswertung-tabelle>${renderTabelle(modell, { sort, filter, team, zeigeKosten, spiegeln })}</section>`;
 }

@@ -4,7 +4,8 @@
 // Rein, damit Produktions-Tab und Kampagnenseite dasselbe Modell rechnen.
 
 import { berechneKennzahlen, einheitStatus, fortschritt, postsJeEinheit } from './auswertungKennzahlen.js';
-import { einheitInLinie, verbrauchFuer } from './auswertungEinheiten.js';
+import { einheitInLinie } from './auswertungEinheiten.js';
+import { istCpm, kostenJePost } from './auswertungCpm.js';
 
 function ebeneLabel({ ebene, produktion, linie, linienAnzahl }) {
   if (ebene === 'kampagne') return 'Gesamte Kampagne';
@@ -14,7 +15,8 @@ function ebeneLabel({ ebene, produktion, linie, linienAnzahl }) {
 }
 
 /**
- * @param {{ einheiten: object[], posts: object[], verbrauch: object[], produktionen: object[],
+ * `kostenAnteile` im Ergebnis: Kostenanteil je bestätigtem Post (kostenJePost), auch für Kategorien.
+ * @param {{ einheiten: object[], posts: object[], kostenJeVideo?: Object<string, number>, produktionen: object[],
  *   zielFuer?: (posts: object[]) => number|null }} basis
  * @param {{ ebene: 'linie'|'produktion'|'kampagne', produktionId?: string|null, linieId?: string|null }} sicht
  *   `linieId` filtert nur auf Ebene Linie; ist sie unbekannt, gilt die ganze Produktion.
@@ -33,11 +35,10 @@ export function baueModell(basis, { ebene, produktionId = null, linieId = null }
   const posts = (basis.posts || []).filter(p => ids.has(p.einheitId));
   const einheitenById = new Map(einheiten.map(e => [e.id, e]));
 
-  const verbrauch = verbrauchFuer(basis.verbrauch, {
-    produktionIds: kampagne ? null : [produktionId],
-    linieId: aktiveLinie
-  });
-  const kennzahlen = berechneKennzahlen(posts, { verbrauch, zielAufrufe: basis.zielFuer?.(posts) ?? null });
+  const kostenJeVideo = basis.kostenJeVideo || {};
+  const kostenAnteile = kostenJePost(posts, einheitenById, kostenJeVideo);
+  const cpm = istCpm(posts, kostenAnteile);
+  const kennzahlen = berechneKennzahlen(posts, { cpm, zielAufrufe: basis.zielFuer?.(posts) ?? null });
 
   const jeEinheit = postsJeEinheit(posts);
   const status = (e) => einheitStatus(e, jeEinheit.get(e.id) || []);
@@ -56,6 +57,8 @@ export function baueModell(basis, { ebene, produktionId = null, linieId = null }
     mitLinien,
     einheiten,
     einheitenById,
+    kostenJeVideo,
+    kostenAnteile,
     posts,
     kennzahlen,
     fortschritt: fortschritt(einheiten, posts),

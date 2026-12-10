@@ -10,6 +10,7 @@ function einheit(id, { art = 'video', dateien } = {}) {
   return {
     id,
     art,
+    videoId: `v-${id}`,
     label: 'Video 1',
     creator: { id: `c-${id}`, name: `Creator ${id}`, handle: `handle_${id}` },
     produktion: { id: PROD.id, name: PROD.name },
@@ -24,7 +25,7 @@ function post(id, einheitId, { plattform = 'ig_reel', status = 'confirmed', metr
 }
 
 function vmAus(einheiten, posts, kontext = {}) {
-  const basis = { einheiten, posts, verbrauch: [{ produktionId: PROD.id, betrag: 4800 }], produktionen: [PROD], zielFuer: () => null };
+  const basis = { einheiten, posts, kostenJeVideo: { 'v-a': 4800 }, produktionen: [PROD], zielFuer: () => null };
   const modell = baueModell(basis, { ebene: 'produktion', produktionId: PROD.id });
   return { modell, vm: reportPdfVm(modell, kontext) };
 }
@@ -106,11 +107,12 @@ describe('Report-PDF: View-Model', () => {
     expect(vm.kacheln[0].posterUrl).toBeNull();
   });
 
-  it('enthält nie Kosten, auch wenn die Produktion Verbrauch hat', () => {
+  it('enthält nie Kosten, auch wenn das Video Kosten hat', () => {
     const { modell, vm } = vmAus([einheit('a')], [post('p-a', 'a', { metrics: { views: 20000, reach: 9000, likes: 300 } })]);
-    expect(modell.kennzahlen.verbrauch).toBe(4800);
+    expect(modell.kennzahlen.kosten).toBe(4800);
+    expect(modell.kennzahlen.kostenPro1000).toBe(240);
     const text = JSON.stringify(vm);
-    expect(text).not.toMatch(/kosten|verbrauch|budget|€|cpm|cpv/i);
+    expect(text).not.toMatch(/kosten|verbrauch|budget|€|cpm|cpv|\bek\b|4800/i);
     expect(vm.kennzahlen.map(k => k.label)).toContain('Aufrufe');
   });
 

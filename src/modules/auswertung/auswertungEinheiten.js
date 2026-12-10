@@ -9,7 +9,6 @@ import { loadVideoBrowserData } from '../video-browser/VideoBrowserAdapter.js';
 import { buildTree } from '../video-browser/videoBrowserTree.js';
 import { FINAL_ID, storyName, videoName } from '../video-browser/videoBrowserFormat.js';
 import { listProduktionen } from '../produktion/ProduktionService.js';
-import { koopBetrag } from '../produktion/budgetTabModel.js';
 
 const PAID = 'paid_creator_ads';
 const TAG_GRUPPEN = { Persona: 'persona', Ansatz: 'ansatz', Plattform: 'plattform' };
@@ -128,42 +127,47 @@ async function ladeProduktion(kampagneId, produktion) {
   return einheitenAusBaum(tree, { produktion, tagTypen: raw.tagTypen, stories: raw.stories, videos: raw.videos });
 }
 
-/** Verbrauch laut Glossar (VK netto plus Zusatzkosten) je Kooperation der Kampagne. */
-async function ladeVerbrauch(kampagneId) {
+/**
+ * Kosten je Kooperationsvideo (Spalte „Kosten“ der Kooperationstabelle, `verkaufspreis_netto`),
+ * nur wo am Video gepflegt und größer 0. Ohne Kosten am Video zählt es nicht für den Ist-CPM.
+ * @returns {Object<string, number>} videoId → Kosten netto
+ */
+export function kostenAusKooperationen(kooperationen) {
+  const kosten = {};
+  (kooperationen || []).forEach((k) => {
+    (k.kooperation_videos || []).forEach((v) => {
+      const betrag = parseFloat(v?.verkaufspreis_netto);
+      if (v?.id && Number.isFinite(betrag) && betrag > 0) kosten[v.id] = betrag;
+    });
+  });
+  return kosten;
+}
+
+async function ladeKosten(kampagneId) {
   const { data, error } = await window.supabase
     .from('kooperationen')
-    .select('id, produktion_id, briefing_id, verkaufspreis_zusatzkosten, kooperation_videos(verkaufspreis_netto)')
+    .select('id, kooperation_videos(id, verkaufspreis_netto)')
     .eq('kampagne_id', kampagneId);
   if (error) {
-    console.warn('Auswertung: Verbrauch nicht lesbar', error.message || error);
-    return [];
+    console.warn('Auswertung: Kosten nicht lesbar', error.message || error);
+    return {};
   }
-  return (data || []).map(k => ({ id: k.id, produktionId: k.produktion_id, briefingId: k.briefing_id, betrag: koopBetrag(k).betrag }));
+  return kostenAusKooperationen(data);
 }
 
 /**
- * Einheiten und Verbrauch für eine Produktion oder die ganze Kampagne.
+ * Einheiten und Kosten je Video für eine Produktion oder die ganze Kampagne.
  * @param {{ kampagneId: string, produktion?: object|null, ebene: 'produktion'|'kampagne' }} scope
- * @returns {Promise<{ einheiten: object[], produktionen: object[], verbrauch: object[] }>}
+ * @returns {Promise<{ einheiten: object[], produktionen: object[], kostenJeVideo: Object<string, number> }>}
  */
 export async function ladeEinheiten({ kampagneId, produktion = null, ebene }) {
-  if (!window.supabase || !kampagneId) return { einheiten: [], produktionen: [], verbrauch: [] };
+  if (!window.supabase || !kampagneId) return { einheiten: [], produktionen: [], kostenJeVideo: {} };
   const produktionen = ebene === 'kampagne' || !produktion
     ? await listProduktionen(kampagneId)
     : [produktion];
-  const [listen, verbrauch] = await Promise.all([
+  const [listen, kostenJeVideo] = await Promise.all([
     Promise.all(produktionen.map(p => ladeProduktion(kampagneId, p))),
-    ladeVerbrauch(kampagneId)
+    ladeKosten(kampagneId)
   ]);
-  return { einheiten: listen.flat(), produktionen, verbrauch };
-}
-
-/** Summe des Verbrauchs für die gewählte Ebene und Linie. */
-export function verbrauchFuer(verbrauch, { produktionIds = null, linieId = null } = {}) {
-  const ids = produktionIds ? new Set(produktionIds) : null;
-  const summe = (verbrauch || [])
-    .filter(k => !ids || ids.has(k.produktionId))
-    .filter(k => !linieId || !k.briefingId || k.briefingId === linieId)
-    .reduce((sum, k) => sum + k.betrag, 0);
-  return summe > 0 ? summe : null;
+  return { einheiten: listen.flat(), produktionen, kostenJeVideo };
 }

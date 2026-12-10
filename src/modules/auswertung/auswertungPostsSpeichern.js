@@ -52,6 +52,19 @@ export async function legePostAn({ einheitId, plattform, dateiId = null, ...feld
   return alsPost(tabelle().insert(zeile));
 }
 
+/**
+ * Spiegelung eines Posts: Entwurf an derselben Einheit auf `plattform`, mit derselben Datei. Das
+ * Datum bleibt leer, gespiegelt wird meist an einem anderen Tag.
+ */
+export function legeSpiegelungAn(post, plattform) {
+  return legePostAn({
+    einheitId: post.einheitId,
+    plattform,
+    dateiId: post.dateiId || null,
+    measuredAt: new Date().toISOString().slice(0, 10)
+  });
+}
+
 /** Felder eines Posts ändern; der Status bleibt. */
 export async function speicherePost(post, teil) {
   return alsPost(tabelle().update(spaltenAus(teil, post.einheitId)).eq('id', post.id));

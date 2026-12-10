@@ -15,7 +15,7 @@ const einheit = {
 };
 const post = { id: 'p1', einheitId: 'video:a', plattform: 'ig_reel', status: 'confirmed', postedAt: '2026-11-01', metrics: { views: 1000 } };
 
-const modell = (daten) => baueModell({ verbrauch: [], produktionen: [produktion], einheiten: [], posts: [], ...daten }, { ebene: 'produktion', produktionId: 'p1' });
+const modell = (daten) => baueModell({ kostenJeVideo: {}, produktionen: [produktion], einheiten: [], posts: [], ...daten }, { ebene: 'produktion', produktionId: 'p1' });
 const leer = () => modell({});
 const nurEinheit = () => modell({ einheiten: [einheit] });
 const mitPost = () => modell({ einheiten: [einheit], posts: [post] });

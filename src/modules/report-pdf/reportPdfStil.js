@@ -46,6 +46,8 @@ export const REPORT_PDF_CSS = `${PDF_RAHMEN_CSS}
 .rp-untertitel { margin-bottom: 3mm; font-size: 11pt; font-weight: 500; }
 .rp-intro { font-size: 10pt; line-height: 1.45; color: var(--leise); }
 .rp-kennzahlen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4mm; }
+/* Mit Ist-CPM neun Kennzahlen: 3 × 3 statt 4 + 4 + 1 */
+.rp-kennzahlen--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rp-kennzahl {
   padding: 4.5mm 4mm 4mm;
   background: #fff;
@@ -58,7 +60,17 @@ export const REPORT_PDF_CSS = `${PDF_RAHMEN_CSS}
   text-transform: uppercase;
   color: var(--akzent);
 }
-.rp-kennzahl__wert { margin: 2mm 0 1mm; font-size: 17pt; font-weight: 700; white-space: nowrap; }
+.rp-kennzahl__wert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1mm 2mm;
+  margin: 2mm 0 1mm;
+  font-size: 17pt;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rp-kennzahl__wert .rp-tag { font-size: 7pt; }
 .rp-kennzahl__sub { font-size: 7.5pt; color: var(--leise); }
 
 /* Kachelseiten */
@@ -117,4 +129,33 @@ export const REPORT_PDF_CSS = `${PDF_RAHMEN_CSS}
 .rp-wert { display: flex; flex-direction: column; min-width: 0; }
 .rp-wert__zahl { font-size: 10.5pt; font-weight: 700; }
 .rp-wert__label { font-size: 6.5pt; color: var(--leise); }
+/* Passen Label, Tag und Wert nicht in eine Zeile (sechs Kacheln, „Sehr teuer“, dreistellig),
+   rutschen Tag und Wert rechtsbündig in die nächste; dann ist das Poster ohnehin klein */
+.rp-kachel__cpm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1mm 2mm;
+  margin-top: 2.5mm;
+  padding-top: 2.2mm;
+  border-top: 0.3mm solid var(--linie);
+}
+.rp-kachel__cpm .rp-wert__label { flex: none; }
+.rp-kachel__cpm-wert { flex: none; display: flex; align-items: center; gap: 1.5mm; margin-left: auto; }
+.rp-kachel__cpm .rp-wert__zahl { white-space: nowrap; }
+
+/* Stufe des Ist-CPM, Töne wie .kennzahl-gruppe__status in der App */
+.rp-tag {
+  flex: none;
+  padding: 0.5mm 1.6mm;
+  border-radius: 10mm;
+  font-size: 6.5pt;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.rp-tag--erfolg { background: #edf9f0; color: #01663e; }
+.rp-tag--warnung { background: #fef3c7; color: #d97706; }
+.rp-tag--fehler { background: #fee2e2; color: #b91c1c; }
 `;
