@@ -1,8 +1,8 @@
 // auswertungRolle.js
 // Wer die Auswertung wie sieht. Das Team (Admin, Mitarbeiter) liest live, erfasst und ruft ab.
 // Der Kunde liest denselben Report, aber nur bestätigte Posts (RLS 20270112) und ohne Erfassen,
-// Abrufen, Spiegeln und Freigabe. Das Report-PDF exportiert er wie das Team (ADR 0096). Die Preis-Sicht
-// (Ist-CPM) hängt allein an canSeePricing.
+// Abrufen, Spiegeln anlegen und Freigabe. Das Report-PDF exportiert er wie das Team (ADR 0096).
+// Ist-CPM und Kostenkachel sieht er auch: sie rechnen mit dem VK, seinem eigenen Preis (ADR 0097).
 
 /** Team: erfasst, ruft ab, spiegelt, teilt, exportiert. */
 export const zeigtAuswertung = () => window.isAdmin?.() === true || window.isMitarbeiter?.() === true;
@@ -16,5 +16,8 @@ export const darfAuswertungLesen = () => zeigtAuswertung()
 
 export const darfErfassen = () => zeigtAuswertung() && window.isInvestor?.() !== true;
 
-/** Karte „Kosten pro 1.000 Aufrufe“. Dieselbe Preis-Sicht wie Budget: intern und Investor ja, Kunde und Gast nie. */
-export const darfKostenSehen = () => window.canSeePricing?.() === true;
+/**
+ * Ist-CPM und „Kosten pro 1.000 Aufrufe“. Beide rechnen nur mit dem VK (verkaufspreis_netto), den der
+ * Kunde in der Kooperationstabelle ohnehin sieht: Preis-Sicht (Team, Investor) und Kunde ja, Gast nie.
+ */
+export const darfKostenSehen = () => window.canSeePricing?.() === true || darfAuswertungLesen();

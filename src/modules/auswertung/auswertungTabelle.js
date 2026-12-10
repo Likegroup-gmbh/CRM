@@ -130,7 +130,7 @@ const SPIEGEL_KLASSE = ' auswertung-zeile--spiegel';
 /** `kopf`: Rang- und Creator-Zelle, nur in der ersten Zeile der Gruppe. `lage` aus gruppenZeilen. */
 function postZeile(post, einheit, ctx, kopf = '', lage = { start: true, groesse: 1, spiegel: false }) {
   const tage = messTage(post);
-  const spiegel = ctx.team && lage.spiegel;
+  const { spiegel } = lage;
   return `
     <tr class="auswertung-zeile${spiegel ? SPIEGEL_KLASSE : ''}" tabindex="0" data-post-id="${esc(post.id)}" aria-label="${esc(`${einheit?.label || 'Post'} öffnen`)}">
       ${kopf}
@@ -161,7 +161,7 @@ function offeneZeile(zeile, ctx, kopf = '', lage = { start: true, groesse: 1, sp
   const { einheit, post } = zeile;
   const ziel = post ? `data-auswertung-erfassen="${esc(post.id)}"` : `data-auswertung-erfassen-einheit="${esc(einheit.id)}"`;
   const gepostet = post?.postedAt || einheit?.gepostetAm;
-  const spiegel = ctx.team && lage.spiegel;
+  const { spiegel } = lage;
   return `
     <tr class="auswertung-zeile auswertung-zeile--offen${spiegel ? SPIEGEL_KLASSE : ''}" tabindex="0" ${ziel} aria-label="${esc(`${einheit?.label || 'Post'} erfassen`)}">
       ${kopf}
@@ -191,7 +191,7 @@ function gruppeHtml(gruppe, ctx) {
 /**
  * Je Creator ein <tbody> (data-flip-id je Creator), ohne Zeilen ein Leer-<tbody>.
  * `zeigeKosten`: mit Preis-Sicht die Spalte „Ist-CPM“, eine Zelle je Video (auswertungCpm).
- * `spiegeln`: Plus „Auf TikTok spiegeln“ an der Zeile, nur wer erfassen darf und nur mit `team`.
+ * Die Markierung „Spiegelung“ sieht jeder; das Plus „Auf TikTok spiegeln“ (`spiegeln`) nur, wer erfassen darf, und nur mit `team`.
  * @param {{ sort?: object, team?: boolean, filter?: object, zeigeKosten?: boolean, spiegeln?: boolean }} opts - filter wie im Zustand
  */
 export function renderTabellenGruppen(modell, { sort = STANDARD_SORT, team = false, filter, zeigeKosten = false, spiegeln = false } = {}) {
