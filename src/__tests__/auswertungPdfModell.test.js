@@ -68,12 +68,13 @@ describe('Auswertung: was der PDF-Export druckt', () => {
     expect(pdfKopf(modell('kampagne'), { kampagne: KAMPAGNE })).toEqual({ titel: 'Herbst', untertitel: 'Gesamte Kampagne' });
   });
 
-  it('Knopf „PDF-Export“ rechts neben den Filtern, nur fürs Team', () => {
+  it('Knopf „PDF-Export“ rechts neben den Filtern, für Team und Kunde', () => {
     const div = document.createElement('div');
     div.innerHTML = renderTabelle(modell(), { team: true });
     const aktionen = div.querySelector('.auswertung-posts__aktionen');
     expect(aktionen.lastElementChild.matches('[data-auswertung-pdf]')).toBe(true);
     expect(aktionen.querySelector('.auswertung-filter')).not.toBeNull();
-    expect(renderTabelle(modell(), { team: false })).not.toContain('data-auswertung-pdf');
+    div.innerHTML = renderTabelle(modell(), { team: false });
+    expect(div.querySelector('.auswertung-posts__aktionen').lastElementChild.matches('[data-auswertung-pdf]')).toBe(true);
   });
 });

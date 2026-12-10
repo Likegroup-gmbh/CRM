@@ -21,5 +21,5 @@ Das Report-PDF soll aussehen wie das Deck, das das Team bisher von Hand baut: A4
 
 - Ein PDF braucht einige Sekunden (Kaltstart von Chromium). Deshalb läuft es als Job und nicht als direkter Download.
 - Für Kunde und Gast (Schritt 2) muss die Function die Daten selbst laden oder prüfen. In Schritt 1 schickt der Admin das fertige View-Model mit.
-- Ausnahme Kalender-PDF: Es enthält nur, was der Nutzer im Kalender ohnehin sieht, und keine Zahlen, die als Beleg gelten. Deshalb druckt die Function es für jeden freigeschalteten Nutzer mit dem View-Model vom Client. Vorlagen mit `nurAdmin` in `pdfVorlagen.js` (Report-PDF) bleiben beim Admin.
+- Ausnahme Kalender-PDF: Es enthält nur, was der Nutzer im Kalender ohnehin sieht, und keine Zahlen, die als Beleg gelten. Deshalb druckt die Function es für jeden freigeschalteten Nutzer mit dem View-Model vom Client. Vorlagen mit eingeschränkten `rollen` in `pdfVorlagen.js` (Report-PDF) druckt nur, wer in der Liste steht. Seit ADR 0096 sind das Team und Kunden, nicht mehr nur der Admin.
 - Das View-Model kommt schon formatiert aus derselben Strecke wie der Auswertungs-Tab (`baueModell`). Die Vorlage braucht keine Formatierer und keine Kenntnis der Plattformen.

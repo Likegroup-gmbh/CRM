@@ -5,7 +5,7 @@ ADR 0077 und 0078 sahen vor, dass Kunde und Gast nie Live-Daten lesen, sondern e
 ## Entscheidung
 
 - **Der Kunde sieht den Tab Auswertung** auf der Kampagnenseite (Sicht neben Produktionen und Kalender) und in der Produktion, mit demselben Report: Kennzahlen, Kategorien (Gesamt, Instagram, TikTok, Stories), Ebene (Linie, Produktion, Kampagne) und Tabelle der Posts samt Detail-Panel.
-- **Nur lesend.** Der Kunde hat weder Unterreiter „Erfassen“ noch „Alle Videos neu abrufen“, „Für Kunden freigeben“, Teilen, CSV, PDF-Export und Spiegeln. `?ansicht=erfassen` öffnet bei ihm den Report. Im Detail-Panel fehlen Herkunft (Link, KI, manuell) und Screenshots.
+- **Nur lesend.** Der Kunde hat weder Unterreiter „Erfassen“ noch „Alle Videos neu abrufen“, „Für Kunden freigeben“, Teilen, CSV und Spiegeln. Den PDF-Export hat er wie das Team (ADR 0096). `?ansicht=erfassen` öffnet bei ihm den Report. Im Detail-Panel fehlen Herkunft (Link, KI, manuell) und Screenshots.
 - **Nur bestätigte Posts.** Offene Zeilen („Zahlen fehlen“, „Zahlen prüfen“), KI-Entwürfe und Einheiten ohne Post gibt es für den Kunden nicht. Ohne bestätigten Post steht „Noch keine Zahlen“.
 - **Preise bleiben an der Preis-Sicht.** Ist-CPM und „Kosten pro 1.000 Aufrufe“ hängen wie bisher an `canSeePricing`, der Kunde sieht sie nie.
 - **Gäste (Freigabelink) bleiben beim Platzhalter „Auswertung folgt“.** `isKunde()` zählt Gäste mit, die Auswertung schließt sie aus.

@@ -148,14 +148,14 @@ describe('Report des Kunden', () => {
     return root;
   };
 
-  it('zeigt Kennzahlen und Posts, aber nichts zum Erfassen, Abrufen oder Exportieren', async () => {
+  it('zeigt Kennzahlen, Posts und PDF-Export, aber nichts zum Erfassen, Abrufen oder Spiegeln', async () => {
     const root = await rendere();
 
     expect(root.querySelector('[data-auswertung]')).not.toBeNull();
     expect(root.querySelector('[data-post-id="p1"]')).not.toBeNull();
     expect(root.querySelector('[data-auswertung-ansicht]')).toBeNull();
     expect(root.querySelector('[data-auswertung-alle-abrufen]')).toBeNull();
-    expect(root.querySelector('[data-auswertung-pdf]')).toBeNull();
+    expect(root.querySelector('[data-auswertung-pdf]')).not.toBeNull();
     expect(root.querySelector('[data-auswertung-spiegeln]')).toBeNull();
     expect(root.querySelector('[data-auswertung-erfassen]')).toBeNull();
     expect(root.textContent).not.toContain('Kosten pro 1.000 Aufrufe');
