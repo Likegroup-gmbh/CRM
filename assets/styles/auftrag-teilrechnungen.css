@@ -1,0 +1,157 @@
+/* Aufklappbare Teilrechnungen in der Auftragsliste (AuftragListTeilrechnungen.js).
+   Unterzeilen liegen im Raster der Haupttabelle, Flaeche wie .nested-marke-row. */
+
+/* Breiten aus dem Entwurf, damit "Teilrechnung n von N" eingerueckt und das
+   Nummernfeld in die fixierten Spalten passen. Nur die Auftragsliste, nicht Kundenrechnungen. */
+.auftrag-table--liste:not(.contracts-table) {
+  --auftrag-col-unternehmen-width: 190px;
+  --auftrag-col-marke-width: 150px;
+}
+
+.auftrag-teilrechnungen-zelle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  white-space: nowrap;
+}
+
+.auftrag-teilrechnungen-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: calc(-1 * var(--space-xxs));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--gray-600);
+  cursor: pointer;
+}
+
+.auftrag-teilrechnungen-toggle:hover {
+  background: var(--gray-100);
+  color: var(--gray-900);
+}
+
+.auftrag-teilrechnungen-toggle .crm-icon {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  transition: transform 0.2s ease;
+}
+
+.auftrag-teilrechnungen-toggle[aria-expanded="true"] {
+  color: var(--gray-900);
+}
+
+.auftrag-teilrechnungen-toggle[aria-expanded="true"] .crm-icon {
+  transform: rotate(90deg);
+}
+
+.auftrag-teilrechnungen-anzahl {
+  min-width: 0.875rem;
+  color: var(--gray-900);
+}
+
+.auftrag-teilrechnungen-stand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.auftrag-teilrechnungen-stand .crm-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.auftrag-teilrechnungen-stand--fehlt {
+  gap: var(--space-6);
+  color: var(--color-warning);
+  font-weight: 500;
+}
+
+.auftrag-teilrechnungen-punkt {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-warning-light);
+}
+
+/* Unterkopf und Unterzeilen */
+
+.auftrag-table tr.auftrag-teilrechnung-row > td {
+  background: var(--gray-50);
+  font-size: var(--text-xs);
+  padding-block: var(--space-xs);
+  white-space: nowrap;
+}
+
+/* Fixierte Spalten setzen ihren Hintergrund in components.css mit !important. */
+.auftrag-table tr.auftrag-teilrechnung-row > td.col-checkbox,
+.auftrag-table tr.auftrag-teilrechnung-row > td.col-unternehmen,
+.auftrag-table tr.auftrag-teilrechnung-row > td.col-marke {
+  background: var(--gray-50) !important;
+}
+
+.auftrag-table tr.auftrag-teilrechnung-row > td.col-unternehmen {
+  padding-left: 3.25rem;
+  color: var(--text-secondary);
+}
+
+.auftrag-table tr.auftrag-teilrechnung-kopf > td {
+  height: 32px;
+  padding-block: var(--space-6);
+  color: var(--gray-500);
+  font-weight: 500;
+}
+
+.auftrag-table tr.auftrag-teilrechnung-kopf > td.col-unternehmen {
+  color: var(--gray-500);
+}
+
+.auftrag-teilrechnung-leer {
+  color: var(--text-muted);
+}
+
+.auftrag-table .grid-input.auftrag-teilrechnung-nr {
+  display: block;
+  width: 100%;
+  max-width: 15rem;
+  height: 2rem;
+  padding: 0 10px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  background: white;
+  color: var(--gray-900);
+  font-size: var(--text-xs);
+}
+
+.auftrag-table .grid-input.auftrag-teilrechnung-nr.is-leer {
+  border-color: var(--color-warning-light);
+  color: var(--text-muted);
+}
+
+.auftrag-table .grid-input.auftrag-teilrechnung-nr:hover {
+  border-color: var(--gray-300);
+}
+
+.auftrag-table .grid-input.auftrag-teilrechnung-nr:focus {
+  border-color: var(--border-focus);
+  color: var(--gray-900);
+  box-shadow: none;
+}
+
+.auftrag-table .grid-input.auftrag-teilrechnung-nr.save-success {
+  border-color: var(--success-400);
+  background: var(--success-50);
+}
+
+.auftrag-table .grid-input.auftrag-teilrechnung-nr.save-error {
+  border-color: var(--error-400);
+  background: var(--error-50);
+}

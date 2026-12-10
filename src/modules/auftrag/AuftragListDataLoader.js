@@ -257,8 +257,8 @@ AuftragList.prototype.loadAuftraegeWithPagination = async function(filters = {},
 
     const createdByFallbacks = await this.loadCreatedByFallbacks(orderedData);
 
-    // Teilrechnungen der sichtbaren Seite laden — die Bezahlt-Zelle schreibt
-    // und liest die Teilrechnung, sobald welche existieren.
+    // Teilrechnungen der sichtbaren Seite laden — Bezahlt-Zelle und die
+    // aufklappbare Teilrechnungen-Spalte lesen und schreiben die Teilrechnung.
     const teilrechnungenMap = await this.loadTeilrechnungenMap(pageIds);
 
     const formattedData = orderedData.map(auftrag => {
@@ -306,7 +306,7 @@ AuftragList.prototype.loadTeilrechnungenMap = async function(auftragIds) {
   try {
     const { data, error } = await window.supabase
       .from('auftrag_teilrechnung')
-      .select('id, auftrag_id, position, nettobetrag, ueberwiesen, ueberwiesen_am, rechnung_gestellt, rechnung_gestellt_am')
+      .select('id, auftrag_id, position, nettobetrag, ust_prozent, ust_betrag, bruttobetrag, re_nr, re_faelligkeit, ueberwiesen, ueberwiesen_am, rechnung_gestellt, rechnung_gestellt_am')
       .in('auftrag_id', auftragIds)
       .order('position', { ascending: true });
     if (error) throw error;
