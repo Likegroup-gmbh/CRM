@@ -23,7 +23,7 @@ import { filterText, kategorieLabel, pdfKopf, pdfModell } from './auswertungPdfM
 const TITEL_ID = 'auswertung-pdf-titel';
 const CPM_ATTR = 'data-auswertung-pdf-cpm';
 const CPM_OPTIONEN = [{ value: 'mit', label: 'Mit' }, { value: 'ohne', label: 'Ohne' }];
-const HINWEIS_KUNDE = 'Nur bestätigte Posts, nach Aufrufen sortiert.';
+const HINWEIS_KUNDE = 'Nur bestätigte Posts, nach Posting-Datum sortiert.';
 const HINWEIS = `${HINWEIS_KUNDE} Das PDF geht an den Kunden: Kosten stehen nie darin.`;
 const HINWEIS_CPM = ' Der Ist-CPM (VK je 1.000 Aufrufe) nur mit „Mit“.';
 const HINWEIS_CPM_KUNDE = ' Der Ist-CPM (Kosten je 1.000 Aufrufe) nur mit „Mit“.';
