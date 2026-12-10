@@ -4,7 +4,7 @@
 
 import { renderProduktZelle } from './videoTableProduktZelle.js';
 import { renderAnzahlStepper, renderContentFormatInner } from './videoTableFormatZellen.js';
-import { renderExtraKostenEingabe, renderKostenInner } from './videoTableKostenZellen.js';
+import { renderEkInner, renderExtraKostenEingabe, renderKostenInner } from './videoTableKostenZellen.js';
 import { renderKonzeptZelle, renderSkriptZelle } from './videoTableKonzeptSkriptZellen.js';
 import { renderUploadFeedbackZelle } from './videoTableUploadFeedbackZelle.js';
 import { renderFreigabeZelle } from './videoTableFreigabeZelle.js';
@@ -18,6 +18,7 @@ export function neueSpaltenRenderer(r) {
     'col-produkt': (c) => r._td(c, 'col-produkt', renderProduktZelle(c), 'cell-centered'),
     'col-content-format': (c) => r._stackTd(c, 'col-content-format', (video) => renderContentFormatInner(c, video), MITTE),
     'col-anzahl-videos': (c) => r._td(c, 'col-anzahl-videos', renderAnzahlStepper(c), 'cell-centered'),
+    'col-ek-video': (c) => r._stackTd(c, 'col-ek-video', (video) => renderEkInner(video)),
     'col-vk-video': (c) => r._stackTd(c, 'col-vk-video', (video) => renderKostenInner(c, video)),
     'col-extra-kosten': (c) => r._td(c, 'col-extra-kosten', renderExtraKostenEingabe(c), 'koop-eingabe-cell'),
     'col-idee-strategie': (c) => r._stackTd(c, 'col-idee-strategie', (video) => renderKonzeptZelle(c, video), MITTE),

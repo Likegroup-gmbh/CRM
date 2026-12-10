@@ -63,9 +63,9 @@ const VIDEO_SELECT_BASIS = 'id, kooperation_id, position, asset_url, content_art
 
 export const VIDEO_SELECT = `${VIDEO_SELECT_BASIS}, einkaufspreis_netto, verkaufspreis_netto`;
 
-/** Kunden sehen keine Preise. */
+/** Kunden sehen den Verkaufspreis (Spalte "Kosten"), nie den Einkaufspreis. */
 export function videoSelect(isKunde) {
-  return isKunde ? VIDEO_SELECT_BASIS : VIDEO_SELECT;
+  return isKunde ? `${VIDEO_SELECT_BASIS}, verkaufspreis_netto` : VIDEO_SELECT;
 }
 
 // Eigene Abfrage: fehlt die Spalte (Migration noch nicht eingespielt), bleibt die Tabelle unberührt
