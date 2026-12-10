@@ -4,7 +4,8 @@
 // Werkzeugleiste. Welche Linie, wählt das Linien-Dropdown; es steht nur auf Ebene Linie da.
 // Ansicht, Ebene und Kategorie stehen in der URL (?ansicht=erfassen, ?ebene=linie|kampagne,
 // ?kategorie=instagram|tiktok|stories), Standardwerte fehlen dort. ?post= wählt einmalig einen Post.
-// Das Team sieht live und erfasst; Kunde und Gast sehen den Platzhalter, bis es die Report-Freigabe gibt.
+// Das Team sieht live und erfasst. Der Kunde liest denselben Report (nur bestätigte Posts), ohne Erfassen,
+// Abrufen, Freigabe und PDF (auswertungRolle.js). Gast und alle anderen sehen den Platzhalter.
 
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { OVERFLOW_ICON, renderToolbarMenu } from '../../core/components/ToolbarMenu.js';
@@ -22,6 +23,7 @@ import { bindeErfassenHoehe } from './auswertungErfassenHoehe.js';
 import { wirdGeloescht } from './auswertungErfassenAktionen.js';
 import { bindeAlleAbrufen, renderAlleAbrufen, zeigeAlleAbrufen } from './auswertungAlleAbrufen.js';
 import { reportLeer } from './auswertungReport.js';
+import { darfAuswertungLesen, darfErfassen, darfKostenSehen, zeigtAuswertung } from './auswertungRolle.js';
 import { legeSpiegelungAn } from './auswertungPostsSpeichern.js';
 import { mitLivePost } from '../kampagne/kampagneLivePerformance.js';
 
@@ -34,22 +36,19 @@ const EBENE_ATTR = 'data-auswertung-ebene-seg';
 const BODY = '.kampagne-detail-body[data-workflow]';
 const TAB = 'auswertung';
 
-export const zeigtAuswertung = () => window.isAdmin?.() === true || window.isMitarbeiter?.() === true;
-export const darfErfassen = () => zeigtAuswertung() && window.isInvestor?.() !== true;
-/** Karte „Kosten pro 1.000 Aufrufe“. Dieselbe Preis-Sicht wie Budget: intern und Investor ja, Kunde und Gast nie. */
-export const darfKostenSehen = () => window.canSeePricing?.() === true;
-
 // Bis zur echten Report-Freigabe ohne Funktion.
 const FREIGABE_HINWEIS = 'Folgt mit der Report-Freigabe';
 
 // Slot rechts in der Werkzeugleiste für den Ebenen-Umschalter, vor der Freigabe
 const EBENE_SLOT_ID = 'kampagne-auswertung-ebene';
 
-/** Rechte Seite der Werkzeugleiste: Ebenen-Umschalter (Slot) und Primär „Für Kunden freigeben“. */
+/** Rechte Seite der Werkzeugleiste: Ebenen-Umschalter (Slot) und, nur im Team, Primär „Für Kunden freigeben“. */
 export function renderAuswertungAktion() {
-  if (!zeigtAuswertung()) return '';
-  return `<div class="kampagne-tab-slot" id="${EBENE_SLOT_ID}"></div>
-    <button type="button" class="mdc-btn" disabled title="${FREIGABE_HINWEIS}">Für Kunden freigeben</button>`;
+  if (!darfAuswertungLesen()) return '';
+  const freigabe = zeigtAuswertung()
+    ? `<button type="button" class="mdc-btn" disabled title="${FREIGABE_HINWEIS}">Für Kunden freigeben</button>`
+    : '';
+  return `<div class="kampagne-tab-slot" id="${EBENE_SLOT_ID}"></div>${freigabe}`;
 }
 
 /** Ebenen-Umschalter setzen ('' leert). Ohne Werkzeugleiste (Tests, alte Seiten) im Slot der Tab-Zeile. */
@@ -85,7 +84,8 @@ function zustandAusUrl() {
   const ebene = params.get('ebene');
   const post = params.get('post');
   return neuerZustand({
-    ansicht: ANSICHTEN.includes(ansicht) ? ansicht : 'report',
+    // Erfassen gibt es nur im Team; ein Link mit ?ansicht=erfassen öffnet beim Kunden den Report
+    ansicht: zeigtAuswertung() && ANSICHTEN.includes(ansicht) ? ansicht : 'report',
     ebene: EBENEN.some(e => e.value === ebene) ? ebene : 'produktion',
     kategorie: kategorieWert(params.get('kategorie')),
     ziel: post ? { postId: post } : null
@@ -132,12 +132,13 @@ function rechne(detail) {
   // Zähler am Unterreiter: was Erfassen auf dieser Ebene zeigt (Kampagne erfasst je Produktion)
   const erfassen = s.zustand.ebene === 'linie' ? 'linie' : 'produktion';
   // Dasselbe Objekt behalten: bindeAnsicht hält es über Ebenenwechsel hinweg
+  const team = zeigtAuswertung();
   s.kontext = Object.assign(s.kontext || {}, {
-    team: true,
+    team,
     zeigeKosten: darfKostenSehen(),
     spiegeln: darfErfassen(),
-    unterreiter: true,
-    offenErfassen: baueModell(daten, { ...sicht, ebene: erfassen }).fortschritt.offen
+    unterreiter: team,
+    offenErfassen: team ? baueModell(daten, { ...sicht, ebene: erfassen }).fortschritt.offen : 0
   });
   // Ohne Posts auf dieser Ebene gibt es nichts neu abzurufen; mit dem ersten Post kommt der Button wieder
   zeigeAlleAbrufen(!reportLeer(s.modell, s.kontext.team));
@@ -205,7 +206,7 @@ function laden(detail) {
 }
 
 export async function renderAuswertungPane(detail) {
-  if (!zeigtAuswertung()) {
+  if (!darfAuswertungLesen()) {
     return renderEmptyState({ icon: 'info', title: 'Auswertung folgt', text: 'Für diese Produktion liegt noch keine Auswertung vor.' });
   }
   const s = sitzung(detail);
@@ -230,7 +231,8 @@ function setzeEbenenSchalter(detail) {
   if (s.zustand.ansicht !== 'report') { platziereEbene(''); return; }
   // Neben dem Umschalter: „Alle Videos neu abrufen“, wie der Umschalter nur im Report
   const versteckt = reportLeer(s.modell, s.kontext?.team);
-  const html = renderSegmentSwitch({ id: 'ebene', options: ebenenVon(detail), value: s.zustand.ebene, attr: EBENE_ATTR }) + renderAlleAbrufen({ versteckt });
+  const abrufen = zeigtAuswertung() ? renderAlleAbrufen({ versteckt }) : '';
+  const html = renderSegmentSwitch({ id: 'ebene', options: ebenenVon(detail), value: s.zustand.ebene, attr: EBENE_ATTR }) + abrufen;
   const slot = platziereEbene(html);
   if (!slot) return;
   const loeseUmschalter = bindSegmentSwitches(slot, (_id, ebene) => { void setze(detail, { ebene }); }, { attr: EBENE_ATTR });
@@ -253,6 +255,7 @@ function produktionDesZiels(modell, ziel) {
 async function setze(detail, teil) {
   const s = detail._auswertung;
   if (!s?.root) return;
+  if (teil.ansicht === 'erfassen' && !zeigtAuswertung()) return;
   const fremd = teil.ziel && produktionDesZiels(s.modell, teil.ziel);
   if (teil.ansicht === 'erfassen' && fremd && fremd !== detail.produktionId) {
     window.navigateTo(`/produktion/${fremd}?tab=auswertung&ansicht=erfassen`);

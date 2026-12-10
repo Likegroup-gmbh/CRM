@@ -2,10 +2,10 @@
 // Kampagnenseite: Tab-Leiste „Produktionen | Kalender | Auswertung“ unter dem Titel (Z3, Paper
 // „Kampagne · 00 Übersicht“). Jede Sicht ist ein Tabpanel mit data-kampagne-sicht-pane, Kalender
 // (kampagneKalender.js) und Auswertung (auswertungKampagne.js) laden erst beim ersten Einblenden.
-// ?sicht= hält die Wahl in der URL. Die Auswertung sieht nur das Team.
+// ?sicht= hält die Wahl in der URL. Die Auswertung sehen Team und Kunde (auswertungRolle.js).
 
 import { createKampagnenAuswertung } from '../auswertung/auswertungKampagne.js';
-import { zeigtAuswertung } from '../auswertung/auswertungPane.js';
+import { darfAuswertungLesen } from '../auswertung/auswertungRolle.js';
 import { createKampagneKalender } from './kampagneKalender.js';
 
 const TAB_ATTR = 'data-kampagne-sicht-tab';
@@ -16,7 +16,7 @@ function sichten() {
   return [
     { value: 'produktionen', label: 'Produktionen' },
     { value: 'kalender', label: 'Kalender' },
-    ...(zeigtAuswertung() ? [{ value: 'auswertung', label: 'Auswertung' }] : [])
+    ...(darfAuswertungLesen() ? [{ value: 'auswertung', label: 'Auswertung' }] : [])
   ];
 }
 
@@ -43,7 +43,7 @@ export function sichtPaneAttrs(name, sicht) {
 /** Panels der Sichten Kalender und Auswertung, das Produktionen-Panel rendert der Aufrufer selbst. */
 export function renderKampagneSichtPanes(sicht) {
   const pane = (name, klasse) => `<section class="${klasse}" ${sichtPaneAttrs(name, sicht)}></section>`;
-  return `${pane('kalender', 'kampagne-kalender')}${zeigtAuswertung() ? pane('auswertung', 'kampagne-auswertung') : ''}`;
+  return `${pane('kalender', 'kampagne-kalender')}${darfAuswertungLesen() ? pane('auswertung', 'kampagne-auswertung') : ''}`;
 }
 
 function syncUrl(sicht) {

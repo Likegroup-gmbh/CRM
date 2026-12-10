@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ankerAus, bereinigeMetrics, einheitIdVon, ladePosts, postAusZeile, spaltenAus
 } from '../modules/auswertung/auswertungPostsDaten.js';
@@ -99,7 +99,9 @@ describe('Post → Spalten', () => {
 });
 
 describe('ladePosts', () => {
-  afterEach(() => { delete window.supabase; });
+  // Das Team liest die Tabelle, der Kunde die Function (auswertungKunde.test.js)
+  beforeEach(() => { window.isMitarbeiter = () => true; });
+  afterEach(() => { delete window.supabase; delete window.isMitarbeiter; });
 
   function fakeSupabase({ posts, benutzer = [] }) {
     const calls = [];

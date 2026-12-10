@@ -1,7 +1,7 @@
 // auswertungKampagne.js
 // Kampagnenseite, Sicht „Auswertung“ (Umschalter in kampagneSicht.js): derselbe Report wie im
 // Produktions-Tab auf Ebene „Gesamte Kampagne“, ohne Unterreiter. Erfasst wird pro Produktion,
-// Sprünge dorthin führen in deren Tab. Nur fürs Team, wie der Produktions-Tab.
+// Sprünge dorthin führen in deren Tab. Team und Kunde, wie der Produktions-Tab; der Kunde liest nur.
 
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { selectionToSearch } from '../video-browser/videoBrowserSelection.js';
@@ -10,7 +10,7 @@ import { ladeAuswertung, vergiss } from './auswertungDaten.js';
 import { baueModell } from './auswertungModell.js';
 import { belebeAnsicht, bindeAnsicht, ersetzeInhalt, neuerZustand, renderAnsicht } from './auswertungAnsicht.js';
 import { bindeAlleAbrufen } from './auswertungAlleAbrufen.js';
-import { darfErfassen, darfKostenSehen } from './auswertungPane.js';
+import { darfErfassen, darfKostenSehen, zeigtAuswertung } from './auswertungRolle.js';
 import { legeSpiegelungAn } from './auswertungPostsSpeichern.js';
 
 /** Plus an der Zeile: Spiegelung anlegen, dann im Erfassen ihrer Produktion öffnen. */
@@ -53,7 +53,7 @@ async function zeigeReport(kampagneId, s, pane) {
 
   let modell = baueModell(daten, { ebene: 'kampagne' });
   const zustand = neuerZustand({ ebene: 'kampagne' });
-  const kontext = { team: true, zeigeKosten: darfKostenSehen(), spiegeln: darfErfassen(), unterreiter: false };
+  const kontext = { team: zeigtAuswertung(), zeigeKosten: darfKostenSehen(), spiegeln: darfErfassen(), unterreiter: false };
   pane.innerHTML = renderAnsicht(modell, zustand, kontext);
   const root = pane.querySelector('[data-auswertung]');
   s.loeseAnsicht = bindeAnsicht(root, {

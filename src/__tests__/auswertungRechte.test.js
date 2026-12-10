@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { darfKostenSehen } from '../modules/auswertung/auswertungPane.js';
+import { darfKostenSehen } from '../modules/auswertung/auswertungRolle.js';
 
 describe('Preis-Sicht in der Auswertung', () => {
   afterEach(() => {
