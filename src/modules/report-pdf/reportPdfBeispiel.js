@@ -81,6 +81,13 @@ export function avatarSvg(i, name) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+/** Link zum Post wie in der Auswertung; Stories haben keinen. */
+function postLink(plattform, handle, i) {
+  if (plattform === 'tiktok') return `https://www.tiktok.com/@${handle}/video/${i + 1}`;
+  if (plattform === 'ig_story') return null;
+  return `https://www.instagram.com/${plattform === 'ig_reel' ? 'reel' : 'p'}/BEISPIEL${i}/`;
+}
+
 function postDatum(i) {
   return new Date(Date.UTC(2026, 9, 5 + i * 3)).toISOString().slice(0, 10);
 }
@@ -123,6 +130,7 @@ export function beispielDaten(anzahl) {
       dateiId,
       plattform,
       accountHandle: creator.handle,
+      link: postLink(plattform, creator.handle, i),
       postedAt: postDatum(i),
       metrics: metrics(i, plattform),
       status: 'confirmed'

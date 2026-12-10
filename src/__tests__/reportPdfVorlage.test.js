@@ -75,6 +75,32 @@ describe('Report-PDF: Vorlage', () => {
     expect(srcs).toEqual([kachel(1).posterUrl, daten]);
   });
 
+  it('verlinkt die ganze Kachel zum Post, ohne Zusatz in der Kachel', () => {
+    const link = 'https://www.instagram.com/reel/abc/?a=1&b=2';
+    const mit = dom(renderReportPdf(vm(1, { kacheln: [kachel(1, { link })] })));
+    const a = mit.querySelector('a.rp-kachel');
+    expect(a.getAttribute('href')).toBe(link);
+    expect(a.getAttribute('target')).toBe('_blank');
+    expect(a.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(mit.querySelectorAll('.rp-kachel a')).toHaveLength(0);
+    expect(mit.querySelector('article.rp-kachel')).toBeNull();
+
+    const ohne = dom(renderReportPdf(vm(1, { kacheln: [kachel(1, { link: null })] })));
+    expect(ohne.querySelector('a')).toBeNull();
+    expect(ohne.querySelector('article.rp-kachel')).not.toBeNull();
+    // Gleicher Inhalt, nur der äußere Tag unterscheidet sich
+    expect(a.innerHTML).toBe(ohne.querySelector('article.rp-kachel').innerHTML);
+  });
+
+  it('verlinkt nur Webadressen', () => {
+    const links = ['javascript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', '//evil.test/x', ''];
+    const html = renderReportPdf(vm(1, { kacheln: links.map((link, i) => kachel(i + 1, { link })) }));
+    const doc = dom(html);
+    expect(doc.querySelectorAll('a')).toHaveLength(0);
+    expect(doc.querySelectorAll('article.rp-kachel')).toHaveLength(links.length);
+    expect(html).not.toContain('javascript:');
+  });
+
   it('enthält keine Kosten', () => {
     expect(renderReportPdf(vm(6))).not.toMatch(/kosten|€/i);
   });

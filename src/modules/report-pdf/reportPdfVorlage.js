@@ -5,7 +5,7 @@
 // Jede Seite ist ein fester Block A4 quer; umbrochen wird hier, nicht von Chrome.
 
 import { escapeHtml as esc } from '../../core/format.js';
-import { bildUrl, fussHtml, kopfHtml as rahmenKopfHtml, pdfDokument } from './pdfRahmen.js';
+import { bildUrl, fussHtml, kopfHtml as rahmenKopfHtml, linkUrl, pdfDokument } from './pdfRahmen.js';
 import { MAX_JE_SEITE, seitenAus, spaltenFuer } from './reportPdfSeiten.js';
 import { REPORT_PDF_CSS } from './reportPdfStil.js';
 
@@ -65,8 +65,12 @@ function kachelHtml(k) {
     : '<span class="rp-kachel__ohne">Kein Poster</span>';
   const werte = (k.werte || []).map(w => `
             <div class="rp-wert"><span class="rp-wert__zahl">${esc(w.wert)}</span><span class="rp-wert__label">${esc(w.label)}</span></div>`).join('');
+  // Die ganze Kachel ist der Link, ohne Icon, Hinweis oder Rahmen; ohne gültigen Link bleibt sie ein <article>
+  const href = linkUrl(k.link);
+  const tag = href ? 'a' : 'article';
+  const attrs = href ? ` href="${esc(href)}" target="_blank" rel="noopener noreferrer"` : '';
   return `
-      <article class="rp-kachel">
+      <${tag} class="rp-kachel"${attrs}>
         <div class="rp-kachel__bild">${bild}</div>
         <div class="rp-kachel__text">
           <div class="rp-kachel__plattform">${esc(k.plattform)}</div>
@@ -76,7 +80,7 @@ function kachelHtml(k) {
           </div>${k.cpm == null ? '' : `
           <div class="rp-kachel__cpm"><span class="rp-wert__label">Ist-CPM</span><span class="rp-kachel__cpm-wert">${tagHtml(k.cpmStufe)}<span class="rp-wert__zahl">${esc(k.cpm)}</span></span></div>`}
         </div>
-      </article>`;
+      </${tag}>`;
 }
 
 function kachelSeiteHtml(vm, kacheln, { von, gesamtPosts, nr, gesamt }) {
