@@ -301,6 +301,7 @@ AuftragList.prototype.bindGlobalDelegatedEvents = function() {
   document.addEventListener('click', this._globalClickHandler);
   document.addEventListener('change', this._globalChangeHandler);
   document.addEventListener('focusin', this._globalFocusInHandler);
+  this.bindTeilrechnungEvents();
   this._inlineDatePickerCleanup = CustomDatePicker.bind(document);
   window.addEventListener('entityUpdated', this._entityUpdatedHandler);
 };

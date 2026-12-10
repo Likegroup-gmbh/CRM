@@ -93,6 +93,7 @@ import '../assets/styles/auswertung-pruefung.css';
 import '../assets/styles/auswertung-blatt.css';
 import '../assets/styles/notiz-dokument.css';
 import '../assets/styles/auftrag-notiz.css';
+import '../assets/styles/auftrag-teilrechnungen.css';
 import '../assets/styles/regelwerk-dokument.css';
 import '../assets/styles/briefing-doc.css';
 import '../assets/styles/anschreiben.css';

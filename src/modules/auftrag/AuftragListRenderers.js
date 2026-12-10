@@ -139,7 +139,7 @@ AuftragList.prototype.syncListHead = function(mode = 'auftraege') {
 AuftragList.prototype.renderListView = function(mode = 'auftraege') {
   const isContracts = mode === 'contracts';
   const loadingText = isContracts ? 'Lade Contracts...' : 'Lade Aufträge...';
-  const tableClass = isContracts ? 'auftrag-table contracts-table' : 'auftrag-table';
+  const tableClass = isContracts ? 'auftrag-table auftrag-table--liste contracts-table' : 'auftrag-table auftrag-table--liste';
   const headContent = this.renderListHead(mode);
 
   return `
@@ -214,7 +214,6 @@ AuftragList.prototype._renderLegacyRow = function(auftrag, actionEntity) {
 
 AuftragList.prototype._renderAuftraegeRow = function(auftrag) {
   const detailsLink = this.renderAuftragsdetailsLink(auftrag);
-  const teilrechnungen = auftrag.anzahl_teilrechnungen ?? 1;
   // Zahlungsstand sitzt an der Teilrechnung, sobald welche existieren.
   const trs = auftrag.teilrechnungen || [];
   const hatTeilrechnungen = trs.length > 0;
@@ -244,7 +243,7 @@ AuftragList.prototype._renderAuftraegeRow = function(auftrag) {
     <td class="col-angebotsnr">${window.validatorSystem.sanitizeHtml(auftrag.angebotsnummer || '-')}</td>
     <td class="col-zahlungsziel">${this.formatZahlungsziel(auftrag.zahlungsziel_tage)}</td>
     <td class="col-leistungszeitraum">${this.formatLeistungszeitraum(auftrag.start, auftrag.ende)}</td>
-    <td class="col-teilrechnungen table-cell-center">${teilrechnungen}</td>
+    <td class="col-teilrechnungen">${this.renderTeilrechnungenZelle(auftrag)}</td>
     <td class="col-netto">${this.renderNettoZelle(auftrag)}</td>
     <td class="col-ust">${this.formatCurrency(auftrag.ust_betrag)}</td>
     <td class="col-brutto">${this.formatCurrency(auftrag.bruttobetrag)}</td>
@@ -270,6 +269,7 @@ AuftragList.prototype.updateTable = async function(auftraege, mode = 'auftraege'
     ? 'Es wurden noch keine Contracts erstellt.'
     : 'Es wurden noch keine Aufträge erstellt.';
   const actionEntity = isContracts ? 'contract' : 'auftrag';
+  if (!isContracts) this._auftragRows = auftraege || [];
 
   await TableAnimationHelper.animatedUpdate(tbody, () => {
     if (!auftraege || auftraege.length === 0) {
@@ -293,7 +293,7 @@ AuftragList.prototype.updateTable = async function(auftraege, mode = 'auftraege'
     tbody.innerHTML = auftraege.map(auftrag =>
       isContracts
         ? this._renderLegacyRow(auftrag, actionEntity)
-        : this._renderAuftraegeRow(auftrag)
+        : this.renderAuftragRowGroup(auftrag)
     ).join('');
   });
 };

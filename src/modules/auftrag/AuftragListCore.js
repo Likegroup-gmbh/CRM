@@ -368,6 +368,7 @@ export class AuftragList {
       document.removeEventListener('focusin', this._globalFocusInHandler);
       this._globalFocusInHandler = null;
     }
+    this.unbindTeilrechnungEvents?.();
     if (this._entityUpdatedHandler) {
       window.removeEventListener('entityUpdated', this._entityUpdatedHandler);
       this._entityUpdatedHandler = null;
