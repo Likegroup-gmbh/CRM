@@ -13,7 +13,8 @@ import { renderCardHintHtml } from '../budget/cardHints.js';
  * @typedef {{ segmente: Segment[], legende?: Eintrag[], werte?: Eintrag[], text?: string, label?: string }} Balken
  *   legende: Punkt + hervorgehobener Wert + Text; werte: nur farbige Werte mit „·“; text: graue Zeile
  * @typedef {{ label: string, wert: string, attrs?: string, wertKlasse?: string, hint?: object|null, sub?: string,
- *   subTon?: 'warnung'|'fehler', balken?: Balken|null }} Kennzahl - attrs: fertige data-Attribute am Wert
+ *   subTon?: 'warnung'|'fehler', balken?: Balken|null, zusatzHtml?: string }} Kennzahl - attrs: fertige data-Attribute am Wert;
+ *   zusatzHtml: fertiges, vom Aufrufer escaptes HTML unter der Unterzeile
  * @typedef {{ key: string, titel: string, frage?: string, status?: { text: string, ton: string }|null,
  *   haupt: Kennzahl, neben?: Kennzahl[] }} Gruppe - status.ton: info, erfolg, warnung, fehler
  */
@@ -68,7 +69,8 @@ function kennzahlHtml(k) {
   return `
     <dt class="kennzahl__label"><span>${esc(k.label)}</span>${renderCardHintHtml(k.hint || null)}</dt>
     <dd class="kennzahl__wert${k.wertKlasse ? ` ${k.wertKlasse}` : ''}"${k.attrs ? ` ${k.attrs}` : ''}>${esc(k.wert)}</dd>
-    ${k.sub ? `<dd class="kennzahl__sub${subKlasse}" title="${esc(k.sub)}">${esc(k.sub)}</dd>` : ''}`;
+    ${k.sub ? `<dd class="kennzahl__sub${subKlasse}" title="${esc(k.sub)}">${esc(k.sub)}</dd>` : ''}
+    ${k.zusatzHtml ? `<dd class="kennzahl__zusatz">${k.zusatzHtml}</dd>` : ''}`;
 }
 
 function statusHtml(status) {

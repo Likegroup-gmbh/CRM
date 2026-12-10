@@ -17,6 +17,7 @@ import { neuerErfassenZustand, renderErfassen } from './auswertungPruefbereich.j
 import { esc, exakt } from './auswertungFormat.js';
 import { auswertungLegendeHtml } from './auswertungKennzahlGruppen.js';
 import { renderAlleAbrufen } from './auswertungAlleAbrufen.js';
+import { bindeAuswertungPdf } from './auswertungPdf.js';
 
 export const ANSICHTEN = ['report', 'erfassen'];
 const KATEGORIE_ATTR = 'data-auswertung-kategorie-seg';
@@ -98,7 +99,7 @@ export function aktualisiereStand(root, modell, zustand, kontext) {
 /**
  * @param {object} modell - baueModell
  * @param {object} zustand - neuerZustand
- * @param {{ team?: boolean, zeigeKosten?: boolean, unterreiter?: boolean, offenErfassen?: number }} kontext
+ * @param {{ team?: boolean, zeigeKosten?: boolean, spiegeln?: boolean, unterreiter?: boolean, offenErfassen?: number }} kontext
  */
 export function renderInhalt(modell, zustand, kontext) {
   if (zustand.ansicht === 'erfassen') return renderErfassen(modell, zustand);
@@ -107,6 +108,7 @@ export function renderInhalt(modell, zustand, kontext) {
     sort: zustand.sort,
     team: kontext.team,
     zeigeKosten: kontext.zeigeKosten,
+    spiegeln: kontext.spiegeln,
     kategorie: zustand.kategorie,
     gruppiert: !kontext.unterreiter
   });
@@ -155,11 +157,14 @@ export function ersetzeInhalt(root, modell, zustand, kontext, { posterCache }) {
  * @param {(ansicht: string, ziel?: { postId?: string, einheitId?: string }) => void} opts.onAnsicht
  * @param {(einheit: object, post: object) => void} [opts.onVideoTab]
  * @param {(kategorie: string) => void} [opts.onKategorie] - nach dem Wechsel der Kategorie (z. B. URL nachziehen)
+ * @param {(post: object, plattform: string, knopf: HTMLElement) => void} [opts.onSpiegeln] - Plus an der Zeile, nur mit `kontext.spiegeln`
+ * @param {string} [opts.kampagneId] - für Kopf und Logo von „PDF-Export“ (nur mit `kontext.team`)
  * @returns {() => void} cleanup
  */
-export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAnsicht, onVideoTab, onKategorie }) {
+export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAnsicht, onVideoTab, onKategorie, onSpiegeln, kampagneId }) {
   const abort = new AbortController();
   const { signal } = abort;
+  const loesePdf = kontext.team && kampagneId ? bindeAuswertungPdf(root, { modell, zustand, kontext, kampagneId }) : null;
 
   /**
    * Kopfzeile sofort, Creator-Gruppen nach Sortierung oder Filter animiert: wegfallende blenden
@@ -172,7 +177,7 @@ export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAn
     const sub = root.querySelector('[data-auswertung-tabelle-sub]');
     if (sub) sub.textContent = tabellenSub(m, { team: kontext.team, filter: zustand.filter });
     syncSortHeaders(root.querySelector('[data-auswertung-thead]'), zustand.sort);
-    wechsleZeilen(table, renderTabellenGruppen(m, { sort: zustand.sort, team: kontext.team, filter: zustand.filter }), {
+    wechsleZeilen(table, renderTabellenGruppen(m, { sort: zustand.sort, team: kontext.team, filter: zustand.filter, zeigeKosten: kontext.zeigeKosten, spiegeln: kontext.spiegeln }), {
       huelle: table.closest('.auswertung-tabelle'),
       danach: () => ladePoster(table, m, posterCache)
     });
@@ -230,6 +235,12 @@ export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAn
     if (ansicht) { onAnsicht(ansicht.dataset.auswertungAnsicht); return; }
     // Rang und Creator gehören zur ganzen Gruppe, nicht zum Post der ersten Zeile
     if (e.target.closest('[data-auswertung-gruppenkopf]')) return;
+    const spiegeln = e.target.closest('[data-auswertung-spiegeln]');
+    if (spiegeln) {
+      const post = modell().posts.find(p => p.id === spiegeln.dataset.auswertungSpiegeln);
+      if (post && kontext.spiegeln) onSpiegeln?.(post, spiegeln.dataset.plattform, spiegeln);
+      return;
+    }
     const erfassen = e.target.closest('[data-auswertung-erfassen], [data-auswertung-erfassen-einheit]');
     if (erfassen) {
       onAnsicht('erfassen', { postId: erfassen.dataset.auswertungErfassen, einheitId: erfassen.dataset.auswertungErfassenEinheit });
@@ -251,6 +262,7 @@ export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAn
   return () => {
     abort.abort();
     loeseKategorien();
+    loesePdf?.();
     entferneFilterPanels();
   };
 }

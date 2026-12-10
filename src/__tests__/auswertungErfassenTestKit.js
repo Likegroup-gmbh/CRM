@@ -30,7 +30,7 @@ export function post(id, einheitId, extra = {}) {
 }
 
 export const modellAus = (einheiten, posts) => baueModell(
-  { einheiten, posts, verbrauch: [], produktionen: [PRODUKTION] },
+  { einheiten, posts, kostenJeVideo: {}, produktionen: [PRODUKTION] },
   { ebene: 'produktion', produktionId: PRODUKTION.id }
 );
 

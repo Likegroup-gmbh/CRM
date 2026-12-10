@@ -13,7 +13,7 @@ import { bindeAnsicht, ersetzeInhalt, neuerZustand, renderAnsicht } from '../mod
 const produktion = { id: 'p1', name: 'Produktion 1', linien: [] };
 
 const einheit = (id, art = 'video', creator = { id: 'c1', name: 'Lea Berg' }) => ({
-  id: `${art}:${id}`, art, label: `Hook ${id}`, titel: `Titel ${id}`, erwartet: true,
+  id: `${art}:${id}`, art, videoId: `v-${id}`, label: `Hook ${id}`, titel: `Titel ${id}`, erwartet: true,
   produktion: { id: 'p1', name: 'Produktion 1' }, creator,
   dateien: [{ id: `${id}-916`, ratio: '9:16' }], tags: { persona: [], ansatz: [], plattform: [] }
 });
@@ -37,15 +37,15 @@ const posts = [
   post('p5', 'video:e', 'tiktok', { views: 90 }, { status: 'draft' })
 ];
 
-const basis = (verbrauch = []) => baueModell(
-  { einheiten, posts, verbrauch, produktionen: [produktion] },
+const basis = (kostenJeVideo = {}) => baueModell(
+  { einheiten, posts, kostenJeVideo, produktionen: [produktion] },
   { ebene: 'produktion', produktionId: 'p1' }
 );
 
 const ids = (liste) => liste.map(p => p.id);
 const doc = (html) => new DOMParser().parseFromString(html, 'text/html');
 const kachel = (html, label) => [...doc(html).querySelectorAll('.auswertung-stat')]
-  .find(k => k.querySelector('.budget-tab__stat-label').textContent === label);
+  .find(k => k.querySelector('.budget-tab__stat-label').firstChild.textContent === label);
 
 describe('Kategorien', () => {
   it('Gesamt, Instagram, TikTok und Stories in dieser Reihenfolge', () => {
@@ -135,21 +135,27 @@ describe('Report einer Kategorie', () => {
     expect(renderReport(basis(), { team: true, kategorie: 'gesamt' })).toBe(html);
   });
 
-  it('Kosten und Ziel gehören nicht zu einer Plattform: in der Kategorie „–“, sonst Kosten pro 1.000 Aufrufe', () => {
-    const verbrauch = [{ produktionId: 'p1', briefingId: null, betrag: 710 }];
-    const gesamt = renderReport(basis(verbrauch), { team: true, zeigeKosten: true });
-    expect(kachel(gesamt, 'Kosten pro 1.000 Aufrufe').querySelector('[data-count="kosten"]').dataset.countValue).toBe('100');
+  it('Kosten pro 1.000 Aufrufe je Kategorie aus den Videos ihrer Posts, das Ziel bleibt in Gesamt', () => {
+    // Reel 100 € bei 1.000 Aufrufen, TikTok 250 € bei 5.000, Post und Story ohne Kosten
+    const kosten = { 'v-a': 100, 'v-c': 250 };
+    const wert = (html) => kachel(html, 'Kosten pro 1.000 Aufrufe').querySelector('[data-count="kosten"]')?.dataset.countValue;
+    expect(Number(wert(renderReport(basis(kosten), { team: true, zeigeKosten: true })))).toBeCloseTo(350 / 6, 6);
+    expect(wert(renderReport(basis(kosten), { team: true, zeigeKosten: true, kategorie: 'instagram' }))).toBe('100');
 
-    const tiktok = renderReport(basis(verbrauch), { team: true, zeigeKosten: true, kategorie: 'tiktok' });
-    const kosten = kachel(tiktok, 'Kosten pro 1.000 Aufrufe');
-    expect(kosten.querySelector('[data-count]')).toBeNull();
-    expect(kosten.querySelector('.budget-tab__stat-sub').textContent).toBe('nur in Gesamt');
+    const tiktok = renderReport(basis(kosten), { team: true, zeigeKosten: true, kategorie: 'tiktok' });
+    expect(wert(tiktok)).toBe('50');
     expect(tiktok).not.toContain('summary-progress');
+    const zelle = doc(tiktok).querySelector('tr[data-post-id="p3"] td.auswertung-tabelle__cpm .auswertung-cpm');
+    expect(zelle.getAttribute('aria-label').replace(/\u00a0/g, ' ')).toBe('Ist-CPM 50 €, Üblich');
+
+    const stories = kachel(renderReport(basis(kosten), { team: true, zeigeKosten: true, kategorie: 'stories' }), 'Kosten pro 1.000 Aufrufe');
+    expect(stories.querySelector('[data-count]')).toBeNull();
+    expect(stories.querySelector('.budget-tab__stat-sub').textContent).toBe('noch kein Video mit Kosten und Zahlen');
   });
 
   it('eine Kategorie ohne Posts zeigt Kacheln mit „–“ und einen Hinweis statt des Leerzustands', () => {
     const nurReel = baueModell(
-      { einheiten: [einheit('a')], posts: [posts[0]], verbrauch: [], produktionen: [produktion] },
+      { einheiten: [einheit('a')], posts: [posts[0]], kostenJeVideo: {}, produktionen: [produktion] },
       { ebene: 'produktion', produktionId: 'p1' }
     );
     const html = renderReport(nurReel, { team: true, kategorie: 'tiktok' });
@@ -162,7 +168,7 @@ describe('Report einer Kategorie', () => {
     const zwei = baueModell({
       einheiten: [einheit('a'), einheit('b', 'video', ADA)],
       posts: [post('t1', 'video:a', 'tiktok', { views: 10 }), post('t2', 'video:b', 'tiktok', { views: 90 }), post('r1', 'video:a', 'ig_reel', { views: 5000 })],
-      verbrauch: [],
+      kostenJeVideo: {},
       produktionen: [produktion]
     }, { ebene: 'produktion', produktionId: 'p1' });
     // Lea führt mit Reel und TikTok (5.010 Aufrufe), auf TikTok allein führt Ada (90 gegen 10)

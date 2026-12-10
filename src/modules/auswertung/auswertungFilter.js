@@ -10,7 +10,7 @@ const OHNE = '__ohne';
 const PANEL_OWNER = 'filter-select-auswertung-';
 const PLATTFORM_FOLGE = Object.keys(PLATTFORMEN);
 
-const FILTER = [
+export const FILTER = [
   { key: 'creator', label: 'Creator', emptyLabel: 'Alle Creator', placeholder: 'Creator suchen...' },
   { key: 'ansatz', label: 'Ansatz', emptyLabel: 'Alle Ansätze', placeholder: 'Ansatz suchen...' },
   { key: 'plattform', label: 'Plattform', emptyLabel: 'Alle Plattformen' }

@@ -21,7 +21,7 @@ const posts = [
   post('p3', 'video:c', 'tiktok', { views: 5000, likes: 400, comments: 30, shares: 20, saves: 50, avgWatchSec: 8 }),
   post('p4', 'story:d', 'ig_story', { views: 700, reach: 600, linkClicks: 25, stickerTaps: 9 })
 ];
-const modell = () => baueModell({ einheiten, posts, verbrauch: [], produktionen: [{ id: 'p1', name: 'Produktion 1', linien: [] }] }, { ebene: 'produktion', produktionId: 'p1' });
+const modell = () => baueModell({ einheiten, posts, kostenJeVideo: {}, produktionen: [{ id: 'p1', name: 'Produktion 1', linien: [] }] }, { ebene: 'produktion', produktionId: 'p1' });
 
 const doc = html => new DOMParser().parseFromString(html, 'text/html');
 const gruppe = (d, key) => d.querySelector(`[data-kennzahl-gruppe="${key}"]`);
@@ -44,14 +44,34 @@ describe('Auswertung: Kennzahlen als Gruppen', () => {
     expect(gruppe(d, 'reichweite').querySelector('[data-count="aufrufe"]').dataset.countValue).toBe('7100');
   });
 
-  it('mit Preis-Sicht führt Kosten pro 1.000 Aufrufe, ohne Verbrauch leer mit Leertext', () => {
+  it('mit Preis-Sicht führt Kosten pro 1.000 Aufrufe, ohne Kosten am Video leer mit Leertext', () => {
     const d = doc(renderReport(modell(), { team: true, gruppiert: true, zeigeKosten: true }));
     const wirkung = gruppe(d, 'wirkung');
     expect(labels(wirkung)).toEqual(['Kosten pro 1.000 Aufrufe', 'Link-Klicks', 'Sticker-Taps']);
     const kosten = wirkung.querySelector('.kennzahl--haupt .kennzahl__wert');
     expect(kosten.textContent).toBe('–');
     expect(kosten.classList.contains('auswertung-stat__leer')).toBe(true);
-    expect(wirkung.querySelector('.kennzahl--haupt .kennzahl__sub').textContent).toBe('noch kein Verbrauch');
+    expect(wirkung.querySelector('.kennzahl--haupt .kennzahl__sub').textContent).toBe('noch kein Video mit Kosten und Zahlen');
+    expect(wirkung.querySelector('.kennzahl__zusatz')).toBeNull();
+    expect(wirkung.querySelector('.kennzahl-gruppe__status')).toBeNull();
+  });
+
+  it('mit Kosten am Video: Stufe als Tag im Gruppenkopf, Skala über die volle Breite', () => {
+    const mitEk = baueModell(
+      { einheiten: einheiten.map(e => ({ ...e, videoId: e.id })), posts, kostenJeVideo: { 'video:c': 125 }, produktionen: [{ id: 'p1', name: 'Produktion 1', linien: [] }] },
+      { ebene: 'produktion', produktionId: 'p1' }
+    );
+    // nur das TikTok (5.000 Aufrufe) hat Kosten: 125 € ÷ 5.000 × 1.000 = 25 €
+    const d = doc(renderReport(mitEk, { team: true, gruppiert: true, zeigeKosten: true }));
+    const haupt = gruppe(d, 'wirkung').querySelector('.kennzahl--haupt');
+    expect(haupt.querySelector('[data-count="kosten"]').dataset.countValue).toBe('25');
+    expect(haupt.querySelector('.kennzahl__sub').textContent.replace(/\u00a0/g, ' ')).toBe('125 € Kosten aus 1 Video');
+    const tag = gruppe(d, 'wirkung').querySelector('.kennzahl-gruppe__kopf .kennzahl-gruppe__status');
+    expect(tag.textContent).toBe('Günstig');
+    expect(tag.classList.contains('kennzahl-gruppe__status--erfolg')).toBe(true);
+    expect(haupt.querySelector('.auswertung-cpm__wort')).toBeNull();
+    expect(haupt.querySelector('.kennzahl__zusatz .auswertung-cpm__skala--voll .auswertung-cpm__segment--aktiv').classList.contains('auswertung-cpm__segment--guenstig')).toBe(true);
+    expect(haupt.querySelectorAll('.auswertung-cpm__grenze--aktiv')).toHaveLength(2);
   });
 
   it('Balken teilen Aufrufe und Interaktionen nach Plattform, Interaktionen je 100 Aufrufe', () => {

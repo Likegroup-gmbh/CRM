@@ -1,5 +1,5 @@
 // auswertungDaten.js
-// Daten des Reports für eine Ebene: Einheiten, Verbrauch und die Posts aus kooperation_post.
+// Daten des Reports für eine Ebene: Einheiten, Kosten je Video und die Posts aus kooperation_post.
 // Kurz zwischengespeichert, damit Linien- und Ebenenwechsel nicht jedes Mal den Videos-Baum laden.
 // Sind die Daten der Kampagne schon da, bedient die Produktion sich daraus.
 

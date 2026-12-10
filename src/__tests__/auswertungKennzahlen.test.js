@@ -49,11 +49,14 @@ describe('Kennzahlen', () => {
     expect(k.zielQuote).toBeNull();
   });
 
-  it('rechnet Kosten pro 1.000 Aufrufe nur mit Verbrauch', () => {
+  it('übernimmt Kosten pro 1.000 Aufrufe und Kosten aus dem Ist-CPM der Ebene', () => {
     const posts = [post('a', 'tiktok', { views: 20000 })];
     expect(berechneKennzahlen(posts).kostenPro1000).toBeNull();
-    expect(berechneKennzahlen(posts, { verbrauch: 0 }).kostenPro1000).toBeNull();
-    expect(berechneKennzahlen(posts, { verbrauch: 1000 }).kostenPro1000).toBeCloseTo(50, 6);
+    expect(berechneKennzahlen(posts, { cpm: { kosten: null, cpm: null, videos: 0 } }).kostenPro1000).toBeNull();
+    const k = berechneKennzahlen(posts, { cpm: { kosten: 1000, cpm: 50, videos: 1 } });
+    expect(k.kostenPro1000).toBe(50);
+    expect(k.kosten).toBe(1000);
+    expect(k.kostenVideos).toBe(1);
   });
 
   it('zählt Link-Klicks nur aus Stories', () => {

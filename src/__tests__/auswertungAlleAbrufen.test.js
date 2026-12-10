@@ -31,7 +31,7 @@ describe('Welche Posts sich neu abrufen lassen', () => {
 });
 
 describe('Wo der Button steht', () => {
-  const modell = baueModell({ einheiten: [], posts: [], verbrauch: [], produktionen: [] }, { ebene: 'kampagne' });
+  const modell = baueModell({ einheiten: [], posts: [], kostenJeVideo: {}, produktionen: [] }, { ebene: 'kampagne' });
 
   it('Kampagnenseite: rechts in der Kategorien-Leiste', () => {
     const html = renderAnsicht(modell, neuerZustand({ ebene: 'kampagne' }), { team: true, unterreiter: false });

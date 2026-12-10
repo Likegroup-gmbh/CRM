@@ -8,31 +8,20 @@
 // (auswertungFilter) gelten für beide Arten von Zeilen; ist einer aktiv, nennt der Kopf die
 // Kennzahlen der gefilterten Posts. Reihenfolge, Stand und Rang rechnet auswertungGruppen.
 
-import { renderSortHeaderCell } from '../../core/list/sortableHeader.js';
 import { renderTableIdentity } from '../../core/format/tableIdentity.js';
 import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { getPoster } from '../../core/media/PosterCache.js';
-import { berechneKennzahlen, interaktionen, messTage } from './auswertungKennzahlen.js';
-import { STANDARD_SORT, creatorGruppen, creatorRaenge, gefilterteZeilen, offeneZeilen } from './auswertungGruppen.js';
+import { interaktionen, messTage, postsJeEinheit } from './auswertungKennzahlen.js';
+import { STANDARD_SORT, creatorGruppen, creatorRaenge } from './auswertungGruppen.js';
 import { filterLage, renderFilterLeiste } from './auswertungFilter.js';
-import { LEER, dateiFormat, datum, esc, exakt, kompakt, plattformLink, plural, sekunden } from './auswertungFormat.js';
+import { renderCpmZelle } from './auswertungCpmZelle.js';
+import { gruppenZeilen, spiegelLabel, spiegelPlattform } from './auswertungSpiegelung.js';
+import { renderTabellenKopf, spaltenAnzahl, tabellenSub } from './auswertungTabellenKopf.js';
+import { pdfExportHtml } from './auswertungPdfKnopf.js';
+import { LEER, dateiFormat, datum, esc, exakt, plattformLink, plural, sekunden } from './auswertungFormat.js';
 
-const SPALTEN = [
-  { label: '#', className: 'auswertung-tabelle__rang' },
-  { label: 'Creator' },
-  { label: 'Post' },
-  { label: 'Plattform' },
-  { label: 'Gepostet', field: 'gepostet' },
-  { label: 'Aufrufe', field: 'aufrufe', className: 'auswertung-zahl' },
-  { label: 'Likes', field: 'likes', className: 'auswertung-zahl' },
-  { label: 'Kommentare', field: 'comments', className: 'auswertung-zahl' },
-  { label: 'Betrachter', field: 'reach', className: 'auswertung-zahl' },
-  { label: 'Interaktionen', field: 'interaktionen', className: 'auswertung-zahl' },
-  { label: 'Ø Wiedergabe', field: 'wiedergabe', className: 'auswertung-zahl' },
-  { label: 'Link-Klicks', field: 'linkClicks', className: 'auswertung-zahl' },
-  { label: 'Sticker-Taps', field: 'stickerTaps', className: 'auswertung-zahl' }
-];
+export { tabellenSub };
 
 export const ART_ICON = { video: 'film', story: 'video', still: 'photo' };
 
@@ -66,12 +55,12 @@ function poster(einheit, datei) {
 }
 
 /** Unterzeile nennt die Produktion (Ebene Kampagne) bzw. die Linie (Produktion mit mehreren Linien). */
-function videoZelle(einheit, post, { kampagne, mitLinien }) {
+function videoZelle(einheit, post, { kampagne, mitLinien }, spiegel = false) {
   const datei = postDatei(einheit, post);
   const titel = einheit?.titel || einheit?.label || 'Ohne Titel';
   const wo = einheit?.titel ? einheit.label : einheit?.bezug && `zu ${einheit.bezug}`;
   const herkunft = kampagne ? einheit?.produktion?.name : mitLinien ? einheit?.linie?.name : '';
-  const sub = [wo, post && dateiFormat(einheit, post.dateiId), herkunft].filter(Boolean).join(' · ');
+  const sub = [spiegel && 'Spiegelung', wo, post && dateiFormat(einheit, post.dateiId), herkunft].filter(Boolean).join(' · ');
   return renderTableIdentity({
     avatarHtml: poster(einheit, datei),
     nameHtml: `<span class="auswertung-tabelle__titel" title="${esc(titel)}">${esc(titel)}</span>`,
@@ -109,19 +98,50 @@ function rangHtml(rang) {
   return `<span class="auswertung-rang${rang <= 3 ? ' auswertung-rang--top' : ''}">${rang}</span>`;
 }
 
-/** `kopf`: Rang- und Creator-Zelle, nur in der ersten Zeile der Gruppe. */
-function postZeile(post, einheit, ctx, kopf = '') {
-  const tage = messTage(post);
+/**
+ * Ist-CPM nur mit Preis-Sicht, eine Zelle je Video: die erste Zeile eines Blocks reicht über das
+ * Original und seine Spiegelungen, die übrigen Zeilen haben keine eigene. Offene Zeilen ohne Block
+ * haben noch keinen.
+ */
+function cpmZelle(ctx, post, lage) {
+  if (!ctx.cpm || !lage.start) return '';
+  const inhalt = post
+    ? renderCpmZelle(ctx.cpm.get(post.id), { leer: 'keine Kosten am Video' })
+    : renderCpmZelle(null, { leer: 'noch keine bestätigten Zahlen' });
+  const span = lage.groesse > 1 ? ` rowspan="${lage.groesse}"` : '';
+  return `<td class="auswertung-tabelle__cpm"${span}>${inhalt}</td>`;
+}
+
+/** Plus unten an der Zeile, nur am Original und nur, solange die Einheit das Gegenstück nicht hat. */
+function spiegelKnopf(ctx, post, lage) {
+  if (!ctx.spiegeln || !lage.start) return '';
+  const plattform = spiegelPlattform(post, ctx.postsJeEinheit.get(post.einheitId));
+  if (!plattform) return '';
+  const label = spiegelLabel(plattform);
   return `
-    <tr class="auswertung-zeile" tabindex="0" data-post-id="${esc(post.id)}" aria-label="${esc(`${einheit?.label || 'Post'} öffnen`)}">
+    <button type="button" class="auswertung-spiegeln" data-auswertung-spiegeln="${esc(post.id)}" data-plattform="${esc(plattform)}" aria-label="${esc(label)}">
+      <span class="auswertung-spiegeln__plus">${icon('plus', { size: 12 })}</span>
+      <span class="auswertung-spiegeln__label">${esc(label)}</span>
+    </button>`;
+}
+
+const SPIEGEL_KLASSE = ' auswertung-zeile--spiegel';
+
+/** `kopf`: Rang- und Creator-Zelle, nur in der ersten Zeile der Gruppe. `lage` aus gruppenZeilen. */
+function postZeile(post, einheit, ctx, kopf = '', lage = { start: true, groesse: 1, spiegel: false }) {
+  const tage = messTage(post);
+  const spiegel = ctx.team && lage.spiegel;
+  return `
+    <tr class="auswertung-zeile${spiegel ? SPIEGEL_KLASSE : ''}" tabindex="0" data-post-id="${esc(post.id)}" aria-label="${esc(`${einheit?.label || 'Post'} öffnen`)}">
       ${kopf}
-      <td class="auswertung-tabelle__post">${videoZelle(einheit, post, ctx)}</td>
+      <td class="auswertung-tabelle__post">${videoZelle(einheit, post, ctx, spiegel)}${spiegelKnopf(ctx, post, lage)}</td>
       <td>${plattformLink(post.plattform, post.link)}</td>
       <td>
         <div>${esc(datum(post.postedAt))}</div>
         ${tage != null ? `<div class="auswertung-tabelle__sub">gemessen nach ${esc(plural(tage, 'Tag', 'Tagen'))}</div>` : ''}
       </td>
       ${statZellen(post, { voll: true })}
+      ${cpmZelle(ctx, post, lage)}
     </tr>`;
 }
 
@@ -137,98 +157,82 @@ export function offenHinweis({ einheit, post, status }, heute = Date.now()) {
   return gepostet ? 'Zahlen fehlen' : 'Noch nicht gepostet';
 }
 
-function offeneZeile(zeile, ctx, kopf = '') {
+function offeneZeile(zeile, ctx, kopf = '', lage = { start: true, groesse: 1, spiegel: false }) {
   const { einheit, post } = zeile;
   const ziel = post ? `data-auswertung-erfassen="${esc(post.id)}"` : `data-auswertung-erfassen-einheit="${esc(einheit.id)}"`;
   const gepostet = post?.postedAt || einheit?.gepostetAm;
+  const spiegel = ctx.team && lage.spiegel;
   return `
-    <tr class="auswertung-zeile auswertung-zeile--offen" tabindex="0" ${ziel} aria-label="${esc(`${einheit?.label || 'Post'} erfassen`)}">
+    <tr class="auswertung-zeile auswertung-zeile--offen${spiegel ? SPIEGEL_KLASSE : ''}" tabindex="0" ${ziel} aria-label="${esc(`${einheit?.label || 'Post'} erfassen`)}">
       ${kopf}
-      <td class="auswertung-tabelle__post">${videoZelle(einheit, post, ctx)}</td>
+      <td class="auswertung-tabelle__post">${videoZelle(einheit, post, ctx, spiegel)}</td>
       <td>${plattformLink(post?.plattform, post?.link)}</td>
       <td>
         <div>${esc(datum(gepostet))}</div>
         <div class="auswertung-tabelle__sub">${esc(offenHinweis(zeile))}</div>
       </td>
       ${statZellen(post, { voll: false })}
+      ${cpmZelle(ctx, null, lage)}
     </tr>`;
 }
 
 function gruppeHtml(gruppe, ctx) {
-  const zeilen = [
-    ...gruppe.posts.map(post => ({ post })),
-    ...gruppe.offen.map(offen => ({ offen }))
-  ];
+  const zeilen = gruppenZeilen(gruppe);
   const n = zeilen.length;
   const kopf = `
       <td class="auswertung-tabelle__rang" rowspan="${n}" data-auswertung-gruppenkopf>${rangHtml(ctx.rang.get(gruppe.key))}</td>
       <td class="auswertung-tabelle__creator" rowspan="${n}" data-auswertung-gruppenkopf>${creatorZelle(gruppe)}</td>`;
   const html = zeilen.map((z, i) => (z.post
-    ? postZeile(z.post, ctx.einheitenById.get(z.post.einheitId), ctx, i === 0 ? kopf : '')
-    : offeneZeile(z.offen, ctx, i === 0 ? kopf : ''))).join('');
+    ? postZeile(z.post, ctx.einheitenById.get(z.post.einheitId), ctx, i === 0 ? kopf : '', z)
+    : offeneZeile(z.offen, ctx, i === 0 ? kopf : '', z))).join('');
   return `<tbody class="auswertung-gruppe" data-flip-id="${esc(`creator:${gruppe.key}`)}">${html}</tbody>`;
 }
 
 /**
  * Je Creator ein <tbody> (data-flip-id je Creator), ohne Zeilen ein Leer-<tbody>.
- * @param {{ sort?: object, team?: boolean, filter?: object }} opts - filter wie im Zustand
+ * `zeigeKosten`: mit Preis-Sicht die Spalte „Ist-CPM“, eine Zelle je Video (auswertungCpm).
+ * `spiegeln`: Plus „Auf TikTok spiegeln“ an der Zeile, nur wer erfassen darf und nur mit `team`.
+ * @param {{ sort?: object, team?: boolean, filter?: object, zeigeKosten?: boolean, spiegeln?: boolean }} opts - filter wie im Zustand
  */
-export function renderTabellenGruppen(modell, { sort = STANDARD_SORT, team = false, filter } = {}) {
+export function renderTabellenGruppen(modell, { sort = STANDARD_SORT, team = false, filter, zeigeKosten = false, spiegeln = false } = {}) {
   const lage = filterLage(modell, filter);
   const gruppen = creatorGruppen(modell, { sort, team, filter: lage.filter });
   if (!gruppen.length) {
     let text = 'Noch keine Posts.';
     if (lage.aktiv) text = 'Keine Posts für diesen Filter.';
     else if (modell.kategorieLabel) text = `Noch keine Posts in ${modell.kategorieLabel}.`;
-    return `<tbody data-flip-id="leer"><tr><td colspan="${SPALTEN.length}" class="budget-tab__leer">${text}</td></tr></tbody>`;
+    return `<tbody data-flip-id="leer"><tr><td colspan="${spaltenAnzahl({ zeigeKosten })}" class="budget-tab__leer">${text}</td></tr></tbody>`;
   }
   const ctx = {
     kampagne: modell.kampagne,
     mitLinien: modell.mitLinien,
     einheitenById: modell.einheitenById,
     team,
-    rang: creatorRaenge(modell)
+    rang: creatorRaenge(modell),
+    cpm: zeigeKosten ? modell.kostenAnteile || new Map() : null,
+    spiegeln: team && spiegeln,
+    postsJeEinheit: postsJeEinheit(modell.posts)
   };
   return gruppen.map(g => gruppeHtml(g, ctx)).join('');
 }
 
-/**
- * Ohne Filter der Stand der Ebene, mit Filter dazu Aufrufe, Interaktionen und Ø Wiedergabe
- * der gefilterten bestätigten Posts, gerechnet wie die Kacheln.
- */
-export function tabellenSub(modell, { team = false, filter } = {}) {
-  const lage = filterLage(modell, filter);
-  const ohneZahlen = (zeilen) => zeilen.filter(z => z.status !== 'optional').length;
-  if (!lage.aktiv) {
-    const ohne = ohneZahlen(team ? offeneZeilen(modell) : []);
-    return [`${exakt(modell.fortschritt.bestaetigt)} ausgewertet`, ohne ? `${exakt(ohne)} ohne Zahlen` : '']
-      .filter(Boolean).join(' · ');
-  }
-  const { bestaetigt, offen } = gefilterteZeilen(modell, { team, filter: lage.filter });
-  const k = berechneKennzahlen(bestaetigt);
-  const ohne = ohneZahlen(offen);
-  return [
-    `${exakt(bestaetigt.length)} von ${exakt(modell.fortschritt.bestaetigt)} ausgewertet`,
-    k.aufrufe != null ? `${kompakt(k.aufrufe)} Aufrufe` : '',
-    k.interaktionen != null ? `${kompakt(k.interaktionen)} Interaktionen` : '',
-    k.wiedergabe != null ? `Ø ${sekunden(k.wiedergabe)} Wiedergabe` : '',
-    ohne ? `${exakt(ohne)} ohne Zahlen` : ''
-  ].filter(Boolean).join(' · ');
-}
-
-export function renderTabelle(modell, { sort = STANDARD_SORT, team = false, filter } = {}) {
+/** Rechts im Kopf: Filter, dahinter „PDF-Export“ (nur fürs Team, auswertungPdf.js). */
+export function renderTabelle(modell, { sort = STANDARD_SORT, team = false, filter, zeigeKosten = false, spiegeln = false } = {}) {
   return `
     <div class="budget-tab__section-head auswertung-posts__kopf">
       <div>
         <h3 class="budget-tab__section-title">Posts</h3>
         <p class="budget-tab__section-sub" data-auswertung-tabelle-sub>${esc(tabellenSub(modell, { team, filter }))}</p>
       </div>
-      ${renderFilterLeiste(filterLage(modell, filter))}
+      <div class="auswertung-posts__aktionen">
+        ${renderFilterLeiste(filterLage(modell, filter))}
+        ${team ? pdfExportHtml() : ''}
+      </div>
     </div>
     <div class="data-table-container auswertung-tabelle">
       <table class="data-table" data-auswertung-table>
-        <thead data-auswertung-thead><tr>${SPALTEN.map(c => renderSortHeaderCell(c, sort)).join('')}</tr></thead>
-        ${renderTabellenGruppen(modell, { sort, team, filter })}
+        <thead data-auswertung-thead>${renderTabellenKopf(sort, { zeigeKosten })}</thead>
+        ${renderTabellenGruppen(modell, { sort, team, filter, zeigeKosten, spiegeln })}
       </table>
     </div>`;
 }

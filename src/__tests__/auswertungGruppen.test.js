@@ -33,7 +33,7 @@ const modell = baueModell({
     post('pe', 'video:e', { views: 50 }, { status: 'draft' }),
     post('pf', 'video:f', { views: 500, avgWatchSec: 6 }, { plattform: 'ig_reel' })
   ],
-  verbrauch: [],
+  kostenJeVideo: {},
   produktionen: [produktion]
 }, { ebene: 'produktion', produktionId: 'p1' });
 
@@ -66,7 +66,7 @@ describe('Gruppen der Post-Tabelle je Creator', () => {
     const m = baueModell({
       einheiten: [einheit('x', null), einheit('y', TOM), einheit('z', ADA)],
       posts: [post('pz', 'video:z', { views: 10 })],
-      verbrauch: [],
+      kostenJeVideo: {},
       produktionen: [produktion]
     }, { ebene: 'produktion', produktionId: 'p1' });
     expect(reihenfolge(creatorGruppen(m, { team: true }))).toEqual(['Ada Kern', 'Tom Ries', undefined]);
@@ -116,7 +116,7 @@ describe('Darstellung je Creator', () => {
     const m = baueModell({
       einheiten: [einheit('x', null)],
       posts: [post('px', 'video:x', { views: 10 })],
-      verbrauch: [],
+      kostenJeVideo: {},
       produktionen: [produktion]
     }, { ebene: 'produktion', produktionId: 'p1' });
     const zelle = doc(renderTabellenGruppen(m)).querySelector('td.auswertung-tabelle__creator');

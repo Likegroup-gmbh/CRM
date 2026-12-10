@@ -4,10 +4,12 @@
 // Plattformen, Kennzahlen daraus, Stand und Rang je Kategorie. Rein ohne DOM, damit Report und
 // Tests dasselbe Modell sehen. „Gesamt“ ist das Modell selbst, unverändert.
 //
-// Kosten und Ziel gehören zur ganzen Produktion, nicht zu einer Plattform. Ihre Kacheln bleiben
-// in einer Kategorie leer, statt den ganzen Verbrauch durch einen Teil der Aufrufe zu teilen.
+// Das Ziel gehört zur ganzen Produktion und bleibt in einer Kategorie leer. Kosten pro 1.000
+// Aufrufe rechnen mit den Kostenanteilen der Ebene (auswertungCpm.kostenJePost), damit ein Video
+// auf mehreren Plattformen seine Kosten nur einmal und nach Aufrufen geteilt einbringt.
 
 import { berechneKennzahlen, bestaetigtePosts, interaktionen } from './auswertungKennzahlen.js';
+import { istCpm } from './auswertungCpm.js';
 
 export const STANDARD_KATEGORIE = 'gesamt';
 
@@ -75,7 +77,7 @@ export function modellDerKategorie(modell, kategorie) {
     kategorieLabel: label,
     einheiten: modell.einheiten.filter(e => sichtbar.has(e.id)),
     posts,
-    kennzahlen: { ...berechneKennzahlen(posts), kategorie: value },
+    kennzahlen: { ...berechneKennzahlen(posts, { cpm: istCpm(posts, modell.kostenAnteile) }), kategorie: value },
     fortschritt: {
       bestaetigt,
       pruefen: pruefen.length,

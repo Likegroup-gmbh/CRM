@@ -3,7 +3,7 @@
 // bindet danach Ansicht und Ebenen-Umschalter „Linie | Produktion | Gesamte Kampagne“ rechts in der
 // Werkzeugleiste. Welche Linie, wählt das Linien-Dropdown; es steht nur auf Ebene Linie da.
 // Ansicht, Ebene und Kategorie stehen in der URL (?ansicht=erfassen, ?ebene=linie|kampagne,
-// ?kategorie=instagram|tiktok|stories), Standardwerte fehlen dort.
+// ?kategorie=instagram|tiktok|stories), Standardwerte fehlen dort. ?post= wählt einmalig einen Post.
 // Das Team sieht live und erfasst; Kunde und Gast sehen den Platzhalter, bis es die Report-Freigabe gibt.
 
 import { renderEmptyState } from '../../core/components/EmptyState.js';
@@ -22,6 +22,7 @@ import { bindeErfassenHoehe } from './auswertungErfassenHoehe.js';
 import { wirdGeloescht } from './auswertungErfassenAktionen.js';
 import { bindeAlleAbrufen, renderAlleAbrufen, zeigeAlleAbrufen } from './auswertungAlleAbrufen.js';
 import { reportLeer } from './auswertungReport.js';
+import { legeSpiegelungAn } from './auswertungPostsSpeichern.js';
 import { mitLivePost } from '../kampagne/kampagneLivePerformance.js';
 
 const EBENEN = [
@@ -65,11 +66,11 @@ export function renderAuswertungSeitenAktionen() {
   return renderSeitenButton({ icon: 'teilen', label: 'Teilen', title: FREIGABE_HINWEIS, disabled: true });
 }
 
-/** Export im ⋯-Menü der Topbar. */
+/** CSV-Export im ⋯-Menü der Topbar; „PDF-Export“ sitzt rechts neben den Filtern der Posts. */
 export function renderAuswertungMenu() {
   if (!zeigtAuswertung()) return '';
   const eintrag = (label) => `<button type="button" class="action-item action-disabled" role="menuitem" disabled title="${FREIGABE_HINWEIS}">${label}</button>`;
-  return renderToolbarMenu({ toggleIcon: OVERFLOW_ICON, sektion: 'Auswertung', itemsHtml: `${eintrag('CSV')}${eintrag('PDF')}` });
+  return renderToolbarMenu({ toggleIcon: OVERFLOW_ICON, sektion: 'Auswertung', itemsHtml: eintrag('CSV') });
 }
 
 /** Mit nur einer Linie ist die Linie die Produktion, dann gibt es die Ebene nicht. */
@@ -82,10 +83,12 @@ function zustandAusUrl() {
   const params = new URLSearchParams(window.location.search);
   const ansicht = params.get('ansicht');
   const ebene = params.get('ebene');
+  const post = params.get('post');
   return neuerZustand({
     ansicht: ANSICHTEN.includes(ansicht) ? ansicht : 'report',
     ebene: EBENEN.some(e => e.value === ebene) ? ebene : 'produktion',
-    kategorie: kategorieWert(params.get('kategorie'))
+    kategorie: kategorieWert(params.get('kategorie')),
+    ziel: post ? { postId: post } : null
   });
 }
 
@@ -108,6 +111,8 @@ function syncUrl(zustand) {
   else url.searchParams.delete('ebene');
   if (zustand && zustand.kategorie !== STANDARD_KATEGORIE) url.searchParams.set('kategorie', zustand.kategorie);
   else url.searchParams.delete('kategorie');
+  // ?post= wählt nur beim Öffnen den Eintrag in Erfassen (Sprung von der Kampagnenseite)
+  url.searchParams.delete('post');
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
@@ -130,6 +135,7 @@ function rechne(detail) {
   s.kontext = Object.assign(s.kontext || {}, {
     team: true,
     zeigeKosten: darfKostenSehen(),
+    spiegeln: darfErfassen(),
     unterreiter: true,
     offenErfassen: baueModell(daten, { ...sicht, ebene: erfassen }).fortschritt.offen
   });
@@ -287,6 +293,20 @@ async function setze(detail, teil) {
   bindeErfassenNeu(detail);
 }
 
+/** Plus an der Zeile: Spiegelung anlegen und in Erfassen öffnen, dort ist sie gleich gewählt. */
+async function spiegele(detail, post, plattform, knopf) {
+  if (!darfErfassen()) return;
+  if (knopf) knopf.disabled = true;
+  try {
+    const neu = await legeSpiegelungAn(post, plattform);
+    if (!aenderePost(detail, neu)) return;
+    await setze(detail, { ansicht: 'erfassen', ziel: { postId: neu.id } });
+  } catch (error) {
+    window.toastSystem?.show(`Spiegelung nicht angelegt: ${error.message}`, 'error');
+    if (knopf?.isConnected) knopf.disabled = false;
+  }
+}
+
 function zumVideoTab(detail, einheit, post) {
   const sel = { kooperationId: einheit.kooperationId, videoId: einheit.videoId, folderId: FINAL_ID, itemId: post.dateiId };
   if (einheit.produktion?.id !== detail.produktionId) {
@@ -312,7 +332,9 @@ export function mountAuswertungPane(detail, pane) {
     posterCache: s.posterCache,
     onAnsicht: (ansicht, ziel) => { void setze(detail, { ansicht, ziel: ziel?.postId || ziel?.einheitId ? ziel : null }); },
     onVideoTab: (einheit, post) => zumVideoTab(detail, einheit, post),
-    onKategorie: () => syncUrl(s.zustand)
+    onKategorie: () => syncUrl(s.zustand),
+    onSpiegeln: (post, plattform, knopf) => { void spiegele(detail, post, plattform, knopf); },
+    kampagneId: detail.kampagneId
   });
   belebeAnsicht(root, s.modell, { vorher: s.zaehler, posterCache: s.posterCache });
   s.loeseHoehe = bindeErfassenHoehe(root);
