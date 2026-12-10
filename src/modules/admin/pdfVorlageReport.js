@@ -14,8 +14,10 @@ const SUCHE_MS = 250;
 const ANZAHL_MAX = 30;
 const QUELLE_ATTR = 'data-pv-quelle';
 const MAX_ATTR = 'data-pv-max';
+const CPM_ATTR = 'data-pv-cpm';
 const QUELLEN = [{ value: 'beispiel', label: 'Beispieldaten' }, { value: 'produktion', label: 'Produktion' }];
 const MAX_OPTIONEN = [3, 4, 5, 6].map(n => ({ value: String(n), label: String(n) }));
+const CPM_OPTIONEN = [{ value: 'mit', label: 'Mit' }, { value: 'ohne', label: 'Ohne' }];
 
 export class ReportVorlage extends PdfVorlagePanel {
   constructor(host) {
@@ -23,6 +25,7 @@ export class ReportVorlage extends PdfVorlagePanel {
     this.quelle = 'beispiel';
     this.anzahl = 8;
     this.maxJeSeite = MAX_JE_SEITE;
+    this.mitCpm = true;
     this.kampagnen = [];
     this.kampagne = null;
     this.produktionen = [];
@@ -33,11 +36,11 @@ export class ReportVorlage extends PdfVorlagePanel {
   }
 
   get hinweis() {
-    return 'Vorlage des Report-PDF: Deckblatt mit den Kennzahlen, danach je bestätigtem Post eine Kachel mit Poster, gleichmäßig auf die Seiten verteilt. Die Vorlage liegt im Code (<code>src/modules/report-pdf/</code>); die Vorschau ist dasselbe HTML, das Chromium zum PDF druckt.';
+    return 'Vorlage des Report-PDF: Deckblatt mit den Kennzahlen, danach je bestätigtem Post eine Kachel mit Poster, gleichmäßig auf die Seiten verteilt. Den Ist-CPM (VK je 1.000 Aufrufe) gibt es nur für die Preis-Sicht, beim Export aus der Auswertung abwählbar. Die Vorlage liegt im Code (<code>src/modules/report-pdf/</code>); die Vorschau ist dasselbe HTML, das Chromium zum PDF druckt.';
   }
 
   beginne() {
-    this.vm = beispielVm(this.anzahl);
+    this.vm = beispielVm(this.anzahl, { mitCpm: this.mitCpm });
   }
 
   // ---------- Rendering ----------
@@ -57,6 +60,10 @@ export class ReportVorlage extends PdfVorlagePanel {
       <div class="erfassen-feld">
         <span class="erfassen-feld__label">Kacheln pro Seite</span>
         ${renderSegmentSwitch({ id: 'Kacheln pro Seite', options: MAX_OPTIONEN, value: String(this.maxJeSeite), attr: MAX_ATTR })}
+      </div>
+      <div class="erfassen-feld">
+        <span class="erfassen-feld__label">Ist-CPM</span>
+        ${renderSegmentSwitch({ id: 'Ist-CPM', options: CPM_OPTIONEN, value: this.mitCpm ? 'mit' : 'ohne', attr: CPM_ATTR })}
       </div>`;
   }
 
@@ -99,8 +106,21 @@ export class ReportVorlage extends PdfVorlagePanel {
       [MAX_ATTR]: (max) => {
         this.maxJeSeite = Number(max);
         this.vorschauBald();
-      }
+      },
+      [CPM_ATTR]: (wert) => void this.wechsleCpm(wert === 'mit')
     };
+  }
+
+  /** Beispiel neu rechnen; eine Produktion neu laden, weil auch die Poster-Links frisch sein müssen. */
+  async wechsleCpm(mitCpm) {
+    if (mitCpm === this.mitCpm) return;
+    this.mitCpm = mitCpm;
+    if (this.quelle === 'beispiel') {
+      this.vm = beispielVm(this.anzahl, { mitCpm });
+      this.vorschauBald();
+    } else if (this.produktionId) {
+      await this.ladeProduktionVm();
+    }
   }
 
   renderOptionen() {
@@ -113,7 +133,7 @@ export class ReportVorlage extends PdfVorlagePanel {
       const n = Math.round(Number(t.value));
       if (!(n >= 1)) return;
       this.anzahl = Math.min(n, ANZAHL_MAX);
-      this.vm = beispielVm(this.anzahl);
+      this.vm = beispielVm(this.anzahl, { mitCpm: this.mitCpm });
       this.vorschauBald();
     } else if (t.matches('[data-pv-suche]') && e.type === 'input') {
       clearTimeout(this._sucheTimer);
@@ -130,7 +150,7 @@ export class ReportVorlage extends PdfVorlagePanel {
   async wechsleQuelle(quelle) {
     if (quelle === this.quelle) return;
     this.quelle = quelle;
-    this.vm = quelle === 'beispiel' ? beispielVm(this.anzahl) : null;
+    this.vm = quelle === 'beispiel' ? beispielVm(this.anzahl, { mitCpm: this.mitCpm }) : null;
     this.renderFelder();
     this.vorschau();
     if (quelle === 'produktion' && !this.kampagnen.length) await this.suchen('');
@@ -196,7 +216,7 @@ export class ReportVorlage extends PdfVorlagePanel {
     const ladeId = ++this._ladeId;
     this.status('Lade Auswertung und Poster …');
     try {
-      const vm = await produktionVm({ kampagne, produktion });
+      const vm = await produktionVm({ kampagne, produktion, mitCpm: this.mitCpm });
       if (ladeId !== this._ladeId) return null;
       this.vm = vm;
       this.status('');

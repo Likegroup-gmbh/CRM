@@ -23,7 +23,7 @@ const modell = baueModell({
     post('pb', 'video:b', 'ig_reel', { views: 3000, reach: 2000, likes: 100, avgWatchSec: 4 }),
     post('pc', 'video:c', 'tiktok', { views: 500 }, 'draft')
   ],
-  verbrauch: [],
+  kostenJeVideo: {},
   produktionen: [produktion]
 }, { ebene: 'produktion', produktionId: 'p1' });
 
@@ -42,7 +42,7 @@ describe('Optionen der Filter', () => {
   });
 
   it('blendet Filter mit nur einem Wert aus und ignoriert Werte, die es auf der Ebene nicht gibt', () => {
-    const nurLea = baueModell({ einheiten: [einheit('a', LEA)], posts: [], verbrauch: [], produktionen: [produktion] }, { ebene: 'produktion', produktionId: 'p1' });
+    const nurLea = baueModell({ einheiten: [einheit('a', LEA)], posts: [], kostenJeVideo: {}, produktionen: [produktion] }, { ebene: 'produktion', produktionId: 'p1' });
     const lage = filterLage(nurLea, filter({ creator: ['c1'], plattform: ['tiktok'] }));
     expect(lage.optionen.creator).toEqual([]);
     expect(lage.filter.creator).toEqual([]);

@@ -1,0 +1,23 @@
+/* Auswertung: PDF-Export neben den Filtern der Posts (auswertungPdf.js, auswertungPdfKnopf.js) */
+
+/* Anker des Popovers „PDF-Export“ */
+.budget-tab.auswertung {
+  position: relative;
+}
+
+/* Filter und dahinter „PDF-Export“; der Knopf nimmt die Höhe der Filter an */
+.auswertung-posts__aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+}
+
+.auswertung-posts__aktionen > .mdc-btn {
+  height: auto;
+  min-height: 28px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+}

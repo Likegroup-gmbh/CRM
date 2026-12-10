@@ -85,17 +85,17 @@ export function kundeVon(kampagne) {
 }
 
 /** View-Model der Beispieldaten. */
-export function beispielVm(anzahl) {
+export function beispielVm(anzahl, { mitCpm = false } = {}) {
   const { basis, produktionId, kontext } = beispielDaten(anzahl);
-  return reportPdfVm(baueModell(basis, { ebene: 'produktion', produktionId }), kontext);
+  return reportPdfVm(baueModell(basis, { ebene: 'produktion', produktionId }), { ...kontext, mitCpm });
 }
 
 /**
  * View-Model einer echten Produktion mit frischen Poster-Links.
- * @param {{ kampagne: object, produktion: object }} auswahl - Kampagne aus sucheKampagnen,
- *   Produktion aus ladeProduktionen
+ * @param {{ kampagne: object, produktion: object, mitCpm?: boolean }} auswahl - Kampagne aus
+ *   sucheKampagnen, Produktion aus ladeProduktionen
  */
-export async function produktionVm({ kampagne, produktion }) {
+export async function produktionVm({ kampagne, produktion, mitCpm = false }) {
   const basis = await ladeAuswertung({ kampagneId: kampagne.id, produktion, ebene: 'produktion' });
   const modell = baueModell(basis, { ebene: 'produktion', produktionId: produktion.id });
   const kunde = kundeVon(kampagne);
@@ -104,6 +104,7 @@ export async function produktionVm({ kampagne, produktion }) {
     titel: produktion.name,
     untertitel: kampagne.kampagnenname || '',
     kunde: { name: kunde.name, logoUrl },
-    posterUrls
+    posterUrls,
+    mitCpm
   });
 }

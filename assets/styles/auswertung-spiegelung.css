@@ -1,0 +1,82 @@
+/* Spiegelung: dasselbe Video zusätzlich auf der anderen Plattform (Paper „Spiegelung · Entwurf“).
+   Nur fürs Team gerendert: Plus unten an der Zeile des Originals, die Spiegelung hängt mit
+   Baumlinie eingerückt darunter. Mitte des Posters = Polster der Zelle + halbe Posterbreite (1rem). */
+.auswertung-tabelle td.auswertung-tabelle__post {
+  position: relative;
+}
+
+.auswertung-spiegeln {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--space-sm) + 1rem - 11px);
+  bottom: -11px;
+  display: none;
+  align-items: center;
+  gap: var(--space-xxs);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.auswertung-zeile:hover .auswertung-spiegeln,
+.auswertung-zeile:focus-within .auswertung-spiegeln {
+  display: inline-flex;
+}
+
+/* Unterste Zeile der Tabelle: nach innen, sonst schneidet der waagerechte Scroll das Plus ab */
+.auswertung-tabelle .auswertung-gruppe:last-child > tr:last-child .auswertung-spiegeln {
+  bottom: 2px;
+}
+
+.auswertung-spiegeln:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.auswertung-spiegeln__plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--gray-900);
+  color: var(--color-white, #fff);
+  box-shadow: 0 0 0 2px var(--bg-primary);
+}
+
+.auswertung-spiegeln__label {
+  padding: 2px var(--space-xs);
+  border-radius: var(--radius-md);
+  background: var(--gray-900);
+  color: var(--color-white, #fff);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.auswertung-spiegeln:hover .auswertung-spiegeln__label,
+.auswertung-spiegeln:focus-visible .auswertung-spiegeln__label {
+  opacity: 1;
+}
+
+.auswertung-tabelle .auswertung-gruppe > tr.auswertung-zeile--spiegel > td.auswertung-tabelle__post {
+  padding-left: calc(var(--space-sm) + 2.25rem);
+}
+
+.auswertung-zeile--spiegel > td.auswertung-tabelle__post::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--space-sm) + 1rem);
+  top: 0;
+  width: calc(1.25rem - var(--space-xxs));
+  height: 50%;
+  border-left: 1.5px solid var(--gray-300);
+  border-bottom: 1.5px solid var(--gray-300);
+  border-bottom-left-radius: var(--radius-md);
+  pointer-events: none;
+}

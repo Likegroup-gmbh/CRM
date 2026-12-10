@@ -12,6 +12,7 @@ import { abrufGrund, renderAblage, renderLinkLeiste } from './auswertungQuellen.
 import { renderAktionen, renderFelder, renderKopf } from './auswertungFormular.js';
 import { renderScreenshotSpalte } from './auswertungScreenshots.js';
 import { freiePlattform } from './auswertungErfassenAktionen.js';
+import { spiegelLabel, spiegelPlattform } from './auswertungSpiegelung.js';
 import { STANDARD_PLATTFORM } from './auswertungKonfig.js';
 
 export const neuerErfassenZustand = () => ({ filter: 'alle', auswahl: null, fertig: false });
@@ -92,7 +93,11 @@ export function renderPruefbereich(eintrag, eintraege, modell) {
       ${post && eintrag.status === 'fehler' ? fehlerHinweis(post) : ''}
       ${post && eintrag.status === 'liest' ? kiLaufHinweis(post) : ''}
       ${renderFelder({ ...eintrag, post: post || entwurfOhnePost(eintrag.einheit) })}
-      ${renderAktionen(eintrag, { weiterePlattform: Boolean(post && freiePlattform(eintrag.einheit, posts)), abrufbar: Boolean(post) && !abrufGrund(post.link) })}`;
+      ${renderAktionen(eintrag, {
+    weiterePlattform: Boolean(post && freiePlattform(eintrag.einheit, posts)),
+    weitereLabel: spiegelLabel(spiegelPlattform(post, posts)) || undefined,
+    abrufbar: Boolean(post) && !abrufGrund(post.link)
+  })}`;
   return `
     <form class="erfassen-form" data-erfassen-form data-eintrag="${esc(eintrag.key)}" novalidate>
       <div class="erfassen-mitte">

@@ -14,22 +14,28 @@ const RAND_X_MM = 14;
 const LUECKE_MM = 5;
 // Höher passt der Text der Kachel nicht mehr auf die Seite
 const BILD_MAX_MM = 100;
+// Zeile „Ist-CPM“ unter den Werten (.rp-kachel__cpm), um so viel wird das Poster kürzer
+const CPM_ZEILE_MM = 10;
 
 const mm = (v) => Math.round(v * 10) / 10;
 
-/** Kachelbreite und Posterhöhe in mm: 9:16, höchstens BILD_MAX_MM hoch. */
-export function kachelMasse(spalten) {
+/** Kachelbreite und Posterhöhe in mm: 9:16, höchstens BILD_MAX_MM hoch (mit Ist-CPM weniger). */
+export function kachelMasse(spalten, { mitCpm = false } = {}) {
   const breite = (SEITE_BREITE_MM - 2 * RAND_X_MM - (spalten - 1) * LUECKE_MM) / spalten;
-  return { breite: mm(breite), bild: mm(Math.min((breite * 16) / 9, BILD_MAX_MM)) };
+  const max = BILD_MAX_MM - (mitCpm ? CPM_ZEILE_MM : 0);
+  return { breite: mm(breite), bild: mm(Math.min((breite * 16) / 9, max)) };
 }
 
 const kopfHtml = (vm) => rahmenKopfHtml({ kunde: vm.kunde, meta: [vm.titel, vm.zeitraum].filter(Boolean).join(' · ') });
+
+/** Stufe des Ist-CPM (Top … Sehr teuer) als Tag links vom Wert, leer ohne Stufe. */
+const tagHtml = (stufe) => (stufe ? `<span class="rp-tag rp-tag--${esc(stufe.ton)}">${esc(stufe.text)}</span>` : '');
 
 function kennzahlHtml(k) {
   return `
         <div class="rp-kennzahl">
           <div class="rp-kennzahl__label">${esc(k.label)}</div>
-          <div class="rp-kennzahl__wert">${esc(k.wert)}</div>
+          <div class="rp-kennzahl__wert">${tagHtml(k.stufe)}<span>${esc(k.wert)}</span></div>
           <div class="rp-kennzahl__sub">${esc(k.sub)}</div>
         </div>`;
 }
@@ -45,7 +51,7 @@ function deckblattHtml(vm, gesamt) {
         ${vm.untertitel ? `<p class="rp-untertitel">${esc(vm.untertitel)}</p>` : ''}
         <p class="rp-intro">${esc(vm.intro)}</p>
       </div>
-      <div class="rp-kennzahlen">${(vm.kennzahlen || []).map(kennzahlHtml).join('')}
+      <div class="rp-kennzahlen${vm.mitCpm ? ' rp-kennzahlen--3' : ''}">${(vm.kennzahlen || []).map(kennzahlHtml).join('')}
       </div>
     </div>
     ${fussHtml(1, gesamt)}
@@ -67,7 +73,8 @@ function kachelHtml(k) {
           <div class="rp-kachel__name">${esc(k.creator)}</div>
           <div class="rp-kachel__sub">${esc(k.unterzeile)}</div>
           <div class="rp-kachel__werte">${werte}
-          </div>
+          </div>${k.cpm == null ? '' : `
+          <div class="rp-kachel__cpm"><span class="rp-wert__label">Ist-CPM</span><span class="rp-kachel__cpm-wert">${tagHtml(k.cpmStufe)}<span class="rp-wert__zahl">${esc(k.cpm)}</span></span></div>`}
         </div>
       </article>`;
 }
@@ -94,7 +101,7 @@ export function renderReportPdf(vm, { maxJeSeite = MAX_JE_SEITE, fontCss = '' } 
   const kacheln = vm?.kacheln || [];
   const seiten = seitenAus(kacheln, maxJeSeite);
   const gesamt = 1 + seiten.length;
-  const { breite, bild } = kachelMasse(spaltenFuer(kacheln.length, maxJeSeite));
+  const { breite, bild } = kachelMasse(spaltenFuer(kacheln.length, maxJeSeite), { mitCpm: vm?.mitCpm === true });
   let von = 1;
   const kachelSeiten = seiten.map((seite, i) => {
     const html = kachelSeiteHtml(vm, seite, { von, gesamtPosts: kacheln.length, nr: i + 2, gesamt });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { einheitenAusBaum, einheitInLinie, verbrauchFuer } from '../modules/auswertung/auswertungEinheiten.js';
+import { kostenAusKooperationen, einheitenAusBaum, einheitInLinie } from '../modules/auswertung/auswertungEinheiten.js';
 import { plattformAusLink } from '../modules/auswertung/auswertungKonfig.js';
 import { postDatei } from '../modules/auswertung/auswertungTabelle.js';
 
@@ -119,17 +119,14 @@ describe('Plattform aus dem Link', () => {
   });
 });
 
-describe('Verbrauch je Ebene', () => {
-  const verbrauch = [
-    { produktionId: 'p1', briefingId: 'l1', betrag: 1000 },
-    { produktionId: 'p1', briefingId: null, betrag: 200 },
-    { produktionId: 'p2', briefingId: 'l9', betrag: 500 }
-  ];
-
-  it('summiert Produktion, Linie und Kampagne', () => {
-    expect(verbrauchFuer(verbrauch, { produktionIds: ['p1'] })).toBe(1200);
-    expect(verbrauchFuer(verbrauch, { produktionIds: ['p1'], linieId: 'l1' })).toBe(1200);
-    expect(verbrauchFuer(verbrauch)).toBe(1700);
-    expect(verbrauchFuer([], {})).toBeNull();
+describe('Kosten je Video', () => {
+  it('nimmt die Kosten (VK) am Video größer 0, nie den Einkaufspreis', () => {
+    const kosten = kostenAusKooperationen([
+      { id: 'k1', kooperation_videos: [{ id: 'v1', verkaufspreis_netto: '1200.50', einkaufspreis_netto: 900 }, { id: 'v2', verkaufspreis_netto: null, einkaufspreis_netto: 500 }] },
+      { id: 'k2', kooperation_videos: [{ id: 'v3', verkaufspreis_netto: 0 }, { id: 'v4', verkaufspreis_netto: 800 }] },
+      { id: 'k3', kooperation_videos: null }
+    ]);
+    expect(kosten).toEqual({ v1: 1200.5, v4: 800 });
+    expect(kostenAusKooperationen(null)).toEqual({});
   });
 });

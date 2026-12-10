@@ -6,6 +6,7 @@
 import { moveSegmentThumb, renderSegmentSwitch, setSegmentValue } from '../../core/components/SegmentSwitch.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { postsJeEinheit } from './auswertungKennzahlen.js';
+import { istSpiegelung } from './auswertungSpiegelung.js';
 import { PLATTFORMEN } from './auswertungKonfig.js';
 import { dateiFormat, esc, exakt } from './auswertungFormat.js';
 import { ART_ICON, postDatei } from './auswertungTabelle.js';
@@ -41,7 +42,9 @@ export function eintraegeAus(modell) {
       out.push({ key: `einheit:${einheit.id}`, einheit, post: null, status: einheit.erwartet === false ? 'optional' : 'fehlt', ordnung: i });
       return;
     }
-    posts.forEach((post, j) => out.push({ key: `post:${post.id}`, einheit, post, status: postStatus(post), ordnung: i + j / 100 }));
+    posts.forEach((post, j) => out.push({
+      key: `post:${post.id}`, einheit, post, status: postStatus(post), ordnung: i + j / 100, spiegel: istSpiegelung(post, posts)
+    }));
   });
   return out.sort((a, b) => STATUS[a.status].rang - STATUS[b.status].rang || a.ordnung - b.ordnung);
 }
@@ -105,14 +108,15 @@ function statusChip(status) {
 export { statusChip as renderStatusChip };
 
 /** Zweite Zeile: Creator, Einheit (wenn es einen Titel gibt), Plattform, Format bei mehreren Dateien. */
-export function eintragSub(einheit, post) {
+export function eintragSub(einheit, post, spiegel = false) {
   const wo = einheit.titel ? einheit.label : einheit.bezug ? `${einheit.label} zu ${einheit.bezug}` : '';
-  return [einheit.creator?.name, wo, post ? PLATTFORMEN[post.plattform]?.kurz : '', post && dateiFormat(einheit, post.dateiId)]
+  const plattform = post ? PLATTFORMEN[post.plattform]?.kurz : '';
+  return [einheit.creator?.name, wo, plattform, spiegel && 'Spiegelung', post && dateiFormat(einheit, post.dateiId)]
     .filter(Boolean).join(' · ');
 }
 
 function zeile(eintrag, aktiv) {
-  const { einheit, post, status } = eintrag;
+  const { einheit, post, status, spiegel } = eintrag;
   const datei = postDatei(einheit, post);
   const titel = einheit.titel || einheit.label;
   return `
@@ -121,7 +125,7 @@ function zeile(eintrag, aktiv) {
       <span class="auswertung-poster"${datei ? ` data-poster="${esc(datei.id)}"` : ''}>${icon(ART_ICON[einheit.art] || 'film', { size: 14 })}</span>
       <span class="erfassen-zeile__text">
         <span class="erfassen-zeile__titel" title="${esc(titel)}">${esc(titel)}</span>
-        <span class="erfassen-zeile__sub">${esc(eintragSub(einheit, post))}</span>
+        <span class="erfassen-zeile__sub">${esc(eintragSub(einheit, post, spiegel))}</span>
       </span>
       ${statusChip(status)}
     </li>`;

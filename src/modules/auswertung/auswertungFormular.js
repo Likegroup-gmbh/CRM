@@ -152,14 +152,14 @@ function datumFeld(name, label, wert) {
 }
 
 export function renderKopf(eintrag) {
-  const { einheit, post, status } = eintrag;
+  const { einheit, post, status, spiegel } = eintrag;
   const datei = postDatei(einheit, post);
   return `
     <header class="erfassen-kopf">
       <span class="auswertung-poster"${datei ? ` data-poster="${esc(datei.id)}"` : ''}>${icon(ART_ICON[einheit.art] || 'film', { size: 14 })}</span>
       <div class="erfassen-kopf__text">
         <h4 class="erfassen-kopf__titel">${esc(einheit.titel || einheit.label)}</h4>
-        <p class="erfassen-kopf__sub">${esc(eintragSub(einheit, post))}</p>
+        <p class="erfassen-kopf__sub">${esc(eintragSub(einheit, post, spiegel))}</p>
         ${post ? `<p class="erfassen-kopf__herkunft">${esc(herkunftText(post))}</p>` : ''}
       </div>
       ${renderStatusChip(status)}
@@ -202,12 +202,13 @@ export function renderFelder(eintrag, { werte = null } = {}) {
     </div>`;
 }
 
-export function renderAktionen(eintrag, { weiterePlattform = false, abrufbar = false } = {}) {
+/** `weitereLabel`: „Auf TikTok spiegeln“ bzw. „Als Reel spiegeln“, wenn es ein Gegenstück gibt. */
+export function renderAktionen(eintrag, { weiterePlattform = false, weitereLabel = 'Weitere Plattform', abrufbar = false } = {}) {
   const { post, status } = eintrag;
   const liest = status === 'liest';
   const sperre = liest ? ' disabled' : '';
   const weitere = weiterePlattform
-    ? `<button type="button" class="auswertung-link" data-erfassen-aktion="weitere"${sperre}>${icon('plus', { size: 12 })} Weitere Plattform</button>`
+    ? `<button type="button" class="auswertung-link" data-erfassen-aktion="weitere"${sperre}>${icon('plus', { size: 12 })} ${esc(weitereLabel)}</button>`
     : '';
   const haupt = post?.status === 'confirmed'
     ? `${abrufbar && post.source !== 'manuell' ? `<button type="button" class="mdc-btn mdc-btn--secondary" data-erfassen-aktion="neu-abrufen"${sperre}>Neu abrufen</button>` : ''}
