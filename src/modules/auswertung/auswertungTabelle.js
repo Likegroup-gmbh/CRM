@@ -216,7 +216,7 @@ export function renderTabellenGruppen(modell, { sort = STANDARD_SORT, team = fal
   return gruppen.map(g => gruppeHtml(g, ctx)).join('');
 }
 
-/** Rechts im Kopf: Filter, dahinter „PDF-Export“ (nur fürs Team, auswertungPdf.js). */
+/** Rechts im Kopf: Filter, dahinter „PDF-Export“ (für Team und Kunde, auswertungPdf.js). */
 export function renderTabelle(modell, { sort = STANDARD_SORT, team = false, filter, zeigeKosten = false, spiegeln = false } = {}) {
   return `
     <div class="budget-tab__section-head auswertung-posts__kopf">
@@ -226,7 +226,7 @@ export function renderTabelle(modell, { sort = STANDARD_SORT, team = false, filt
       </div>
       <div class="auswertung-posts__aktionen">
         ${renderFilterLeiste(filterLage(modell, filter))}
-        ${team ? pdfExportHtml() : ''}
+        ${pdfExportHtml()}
       </div>
     </div>
     <div class="data-table-container auswertung-tabelle">

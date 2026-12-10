@@ -23,7 +23,8 @@ import { filterText, kategorieLabel, pdfKopf, pdfModell } from './auswertungPdfM
 const TITEL_ID = 'auswertung-pdf-titel';
 const CPM_ATTR = 'data-auswertung-pdf-cpm';
 const CPM_OPTIONEN = [{ value: 'mit', label: 'Mit' }, { value: 'ohne', label: 'Ohne' }];
-const HINWEIS = 'Nur bestätigte Posts, nach Aufrufen sortiert. Das PDF geht an den Kunden: Kosten stehen nie darin.';
+const HINWEIS_KUNDE = 'Nur bestätigte Posts, nach Aufrufen sortiert.';
+const HINWEIS = `${HINWEIS_KUNDE} Das PDF geht an den Kunden: Kosten stehen nie darin.`;
 const HINWEIS_CPM = ' Der Ist-CPM (VK je 1.000 Aufrufe) nur mit „Mit“.';
 
 const toast = (type, text) => window.toastSystem?.show?.(text, type);
@@ -31,7 +32,7 @@ const toast = (type, text) => window.toastSystem?.show?.(text, type);
 const zeileHtml = (label, wert) => `
       <div class="kk-pdf__zeile"><dt>${esc(label)}</dt><dd>${esc(wert)}</dd></div>`;
 
-function popoverHtml({ modell, m, sicht, zeigeKosten, mitCpm }) {
+function popoverHtml({ modell, m, sicht, zeigeKosten, mitCpm, team }) {
   const posts = bestaetigtePosts(m.posts).length;
   const cpm = zeigeKosten ? `
       <div class="kk-pdf__zeile"><dt>Ist-CPM</dt><dd>${renderSegmentSwitch({ id: 'Ist-CPM', options: CPM_OPTIONEN, value: mitCpm ? 'mit' : 'ohne', attr: CPM_ATTR })}</dd></div>` : '';
@@ -48,7 +49,7 @@ function popoverHtml({ modell, m, sicht, zeigeKosten, mitCpm }) {
       ${zeileHtml('Filter', filterText(modell, sicht))}
       ${zeileHtml('Posts im PDF', posts ? plural(posts, 'Post', 'Posts') : 'keine')}${cpm}
     </dl>
-    <p class="kk-pdf__hinweis">${icon('information-circle')}<span>${esc(HINWEIS + (zeigeKosten ? HINWEIS_CPM : ''))}</span></p>
+    <p class="kk-pdf__hinweis">${icon('information-circle')}<span>${esc((team ? HINWEIS : HINWEIS_KUNDE) + (zeigeKosten ? HINWEIS_CPM : ''))}</span></p>
     <div class="kk-popover__fuss">
       <span class="kk-pdf__datei" data-auswertung-pdf-datei></span>
       ${renderSeitenButton({
@@ -61,7 +62,7 @@ function popoverHtml({ modell, m, sicht, zeigeKosten, mitCpm }) {
 
 /**
  * @param {HTMLElement} root - [data-auswertung]; das Popover hängt daran
- * @param {{ modell: () => object, zustand: object, kontext: { zeigeKosten?: boolean }, kampagneId: string }} opts
+ * @param {{ modell: () => object, zustand: object, kontext: { team?: boolean, zeigeKosten?: boolean }, kampagneId: string }} opts
  * @returns {() => void} cleanup
  */
 export function bindeAuswertungPdf(root, { modell, zustand, kontext, kampagneId }) {
@@ -118,7 +119,7 @@ export function bindeAuswertungPdf(root, { modell, zustand, kontext, kampagneId 
       knopf,
       klasse: 'kk-popover--pdf auswertung-pdf',
       titelId: TITEL_ID,
-      html: popoverHtml({ modell: basis, m, sicht, zeigeKosten, mitCpm }),
+      html: popoverHtml({ modell: basis, m, sicht, zeigeKosten, mitCpm, team: kontext.team === true }),
       ausrichtung: 'rechts',
       onZu: () => { loeseCpm?.(); pop = null; }
     });

@@ -158,13 +158,13 @@ export function ersetzeInhalt(root, modell, zustand, kontext, { posterCache }) {
  * @param {(einheit: object, post: object) => void} [opts.onVideoTab]
  * @param {(kategorie: string) => void} [opts.onKategorie] - nach dem Wechsel der Kategorie (z. B. URL nachziehen)
  * @param {(post: object, plattform: string, knopf: HTMLElement) => void} [opts.onSpiegeln] - Plus an der Zeile, nur mit `kontext.spiegeln`
- * @param {string} [opts.kampagneId] - für Kopf und Logo von „PDF-Export“ (nur mit `kontext.team`)
+ * @param {string} [opts.kampagneId] - für Kopf und Logo von „PDF-Export“ (Team und Kunde; ohne ID kein Export)
  * @returns {() => void} cleanup
  */
 export function bindeAnsicht(root, { modell, zustand, kontext, posterCache, onAnsicht, onVideoTab, onKategorie, onSpiegeln, kampagneId }) {
   const abort = new AbortController();
   const { signal } = abort;
-  const loesePdf = kontext.team && kampagneId ? bindeAuswertungPdf(root, { modell, zustand, kontext, kampagneId }) : null;
+  const loesePdf = kampagneId ? bindeAuswertungPdf(root, { modell, zustand, kontext, kampagneId }) : null;
 
   /**
    * Kopfzeile sofort, Creator-Gruppen nach Sortierung oder Filter animiert: wegfallende blenden

@@ -33,9 +33,9 @@ const modell = baueModell({
 
 const warte = () => new Promise(r => setTimeout(r, 0));
 
-function aufbau({ zeigeKosten }) {
+function aufbau({ zeigeKosten, team = true }) {
   const zustand = neuerZustand();
-  const kontext = { team: true, zeigeKosten, unterreiter: true };
+  const kontext = { team, zeigeKosten, unterreiter: team };
   document.body.innerHTML = renderAnsicht(modell, zustand, kontext);
   const root = document.querySelector('[data-auswertung]');
   const loese = bindeAuswertungPdf(root, { modell: () => modell, zustand, kontext, kampagneId: 'k1' });
@@ -98,6 +98,21 @@ describe('Auswertung: PDF-Export', () => {
     await warte();
     await warte();
     expect(JSON.stringify(erzeugeReportPdf.mock.calls[1][0].vm)).not.toMatch(/cpm|€/i);
+    loese();
+  });
+
+  it('Kunde: Knopf und Popover wie im Team, aber ohne Ist-CPM und ohne Hinweis auf den Kunden', async () => {
+    const { loese } = aufbau({ zeigeKosten: false, team: false });
+    expect(knopf()).not.toBeNull();
+    knopf().click();
+    expect(popover().querySelector('[data-auswertung-pdf-cpm]')).toBeNull();
+    expect(popover().querySelector('.kk-pdf__hinweis').textContent).toContain('Nur bestätigte Posts');
+    expect(popover().querySelector('.kk-pdf__hinweis').textContent).not.toContain('geht an den Kunden');
+    popover().querySelector('[data-auswertung-pdf-erstellen]').click();
+    await warte();
+    await warte();
+    expect(erzeugeReportPdf).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(erzeugeReportPdf.mock.calls[0][0].vm)).not.toMatch(/cpm|€/i);
     loese();
   });
 
