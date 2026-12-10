@@ -13,6 +13,10 @@ const ANSCHRIFT = `${LIKEGROUP.name} · ${LIKEGROUP.street} · ${LIKEGROUP.zip} 
 const SICHER = /^(https:\/\/|data:image\/)/i;
 export const bildUrl = (url) => (typeof url === 'string' && SICHER.test(url) ? url : '');
 
+// Verlinkt wird nur zu Webseiten, nie zu javascript:, data: oder file:
+const WEB_LINK = /^https?:\/\//i;
+export const linkUrl = (url) => (typeof url === 'string' && WEB_LINK.test(url.trim()) ? url.trim() : '');
+
 function lockupHtml(kunde) {
   const lg = `<img class="rp-lockup__lg" src="${LOGO_SRC}" alt="LikeGroup">`;
   if (!kunde) return lg;

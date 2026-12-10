@@ -7,6 +7,7 @@ Das Report-PDF soll aussehen wie das Deck, das das Team bisher von Hand baut: A4
 - **Die Vorlage ist HTML und CSS im Code** (`src/modules/report-pdf/`): eine reine Funktion vom View-Model zum HTML-Dokument, ohne DOM-Zugriff.
 - **Gedruckt wird mit Chromium:** Die Background-Function `report-pdf-background` lädt dieselbe Vorlage, druckt sie mit Puppeteer `page.pdf()` und legt das PDF im privaten Bucket `report-pdfs` ab. Der Client legt dafür einen Job in `report_pdf_jobs` an und wartet per Realtime.
 - **Die Seiten bricht die Vorlage um, nicht Chrome:** Jede Seite ist ein fester Block 297 × 210 mm. Die Kacheln verteilen sich gleichmäßig auf so wenige Seiten wie nötig.
+- **Die Kachel eines Posts ist als Ganzes ein Link zum Post auf der Plattform** (`<a href>` um die Kachel, ohne Icon, Hinweis oder Rahmen; Chromium macht daraus eine klickbare Fläche im PDF). Ohne gültigen Link, etwa bei Stories, bleibt sie ein `<article>`. Verlinkt wird nur zu http(s). Das Video aus dem CRM taugt nicht dafür: Es liegt hinter Login und Signed URLs, die ablaufen.
 - **PDF-Vorlagen zeigt dasselbe HTML** in einem iframe, mit Beispieldaten oder einer echten Produktion. Im Dev-Server tauscht HMR die Vorlage ohne Neuladen aus.
 - **In der Function lädt Chromium nur eingebettete Daten und Signed URLs aus dem eigenen Supabase-Storage.** Geist geht als base64 mit, weil Lambda-Chromium keine Schriften hat. Das Kundenlogo geht als data-URL mit. Die Poster sind frische Signed URLs von `poster-urls`.
 

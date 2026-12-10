@@ -66,7 +66,10 @@ function cpmWerte(anteil) {
   return { cpm: euro(wert), cpmStufe: stufeVon(wert) };
 }
 
-/** `cpm` ist der des Videos (alle seine Posts teilen ihn), ohne Kosten am Video „–“ und ohne Stufe. */
+/**
+ * `link` ist der Link zum Post auf der Plattform; die ganze Kachel verlinkt dorthin (Stories haben keinen).
+ * `cpm` ist der des Videos (alle seine Posts teilen ihn), ohne Kosten am Video „–“ und ohne Stufe.
+ */
 function kachel(post, einheit, { posterUrls, cpmAnteile }) {
   const datei = postDatei(einheit, post);
   const unterzeile = [mitAt(post.accountHandle || einheit?.creator?.handle), post.postedAt ? datum(post.postedAt) : '']
@@ -77,6 +80,7 @@ function kachel(post, einheit, { posterUrls, cpmAnteile }) {
     creator: einheit?.creator?.name || 'Ohne Creator',
     unterzeile,
     posterUrl: (datei && posterUrls?.get(datei.id)) || null,
+    link: post.link || null,
     werte: (KACHEL_WERTE[post.plattform] || FEED_WERTE).map(key => kachelWert(post, key)),
     ...(cpmAnteile && cpmWerte(cpmAnteile.get(post.id)))
   };

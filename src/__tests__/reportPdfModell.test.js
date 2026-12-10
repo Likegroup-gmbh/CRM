@@ -107,6 +107,12 @@ describe('Report-PDF: View-Model', () => {
     expect(vm.kacheln[0].posterUrl).toBeNull();
   });
 
+  it('gibt den Link zum Post an die Kachel, ohne Link null', () => {
+    const mitLink = { ...post('p-a', 'a', { metrics: { views: 9 } }), link: 'https://www.instagram.com/reel/abc/' };
+    const { vm } = vmAus([einheit('a'), einheit('b')], [mitLink, post('p-b', 'b', { metrics: { views: 1 } })]);
+    expect(vm.kacheln.map(k => k.link)).toEqual(['https://www.instagram.com/reel/abc/', null]);
+  });
+
   it('enthält nie Kosten, auch wenn das Video Kosten hat', () => {
     const { modell, vm } = vmAus([einheit('a')], [post('p-a', 'a', { metrics: { views: 20000, reach: 9000, likes: 300 } })]);
     expect(modell.kennzahlen.kosten).toBe(4800);

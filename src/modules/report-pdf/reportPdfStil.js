@@ -92,6 +92,8 @@ export const REPORT_PDF_CSS = `${PDF_RAHMEN_CSS}
   background: #fff;
   border-radius: 1.5mm;
 }
+/* Verlinkte Kachel sieht aus wie eine ohne Link */
+a.rp-kachel { color: inherit; text-decoration: none; }
 .rp-kachel__bild {
   height: var(--bild-hoehe);
   display: flex;
