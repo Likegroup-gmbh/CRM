@@ -3,7 +3,7 @@
 // legt den Job in report_pdf_jobs mit Vorlage und fertigem View-Model an (eingabe.vorlage,
 // eingabe.vm; ohne vorlage das Report-PDF) und stoesst diese Function mit { jobId } an;
 // Fortschritt und Ergebnis laufen ueber die Job-Zeile (Realtime).
-// Rufen darf jeder freigeschaltete Nutzer; Vorlagen mit `nurAdmin` (Report-PDF) druckt nur der Admin.
+// Rufen darf jeder freigeschaltete Nutzer; welche Rollen eine Vorlage drucken, steht in `rollen` (pdfVorlagen.js).
 // Das PDF landet privat unter report-pdfs/vorlagen/<uid>/<jobId>.pdf.
 
 const fs = require('fs/promises');
@@ -12,7 +12,7 @@ const chromium = require('@sparticuz/chromium');
 const puppeteer = require('puppeteer-core');
 const { chromiumExecutablePath, lokalesChrome } = require('./screenshot-utils/chromium-path');
 const { createJobUpdater } = require('./_shared/job-updater');
-const { aufrufer, freigeschaltet, istAdmin } = require('./_shared/ablage/zugriff');
+const { aufrufer, freigeschaltet } = require('./_shared/ablage/zugriff');
 const { serviceClient, supabaseEnv, parseBody, json, istUuid } = require('./_shared/ablage/konfig');
 
 const TABELLE = 'report_pdf_jobs';
@@ -27,11 +27,11 @@ const LADE_TIMEOUT_MS = 60000;
 
 // Erst beim Aufruf laden: esbuild zieht die ESM-Module aus src/ ins Bundle
 async function ladeVorlagen() {
-  const [{ pdfVorlage }, { schriftCss }] = await Promise.all([
+  const [{ pdfVorlage, darfVorlageDrucken }, { schriftCss }] = await Promise.all([
     import('../../src/modules/report-pdf/pdfVorlagen.js'),
     import('../../src/modules/report-pdf/reportPdfStil.js'),
   ]);
-  return { pdfVorlage, schriftCss };
+  return { pdfVorlage, darfVorlageDrucken, schriftCss };
 }
 
 async function schriftDataUrl(name) {
@@ -119,12 +119,12 @@ exports.handler = async (event) => {
   const job = createJobUpdater(supabase, jobId, { table: TABELLE, withLogs: false });
   try {
     const { vorlage: vorlageId, vm, maxJeSeite } = claimed.eingabe || {};
-    const { pdfVorlage, schriftCss } = await ladeVorlagen();
+    const { pdfVorlage, darfVorlageDrucken, schriftCss } = await ladeVorlagen();
     const vorlage = pdfVorlage(vorlageId || undefined);
     if (!vorlage) throw new Error(`Unbekannte Vorlage: ${vorlageId}`);
-    if (vorlage.nurAdmin && !istAdmin(wer.benutzer)) {
-      await job.flushAndUpdate({ status: 'error', error_message: 'Diese Vorlage dürfen nur Admins drucken.' });
-      return json(403, { error: 'Nur Admins' });
+    if (!darfVorlageDrucken(vorlage, wer.benutzer.rolle)) {
+      await job.flushAndUpdate({ status: 'error', error_message: 'Diese Vorlage darfst du nicht drucken.' });
+      return json(403, { error: 'Vorlage für diese Rolle nicht freigegeben' });
     }
     if (!vorlage.gueltig(vm)) throw new Error('Eingabe ohne View-Model');
 

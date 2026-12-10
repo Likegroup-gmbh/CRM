@@ -5,7 +5,7 @@
 // Ansicht, Ebene und Kategorie stehen in der URL (?ansicht=erfassen, ?ebene=linie|kampagne,
 // ?kategorie=instagram|tiktok|stories), Standardwerte fehlen dort. ?post= wählt einmalig einen Post.
 // Das Team sieht live und erfasst. Der Kunde liest denselben Report (nur bestätigte Posts), ohne Erfassen,
-// Abrufen, Freigabe und PDF (auswertungRolle.js). Gast und alle anderen sehen den Platzhalter.
+// Abrufen und Freigabe, mit PDF-Export (auswertungRolle.js). Gast und alle anderen sehen den Platzhalter.
 
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { OVERFLOW_ICON, renderToolbarMenu } from '../../core/components/ToolbarMenu.js';

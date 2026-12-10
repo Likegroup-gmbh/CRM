@@ -1,7 +1,8 @@
 // auswertungRolle.js
 // Wer die Auswertung wie sieht. Das Team (Admin, Mitarbeiter) liest live, erfasst und ruft ab.
 // Der Kunde liest denselben Report, aber nur bestätigte Posts (RLS 20270112) und ohne Erfassen,
-// Abrufen, Spiegeln, Freigabe und PDF. Die Preis-Sicht (Ist-CPM) hängt allein an canSeePricing.
+// Abrufen, Spiegeln und Freigabe. Das Report-PDF exportiert er wie das Team (ADR 0096). Die Preis-Sicht
+// (Ist-CPM) hängt allein an canSeePricing.
 
 /** Team: erfasst, ruft ab, spiegelt, teilt, exportiert. */
 export const zeigtAuswertung = () => window.isAdmin?.() === true || window.isMitarbeiter?.() === true;
