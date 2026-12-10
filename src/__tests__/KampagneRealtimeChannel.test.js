@@ -4,9 +4,9 @@ import {
   __resetKampagneChannels,
   GRACE_MS,
   RECONNECT_BASE_MS,
-  RESYNC_AFTER_HIDDEN_MS,
   RESYNC_JITTER_MS
 } from '../modules/kampagne/kampagneRealtimeChannel.js';
+import { PAUSE_NACH_MS } from '../core/realtimePause.js';
 import { makeSupabase, setVisibility } from './kampagneRealtimeTestKit.js';
 
 describe('kampagneRealtimeChannel', () => {
@@ -156,21 +156,17 @@ describe('kampagneRealtimeChannel', () => {
     expect(onResync).not.toHaveBeenCalled();
   });
 
-  it('holt nach laengerem Hintergrund-Tab nach, nach kurzem nicht', () => {
+  it('kurz im Hintergrund: Channels bleiben, kein Nachholen', () => {
     const onResync = vi.fn();
     acquireKampagneChannel('k1', { onChange: vi.fn(), onResync });
 
     setVisibility('hidden');
-    vi.advanceTimersByTime(RESYNC_AFTER_HIDDEN_MS - 1000);
+    vi.advanceTimersByTime(PAUSE_NACH_MS - 1000);
     setVisibility('visible');
     vi.advanceTimersByTime(RESYNC_JITTER_MS);
-    expect(onResync).not.toHaveBeenCalled();
 
-    setVisibility('hidden');
-    vi.advanceTimersByTime(RESYNC_AFTER_HIDDEN_MS + 1000);
-    setVisibility('visible');
+    expect(window.supabase.removeChannel).not.toHaveBeenCalled();
+    expect(channels).toHaveLength(2);
     expect(onResync).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(RESYNC_JITTER_MS);
-    expect(onResync).toHaveBeenCalledTimes(1);
   });
 });

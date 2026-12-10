@@ -1,5 +1,6 @@
 import App from '../../core/App.js';
 import { setGuestJwt } from '../../core/auth/getAccessToken.js';
+import { limitFetch } from '../../core/fetchLimiter.js';
 
 const STORAGE_KEY = 'cj24.guestShares';
 
@@ -83,12 +84,12 @@ export function applyGuestJwt(jwt) {
   window.supabase = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
-      fetch: (input, init = {}) => {
+      fetch: limitFetch((input, init = {}) => {
         const headers = new Headers(init.headers || {});
         headers.set('Authorization', `Bearer ${jwt}`);
         if (!headers.has('apikey')) headers.set('apikey', key);
         return window.fetch(input, { ...init, headers });
-      },
+      }),
     },
   });
   App.set('supabase', window.supabase);

@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bindLiveUpdates, LIVE_RELOAD_MS, LIVE_RELOAD_MAX_MS } from '../modules/video-browser/videoBrowserLive.js';
 import { __resetKampagneChannels, RESYNC_JITTER_MS } from '../modules/kampagne/kampagneRealtimeChannel.js';
+import { PAUSE_NACH_MS } from '../core/realtimePause.js';
+import { setVisibility } from './kampagneRealtimeTestKit.js';
 
 function makeSupabase() {
   const channels = [];
@@ -56,6 +58,7 @@ describe('Video-Browser: Live-Aktualisierung', () => {
     vi.useRealTimers();
     document.body.innerHTML = '';
     delete window.supabase;
+    setVisibility('visible');
   });
 
   it('lädt nach einer neuen Datei einmal entprellt neu', async () => {
@@ -125,6 +128,25 @@ describe('Video-Browser: Live-Aktualisierung', () => {
     await vi.advanceTimersByTimeAsync(5000);
     channels[2].subscribe.mock.calls[0][0]('SUBSCRIBED');
     await vi.advanceTimersByTimeAsync(RESYNC_JITTER_MS + LIVE_RELOAD_MS);
+    expect(vb.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('lädt nach einer Hintergrund-Pause nur bei eigenen Änderungen neu', async () => {
+    const delta = (videos) => ({ data: { kooperation_ids: ['k1'], kooperation_videos: videos }, error: null });
+    window.supabase.rpc = vi.fn(async () => delta([{ id: 'v9', kooperation_id: 'fremd' }]));
+    const pause = async () => {
+      setVisibility('hidden');
+      await vi.advanceTimersByTimeAsync(PAUSE_NACH_MS);
+      setVisibility('visible');
+      await vi.advanceTimersByTimeAsync(LIVE_RELOAD_MS);
+    };
+
+    await pause();
+    expect(window.supabase.rpc).toHaveBeenCalledTimes(1);
+    expect(vb.reload).not.toHaveBeenCalled();
+
+    window.supabase.rpc.mockResolvedValue(delta([{ id: 'v1', kooperation_id: 'k1' }]));
+    await pause();
     expect(vb.reload).toHaveBeenCalledTimes(1);
   });
 

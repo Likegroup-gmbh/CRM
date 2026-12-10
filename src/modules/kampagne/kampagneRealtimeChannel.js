@@ -8,9 +8,12 @@
 //  - Listener melden sich an/ab, der Channel lebt per Referenzzaehler.
 //  - Nach dem letzten Abmelden wartet er GRACE_MS, bevor er abgebaut wird.
 //  - Pro Tabelle ein Event '*' statt je INSERT/UPDATE/DELETE.
-//  - Reconnect mit Backoff. Nach Reconnect und nach laengerem Hintergrund-Tab
-//    bekommen die Listener onResync, damit verpasste Events nachgeladen werden
-//    (Realtime liefert hoechstens einmal, nichts wird nachgeliefert).
+//  - Reconnect mit Backoff. Nach Reconnect bekommen die Listener onResync, damit
+//    verpasste Events nachgeladen werden (Realtime liefert hoechstens einmal,
+//    nichts wird nachgeliefert).
+//  - Im Hintergrund-Tab pausiert (realtimePause.js): Channels zu, beim Zurueckkehren
+//    neu verbinden und sofort nachholen. Mit onNachholen kommt nur das Delta seit der
+//    Pause (eine RPC statt der ganzen Tabelle), sonst wie gehabt onResync.
 //  - Zwei Channels (Teile) mit eigenem Reconnect: Ein abgelehntes Abo (z. B.
 //    Tabelle fehlt in der Publikation) laesst den ganzen Channel scheitern.
 //    Der Medien-Stand ist neu und darf Videos und Kommentare nicht mitreissen.
@@ -21,42 +24,21 @@
 //  - Abonniert wird erst mit Nutzer-Token (realtimeAuth.js), nicht als anon.
 
 import { realtimeAuthAktiv, ensureRealtimeAuth, refreshRealtimeAuth, beiSession } from '../../core/realtimeAuth.js';
+import { beiPause, realtimePausiert } from '../../core/realtimePause.js';
+import { ladeKampagneAenderungen } from './kampagneAenderungenSeit.js';
 
 export const GRACE_MS = 30000;
 export const RECONNECT_BASE_MS = 2000;
 export const RECONNECT_MAX_MS = 30000;
-// Kuerzer im Hintergrund: kein Refetch, die Verbindung hat vermutlich gehalten.
-export const RESYNC_AFTER_HIDDEN_MS = 5 * 60 * 1000;
-export const RESYNC_JITTER_MS = 8000;
+// Nur noch der Fehlerpfad (Realtime-Aussetzer trifft alle Tabs zugleich): breit streuen.
+export const RESYNC_JITTER_MS = 30000;
 export const RESYNC_MIN_GAP_MS = 60000;
+// Laengere Pausen laden komplett neu: das Delta waere dann kaum kleiner.
+export const NACHHOLEN_MAX_MS = 30 * 60 * 1000;
+// Puffer fuer Uhrabweichung zwischen Browser und Datenbank. Doppelte Zeilen sind harmlos.
+export const NACHHOLEN_PUFFER_MS = 2 * 60 * 1000;
 
 const registry = new Map();
-let visibilityBound = false;
-let hiddenAt = null;
-
-function onVisibilityChange() {
-  if (document.visibilityState === 'hidden') {
-    hiddenAt = Date.now();
-    return;
-  }
-  const away = hiddenAt ? Date.now() - hiddenAt : 0;
-  hiddenAt = null;
-  if (away < RESYNC_AFTER_HIDDEN_MS) return;
-  for (const entry of registry.values()) planResync(entry);
-}
-
-function bindVisibility() {
-  if (visibilityBound || typeof document === 'undefined') return;
-  document.addEventListener('visibilitychange', onVisibilityChange);
-  visibilityBound = true;
-}
-
-function unbindVisibility() {
-  if (!visibilityBound || registry.size > 0) return;
-  document.removeEventListener('visibilitychange', onVisibilityChange);
-  visibilityBound = false;
-  hiddenAt = null;
-}
 
 function notifyResync(entry) {
   for (const listener of [...entry.listeners]) {
@@ -79,6 +61,49 @@ function planResync(entry) {
     entry.lastResyncAt = Date.now();
     notifyResync(entry);
   }, delay);
+}
+
+function pausieren(entry) {
+  clearTimeout(entry.resyncTimer);
+  entry.resyncTimer = null;
+  entry.pausiert = true;
+  disconnect(entry);
+}
+
+// Kein Jitter: die Tabs kehren einzeln zurueck, nicht alle im selben Moment.
+function fortsetzen(entry, pausiertSeit) {
+  entry.pausiert = false;
+  if (!istAktiv(entry)) return;
+  for (const teil of entry.teile) teil.needsResync = false;
+  connect(entry);
+  nachholen(entry, pausiertSeit);
+}
+
+// Wird der Tab waehrend der RPC wieder versteckt, bleibt `nachholenAb` stehen und das
+// naechste Fortsetzen holt ab dem frueheren Zeitpunkt nach.
+async function nachholen(entry, pausiertSeit) {
+  const seit = Math.min(pausiertSeit, entry.nachholenAb ?? Infinity);
+  entry.nachholenAb = seit;
+  entry.lastResyncAt = Date.now();
+  const mitDelta = [...entry.listeners].some(l => l.onNachholen);
+  let aenderungen = null;
+  if (mitDelta && Date.now() - seit <= NACHHOLEN_MAX_MS) {
+    try {
+      aenderungen = await ladeKampagneAenderungen(entry.kampagneId, seit - NACHHOLEN_PUFFER_MS);
+    } catch (err) {
+      console.warn('REALTIME: Delta nicht geladen, lade komplett neu:', err);
+    }
+  }
+  if (!istAktiv(entry)) return;
+  entry.nachholenAb = null;
+  for (const listener of [...entry.listeners]) {
+    try {
+      if (aenderungen && listener.onNachholen) listener.onNachholen(aenderungen);
+      else listener.onResync?.();
+    } catch (err) {
+      console.warn('REALTIME: Nachholen fehlgeschlagen:', err);
+    }
+  }
 }
 
 function dispatch(entry, table, payload) {
@@ -137,10 +162,11 @@ function buildChannel(entry, teil) {
 }
 
 function istAktiv(entry) {
-  return registry.get(entry.kampagneId) === entry && entry.listeners.size > 0;
+  return registry.get(entry.kampagneId) === entry && entry.listeners.size > 0 && !entry.pausiert;
 }
 
 function connect(entry) {
+  if (entry.pausiert) return;
   for (const teil of entry.teile) connectTeil(entry, teil);
 }
 
@@ -230,7 +256,7 @@ function scheduleReconnect(entry, teil) {
   teil.attempt += 1;
   teil.reconnectTimer = setTimeout(() => {
     teil.reconnectTimer = null;
-    if (entry.listeners.size === 0) return;
+    if (!istAktiv(entry)) return;
     disconnectTeil(teil);
     connectTeil(entry, teil);
   }, delay);
@@ -242,13 +268,16 @@ function teardown(entry) {
   clearTimeout(entry.resyncTimer);
   entry.resyncTimer = null;
   disconnect(entry);
+  entry.pauseAbmelden?.();
+  entry.pauseAbmelden = null;
   if (registry.get(entry.kampagneId) === entry) registry.delete(entry.kampagneId);
-  unbindVisibility();
 }
 
 /**
  * Meldet einen Listener am Kampagnen-Channel an.
- * listener = { onChange(table, payload), onResync() }
+ * listener = { onChange(table, payload), onResync(), onNachholen?(aenderungen) }
+ * onNachholen bekommt nach einer Pause das Delta aus kampagneAenderungenSeit.js;
+ * ohne onNachholen (oder wenn das Delta scheitert) kommt onResync.
  * Gibt eine Funktion zum Abmelden zurueck.
  */
 export function acquireKampagneChannel(kampagneId, listener) {
@@ -272,15 +301,22 @@ export function acquireKampagneChannel(kampagneId, listener) {
       })),
       graceTimer: null,
       resyncTimer: null,
-      lastResyncAt: null
+      lastResyncAt: null,
+      pausiert: realtimePausiert(),
+      pauseAbmelden: null,
+      nachholenAb: null
     };
+    const neu = entry;
+    neu.pauseAbmelden = beiPause({
+      pausieren: () => pausieren(neu),
+      fortsetzen: ({ pausiertSeit }) => fortsetzen(neu, pausiertSeit)
+    });
     registry.set(kampagneId, entry);
   }
 
   clearTimeout(entry.graceTimer);
   entry.graceTimer = null;
   entry.listeners.add(listener);
-  bindVisibility();
   connect(entry);
 
   let released = false;
@@ -299,5 +335,4 @@ export function acquireKampagneChannel(kampagneId, listener) {
 export function __resetKampagneChannels() {
   for (const entry of [...registry.values()]) teardown(entry);
   registry.clear();
-  unbindVisibility();
 }
