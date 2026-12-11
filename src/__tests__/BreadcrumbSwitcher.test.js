@@ -185,6 +185,7 @@ describe('breadcrumbSwitcher', () => {
     expect(calls.tables).toContain('benutzer');
     expect(calls.neq).toContainEqual(['rolle', 'kunde']);
     expect(calls.neq).toContainEqual(['rolle', 'gast']);
+    expect(calls.neq).toContainEqual(['rolle', 'archiv']);
   });
 
   it('Produkt ohne Owner-Context navigiert auf die Listen-Route', async () => {

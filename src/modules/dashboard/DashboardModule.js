@@ -21,7 +21,11 @@ export class DashboardModule {
 
     const isPending = window.currentUser?.isBlocked === true;
     if (isPending) {
-      this.renderPending();
+      if (String(window.currentUser?.rolle || '').trim().toLowerCase() === 'archiv') {
+        this.renderArchiv();
+      } else {
+        this.renderPending();
+      }
       return;
     }
 
@@ -99,6 +103,33 @@ export class DashboardModule {
         </div>
       </div>
     `;
+  }
+
+  renderArchiv() {
+    const html = `
+      <div class="dashboard-container dashboard-container--centered">
+        <div class="pending-user-message">
+          <div class="pending-icon">
+            ${icon('archive-box')}
+          </div>
+          <h3>Konto archiviert</h3>
+          <p>Dieses Konto ist archiviert und hat keinen Zugriff mehr.</p>
+          <div class="pending-details">
+            <div class="pending-info">
+              <strong>Name:</strong> ${window.currentUser?.name || 'Unbekannt'}
+            </div>
+            <div class="pending-info">
+              <strong>Status:</strong> <span class="pending-status">Archiviert</span>
+            </div>
+          </div>
+          <div class="pending-contact">
+            <p>Bei Fragen wenden Sie sich bitte an einen Administrator.</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    window.setContentSafely(window.content, html);
   }
 
   renderPending() {

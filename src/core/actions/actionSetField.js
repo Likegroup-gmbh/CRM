@@ -20,6 +20,8 @@ export async function setField(dropdown, entityType, entityId, fieldName, fieldV
       if (entityType === 'benutzer' && fieldName === 'mitarbeiter_klasse_id') {
         if (fieldValue === '__investor__') {
           payload = { rolle: 'investor', freigeschaltet: true, mitarbeiter_klasse_id: null };
+        } else if (fieldValue === '__archiv__') {
+          payload = { rolle: 'archiv', freigeschaltet: false, zugriffsrechte: null };
         } else {
           const { data: current } = await window.supabase
             .from('benutzer')
@@ -28,6 +30,10 @@ export async function setField(dropdown, entityType, entityId, fieldName, fieldV
             .single();
           payload = { mitarbeiter_klasse_id: fieldValue };
           if (current?.rolle === 'investor') payload.rolle = 'mitarbeiter';
+          if (current?.rolle === 'archiv') {
+            payload.rolle = 'mitarbeiter';
+            payload.freigeschaltet = true;
+          }
         }
       }
       if (window.dataService?.entities?.[entityType]?.fields?.updated_at) {

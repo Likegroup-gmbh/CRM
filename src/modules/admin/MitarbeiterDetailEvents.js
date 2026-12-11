@@ -55,7 +55,7 @@ export function bindMitarbeiterDetail(detail) {
 
         if (isFreigeschaltet) {
           if (detail.user.rolle === 'pending') updateData.rolle = 'mitarbeiter';
-        } else if (detail.user.rolle !== 'admin' && detail.user.rolle !== 'investor') {
+        } else if (detail.user.rolle !== 'admin' && detail.user.rolle !== 'investor' && detail.user.rolle !== 'archiv') {
           updateData.rolle = 'pending';
           updateData.zugriffsrechte = null;
         }
@@ -88,7 +88,11 @@ export function bindMitarbeiterDetail(detail) {
       }
 
       if (rechteSection) {
-        if (isFreigeschaltet) {
+        if (detail.user.rolle === 'archiv') {
+          rechteSection.innerHTML = `
+            <p class="text-muted"><em>Dieses Konto ist archiviert und hat keine Rechte.</em></p>
+          `;
+        } else if (isFreigeschaltet) {
           rechteSection.style.display = 'block';
           rechteSection.innerHTML = `
             <div class="data-table-container">
@@ -114,9 +118,11 @@ export function bindMitarbeiterDetail(detail) {
       }
 
       if (statusHelp) {
-        statusHelp.textContent = isFreigeschaltet ?
-          'Dieser Benutzer ist freigeschaltet und kann sich anmelden. Sie können Rechte vergeben.' :
-          'Dieser Benutzer wartet auf Freischaltung. Schalten Sie ihn frei, bevor Sie Rechte vergeben.';
+        statusHelp.textContent = detail.user.rolle === 'archiv'
+          ? 'Dieses Konto ist archiviert und hat keinen Zugriff mehr.'
+          : isFreigeschaltet ?
+            'Dieser Benutzer ist freigeschaltet und kann sich anmelden. Sie können Rechte vergeben.' :
+            'Dieser Benutzer wartet auf Freischaltung. Schalten Sie ihn frei, bevor Sie Rechte vergeben.';
       }
     }
 

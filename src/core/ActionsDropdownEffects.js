@@ -80,7 +80,7 @@ export async function toggleFreischaltung(userId) {
     const updateData = { freigeschaltet: freischalten };
     if (freischalten) {
       if (user.rolle === 'pending') updateData.rolle = 'mitarbeiter';
-    } else if (user.rolle !== 'admin' && user.rolle !== 'investor') {
+    } else if (user.rolle !== 'admin' && user.rolle !== 'investor' && user.rolle !== 'archiv') {
       updateData.rolle = 'pending';
       updateData.zugriffsrechte = null;
     }

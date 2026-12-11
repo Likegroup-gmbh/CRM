@@ -18,9 +18,11 @@ export function renderRechteTab(detail) {
                 <div>
                   <strong>Benutzer freigeschaltet</strong>
                   <div class="form-help">
-                    ${detail.user?.freigeschaltet ? 
-                      'Dieser Benutzer ist freigeschaltet und kann sich anmelden. Sie können Rechte vergeben.' : 
-                      'Dieser Benutzer wartet auf Freischaltung. Schalten Sie ihn frei, bevor Sie Rechte vergeben.'}
+                    ${detail.user?.rolle === 'archiv'
+                      ? 'Dieses Konto ist archiviert und hat keinen Zugriff mehr.'
+                      : detail.user?.freigeschaltet ?
+                        'Dieser Benutzer ist freigeschaltet und kann sich anmelden. Sie können Rechte vergeben.' :
+                        'Dieser Benutzer wartet auf Freischaltung. Schalten Sie ihn frei, bevor Sie Rechte vergeben.'}
                   </div>
                 </div>
               </td>
@@ -112,7 +114,9 @@ export function renderRechteTab(detail) {
     </div>
     
     <div class="detail-section">
-      ${detail.user?.freigeschaltet ? 
+      ${detail.user?.rolle === 'archiv'
+        ? '<p class="text-muted"><em>Dieses Konto ist archiviert und hat keine Rechte.</em></p>'
+        : detail.user?.freigeschaltet ? 
         `<div class="data-table-container">
           <table class="data-table">
             <thead>

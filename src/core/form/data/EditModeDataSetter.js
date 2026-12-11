@@ -376,16 +376,18 @@ export async function prefillMitarbeiterFromUnternehmen(form, unternehmenId) {
     if (tagContainer && window.formSystem?.optionsManager?.createTagBasedSelect) {
       const { data: allMitarbeiter } = await window.supabase
         .from('benutzer')
-        .select('id, name')
+        .select('id, name, rolle')
         .neq('rolle', 'kunde')
         .neq('rolle', 'gast')
         .order('name');
 
-      const options = (allMitarbeiter || []).map(m => ({
-        value: m.id,
-        label: m.name,
-        selected: mitarbeiterIds.includes(m.id)
-      }));
+      const options = (allMitarbeiter || [])
+        .filter((m) => m.rolle !== 'archiv' || mitarbeiterIds.includes(m.id))
+        .map((m) => ({
+          value: m.id,
+          label: m.rolle === 'archiv' ? `${m.name} (Archiv)` : m.name,
+          selected: mitarbeiterIds.includes(m.id)
+        }));
 
       window.formSystem.optionsManager.createTagBasedSelect(mitarbeiterSelect, options, {
         name: 'mitarbeiter_ids',

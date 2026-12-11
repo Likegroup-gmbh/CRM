@@ -576,14 +576,16 @@ export const cascadeStrategies = {
 
     const { data: allMitarbeiter } = await mitarbeiterQuery.order('name');
 
-    const options = (allMitarbeiter || []).map(m => {
-      const displayName = (m.vorname && m.nachname) ? `${m.vorname} ${m.nachname}` : m.name;
-      return {
-        value: m.id,
-        label: displayName,
-        selected: roleMitarbeiterIds.includes(m.id)
-      };
-    });
+    const options = (allMitarbeiter || [])
+      .filter((m) => m.rolle !== 'archiv' || roleMitarbeiterIds.includes(m.id))
+      .map((m) => {
+        const displayName = (m.vorname && m.nachname) ? `${m.vorname} ${m.nachname}` : m.name;
+        return {
+          value: m.id,
+          label: m.rolle === 'archiv' ? `${displayName} (Archiv)` : displayName,
+          selected: roleMitarbeiterIds.includes(m.id)
+        };
+      });
 
     field.disabled = false;
 

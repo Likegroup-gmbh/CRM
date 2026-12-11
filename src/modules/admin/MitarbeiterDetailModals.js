@@ -52,6 +52,7 @@ export async function showChangeRolleModal(detail) {
     if (error) throw error;
     allRollen = [
       { id: '__investor__', name: 'Investoren', description: 'Lesezugang zur Plattform und zum Accounting' },
+      { id: '__archiv__', name: 'Archiv', description: 'Kein Zugriff mehr. Für Mitarbeiter, die nicht mehr im Unternehmen sind.' },
       ...(data || [])
     ];
   } catch (err) {
@@ -78,7 +79,9 @@ export async function showChangeRolleModal(detail) {
 
   const currentKlasseId = detail.user?.rolle === 'investor'
     ? '__investor__'
-    : (detail.user?.mitarbeiter_klasse_id || detail.user?.mitarbeiter_klasse?.id);
+    : detail.user?.rolle === 'archiv'
+      ? '__archiv__'
+      : (detail.user?.mitarbeiter_klasse_id || detail.user?.mitarbeiter_klasse?.id);
   if (currentKlasseId) {
     const match = allRollen.find(r => r.id === currentKlasseId);
     if (match) {
@@ -142,10 +145,13 @@ export async function showChangeRolleModal(detail) {
     try {
       const payload = selectedRolle.id === '__investor__'
         ? { rolle: 'investor', freigeschaltet: true, mitarbeiter_klasse_id: null }
-        : {
-            mitarbeiter_klasse_id: selectedRolle.id,
-            ...(detail.user?.rolle === 'investor' ? { rolle: 'mitarbeiter' } : {})
-          };
+        : selectedRolle.id === '__archiv__'
+          ? { rolle: 'archiv', freigeschaltet: false, zugriffsrechte: null }
+          : {
+              mitarbeiter_klasse_id: selectedRolle.id,
+              ...(detail.user?.rolle === 'investor' ? { rolle: 'mitarbeiter' } : {}),
+              ...(detail.user?.rolle === 'archiv' ? { rolle: 'mitarbeiter', freigeschaltet: true } : {})
+            };
       const { error } = await window.supabase
         .from('benutzer')
         .update(payload)

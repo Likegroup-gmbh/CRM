@@ -29,8 +29,16 @@ export async function prepareRoute(registry, route, skipPushState = false, optio
     const allowedRoutes = ['/', '/dashboard', ''];
     const normalizedRoute = route.startsWith('/') ? route : `/${route}`;
     if (!allowedRoutes.includes(normalizedRoute)) {
-      console.log('🚫 Navigation blockiert: Benutzer nicht freigeschaltet');
-      window.toastSystem?.show('Ihr Account wartet auf Freischaltung', 'warning');
+      const archiv = String(window.currentUser?.rolle || '').trim().toLowerCase() === 'archiv';
+      console.log(archiv
+        ? '🚫 Navigation blockiert: Konto archiviert'
+        : '🚫 Navigation blockiert: Benutzer nicht freigeschaltet');
+      window.toastSystem?.show(
+        archiv
+          ? 'Dieses Konto ist archiviert und hat keinen Zugriff mehr.'
+          : 'Ihr Account wartet auf Freischaltung',
+        'warning'
+      );
       return { proceed: false };
     }
   }

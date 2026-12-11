@@ -151,6 +151,18 @@ describe('AuthService.checkAuth Boot-Kette', () => {
     }
   );
 
+  it('sperrt archiv auch wenn das Konto freigeschaltet ist', async () => {
+    setup({
+      benutzer: { id: 'b1', rolle: 'archiv', name: 'Ada', email: 'a@b.de', freigeschaltet: true },
+    });
+
+    await auth.loadCurrentUser('auth-1');
+
+    expect(window.currentUser.isBlocked).toBe(true);
+    expect(window.currentUser.blockReason).toMatch(/archiviert/);
+    expect(window.currentUser.blockReason).not.toMatch(/Freischaltung/);
+  });
+
   it('laesst freigeschaltete Nutzer durch', async () => {
     setup({
       benutzer: { id: 'b1', rolle: 'admin', name: 'Ada', email: 'a@b.de', freigeschaltet: true },
