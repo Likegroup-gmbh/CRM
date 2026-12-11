@@ -18,6 +18,7 @@ import { isRiskyFormat, itemLabel, lookupPath } from './mediaIdentity.js';
 import { storyVersions, storyFinalVariants } from './selection/story.js';
 import { stillImages, stillsForSelectedVersion, currentStillAsset } from './selection/still.js';
 import { feedbackTargetFor } from './playerFeedbackTarget.js';
+import { playerKommentarListeHtml } from './playerFeedbackListe.js';
 
 /** <option>-Liste "Feedbackschleife N" (+ "Finale Version"). */
 function versionOptions(versions, hasFinal, selected) {
@@ -328,6 +329,7 @@ export class VideoPlayerView {
           placeholder="${escapeHtml(target.slot.label)}">${escapeHtml(ownValue)}</textarea>
         ${hint ? `<div class="media-viewer-feedback-hint">${hint}</div>` : ''}
         ${counterpartHtml}
+        ${playerKommentarListeHtml(s)}
       </div>`;
   }
 }

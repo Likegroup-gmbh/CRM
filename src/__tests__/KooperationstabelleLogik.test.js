@@ -3,7 +3,7 @@ import { CONTENT_FORMATE, normalisiereContentFormat, istStoryStueck } from '../m
 import { istLeeresStueck, letztesLeeresStueck } from '../modules/kooperation/kooperationAnzahl.js';
 import { sammleStepperVideos, gleicheFormate } from '../core/form/logic/formVideoStepperDaten.js';
 import { addVideoRow } from '../core/form/logic/events/VideosFields.js';
-import { aktuelleFassung, kommentareZurFassung, feedbackStatus } from '../modules/kampagne/videoTableUploadFeedbackZelle.js';
+import { aktuelleFassung, kommentareZurFassung, feedbackStatus, notizenZurFassung } from '../modules/kampagne/videoTableUploadFeedbackZelle.js';
 import { altesFormat } from '../modules/kampagne/videoTableFormatZellen.js';
 
 describe('Content-Format', () => {
@@ -100,6 +100,16 @@ describe('Upload & Feedback', () => {
     const fassung = { assetId: 'a2', runde: 2 };
     expect(kommentareZurFassung(kommentare, fassung).map(c => c.id)).toEqual(['k2', 'k3']);
     expect(kommentareZurFassung(kommentare, null)).toHaveLength(3);
+  });
+
+  it('Runden-Notizen nur der aktuellen Fassung, geleert und ohne Text fallen weg', () => {
+    const comments = {
+      kundeR1: [{ id: 'n1', text: 'runde 1', feedback_typ: 'kunde' }, { id: 'leer', text: '  ' }],
+      cjR1: [{ id: 'n2', text: 'intern', feedback_typ: 'cj', deleted_at: '2026-12-01' }],
+      kundeR2: [{ id: 'n3', text: 'runde 2', feedback_typ: 'kunde' }]
+    };
+    expect(notizenZurFassung(comments, { assetId: 'a1', runde: 1 }).map(c => c.text)).toEqual(['runde 1']);
+    expect(notizenZurFassung(comments, null)).toEqual([]);
   });
 
   it('Status: freigegeben, keine Fassung, Kunden-Feedback, wartet', () => {

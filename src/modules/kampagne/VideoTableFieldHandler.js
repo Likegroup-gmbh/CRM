@@ -13,6 +13,7 @@ import { skriptStatusFuerCheckbox, syncSkriptFreigabeLocal } from './skriptFreig
 import { hasUnsavedTextEdit, rememberTextBaseline, shouldPersistTextField } from '../../core/table/textFieldBaseline.js';
 import { parseCurrencyInput } from '../../core/utils/parseCurrency.js';
 import { formatEuroEingabe } from './videoTableKostenZellen.js';
+import { patchUploadFeedbackZellen } from './videoTableUploadFeedbackZelle.js';
 
 /**
  * Overlay einer kompakt formatierten Zahlenzelle nachziehen. Der Input haelt
@@ -266,6 +267,7 @@ export class VideoTableFieldHandler {
         } else {
           t.videoComments[videoId] = nextComments;
         }
+        if (!isStill) patchUploadFeedbackZellen(document, t);
 
         console.log(`✅ ${isStill ? 'Still-' : ''}${slot.label} ${row ? 'gespeichert (Upsert)' : 'geleert (Soft-Delete)'}`);
       } 

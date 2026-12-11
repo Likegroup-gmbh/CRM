@@ -22,6 +22,8 @@ import {
   writeCustomValue
 } from '../../core/customColumns/remoteCustomValue.js';
 import { applyZeitkommentarChange, patchZeitkommentarLists } from './videoTableZeitkommentare.js';
+import { patchUploadFeedbackZellen } from './videoTableUploadFeedbackZelle.js';
+import { patchPlayerKommentarListe } from '../../core/media/player/playerFeedbackListe.js';
 import { makeCustomColumnId } from './columns/ColumnRegistry.js';
 import { refreshKoopMedia } from './videoTableMediaRefresh.js';
 import { nachholen } from './videoTableNachholen.js';
@@ -155,6 +157,8 @@ export class VideoTableRealtimeHandler {
     if (this.table.store) this.table.store.updateZeitkommentare(videoId, next);
     else this.table.zeitkommentare[videoId] = next;
     patchZeitkommentarLists(document, this._findVideo(videoId), next);
+    patchUploadFeedbackZellen(document, this.table);
+    patchPlayerKommentarListe(this.table._mediaViewer?.session);
     this.table._rowHeightSync?.schedule();
   }
 
@@ -496,6 +500,7 @@ export class VideoTableRealtimeHandler {
         this._flash(field);
       });
     });
+    patchUploadFeedbackZellen(document, this.table);
     this.table._rowHeightSync?.schedule();
   }
 

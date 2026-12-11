@@ -116,6 +116,29 @@ describe('Upload & Feedback zweigeteilt', () => {
     expect(el.querySelector('.status-badge.warning').textContent).toBe('1 Kunden-Feedback');
   });
 
+  it('Runden-Notiz aus dem Player steht in der Liste und zählt als Kunden-Feedback', () => {
+    window.permissionSystem = { isInvestor: false };
+    const notiz = {
+      id: 'n1', text: 'mega gut', author_name: 'Jessica Wille',
+      created_at: '2026-12-10T15:04:07Z', feedback_typ: 'kunde', runde: 1
+    };
+    const ctx = { koop: { id: 'k1' }, t: { videoComments: { v1: { kundeR1: [notiz] } } } };
+    const el = dom(renderUploadFeedbackZelle(ctx, { id: 'v1', currentAsset: { id: 'a1', version_number: 1 } }));
+    expect(el.querySelector('.status-badge.warning').textContent).toBe('1 Kunden-Feedback');
+    expect(el.querySelector('.upload-feedback__text').textContent).toBe('mega gut');
+    expect(el.querySelector('.upload-feedback__autor').textContent).toBe('Jessica Wille');
+    expect(el.querySelector('.upload-feedback__leer')).toBeNull();
+  });
+
+  it('LG-Notiz ist sichtbar, der Status wartet weiter auf den Kunden', () => {
+    window.permissionSystem = { isInvestor: false };
+    const notiz = { id: 'n2', text: 'intern', author_name: 'Ben', created_at: '2026-12-10T15:00:00Z', feedback_typ: 'cj' };
+    const ctx = { koop: { id: 'k1' }, t: { videoComments: { v1: { cjR1: [notiz] } } } };
+    const el = dom(renderUploadFeedbackZelle(ctx, { id: 'v1', currentAsset: { id: 'a1', version_number: 1 } }));
+    expect(el.querySelector('.status-badge.info').textContent).toBe('Wartet auf Feedback');
+    expect(el.querySelector('.upload-feedback__text').textContent).toBe('intern');
+  });
+
   it('ohne Fassung: Upload links, Hinweis rechts, keine Eingabe', () => {
     window.permissionSystem = { isInvestor: false };
     window.canFeature = () => true;

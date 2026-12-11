@@ -4,6 +4,7 @@
 // dann die Quelle neu. host = VideoPlayerLightbox: session, assetLoader,
 // lightbox, stage, promote, navigate(), jumpTo(), loadCurrent(), download().
 
+import { patchPlayerKommentarListe } from './playerFeedbackListe.js';
 import { selectVideoVersion, selectVideoVariant } from './selection/video.js';
 import { selectStoryVersion, selectStoryFinalVariant } from './selection/story.js';
 import { selectStillVersion, selectStillVariant } from './selection/still.js';
@@ -33,6 +34,7 @@ export function bindPlayerEvents(root, host) {
   // Variantenwechsel: nur die Quelle tauschen, der Body bleibt stehen.
   onSelectChange(root, '.player-variant-select', (id) => {
     selectVideoVariant(session, id);
+    patchPlayerKommentarListe(session);
     host.stage.show();
   });
 
