@@ -34,10 +34,11 @@ export function renderKonzeptZelle(ctx, video) {
   const idee = ideeVon(video);
   if (!idee) {
     if (!kannVerknuepfen(ctx, 'strategie_item_id')) return renderIdeeStrategieInner(ctx, video);
-    return renderVerknuepfenPill({
+    const verknuepfen = renderVerknuepfenPill({
       label: 'Videoidee verknüpfen',
       attrs: `data-action="link-videoidee" data-video-id="${escapeHtml(video.id)}" data-kooperation-id="${escapeHtml(ctx.koop.id)}"`
     });
+    return `<div class="konzept-zelle konzept-zelle--leer">${verknuepfen}</div>`;
   }
   const schalter = renderTabellenSchalter({
     attrs: `data-action="konzept-freigabe" data-video-id="${escapeHtml(video.id)}" data-idee-id="${escapeHtml(idee.id)}"`,

@@ -43,6 +43,17 @@ describe('Pill-Kürzung', () => {
     expect(pill.textContent.trim().endsWith('…')).toBe(true);
     expect(zelle.querySelector(':scope > .koop-schalter [data-action="konzept-freigabe"]')).not.toBeNull();
   });
+
+  it('Konzept ohne Videoidee: Verknüpfen-Pill steht in der Zelle wie beim Skript (linksbündig per CSS)', () => {
+    window.permissionSystem = { isKunde: false, canEdit: () => true };
+    const el = dom(renderKonzeptZelle(
+      { koop: { id: 'k1' }, t: { isFieldEditableForUser: () => true } },
+      { id: 'v1' }
+    ));
+    const zelle = el.querySelector('.konzept-zelle.konzept-zelle--leer');
+    expect(zelle.querySelector(':scope > button.verknuepfung-pill--verknuepfen[data-action="link-videoidee"]')).not.toBeNull();
+    expect(zelle.querySelector('.koop-schalter')).toBeNull();
+  });
 });
 
 describe('Live-Link inline', () => {

@@ -198,8 +198,9 @@ span.verknuepfung-pill--statisch:hover {
 .kooperation-video-grid .col-upload-feedback { width: 34rem; min-width: 34rem; }
 .kooperation-video-grid .col-paket-tracking { width: 22ch; min-width: 22ch; }
 .kooperation-video-grid .col-thema { width: 18ch; min-width: 18ch; }
-.kooperation-video-grid .col-idee-strategie { width: 26rem; min-width: 26rem; }
-.kooperation-video-grid .col-skript { width: 25rem; min-width: 25rem; }
+/* Breite: Zellen-Padding + Pill (14rem) + Schalter mit Label, damit der Name nicht schrumpft */
+.kooperation-video-grid .col-idee-strategie { width: 28.5rem; min-width: 28.5rem; }
+.kooperation-video-grid .col-skript { width: 28rem; min-width: 28rem; }
 .kooperation-video-grid .col-drehort { width: 18ch; min-width: 18ch; }
 .kooperation-video-grid .col-link-skript,
   .kooperation-video-grid .col-skript-freigegeben,
