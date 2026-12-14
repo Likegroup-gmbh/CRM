@@ -3,6 +3,7 @@
 
 import { rechnungNotizModal } from './RechnungNotizModal.js';
 import { bindEmptyStateActions } from '../../core/components/EmptyState.js';
+import { speichereBezahltToggle } from './RechnungBezahltToggle.js';
 
 /**
  * Bind all delegated events for RechnungList.
@@ -67,29 +68,9 @@ export function bindRechnungListEvents(list, signal) {
   }, { signal });
 
   // Bezahlt-Toggle
-  document.addEventListener('change', async (e) => {
-    const target = e.target;
-    if (!target?.classList?.contains('rechnung-bezahlt-toggle')) return;
-    const id = target.dataset.id;
-    if (!id || list._bezahltUpdateInFlight.has(id)) return;
-
-    const newStatus = target.checked ? 'Bezahlt' : 'Offen';
-    list._bezahltUpdateInFlight.add(id);
-    target.disabled = true;
-    try {
-      const result = await window.dataService.updateEntity('rechnung', id, { status: newStatus });
-      if (result?.error) throw new Error(result.error);
-      window.dispatchEvent(new CustomEvent('entityUpdated', {
-        detail: { entity: 'rechnung', id, action: 'updated', field: 'status', value: newStatus }
-      }));
-    } catch (err) {
-      target.checked = !target.checked;
-      window.toastSystem?.show?.('Fehler beim Ändern des Status', 'error');
-      console.error('❌ Bezahlt-Toggle Fehler:', err);
-    } finally {
-      list._bezahltUpdateInFlight.delete(id);
-      target.disabled = !window.isAdmin();
-    }
+  document.addEventListener('change', (e) => {
+    if (!e.target?.classList?.contains('rechnung-bezahlt-toggle')) return;
+    speichereBezahltToggle(e.target, list._bezahltUpdateInFlight);
   }, { signal });
 
   // Status-Tab clicks

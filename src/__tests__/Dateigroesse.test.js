@@ -24,6 +24,7 @@ const ORDNER = [
   'src/core/uploadJobs',
   'src/modules/navigation',
   'src/modules/kampagne/upload',
+  'src/modules/rechnungen-tab',
 ];
 
 const DATEI_MUSTER = [

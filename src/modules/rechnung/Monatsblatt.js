@@ -33,7 +33,7 @@ export function getRechnungTabKey(row) {
   return { year: date.getFullYear(), month: date.getMonth() };
 }
 
-const RECHNUNG_LIST_SELECT = `
+export const RECHNUNG_LIST_SELECT = `
 id,
 rechnung_nr,
 po_nummer,

@@ -99,6 +99,7 @@ import '../assets/styles/casting-formate.css';
 import '../assets/styles/tabellen-seitenrand.css';
 import '../assets/styles/kampagne-seitenrand.css';
 import '../assets/styles/kennzahl-gruppen.css';
+import '../assets/styles/rechnungen-tab.css';
 import '../assets/styles/kampagne-uebersicht.css';
 import '../assets/styles/tabellen-kategorie-zeile.css';
 import '../assets/styles/upload-drawer.css';

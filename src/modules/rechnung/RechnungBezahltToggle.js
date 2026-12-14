@@ -21,3 +21,30 @@ export function renderBezahltToggle(rechnung, canEdit) {
     </label>
   `;
 }
+
+/**
+ * Toggle umgelegt: Status speichern und entityUpdated melden, bei Fehler zurückdrehen.
+ * @param {HTMLInputElement} input - .rechnung-bezahlt-toggle
+ * @param {Set<string>} inFlight - IDs, deren Speichern noch läuft
+ */
+export async function speichereBezahltToggle(input, inFlight) {
+  const id = input?.dataset?.id;
+  if (!id || inFlight.has(id)) return;
+  const newStatus = input.checked ? 'Bezahlt' : 'Offen';
+  inFlight.add(id);
+  input.disabled = true;
+  try {
+    const result = await window.dataService.updateEntity('rechnung', id, { status: newStatus });
+    if (result?.error) throw new Error(result.error);
+    window.dispatchEvent(new CustomEvent('entityUpdated', {
+      detail: { entity: 'rechnung', id, action: 'updated', field: 'status', value: newStatus }
+    }));
+  } catch (err) {
+    input.checked = !input.checked;
+    window.toastSystem?.show?.('Fehler beim Ändern des Status', 'error');
+    console.error('❌ Bezahlt-Toggle Fehler:', err);
+  } finally {
+    inFlight.delete(id);
+    input.disabled = !window.isAdmin();
+  }
+}
