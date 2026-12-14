@@ -14,7 +14,7 @@ import {
 } from '../../VideoFeedbackBuckets.js';
 import { finalStills, stillVersions } from '../../stills/stillAssets.js';
 import { ICON_PLAY, ICON_VOLUME, ICON_FS, ICON_CLOSE } from '../mediaPlayerIcons.js';
-import { isRiskyFormat, itemLabel, lookupPath } from './mediaIdentity.js';
+import { isRiskyFormat, itemLabel, lookupPath, variantLabels } from './mediaIdentity.js';
 import { storyVersions, storyFinalVariants } from './selection/story.js';
 import { stillImages, stillsForSelectedVersion, currentStillAsset } from './selection/still.js';
 import { feedbackTargetFor } from './playerFeedbackTarget.js';
@@ -40,10 +40,10 @@ function versionSelect(cls, versions, hasFinal, selected) {
 }
 
 /** Varianten-Select mit Label; leer bei weniger als zwei Varianten. */
-function variantSelect({ cls, label, assets, selectedId, text }) {
+function variantSelect({ cls, label, assets, selectedId, labels }) {
   if (assets.length <= 1) return '';
-  const options = assets.map(a =>
-    `<option value="${a.id}" ${a.id === selectedId ? 'selected' : ''}>${escapeHtml(text(a))}</option>`
+  const options = assets.map((a, i) =>
+    `<option value="${a.id}" ${a.id === selectedId ? 'selected' : ''}>${escapeHtml(labels[i])}</option>`
   ).join('');
   return `
       <div class="media-viewer-control">
@@ -223,12 +223,13 @@ export class VideoPlayerView {
 
   renderVariantSelect() {
     const s = this.session;
+    const assets = this.host.assetLoader.variantsForVersion(s.assets, s.video.version);
     return variantSelect({
       cls: 'player-variant-select',
       label: 'Variante',
-      assets: this.host.assetLoader.variantsForVersion(s.assets, s.video.version),
+      assets,
       selectedId: s.video.assetId,
-      text: a => a.variant_name || 'Variante',
+      labels: variantLabels(assets),
     });
   }
 
@@ -245,12 +246,13 @@ export class VideoPlayerView {
 
   renderStillVariantSelect() {
     const s = this.session;
+    const assets = stillsForSelectedVersion(s);
     return variantSelect({
       cls: 'still-variant-select',
       label: 'Still',
-      assets: stillsForSelectedVersion(s),
+      assets,
       selectedId: s.still.assetId,
-      text: a => getAssetDisplayLabel(a) || 'Still',
+      labels: assets.map(a => getAssetDisplayLabel(a) || 'Still'),
     });
   }
 
@@ -272,7 +274,7 @@ export class VideoPlayerView {
       label: 'Variante',
       assets: finals,
       selectedId: s.story.finalAssetId || finals[0]?.id,
-      text: a => a.variant_name || 'Variante',
+      labels: variantLabels(finals),
     });
   }
 

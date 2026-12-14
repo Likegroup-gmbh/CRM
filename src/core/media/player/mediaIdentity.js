@@ -73,3 +73,26 @@ export function itemLabel(item, stillAsset = null) {
   }
   return getAssetDisplayLabel(stillAsset || item.image) || 'Still';
 }
+
+/**
+ * Optionstexte eines Varianten-Selects in Listenreihenfolge. Ein eigener
+ * variant_name bleibt; ohne Namen "Variante N" nach Position (neue Dateien einer
+ * Feedbackschleife haben keinen). Doppelte Namen (z. B. zwei finale 9:16)
+ * bekommen ein Zaehlsuffix, damit jede Option unterscheidbar ist.
+ * @param {Array<{variant_name?: string|null}>} assets
+ * @param {string} [fallback]
+ * @returns {string[]}
+ */
+export function variantLabels(assets, fallback = 'Variante') {
+  const names = (assets || []).map(a => String(a?.variant_name || '').trim());
+  const total = new Map();
+  names.forEach(n => n && total.set(n, (total.get(n) || 0) + 1));
+  const seen = new Map();
+  return names.map((n, i) => {
+    if (!n) return `${fallback} ${i + 1}`;
+    if (total.get(n) < 2) return n;
+    const nr = (seen.get(n) || 0) + 1;
+    seen.set(n, nr);
+    return `${n} (${nr})`;
+  });
+}
