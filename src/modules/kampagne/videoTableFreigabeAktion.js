@@ -7,19 +7,27 @@ import { confirmationModal } from '../../core/ConfirmationModal.js';
 import { escapeHtml as esc } from '../../core/format.js';
 import { loadVideoBrowserDataFuerVideo } from '../video-browser/VideoBrowserAdapter.js';
 import { freigebenVideoKunde } from '../video-browser/videoBrowserAdapterWrite.js';
-import { aktuelleSchleife, freigabeDateien, freigabeNutzlast } from '../video-browser/videoBrowserFreigabe.js';
+import { freigabeDateien, freigabeNutzlast, freigabeSchleife, freigegebenAm } from '../video-browser/videoBrowserFreigabe.js';
 import { buildTree } from '../video-browser/videoBrowserLogic.js';
 import { freigabeLokal, freigabeNachziehen } from './videoTableFreigabeUi.js';
 import { markiereEigeneAenderung } from './videoTableStorePatch.js';
 
 const plural = (n, eins, mehr) => `${n} ${n === 1 ? eins : mehr}`;
 
+// Nicht aktuelleSchleife: die verlangt "Kunde am Zug" und fällt bei vorhandenen Finalen
+// oder einer Runde nur aus Kommentaren weg, obwohl der Server die Schleife freigeben würde.
 async function schleifeDesVideos(videoId, team) {
   const raw = await loadVideoBrowserDataFuerVideo(videoId, { team });
   const tree = buildTree(raw, { team });
   const row = tree.kooperationen.flatMap(k => k.rows || []).find(r => r.id === videoId) || null;
-  const folder = aktuelleSchleife(row);
-  return { folder, dateien: freigabeDateien(folder) };
+  const folder = freigabeSchleife(row);
+  return { row, folder, dateien: freigabeDateien(folder) };
+}
+
+async function flagSetzen(videoId) {
+  const { error } = await window.supabase.from('kooperation_videos').update({ freigabe: true }).eq('id', videoId);
+  if (error) throw error;
+  return true;
 }
 
 async function nurMarkieren(videoId) {
@@ -30,18 +38,18 @@ async function nurMarkieren(videoId) {
     danger: false
   });
   if (!confirmed) return false;
-  const { error } = await window.supabase.from('kooperation_videos').update({ freigabe: true }).eq('id', videoId);
-  if (error) throw error;
-  return true;
+  return flagSetzen(videoId);
 }
 
 async function einschalten(t, videoId) {
   const team = !window.permissionSystem?.isKunde;
-  const { folder, dateien } = await schleifeDesVideos(videoId, team);
+  const { row, folder, dateien } = await schleifeDesVideos(videoId, team);
   if (!dateien.length) {
     if (!team) throw new Error('Noch keine Fassung zum Freigeben hochgeladen.');
     return nurMarkieren(videoId);
   }
+  // Finale aus dieser Schleife liegen schon vor (Flag ging verloren): nur das Flag nachziehen
+  if (team && freigegebenAm(row, folder)) return flagSetzen(videoId);
   const { finals, uebersprungen } = await freigabeNutzlast(dateien);
   if (!finals.length) throw new Error('Keine Datei im Standardformat (9:16, 4:5, 1:1) gefunden.');
 
@@ -60,6 +68,8 @@ async function einschalten(t, videoId) {
     await freigebenVideoKunde(videoId, finals);
   } catch (error) {
     if (error?.hint !== 'bereits_freigegeben') throw error;
+    // Der Server rollt bei bereits_freigegeben auch das Flag zurück
+    if (team) return flagSetzen(videoId);
   }
   return true;
 }
