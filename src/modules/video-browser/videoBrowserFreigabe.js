@@ -19,6 +19,15 @@ export function aktuelleSchleife(row) {
   return row?.folders?.find(f => f.kind === 'schleife' && f.current && !f.leer) || null;
 }
 
+/**
+ * Jüngste Feedbackschleife mit Dateien, egal wer am Zug ist. So bestimmt auch der Server
+ * (freigeben_video_kunde) die Schleife: höchste Runde der Dateien, ohne Finale und Kommentarrunden.
+ */
+export function freigabeSchleife(row) {
+  const schleifen = (row?.folders || []).filter(f => f.kind === 'schleife' && !f.leer);
+  return schleifen.reduce((max, f) => (!max || f.number > max.number ? f : max), null);
+}
+
 /** Dateien der Schleife, die Finale Version werden können: Videos, Stories und Bilder mit Video. */
 export function freigabeDateien(folder) {
   return (folder?.items || []).filter(i => RAW_KEY[i.type] && i.asset?.id && (i.type !== 'still' || i.asset.video_id));
