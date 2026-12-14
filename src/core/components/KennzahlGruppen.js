@@ -12,14 +12,14 @@ import { renderCardHintHtml } from '../budget/cardHints.js';
  * @typedef {{ farbe?: string, wert?: string, wertFarbe?: string, text?: string }} Eintrag
  * @typedef {{ segmente: Segment[], legende?: Eintrag[], werte?: Eintrag[], text?: string, label?: string }} Balken
  *   legende: Punkt + hervorgehobener Wert + Text; werte: nur farbige Werte mit „·“; text: graue Zeile
- * @typedef {{ label: string, wert: string, attrs?: string, wertKlasse?: string, hint?: object|null, sub?: string,
+ * @typedef {{ label?: string, wert: string, attrs?: string, wertKlasse?: string, hint?: object|null, sub?: string,
  *   subTon?: 'warnung'|'fehler', balken?: Balken|null, zusatzHtml?: string }} Kennzahl - attrs: fertige data-Attribute am Wert;
  *   zusatzHtml: fertiges, vom Aufrufer escaptes HTML unter der Unterzeile
  * @typedef {{ key: string, titel: string, frage?: string, status?: { text: string, ton: string }|null,
- *   haupt: Kennzahl, neben?: Kennzahl[] }} Gruppe - status.ton: info, erfolg, warnung, fehler
+ *   haupt: Kennzahl, neben?: Kennzahl[] }} Gruppe - status.ton: info, erfolg, warnung, fehler, neutral
  */
 
-const STATUS_TOENE = ['info', 'erfolg', 'warnung', 'fehler'];
+const STATUS_TOENE = ['info', 'erfolg', 'warnung', 'fehler', 'neutral'];
 const anteil = (n) => Math.max(0, Math.min(100, Number(n) || 0));
 
 function eintragHtml({ farbe, wert, wertFarbe, text }) {
@@ -66,8 +66,9 @@ function balkenHtml(balken) {
 
 function kennzahlHtml(k) {
   const subKlasse = k.subTon ? ` kennzahl__sub--${k.subTon}` : '';
+  const label = k.label ? `<dt class="kennzahl__label"><span>${esc(k.label)}</span>${renderCardHintHtml(k.hint || null)}</dt>` : '';
   return `
-    <dt class="kennzahl__label"><span>${esc(k.label)}</span>${renderCardHintHtml(k.hint || null)}</dt>
+    ${label}
     <dd class="kennzahl__wert${k.wertKlasse ? ` ${k.wertKlasse}` : ''}"${k.attrs ? ` ${k.attrs}` : ''}>${esc(k.wert)}</dd>
     ${k.sub ? `<dd class="kennzahl__sub${subKlasse}" title="${esc(k.sub)}">${esc(k.sub)}</dd>` : ''}
     ${k.zusatzHtml ? `<dd class="kennzahl__zusatz">${k.zusatzHtml}</dd>` : ''}`;

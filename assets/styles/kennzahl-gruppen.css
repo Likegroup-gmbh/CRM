@@ -62,6 +62,7 @@
 .kennzahl-gruppe__status--erfolg { background: var(--color-success-light); color: var(--color-success-dark); }
 .kennzahl-gruppe__status--warnung { background: var(--warning-bg); color: var(--color-warning); }
 .kennzahl-gruppe__status--fehler { background: var(--red-100); color: var(--red-700); }
+.kennzahl-gruppe__status--neutral { background: var(--gray-100); color: var(--gray-500); }
 
 /* Eine Kennzahl: Label (mit Fragezeichen), Wert, Unterzeile */
 .kennzahl {
@@ -248,6 +249,43 @@
 .kennzahl-gruppe:last-child > .kennzahl--haupt,
 .kennzahl-gruppe:last-child .kennzahl-gruppe__neben > .kennzahl:last-child {
   padding-right: var(--space-lg);
+}
+
+.kennzahl__wert--fehler { color: var(--red-600); }
+
+/* Kompakt (Paper „13 · Rechnungen · Kacheln Entwurf B“): Hauptwert 24 px ohne Label darüber,
+   jeder Nebenwert eine Zeile mit Label links und Wert rechts */
+.kennzahl-gruppen--kompakt .kennzahl--haupt {
+  flex: 1 0 auto;
+  padding: 20px var(--space-lg);
+}
+
+.kennzahl-gruppen--kompakt .kennzahl--haupt .kennzahl__wert {
+  font-size: var(--text-xxl);
+  line-height: 32px;
+}
+
+.kennzahl-gruppen--kompakt .kennzahl-gruppe__kopf {
+  padding: 0 var(--space-lg);
+}
+
+.kennzahl-gruppen--kompakt .kennzahl-gruppe__neben {
+  grid-auto-flow: row;
+}
+
+.kennzahl-gruppen--kompakt .kennzahl-gruppe__neben > .kennzahl {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-lg);
+  border-right: none;
+}
+
+.kennzahl-gruppen--kompakt .kennzahl-gruppe__neben .kennzahl__wert {
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+  line-height: 21px;
 }
 
 @media (max-width: 1100px) {

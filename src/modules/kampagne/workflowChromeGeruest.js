@@ -33,7 +33,8 @@ export const TAB_VIEW_ID = {
   produkte: 'kampagne-produkte-view',
   personas: 'kampagne-personas-view',
   skripte: 'kampagne-skripte-view',
-  vertraege: 'kampagne-vertraege-view'
+  vertraege: 'kampagne-vertraege-view',
+  rechnungen: 'kampagne-rechnungen-view'
 };
 
 /** Slots der Topbar für das ⋯-Menü des Tabs. */

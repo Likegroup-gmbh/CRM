@@ -14,7 +14,7 @@ import { mountHeaderPageActions } from '../../core/navigation/headerPageActions.
 import { renderWorkflowSeitenAktionen } from './KampagneWorkflowCreate.js';
 import { renderAuswertungMenu, renderAuswertungSeitenAktionen } from '../auswertung/auswertungPane.js';
 import { TAB_MENU_ID, TAB_TOOLS_ID, renderMenuGeruest } from './workflowChromeGeruest.js';
-import { WORKFLOW_TABS } from './workflowTabs.js';
+import { WORKFLOW_TABS, internGesperrt } from './workflowTabs.js';
 
 export { TAB_TOOLS_ID };
 
@@ -54,7 +54,7 @@ export function renderProduktionHeaderActions(detail) {
   // Zuerst: die Menüs der Tabs übernehmen den Abschnitt beim Rendern, auch später beim Nachladen.
   setToolbarMenuSeitenAbschnitt(renderProduktionAbschnitt(detail.produktion));
   const fallback = renderProduktionMenuFallback(detail.produktion);
-  return WORKFLOW_TABS.map(({ id }) => `
+  return WORKFLOW_TABS.filter(t => !t.intern || !internGesperrt()).map(({ id }) => `
     <div class="kampagne-tab-chrome" data-chrome="${id}">${renderTabSeitenAktionen(id)}${renderTabMenu(id, detail)}${fallback}</div>`).join('');
 }
 
