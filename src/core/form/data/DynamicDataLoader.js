@@ -390,9 +390,11 @@ export class DynamicDataLoader {
     }
 
     if (selectElement.dataset.searchable === 'true') {
+      // `detail` (Tags, Preis) muss mit, sonst rendert das Dropdown nur das Label.
       const normalized = options.map(o => ({
         value: o.value,
         label: o.label,
+        ...(o.detail ? { detail: o.detail } : {}),
         selected: o.selected || (isPrefilled && String(o.value) === String(prefilledValue))
       }));
 
