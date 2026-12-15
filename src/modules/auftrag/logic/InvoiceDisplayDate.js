@@ -20,6 +20,15 @@ export function getInvoiceDisplayDate(row = {}) {
   return { date, status };
 }
 
+/** Gestellt, nicht bezahlt und die Fälligkeit liegt vor heute. */
+export function isInvoiceOverdue(row = {}, today = new Date()) {
+  if (getInvoiceDisplayDate(row).status !== 'invoiced') return false;
+  const due = parseInvoiceDate(row.re_faelligkeit);
+  if (!due) return false;
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return due < startOfToday;
+}
+
 export function getInvoiceMonthKey(row) {
   const { date } = getInvoiceDisplayDate(row || {});
   if (!date) return null;

@@ -124,6 +124,43 @@ span.verknuepfung-pill--statisch:hover {
   box-shadow: none;
 }
 
+/* Aktion am Listenende (opts.aktionHtml), z. B. "PDF hinzufügen". */
+.verknuepfung-popover__trenner {
+  flex-shrink: 0;
+  height: 1px;
+  margin: var(--space-xxs) 0;
+  background: var(--border-primary);
+}
+
+.verknuepfung-popover__aktion {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-6);
+  width: 100%;
+  padding: var(--space-xs);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.verknuepfung-popover__aktion:hover,
+.verknuepfung-popover__aktion:focus-visible {
+  background: var(--gray-50);
+  color: var(--text-primary);
+}
+
+.verknuepfung-popover__aktion .crm-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
 .table-link.email-link {
   color: #557ce9;
   text-decoration-color: rgba(129, 157, 239, 0.4);

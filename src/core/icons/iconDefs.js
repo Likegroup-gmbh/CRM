@@ -325,7 +325,7 @@ export const ICON_DEFS = {
   'arrow-up': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 5.5V19" /><path stroke-linecap="round" stroke-linejoin="round" d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11" />' },
   'arrow-left': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />' },
   'arrow-right': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />' },
-  'arrow-up-tray': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75v-2.25m-18 0-2.25-2.25M3 16.5l2.25-2.25m13.5 0 2.25 2.25m2.25-2.25L21 16.5m-9-5.25v12m0 0-3.75-3.75M12 11.25l3.75-3.75" />' },
+  'arrow-up-tray': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />' },
   'arrow-up-right': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-4.5-7.5H21m0 0v7.5m0-7.5L10.5 13.5" />' },
   'arrows-up-down': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5 7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />' },
   'switcher-chevrons': {

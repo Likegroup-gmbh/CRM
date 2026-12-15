@@ -694,15 +694,6 @@
   background: var(--gray-50);
 }
 
-.doc .uploader-instructions {
-  font-size: var(--text-xs);
-}
-
-.doc .uploader-btn {
-  font-size: var(--text-xs);
-  padding: var(--space-xxs) var(--space-xs);
-}
-
 /* ===== Varianten-Tabelle ===== */
 
 /* Neun Spalten sind eng: Merkmal bekommt den Rest, und unter der Mindestbreite
