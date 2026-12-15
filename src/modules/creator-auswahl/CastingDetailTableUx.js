@@ -3,97 +3,36 @@
 
 import { creatorAuswahlService } from './CreatorAuswahlService.js';
 import { applyGroupToItem } from './castingKategorien.js';
+import { bindZeilenZiehen, kopiereZelle } from '../../core/list/zeilenZiehVorschau.js';
+
+function schreibeCastingNummern(table) {
+  let n = 0;
+  table.querySelectorAll('tr.item-row .casting-nr').forEach((nr) => {
+    n += 1;
+    nr.textContent = String(n);
+    const row = nr.closest('tr');
+    if (row) row.dataset.nr = String(n);
+  });
+}
 
 export function bindDragAndDropEvents() {
-  const rows = this._qq('.item-row.draggable');
-  const kategorieHeaders = this._qq('.kategorie-header-row');
-
-  // Drag nur über Handle aktivieren
-  const handles = this._qq('.drag-handle');
-  handles.forEach(handle => {
-    const mousedownHandler = () => {
-      const row = handle.closest('.item-row');
-      if (row) row.draggable = true;
-    };
-    handle.addEventListener('mousedown', mousedownHandler);
-    this._boundEventListeners.add(() => handle.removeEventListener('mousedown', mousedownHandler));
-  });
-
-  const globalMouseup = () => {
-    rows.forEach(row => { row.draggable = false; });
-  };
-  document.addEventListener('mouseup', globalMouseup);
-  this._boundEventListeners.add(() => document.removeEventListener('mouseup', globalMouseup));
-
-  rows.forEach(row => {
-    const dragstartHandler = (e) => {
-      this.draggedItem = row;
-      this.draggedItemId = row.dataset.itemId;
-      row.style.opacity = '0.5';
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', row.dataset.itemId);
-    };
-    row.addEventListener('dragstart', dragstartHandler);
-    this._boundEventListeners.add(() => row.removeEventListener('dragstart', dragstartHandler));
-
-    const dragendHandler = () => {
-      row.style.opacity = '1';
-      row.draggable = false;
-      this.draggedItem = null;
-      this.draggedItemId = null;
-      this._qq('.kategorie-header-row.drag-over').forEach(h => h.classList.remove('drag-over'));
-    };
-    row.addEventListener('dragend', dragendHandler);
-    this._boundEventListeners.add(() => row.removeEventListener('dragend', dragendHandler));
-
-    const dragoverHandler = (e) => {
-      e.preventDefault();
-      if (row === this.draggedItem) return;
-
-      const tbody = row.parentNode;
-      const draggingIndex = Array.from(tbody.children).indexOf(this.draggedItem);
-      const targetIndex = Array.from(tbody.children).indexOf(row);
-
-      if (draggingIndex < targetIndex) {
-        row.parentNode.insertBefore(this.draggedItem, row.nextSibling);
-      } else {
-        row.parentNode.insertBefore(this.draggedItem, row);
-      }
-    };
-    row.addEventListener('dragover', dragoverHandler);
-    this._boundEventListeners.add(() => row.removeEventListener('dragover', dragoverHandler));
-
-    const dropHandler = () => this.handleSortUpdate();
-    row.addEventListener('drop', dropHandler);
-    this._boundEventListeners.add(() => row.removeEventListener('drop', dropHandler));
-  });
-
-  kategorieHeaders.forEach(header => {
-    const dragoverHandler = (e) => {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      header.classList.add('drag-over');
-    };
-    header.addEventListener('dragover', dragoverHandler);
-    this._boundEventListeners.add(() => header.removeEventListener('dragover', dragoverHandler));
-
-    const dragleaveHandler = () => header.classList.remove('drag-over');
-    header.addEventListener('dragleave', dragleaveHandler);
-    this._boundEventListeners.add(() => header.removeEventListener('dragleave', dragleaveHandler));
-
-    const dropHandler = async (e) => {
-      e.preventDefault();
-      header.classList.remove('drag-over');
-
-      const itemId = this.draggedItemId;
+  const table = this._q('.creator-pool-table');
+  if (!table) return;
+  const stop = bindZeilenZiehen(table, {
+    rowSelector: 'tr.item-row.draggable',
+    onVerschoben: (gezogen, host) => {
+      schreibeCastingNummern(table);
+      kopiereZelle(host, gezogen, '.casting-nr');
+    },
+    onCommit: () => { void this.handleSortUpdate(); },
+    onHeaderDrop: (header, itemId) => {
       const groupKey = header.dataset.groupKey;
-      if (itemId && groupKey) {
-        await this.handleKategorieChange(itemId, groupKey);
-      }
-    };
-    header.addEventListener('drop', dropHandler);
-    this._boundEventListeners.add(() => header.removeEventListener('drop', dropHandler));
+      if (!groupKey || !itemId) return false;
+      void this.handleKategorieChange(itemId, groupKey);
+      return true;
+    }
   });
+  this._boundEventListeners.add(stop);
 }
 
 export async function handleSortUpdate() {

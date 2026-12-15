@@ -15,6 +15,7 @@ import { refreshItemActions, updateItemRow } from './StrategieDetailRenderer.js'
 import { syncCustomPeer, syncVideoideeField } from './videoideeFieldSync.js';
 import { absorbEditedTextFields, bindTextBaseline, rememberTextBaseline, shouldPersistTextField } from '../../core/table/textFieldBaseline.js';
 import { bindWrappingTextareas } from '../../core/table/fitTextareaHeight.js';
+import { bindZeilenZiehen, kopiereZelle } from '../../core/list/zeilenZiehVorschau.js';
 
 function tableRoot(detail) {
   return detail._getRoot?.() || window.content;
@@ -271,105 +272,38 @@ export function destroyDragToScroll(detail) {
   }
 }
 
+function schreibeKonzeptNummern(table) {
+  let n = 0;
+  table.querySelectorAll('tr.item-row:not([data-vorschlag-id]) .col-number__index').forEach((zelle) => {
+    n += 1;
+    zelle.textContent = String(n);
+  });
+}
+
 export function bindDragAndDropEvents(detail) {
-  const rows = qAll(detail, '.item-row.draggable');
-  const categoryHeaders = qAll(detail, '.category-header-row');
-
-  // Drag nur über Handle aktivieren
-  const handles = qAll(detail, '.drag-handle');
-  handles.forEach(handle => {
-    const mousedownHandler = () => {
-      const row = handle.closest('.item-row');
-      if (row) row.draggable = true;
-    };
-    handle.addEventListener('mousedown', mousedownHandler);
-    detail._tableEventListeners.add(() => handle.removeEventListener('mousedown', mousedownHandler));
-  });
-
-  const globalMouseup = () => {
-    rows.forEach(row => { row.draggable = false; });
-  };
-  document.addEventListener('mouseup', globalMouseup);
-  detail._tableEventListeners.add(() => document.removeEventListener('mouseup', globalMouseup));
-
-  rows.forEach(row => {
-    const dragstartHandler = (e) => {
-      detail.draggedItem = row;
-      detail.draggedItemId = row.dataset.itemId;
-      row.style.opacity = '0.5';
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', row.dataset.itemId);
-    };
-    row.addEventListener('dragstart', dragstartHandler);
-    detail._tableEventListeners.add(() => row.removeEventListener('dragstart', dragstartHandler));
-
-    const dragendHandler = () => {
-      row.style.opacity = '1';
-      row.draggable = false;
-      detail.draggedItem = null;
-      detail.draggedItemId = null;
-      qAll(detail, '.category-header-row').forEach(h => {
-        h.classList.remove('drag-over');
+  const table = q(detail, '.strategie-items-table');
+  if (!table) return;
+  const stop = bindZeilenZiehen(table, {
+    rowSelector: 'tr.item-row.draggable',
+    onVerschoben(gezogen, host) {
+      schreibeKonzeptNummern(table);
+      kopiereZelle(host, gezogen, '.col-number__index');
+    },
+    onCommit({ einrasten }) {
+      const speichern = handleSortUpdate(detail, { neuZeichnen: false });
+      void Promise.all([einrasten, speichern]).then(([, ok]) => {
+        if (ok) detail.rerenderItemsTable?.();
       });
-    };
-    row.addEventListener('dragend', dragendHandler);
-    detail._tableEventListeners.add(() => row.removeEventListener('dragend', dragendHandler));
-
-    const dragoverHandler = (e) => {
-      e.preventDefault();
-      if (row === detail.draggedItem) return;
-      
-      const tbody = row.parentNode;
-      const draggingIndex = Array.from(tbody.children).indexOf(detail.draggedItem);
-      const targetIndex = Array.from(tbody.children).indexOf(row);
-      
-      if (draggingIndex < targetIndex) {
-        row.parentNode.insertBefore(detail.draggedItem, row.nextSibling);
-      } else {
-        row.parentNode.insertBefore(detail.draggedItem, row);
-      }
-    };
-    row.addEventListener('dragover', dragoverHandler);
-    detail._tableEventListeners.add(() => row.removeEventListener('dragover', dragoverHandler));
-
-    const dropHandler = (e) => {
-      e.stopPropagation();
-      handleSortUpdate(detail);
-    };
-    row.addEventListener('drop', dropHandler);
-    detail._tableEventListeners.add(() => row.removeEventListener('drop', dropHandler));
+    },
+    onHeaderDrop(header, itemId) {
+      if (header.dataset.vorschlagGroup === 'true') return false;
+      const kategorie = header.dataset.kategorie;
+      if (!itemId || !kategorie) return false;
+      void handleCategoryChange(detail, itemId, kategorie);
+      return true;
+    }
   });
-
-  categoryHeaders.forEach(header => {
-    if (header.dataset.vorschlagGroup === 'true') return;
-    const kategorie = header.dataset.kategorie;
-    
-    const dragoverHandler = (e) => {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      header.classList.add('drag-over');
-    };
-    header.addEventListener('dragover', dragoverHandler);
-    detail._tableEventListeners.add(() => header.removeEventListener('dragover', dragoverHandler));
-
-    const dragleaveHandler = () => {
-      header.classList.remove('drag-over');
-    };
-    header.addEventListener('dragleave', dragleaveHandler);
-    detail._tableEventListeners.add(() => header.removeEventListener('dragleave', dragleaveHandler));
-
-    const dropHandler = async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      header.classList.remove('drag-over');
-      
-      if (!detail.draggedItemId || !kategorie) return;
-      
-      await handleCategoryChange(detail, detail.draggedItemId, kategorie);
-    };
-    header.addEventListener('drop', dropHandler);
-    detail._tableEventListeners.add(() => header.removeEventListener('drop', dropHandler));
-  });
+  detail._tableEventListeners.add(stop);
 }
 
 /**
@@ -857,9 +791,9 @@ export async function updateItemField(detail, itemId, field, value, sourceEl) {
   }
 }
 
-export async function handleSortUpdate(detail) {
+export async function handleSortUpdate(detail, { neuZeichnen = true } = {}) {
   const tbody = q(detail, '#items-table-body');
-  if (!tbody) return;
+  if (!tbody) return false;
   const allRows = Array.from(tbody.querySelectorAll('tr'));
   
   let currentKategorie = null;
@@ -898,12 +832,14 @@ export async function handleSortUpdate(detail) {
     await strategieService.updateItemsSortierungWithTeilbereich(ordered);
     const vorschlaege = detail.items.filter(i => i.ist_vorschlag);
     detail.items = [...vorschlaege, ...ordered];
-    
-    detail.rerenderItemsTable();
-    
+
+    if (neuZeichnen) detail.rerenderItemsTable();
+
     window.toastSystem?.show('Sortierung gespeichert', 'success');
+    return true;
   } catch (error) {
     console.error('Fehler beim Aktualisieren der Sortierung:', error);
     window.toastSystem?.show('Fehler beim Speichern der Sortierung', 'error');
+    return false;
   }
 }
