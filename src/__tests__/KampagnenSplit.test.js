@@ -6,6 +6,7 @@ import { StepKampagne } from '../modules/projekt-erstellen/steps/StepKampagne.js
 import {
   addKampagneSlot,
   distributeKampagnen,
+  einzelKampagneFolgtAuftrag,
   filterBlocksForKampagne,
   kampagnenSplitHint,
   parentTotals,
@@ -127,6 +128,20 @@ describe('kampagnenSplit', () => {
     expect(filterBlocksForKampagne(blocks, 'k1', { kampagnenNummer: 1 }).map(b => b.id)).toEqual(['b']);
     expect(filterBlocksForKampagne(blocks, 'k3', { kampagnenNummer: 3 })).toEqual([]);
   });
+
+  it('setzt eine einzelne Kampagne auf das Netto, mehrere bleiben', () => {
+    const einzeln = einzelKampagneFolgtAuftrag([{ id: 'k1', volumen: 20000 }], 90000);
+    expect(einzeln).toEqual([{ id: 'k1', volumen: 90000 }]);
+
+    const mehrere = [{ id: 'k1', volumen: 20000 }, { id: 'k2', volumen: 30000 }];
+    expect(einzelKampagneFolgtAuftrag(mehrere, 90000)).toBe(mehrere);
+  });
+
+  it('laesst die Kampagne ohne Netto stehen', () => {
+    const slots = [{ id: 'k1', volumen: 20000 }];
+    expect(einzelKampagneFolgtAuftrag(slots, null)).toBe(slots);
+    expect(einzelKampagneFolgtAuftrag(slots, '')).toBe(slots);
+  });
 });
 
 describe('StepKampagne Split-UX', () => {
@@ -171,13 +186,14 @@ describe('StepKampagne Split-UX', () => {
     expect(slots[0].campaign_blocks).toHaveLength(1);
   });
 
-  it('behaelt im Edit einen abweichenden Topf und legt keine weitere Kampagne an', () => {
+  it('setzt im Edit eine einzelne Kampagne auf das Netto und legt keine weitere an', () => {
     const step = createStep({
       kampagnen: [{ id: 'k1', kampagnen_nummer: 1, volumen: 20000, campaign_blocks: [] }]
     });
     step.wizard.isEditMode = true;
     step._syncFromParents();
-    expect(step.wizard.formData.kampagnen[0].volumen).toBe(20000);
+    expect(step.wizard.formData.kampagnen).toHaveLength(1);
+    expect(step.wizard.formData.kampagnen[0]).toMatchObject({ id: 'k1', volumen: 90000 });
     step._addSlot();
     expect(step.wizard.formData.kampagnen).toHaveLength(1);
   });
