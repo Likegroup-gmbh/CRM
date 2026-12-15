@@ -148,12 +148,13 @@ export const tableExport = {
    * Rendert Export-Button mit Dropdown
    * @param {string} containerId - ID für Event-Binding
    */
-  renderExportButton(containerId = 'export') {
+  renderExportButton(containerId = 'export', { variant = 'secondary', chevron = false } = {}) {
     return `
       <div class="export-dropdown" id="${containerId}-export-dropdown">
-        <button class="mdc-btn mdc-btn--secondary" id="${containerId}-export-btn">
+        <button type="button" class="mdc-btn mdc-btn--${variant}" id="${containerId}-export-btn">
           ${icon('download')}
           Export
+          ${chevron ? icon('chevron-down') : ''}
         </button>
         <div class="export-dropdown-menu" id="${containerId}-export-menu">
           <button class="export-dropdown-item" data-format="csv">

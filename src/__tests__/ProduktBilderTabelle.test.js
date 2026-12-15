@@ -136,7 +136,7 @@ describe('UploaderField: Masse und Dateigroesse', () => {
     uploader.refreshMetaCells();
 
     expect(root.querySelector('td.col-dimension').textContent).toBe('1200×800');
-    expect(root.querySelector('td.col-size').textContent).toContain('150.0 KB');
+    expect(root.querySelector('td.col-size').textContent).toContain('150 KB');
   });
 
   it('markiert Dateien ueber der Warnschwelle und bietet Reduzieren an', () => {

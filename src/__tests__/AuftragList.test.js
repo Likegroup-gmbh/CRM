@@ -23,6 +23,7 @@ describe('AuftragList', () => {
       'Marke',
       'Details',
       'Angebotsnummer',
+      'Auftragsbestätigungen',
       'Zahlungsziel',
       'Leistungszeitraum',
       'Teilrechnungen',
@@ -52,6 +53,7 @@ describe('AuftragList', () => {
     expect(headers).not.toContain('Details');
     expect(headers).not.toContain('Rechnungskontakte');
     expect(headers).not.toContain('Aktionen');
+    expect(headers).not.toContain('Auftragsbestätigungen');
     expect(headers).toContain('Leistungszeitraum');
     expect(headers).toContain('Teilrechnungen');
   });

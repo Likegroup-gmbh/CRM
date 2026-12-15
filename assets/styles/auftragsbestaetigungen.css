@@ -1,0 +1,85 @@
+/* Spalte "Auftragsbestätigungen" der Auftragsliste und ihr Drawer
+   (AuftragListAuftragsbestaetigungen.js, AuftragsbestaetigungDrawer.js). */
+
+.auftrag-table th.col-auftragsbestaetigungen,
+.auftrag-table td.col-auftragsbestaetigungen {
+  width: 220px;
+  min-width: 220px;
+  max-width: 220px;
+}
+
+.auftrag-table td.col-auftragsbestaetigungen .verknuepfung-pill,
+.auftrag-table td.col-auftragsbestaetigungen .verknuepfung-dropdown {
+  max-width: 100%;
+}
+
+/* Drawer: gesperrte Kontextfelder */
+
+.ab-drawer__gesperrt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  background: var(--gray-50);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  color: var(--gray-600);
+  font-size: var(--text-sm);
+  cursor: not-allowed;
+}
+
+.ab-drawer__gesperrt-wert {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ab-drawer__gesperrt .crm-icon.ab-drawer__schloss {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--gray-400);
+}
+
+/* Dateizeilen über der Ablagefläche, damit neue und gespeicherte Dateien oben stehen. */
+
+.ab-drawer .uploader--auftragsbestaetigung {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ab-drawer .uploader--auftragsbestaetigung .uploader-list {
+  order: -1;
+  margin-top: 0;
+}
+
+.ab-drawer .uploader--auftragsbestaetigung .uploader-error {
+  order: 1;
+  margin-top: 0;
+}
+
+.ab-drawer--ohne-loeschen .uploader-item--existing .uploader-remove {
+  display: none;
+}
+
+.ab-drawer .upload-error-msg {
+  white-space: pre-line;
+}
+
+.ab-drawer .drawer-footer {
+  flex-shrink: 0;
+  padding: var(--space-md);
+  border-top: var(--border-xs) solid var(--border-primary);
+  background: var(--bg-primary);
+}
+
+.ab-drawer .mdc-btn--create:disabled {
+  background: var(--gray-100);
+  border-color: var(--border-primary);
+  color: var(--gray-400);
+  opacity: 1;
+}

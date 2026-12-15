@@ -1,15 +1,10 @@
 // AuftragListCore.js
 // Kern-Klasse fuer die Auftrags-Liste
-// Methoden werden via Prototype-Mixins aus Formatters, DataLoader, Renderers und Events hinzugefuegt
+// Methoden werden via Prototype-Mixins aus Shell, Formatters, DataLoader, Renderers und Events hinzugefuegt
 
-import { SearchInput } from '../../core/components/SearchInput.js';
 import { PaginationSystem } from '../../core/PaginationSystem.js';
 import { AuftragCashFlowCalendar } from './AuftragCashFlowCalendar.js';
 import { TableAnimationHelper } from '../../core/TableAnimationHelper.js';
-import { icon } from '../../core/icons/IconSystem.js';
-
-const VIEW_LIST_ICON = `${icon('table-grid')}`;
-const VIEW_CAL_ICON = `${icon('calendar-days')}`;
 
 export class AuftragList {
   constructor() {
@@ -114,9 +109,7 @@ export class AuftragList {
         this.bindEvents();
       }
 
-      if (this.currentView === 'calendar' && this.activeTab !== 'contracts') {
-        return;
-      }
+      if (this.isCalendarView()) return;
 
       const tbody = document.getElementById('auftraege-table-body');
       TableAnimationHelper.showLoadingOverlay(tbody);
@@ -135,9 +128,6 @@ export class AuftragList {
         return;
       }
 
-      if (!this._shellRendered) {
-        await this.initializeFilterBar();
-      }
       await this.loadAuftraegeData();
 
     } catch (error) {
@@ -158,134 +148,46 @@ export class AuftragList {
     this.loadAuftraegeData();
   }
 
-  async render() {
-    window.setHeadline('Aufträge');
-
-    const isContracts = this.activeTab === 'contracts';
-    const viewToggleDisabled = isContracts ? 'disabled' : '';
-
-    const html = `
-      <div class="page-header">
-        <div class="page-header-right">
-          <div class="view-toggle">
-            <button id="btn-view-list" class="mdc-btn mdc-btn--secondary ${this.currentView === 'list' ? 'active' : ''}" ${viewToggleDisabled}>${VIEW_LIST_ICON} Liste</button>
-            <button id="btn-view-calendar" class="mdc-btn mdc-btn--secondary ${this.currentView === 'calendar' ? 'active' : ''}" ${viewToggleDisabled}>${VIEW_CAL_ICON} Kalender</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="page-tab-content"></div>
-    `;
-
-    window.setContentSafely(window.content, html);
-    this._shellRendered = true;
-
-    this.renderAuftraegeContent();
-    if (!isContracts && this.currentView === 'calendar') {
-      await this.initCashFlowCalendar();
-    }
-  }
-
-  renderTabNavigation() {
-    if (!window.canViewContracts?.()) return '';
-    const isContracts = this.activeTab === 'contracts';
-    return `
-      <div class="tab-navigation tab-navigation--liste auftrag-tabs">
-        <button class="tab-button ${!isContracts ? 'active' : ''}" data-tab="auftraege">
-          Aufträge<span class="tab-count" data-tab-count="auftraege">0</span>
-        </button>
-        <button class="tab-button ${isContracts ? 'active' : ''}" data-tab="contracts">
-          Contracts<span class="tab-count" data-tab-count="contracts">0</span>
-        </button>
-      </div>
-    `;
-  }
-
-  renderAuftraegeContent() {
-    const container = document.getElementById('page-tab-content');
-    if (!container) return;
-
-    const isContracts = this.activeTab === 'contracts';
-
-    if (this.currentView === 'calendar') {
-      container.innerHTML = `
-        <div id="auftrag-content-container">
-          <div id="calendar-container"></div>
-        </div>
-      `;
-      return;
-    }
-
-    const filterDropdownStyle = isContracts ? 'style="display:none;"' : '';
-    const placeholder = isContracts ? 'Contract suchen...' : 'Auftrag suchen...';
-
-    container.innerHTML = `
-      <div class="table-filter-wrapper">
-        <div class="filter-bar">
-          <div class="filter-left">
-            ${SearchInput.render('auftrag', {
-              placeholder,
-              currentValue: this.searchQuery
-            })}
-            ${!this.isKunde ? `<div id="filter-dropdown-container" ${filterDropdownStyle}></div>` : ''}
-          </div>
-        </div>
-        <div class="table-actions">
-          ${this.isAdmin ? '<button id="btn-select-all" class="mdc-btn mdc-btn--secondary">Alle auswählen</button>' : ''}
-          ${this.isAdmin ? '<button id="btn-deselect-all" class="mdc-btn mdc-btn--secondary" style="display:none;">Auswahl aufheben</button>' : ''}
-          <span id="selected-count" style="display:none;">0 ausgewählt</span>
-          ${this.isAdmin ? '<button id="btn-delete-selected" class="mdc-btn mdc-btn--delete" style="display:none;">Ausgewählte löschen</button>' : ''}
-        </div>
-      </div>
-
-      ${this.renderTabNavigation()}
-
-      <div id="auftrag-table-wrapper">
-        ${this.renderListView(isContracts ? 'contracts' : 'auftraege')}
-      </div>
-    `;
-  }
-
   updateTabCount(tab, count) {
     const el = document.querySelector(`[data-tab-count="${tab}"]`);
     if (el) el.textContent = count ?? 0;
   }
 
-  // Tab-Wechsel: nur tbody + CSS-Klasse aktualisieren (kein DOM-Neuaufbau)
+  // Tab-Wechsel in der Liste: nur tbody + CSS-Klasse aktualisieren (kein DOM-Neuaufbau).
+  // Aus dem Kalender heraus baut der Wechsel den Inhalt neu, „Aufträge“ kehrt in den Kalender zurück.
   async switchTab(tab) {
     if (this.activeTab === tab) return;
 
+    const warKalender = this.isCalendarView();
     this.activeTab = tab;
-    this.syncListHead(tab);
 
     document.querySelectorAll('.auftrag-tabs .tab-button').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === tab);
+      const aktiv = btn.dataset.tab === tab;
+      btn.classList.toggle('active', aktiv);
+      btn.setAttribute('aria-selected', String(aktiv));
     });
-
-    document.querySelectorAll('.view-toggle .mdc-btn').forEach(b => {
-      b.disabled = (tab === 'contracts');
-    });
-
-    const filterDropdownContainer = document.getElementById('filter-dropdown-container');
-    if (filterDropdownContainer) {
-      filterDropdownContainer.style.display = (tab === 'contracts') ? 'none' : '';
-    }
 
     if (tab === 'contracts') {
-      ['btn-deselect-all', 'btn-delete-selected'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) btn.style.display = 'none';
-      });
-      const counter = document.getElementById('selected-count');
-      if (counter) counter.style.display = 'none';
       this.selectedAuftraege.clear();
+      this.updateSelection();
     }
 
-    const searchInput = document.querySelector('input[name="auftrag-search"], #auftrag-search-input, input[data-search-key="auftrag"]');
-    if (searchInput) {
-      searchInput.placeholder = (tab === 'contracts') ? 'Contract suchen...' : 'Auftrag suchen...';
+    if (warKalender !== this.isCalendarView()) {
+      this.destroyCashFlowCalendar();
+      this.renderAuftraegeContent();
+      this.syncWerkzeugleiste();
+      if (this.isCalendarView()) {
+        this._dragToScrollCleanup?.();
+        this._dragToScrollCleanup = null;
+        await this.initCashFlowCalendar();
+        return;
+      }
+      this.initDragToScroll();
+    } else {
+      this.syncWerkzeugleiste();
     }
 
+    this.syncListHead(tab);
     const table = document.querySelector('#auftrag-table-container .data-table');
     if (table) {
       table.classList.toggle('contracts-table', tab === 'contracts');
@@ -296,10 +198,6 @@ export class AuftragList {
     TableAnimationHelper.showLoadingOverlay(tbody);
 
     if (tab === 'contracts') {
-      if (this.cashFlowCalendar) {
-        this.cashFlowCalendar.destroy();
-        this.cashFlowCalendar = null;
-      }
       if (this.usesPagination !== false) {
         this.contractsPagination.init('pagination-auftrag', {
           itemsPerPage: 25,
@@ -332,7 +230,7 @@ export class AuftragList {
     }
 
     this.cashFlowCalendar = new AuftragCashFlowCalendar();
-    await this.cashFlowCalendar.init(container);
+    await this.cashFlowCalendar.init(container, { eigeneLeiste: false });
   }
 
   showCreateForm() {
@@ -341,6 +239,9 @@ export class AuftragList {
 
   destroy() {
     this._shellRendered = false;
+    this._werkzeugleisteAbort?.abort();
+    this._werkzeugleisteAbort = null;
+    this.destroyCashFlowCalendar();
     clearTimeout(this._searchDebounceTimer);
     clearTimeout(this._contractsSearchDebounceTimer);
 
@@ -369,6 +270,7 @@ export class AuftragList {
       this._globalFocusInHandler = null;
     }
     this.unbindTeilrechnungEvents?.();
+    this.unbindAuftragsbestaetigungEvents?.();
     if (this._entityUpdatedHandler) {
       window.removeEventListener('entityUpdated', this._entityUpdatedHandler);
       this._entityUpdatedHandler = null;
