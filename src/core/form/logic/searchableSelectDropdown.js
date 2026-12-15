@@ -5,6 +5,7 @@
 
 import { escapeHtml } from '../../format.js';
 import { applySearchableSelection, isPlaceholderOption } from './searchableSelection.js';
+import { hatDetail, fuelleDetailItem } from './searchableSelectDetailOption.js';
 
 const BATCH_SIZE = 50;
 
@@ -30,6 +31,7 @@ export function installSearchableDropdown(proto) {
       );
 
       const renderCount = Math.min(renderEntries.length, BATCH_SIZE);
+      dropdown._lowerFilter = lowerFilter;
 
       dropdown.querySelectorAll('.searchable-select-group-header, .searchable-select-item:not(.create-new)').forEach(el => el.remove());
 
@@ -80,7 +82,8 @@ export function installSearchableDropdown(proto) {
     },
 
     _optionSearchText(option) {
-      return [option.label, option.subtitle, option.group].filter(Boolean).join(' ').toLowerCase();
+      return [option.label, option.subtitle, option.group, option.detail?.suchtext]
+        .filter(Boolean).join(' ').toLowerCase();
     },
 
     _filterOptions(options, lowerFilter, hasValue = false) {
@@ -119,7 +122,11 @@ export function installSearchableDropdown(proto) {
       const item = document.createElement('div');
       item.className = 'searchable-select-item';
       if (isPlaceholderOption(entry.option)) item.classList.add('is-placeholder');
-      this._fillItemContent(item, entry.option, isPhoneField, isCountryField);
+      this._fillItemContent(item, entry.option, isPhoneField, isCountryField, dropdown._lowerFilter);
+      if (hatDetail(entry.option)) {
+        const gewaehlt = dropdown.parentNode?.querySelector('input[type="hidden"]')?.value;
+        if (gewaehlt && String(entry.option.value) === gewaehlt) item.classList.add('is-selected');
+      }
       if (entry.option?.disabled) {
         item.classList.add('is-disabled');
         if (entry.option.disabledReason) item.title = entry.option.disabledReason;
@@ -131,7 +138,12 @@ export function installSearchableDropdown(proto) {
       return item;
     },
 
-    _fillItemContent(item, option, isPhoneField, isCountryField) {
+    _fillItemContent(item, option, isPhoneField, isCountryField, lowerFilter = '') {
+      if (hatDetail(option)) {
+        fuelleDetailItem(item, option, lowerFilter);
+        return;
+      }
+
       if ((isPhoneField || isCountryField) && option.isoCode) {
         item.textContent = `${this.isoToFlagEmoji(option.isoCode)} ${option.label}`;
         return;

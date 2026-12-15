@@ -6,6 +6,7 @@ import { OptionsManager } from '../data/OptionsManager.js';
 import { isPlaceholderOption } from './searchableSelection.js';
 import { installSearchableDropdown } from './searchableSelectDropdown.js';
 import { installSearchableCreate } from './searchableSelectCreate.js';
+import { syncWertBadge } from './searchableSelectDetailOption.js';
 
 export { applySearchableSelection } from './searchableSelection.js';
 
@@ -329,6 +330,7 @@ export class FormSearchableSelect {
     if (!field?.serverSearch) {
       this.updateDropdownItems(dropdown, options, '', field);
     }
+    syncWertBadge(container);
   }
 
   // Searchable Select reinitialisieren
