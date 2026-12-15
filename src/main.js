@@ -112,12 +112,14 @@ import '../assets/styles/utilities.css';
 import '../assets/styles/icons.css';
 import '../assets/styles/motion.css';
 import '../assets/styles/floating-menu.css';
+import '../assets/styles/tabellen-scrollleiste.css';
 
 import { CONFIG } from './core/ConfigSystem.js';
 import { modularFilterSystem as filterSystem } from './core/filters/ModularFilterSystem.js';
 import { toastSystem } from './core/ToastSystem.js';
 import { initDrawerMotion } from './core/animation/drawer.js';
 import { bindHorizontalClipWheel } from './core/horizontalClipWheel.js';
+import { initTabellenScrollleiste } from './core/tabellenScrollleiste.js';
 import { initTabSlider } from './core/animation/tabSlider.js';
 import { initViewToggleSlider } from './core/animation/viewToggleSlider.js';
 import { installDocumentLinkInterceptor } from './core/DocumentUrlHelper.js';
@@ -422,6 +424,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Trackpad-Scroll in Tabellen, deren Y-Achse clip ist (Kopf bleibt kleben)
   bindHorizontalClipWheel();
+  // Waagerechte Leiste bleibt sichtbar, auch wenn sie unter dem Seitenrand liegt.
+  initTabellenScrollleiste();
 
   // Mausrad-Schutz: verhindert versehentliche Wertaenderung bei fokussierten number-Inputs
   document.addEventListener('wheel', () => {
@@ -615,7 +619,7 @@ window.handleLogout = async () => {
 
     // Dynamische Body-Overlays entfernen (Floating-Scrollbars, Drawer, Modals)
     document.querySelectorAll(
-      '.floating-scrollbar-kanban, .drawer-overlay, .drawer, .modal-overlay, .modal'
+      '.floating-scrollbar-kanban, #tabellen-scrollleiste, .drawer-overlay, .drawer, .modal-overlay, .modal'
     ).forEach(el => el.remove());
 
     // Scroll-/Overflow-State am body/html zurücksetzen

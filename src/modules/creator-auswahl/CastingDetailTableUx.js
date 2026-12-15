@@ -195,12 +195,16 @@ export function initFloatingScrollbar() {
 
   const toggleFloatingScrollbar = () => {
     const wrapperRect = tableWrapper.getBoundingClientRect();
+    const scrollRect = scrollTarget.getBoundingClientRect();
     const viewportHeight = window.innerHeight;
     const isTableVisible = wrapperRect.top < viewportHeight && wrapperRect.bottom > 0;
     const table = tableWrapper.querySelector('table');
     const needsScroll = table && table.scrollWidth > scrollTarget.clientWidth;
+    // Native Leiste sitzt an der Unterkante des Scrollcontainers. Liegt die im
+    // Bild, keine zweite Leiste. Philip Mayer, ADR 0098.
+    const nativeVerdeckt = scrollRect.bottom > viewportHeight + 1;
 
-    if (isTableVisible && needsScroll && wrapperRect.bottom > viewportHeight) {
+    if (isTableVisible && needsScroll && nativeVerdeckt) {
       floatingScrollbar.classList.add('visible');
       updateScrollbarSize();
     } else {

@@ -770,7 +770,6 @@
    Viewports abgeschnitten und unerreichbar. */
 .rohmaterial-table-wrap {
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .rohmaterial-empty,

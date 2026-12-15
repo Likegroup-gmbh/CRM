@@ -900,8 +900,6 @@ thead {
   overflow-y: hidden;
   max-height: unset;
   height: unset;
-  scrollbar-width: thin;
-  scrollbar-color: var(--gray-300) transparent;
 }
 
 /* Nur X-Scrollbar anzeigen, Y verstecken */
@@ -1665,7 +1663,8 @@ thead {
   width: 10em;
 }
 
-/* Drag-to-Scroll Support für Tabellen */
+/* Drag-to-Scroll bleibt zusätzlich. Die Leiste selbst bleibt sichtbar
+   (tabellen-scrollleiste.css, ADR 0098, Philip Mayer). */
 
 .table-container.drag-scroll-enabled {
   overflow-x: auto;
@@ -1673,11 +1672,6 @@ thead {
   max-height: none;
   height: auto;
   cursor: grab;
-  scrollbar-width: none;
-}
-
-.table-container.drag-scroll-enabled::-webkit-scrollbar {
-  display: none;
 }
 
 .data-table-container.drag-scroll-enabled {
@@ -1686,11 +1680,6 @@ thead {
   max-height: none;
   height: auto;
   cursor: grab;
-  scrollbar-width: none;
-}
-
-.data-table-container.drag-scroll-enabled::-webkit-scrollbar {
-  display: none;
 }
 
 /* Sticky erste Spalte in tab-pane Detail-Tabellen (UnternehmenDetail, MarkeDetail etc.) */

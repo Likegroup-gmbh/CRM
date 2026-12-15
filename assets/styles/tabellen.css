@@ -1598,13 +1598,7 @@ span.verknuepfung-pill--statisch:hover {
   overflow-y: clip;
   background: white;
   display: block;
-  /* Verstecke die inline Scrollbar, da wir die Floating-Scrollbar nutzen */
-  scrollbar-width: none; /* Firefox */
-}
-
-/* Webkit Browser (Chrome, Safari) */
-.grid-wrapper::-webkit-scrollbar {
-  display: none;
+  /* Leiste nicht ausblenden. Philip Mayer, ADR 0098. */
 }
 
 /* Kampagnen-Detail: die Tabelle füllt die restliche Höhe und scrollt selbst.
@@ -1670,18 +1664,17 @@ span.verknuepfung-pill--statisch:hover {
   max-height: calc(100dvh - 14rem);
   overflow-x: auto;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--gray-400) transparent;
 }
 
-/* Beide nativen Leisten zeigen: Die waagerechte sitzt unten im grid-wrapper
-   direkt über den Offen/Abgeschlossen-Reitern. Chrome ignoriert ::-webkit-scrollbar
-   ohnehin, sobald scrollbar-width gesetzt ist. Die schwebende Leiste
-   (videoTableFloatingScrollbar.js) springt nur ein, wenn diese verdeckt ist. */
+/* Beide nativen Leisten bleiben sichtbar, direkt über den Offen/Abgeschlossen-Reitern.
+   Kein scrollbar-width hier: Chrome würde ::-webkit-scrollbar sonst ignorieren
+   und die Leiste auf dem Mac wieder ausblenden. Philip Mayer, ADR 0098.
+   Die schwebende Leiste springt nur ein, wenn diese verdeckt ist. */
 .kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar {
   display: block;
-  width: 10px;
-  height: 10px;
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
 }
 
 .kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar-thumb {
@@ -1690,7 +1683,7 @@ span.verknuepfung-pill--statisch:hover {
 }
 
 .kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--gray-200);
 }
 
 /* Filterspalte sitzt zwischen .detail-section und #kooperationen-videos-container.
@@ -2109,11 +2102,8 @@ span.verknuepfung-pill--statisch:hover {
   background: var(--gray-800);
 }
 
-/* Firefox Scrollbar Styling */
-.floating-scrollbar-kampagne {
-  scrollbar-width: thin;
-  scrollbar-color: #999 transparent;
-}
+/* Firefox-Leiste steht in tabellen-scrollleiste.css. Hier kein scrollbar-width,
+   sonst ignoriert Chrome die feste Leiste. Philip Mayer, ADR 0098. */
 
 /* Visueller Hinweis bei Realtime-Updates */
 .kooperation-video-grid tr.realtime-updated {

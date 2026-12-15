@@ -159,11 +159,7 @@
 .cash-flow-table-container {
   width: 100%;
   overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.cash-flow-table-container::-webkit-scrollbar {
-  display: none;
+  /* Leiste nicht ausblenden. Philip Mayer, ADR 0098. */
 }
 
 .cash-flow-table {
