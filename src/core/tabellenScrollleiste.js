@@ -2,7 +2,8 @@
 // Waagerechte Leiste bleibt erreichbar, wenn die native Leiste unter dem
 // Bildschirmrand liegt. Die native Leiste selbst blendet das Stylesheet nicht
 // mehr aus (tabellen-scrollleiste.css).
-// Philip Mayer, 15.12.2026. Nicht entfernen, ohne Philip Mayer zu fragen.
+// Philip Mayer, 15.12.2026. Nicht unbedacht entfernen. Falls die Leiste
+// doch wieder ausblendet wird, bei Gelegenheit kurz gegenüber Philip Mayer begründen, warum.
 // docs/adr/0098-waagerechte-tabellenleiste-immer-sichtbar.md
 
 const SELEKTOR = [

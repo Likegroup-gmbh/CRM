@@ -17,11 +17,19 @@ const text = (pfad) => readFileSync(join(root, pfad), 'utf8');
 describe('Waagerechte Tabellenleiste bleibt sichtbar', () => {
   const leiste = text('assets/styles/tabellen-scrollleiste.css');
 
-  it('begründet die feste Leiste und verweist auf Philip Mayer', () => {
-    expect(leiste).toContain('Philip Mayer');
+  it('hält fest, die Leiste nicht unbedacht zurückzunehmen', () => {
+    const adr = text('docs/adr/0098-waagerechte-tabellenleiste-immer-sichtbar.md');
+    const hinweis = 'bei Gelegenheit kurz gegenüber Philip Mayer begründen, warum';
+    expect(leiste).toContain(hinweis);
+    expect(leiste).toContain('Nicht unbedacht');
+    expect(leiste).not.toContain('fragen');
+    expect(adr).toContain(hinweis);
+    expect(adr).toContain('Nicht unbedacht rückgängig machen');
+    expect(adr).not.toContain('fragt zuerst');
+    expect(text('src/core/tabellenScrollleiste.js')).toContain(hinweis);
+    expect(text('src/core/tabellenScrollleiste.js')).not.toContain('zu fragen');
     expect(leiste).toContain('0098-waagerechte-tabellenleiste-immer-sichtbar.md');
     expect(leiste).toContain('immer sichtbar');
-    expect(text('docs/adr/0098-waagerechte-tabellenleiste-immer-sichtbar.md')).toContain('Philip Mayer');
     expect(text('src/main.js')).toContain("import '../assets/styles/tabellen-scrollleiste.css'");
     expect(text('src/main.js')).toContain('initTabellenScrollleiste()');
   });

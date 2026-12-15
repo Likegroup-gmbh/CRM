@@ -8,13 +8,14 @@
  * Drag-to-Scroll und die schwebende Leiste (tabellenScrollleiste.js) bleiben
  * zusätzlich, ersetzen die Leiste aber nicht.
  *
- * Nicht wieder ausblenden: kein scrollbar-width: none, kein
+ * Nicht unbedacht wieder ausblenden: kein scrollbar-width: none, kein
  * ::-webkit-scrollbar { display: none }. Auch kein scrollbar-width: thin
  * ausserhalb des Firefox-Blocks unten. Chrome ignoriert ::-webkit-scrollbar,
  * sobald scrollbar-width etwas anderes als auto ist, und fällt auf die
  * Mac-Leiste zurück, die erst beim Scrollen aufblinkt.
  *
- * Wenn das entfernt werden soll: zuerst Philip Mayer fragen.
+ * Wenn die Leiste doch wieder weg soll, das nicht stillschweigend tun,
+ * sondern bei Gelegenheit kurz gegenüber Philip Mayer begründen, warum.
  * docs/adr/0098-waagerechte-tabellenleiste-immer-sichtbar.md
  */
 
