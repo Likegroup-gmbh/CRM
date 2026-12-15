@@ -5,12 +5,11 @@
 
 import { KampagneUtils } from '../../../modules/kampagne/KampagneUtils.js';
 import { isFinalisiert } from '../../finalisiert.js';
-import { fetchAllRows, fetchAllRowsWave } from '../../fetchAllRows.js';
 import { creatorDisplayName, loadAllCreators } from '../../creatorRows.js';
-import { calculateKoopAbrechenbarkeit } from '../../budget/koopFakturierung.js';
-import { RECHNUNG_ABRECHEN_SELECT, VIDEO_ABRECHEN_SELECT } from '../../budget/koopAbrechenbarkeitLaden.js';
-import { koopsMitUpload, uploadSperrtRechnung, RECHNUNG_ERFORDERT_VIDEO_UPLOAD } from '../../budget/koopVideoUpload.js';
-import { formatEuro } from '../../format.js';
+import { loadKooperationIdOptionsForRechnung } from './kooperationOptionenLaden.js';
+
+// Bleibt hier exportiert, weil DynamicDataLoader und Tests von dort importieren.
+export { loadKooperationenOhneRechnung } from './kooperationOptionenLaden.js';
 
 // Feldoptionen laden - grosser Dispatcher je nach Feld-Typ
 // `this` = DynamicDataLoader
@@ -49,7 +48,7 @@ export async function loadFieldOptions(entity, field, form) {
     let options = [];
 
     if (entity === 'rechnung' && field.name === 'kooperation_id') {
-      options = await loadKooperationIdOptionsForRechnung.call(this, form);
+      options = await loadKooperationIdOptionsForRechnung(form);
     }
     else if (field.options && Array.isArray(field.options) && !field.dynamic) {
       options = field.options.map(opt => {
@@ -102,56 +101,6 @@ export async function loadFieldOptions(entity, field, form) {
   } catch (error) {
     console.error(`❌ Fehler beim Laden der Optionen für ${field.name}:`, error);
   }
-}
-
-// Rechnung -> Kooperationen ohne bestehende Rechnung (Create + Edit Mode)
-async function loadKooperationIdOptionsForRechnung(form) {
-  const isEditMode = form.dataset.isEditMode === 'true';
-  let options = [];
-
-  if (isEditMode && form.dataset.editModeData) {
-    const editData = JSON.parse(form.dataset.editModeData);
-    const currentKoopId = editData.kooperation_id;
-
-    options = await this.loadKooperationenOhneRechnung();
-
-    const hasCurrentKoop = options.some(o => o.value === currentKoopId);
-
-    if (!hasCurrentKoop && currentKoopId) {
-      const [{ data: currentKoop }, { data: tagRows }] = await Promise.all([
-        window.supabase
-          .from('kooperationen')
-          .select('id, name, kampagne_id, kampagne:kampagne_id(kampagnenname, eigener_name)')
-          .eq('id', currentKoopId)
-          .single(),
-        window.supabase
-          .from('kooperation_tags')
-          .select('kooperation_tag_typen(name)')
-          .eq('kooperation_id', currentKoopId)
-      ]);
-
-      if (currentKoop) {
-        const label = currentKoop.name
-          ? `${currentKoop.name} — ${KampagneUtils.getDisplayName(currentKoop.kampagne)}`
-          : (KampagneUtils.getDisplayName(currentKoop.kampagne) !== 'Unbenannte Kampagne' ? KampagneUtils.getDisplayName(currentKoop.kampagne) : currentKoop.id);
-        const tagNames = (tagRows || []).map(r => r.kooperation_tag_typen?.name).filter(Boolean);
-
-        options.unshift({
-          value: currentKoop.id,
-          label: label,
-          subtitle: tagNames.length > 0 ? tagNames.join(', ') : null,
-          selected: true
-        });
-      }
-    } else if (hasCurrentKoop) {
-      options.forEach(o => {
-        if (o.value === currentKoopId) o.selected = true;
-      });
-    }
-  } else {
-    options = await this.loadKooperationenOhneRechnung();
-  }
-  return options;
 }
 
 // Switch-Case Fallback fuer spezielle Felder ohne table-Konfiguration
@@ -334,171 +283,6 @@ async function loadSwitchCaseOptions(entity, field, form) {
       break;
   }
   return options;
-}
-
-// Kooperationen fuer das Rechnung-Formular laden (mit Mitarbeiter-Filterung).
-// Freigabe ueber den Restbetrag (ADR 0004/0015): solange die gestellten
-// Rechnungen das Soll nicht erreichen und keine Schlussrechnung existiert,
-// bleibt die Kooperation abrechenbar. Ein fehlendes Video sperrt nur, solange
-// RECHNUNG_ERFORDERT_VIDEO_UPLOAD an ist. Das Vertrags-Flag
-// mehrere_rechnungen_erlaubt hat keine Funktion mehr.
-export async function loadKooperationenOhneRechnung() {
-  if (!window.supabase) return [];
-  try {
-    const allowedUnternehmenIds = await window.getAllowedUnternehmenIds?.();
-    const isAdmin = allowedUnternehmenIds === null;
-
-    if (!isAdmin && (!allowedUnternehmenIds || allowedUnternehmenIds.length === 0)) {
-      return [];
-    }
-
-    // Seitenweise laden (fetchAllRows / fetchAllRowsWave), damit das PostgREST-Limit
-    // aeltere Zeilen nicht still abschneidet. Die drei Ladungen sind voneinander
-    // unabhaengig und laufen parallel statt als Wasserfall. Grosse Tabellen
-    // (kooperationen, kooperation_videos) ohne COUNT(*) per Welle.
-    const [rechnungenRes, koopsRes, videosRes] = await Promise.allSettled([
-      fetchAllRows(window.supabase, 'rechnung', RECHNUNG_ABRECHEN_SELECT),
-      fetchAllRowsWave(
-        window.supabase,
-        'kooperationen',
-        'id, name, kampagne_id, creator_id, created_at, einkaufspreis_netto, ksk_selbstzahler, ksk_betrag'
-      ),
-      fetchAllRowsWave(window.supabase, 'kooperation_videos', VIDEO_ABRECHEN_SELECT)
-    ]);
-
-    if (rechnungenRes.status === 'rejected') {
-      console.error('❌ Fehler beim Laden vorhandener Rechnungen:', rechnungenRes.reason);
-      return [];
-    }
-    const rechnungen = rechnungenRes.value;
-    const mitRechnung = new Set((rechnungen || []).map(r => r.kooperation_id).filter(Boolean));
-
-    if (koopsRes.status === 'rejected') {
-      console.error('❌ Fehler beim Laden der Kooperationen:', koopsRes.reason);
-      return [];
-    }
-    const alleKoops = koopsRes.value;
-    alleKoops.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-    // Solange der Upload die Rechnung sperrt, ist ein unbekannter Stand ein
-    // leerer Selektor. Sonst bleibt die Liste nutzbar, der Video-EK faellt
-    // dann auf den Kooperations-EK zurueck.
-    if (videosRes.status === 'rejected' && RECHNUNG_ERFORDERT_VIDEO_UPLOAD) {
-      console.error('❌ Fehler beim Laden der Kooperations-Videos:', videosRes.reason);
-      return [];
-    }
-    if (videosRes.status === 'rejected') {
-      console.warn('⚠️ Kooperations-Videos konnten nicht geladen werden:', videosRes.reason);
-    }
-    const videos = videosRes.status === 'fulfilled' ? videosRes.value : [];
-    const mitUpload = koopsMitUpload(videos);
-
-    // Video-EK schlaegt den Kooperations-EK (Konvention aus koopFakturierung).
-    const abrechenbarkeit = calculateKoopAbrechenbarkeit({
-      kooperationen: alleKoops,
-      videos,
-      rechnungen
-    });
-    const koops = alleKoops.filter(k =>
-      !uploadSperrtRechnung(mitUpload, k.id) && abrechenbarkeit.get(k.id)?.abrechenbar !== false
-    );
-
-    let kampagneMap = {};
-    let kampagneUnternehmenMap = {};
-    try {
-      const kampIds = Array.from(new Set((koops || []).map(k => k.kampagne_id).filter(Boolean)));
-      if (kampIds.length > 0) {
-        const { data: kamp } = await window.supabase
-          .from('kampagne')
-          .select('id, kampagnenname, eigener_name, unternehmen_id')
-          .in('id', kampIds);
-        kampagneMap = (kamp || []).reduce((acc, row) => { acc[row.id] = KampagneUtils.getDisplayName(row); return acc; }, {});
-        kampagneUnternehmenMap = (kamp || []).reduce((acc, row) => { acc[row.id] = row.unternehmen_id; return acc; }, {});
-      }
-    } catch (err) {
-    }
-
-    let filteredKoops = koops || [];
-    if (!isAdmin && allowedUnternehmenIds && allowedUnternehmenIds.length > 0) {
-      filteredKoops = filteredKoops.filter(k => {
-        const unternehmenId = kampagneUnternehmenMap[k.kampagne_id];
-        return unternehmenId && allowedUnternehmenIds.includes(unternehmenId);
-      });
-    }
-
-    // Tags pro Kooperation laden für Subtitle-Anzeige im Dropdown
-    let tagMap = {};
-    const koopIds = filteredKoops.map(k => k.id);
-    if (koopIds.length > 0) {
-      try {
-        const { data: tagRows } = await window.supabase
-          .from('kooperation_tags')
-          .select('kooperation_id, kooperation_tag_typen(name)')
-          .in('kooperation_id', koopIds);
-        tagMap = (tagRows || []).reduce((acc, row) => {
-          const name = row.kooperation_tag_typen?.name;
-          if (name) {
-            if (!acc[row.kooperation_id]) acc[row.kooperation_id] = [];
-            acc[row.kooperation_id].push(name);
-          }
-          return acc;
-        }, {});
-      } catch (tagErr) {
-        console.warn('⚠️ Tags konnten nicht geladen werden:', tagErr);
-      }
-    }
-
-    // Duplikate erkennen (gleicher name + kampagne_id) und fortlaufend nummerieren
-    const duplicateCountMap = {};
-    filteredKoops.forEach(k => {
-      const key = `${k.name || ''}__${k.kampagne_id || ''}`;
-      duplicateCountMap[key] = (duplicateCountMap[key] || 0) + 1;
-    });
-
-    const numberMap = {};
-    const counterMap = {};
-    const chronological = [...filteredKoops].sort((a, b) =>
-      new Date(a.created_at) - new Date(b.created_at)
-    );
-    chronological.forEach(k => {
-      const key = `${k.name || ''}__${k.kampagne_id || ''}`;
-      counterMap[key] = (counterMap[key] || 0) + 1;
-      if (duplicateCountMap[key] > 1) {
-        numberMap[k.id] = counterMap[key];
-      }
-    });
-
-    return filteredKoops.map(k => {
-      const suffix = numberMap[k.id] ? ` (${numberMap[k.id]}. Kooperation)` : '';
-      const baseName = k.name ? `${k.name}${suffix}` : (kampagneMap[k.kampagne_id] || k.id);
-      const label = k.name && k.kampagne_id
-        ? `${baseName} — ${kampagneMap[k.kampagne_id] || 'Kampagne'}`
-        : baseName;
-
-      const subtitleParts = [];
-      if (tagMap[k.id]?.length) subtitleParts.push(tagMap[k.id].join(', '));
-      if (mitRechnung.has(k.id)) {
-        const info = abrechenbarkeit.get(k.id);
-        if (info && info.soll > 0) {
-          subtitleParts.push(`Bereits fakturiert: ${formatEuro(info.fakturiert)} · Noch abrechenbar: ${formatEuro(Math.max(info.rest, 0))}`);
-        } else {
-          subtitleParts.push('Bereits fakturiert – Soll nicht gepflegt');
-        }
-        if (info?.fakturiertKsk > 0) {
-          subtitleParts.push(`KSK (Creator führt selbst ab): ${formatEuro(info.fakturiertKsk)}`);
-        }
-      }
-
-      return {
-        value: k.id,
-        label,
-        subtitle: subtitleParts.length > 0 ? subtitleParts.join(' · ') : null
-      };
-    });
-  } catch (e) {
-    console.error('❌ Unerwarteter Fehler beim Laden der kooperation_id Optionen:', e);
-    return [];
-  }
 }
 
 // Benutzeroptionen laden (Mitarbeiter, keine Kunden)

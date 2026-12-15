@@ -2,6 +2,8 @@
 // Wert in ein Searchable-Select schreiben. PDF-Auslesung, Dropdown-Klick und
 // Platzhalter-Reset teilen sich diesen Weg, damit die DOM-Struktur nur hier steht.
 
+import { syncWertBadge } from './searchableSelectDetailOption.js';
+
 // Die Option mit leerem Wert ist der Platzhalter („– Marke wählen –“): ihr
 // Label gehört in input.placeholder, nie in input.value, sonst filtert das
 // Dropdown beim Öffnen nach dem Platzhaltertext.
@@ -38,6 +40,7 @@ export function applySearchableSelection(selectEl, { value, label, optionLabel, 
     input.value = label ?? '';
     if (input.hasAttribute('data-was-required')) input.setCustomValidity('');
   }
+  syncWertBadge(container);
 
   selectEl.dispatchEvent(new Event('change', { bubbles: true }));
   return true;

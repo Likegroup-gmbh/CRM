@@ -1,0 +1,176 @@
+/* Searchable-Select: Zeilen mit Detail (Kooperation bei „Rechnung anlegen“).
+   Aufbau und Logik: src/core/form/logic/searchableSelectDetailOption.js.
+   Entwurf: Paper „Components – Dauer, Auto-Suggest & Auswahl“,
+   Sektion „Auto-Suggest · Kooperation“. Panel nach Dropdown-Standard:
+   Rand --border-primary, Radius lg, Schatten --shadow-menu, 4 px unter dem Feld. */
+
+.searchable-select-dropdown:has(.searchable-select-item--detail) {
+  top: calc(100% + var(--space-xxs));
+  max-height: 22rem;
+  padding: var(--space-xxs);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-menu);
+}
+
+.searchable-select-item--detail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 3.625rem;
+  padding: var(--space-xs);
+  border-bottom: none;
+  border-radius: var(--radius-md);
+}
+
+.searchable-select-item--detail + .searchable-select-item--detail {
+  margin-top: 0.125rem;
+}
+
+.searchable-select-item--detail:hover,
+.searchable-select-item--detail.hover {
+  background-color: var(--gray-50);
+}
+
+.searchable-select-item--detail.is-selected {
+  background-color: var(--gray-100);
+}
+
+/* Haken-Platz links, 14 px: nur die gewählte Zeile zeigt den Haken. */
+.searchable-select-detail-haken {
+  flex: 0 0 0.875rem;
+  height: 0.875rem;
+  position: relative;
+}
+
+.searchable-select-item--detail.is-selected .searchable-select-detail-haken::after {
+  content: '';
+  position: absolute;
+  left: 0.3125rem;
+  top: 0.0625rem;
+  width: 0.25rem;
+  height: 0.5625rem;
+  border: solid var(--gray-900);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.searchable-select-detail-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+}
+
+.searchable-select-detail-titel {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.searchable-select-item--detail.is-selected .searchable-select-detail-titel {
+  font-weight: 500;
+}
+
+.searchable-select-detail-zusatz {
+  font-weight: 400;
+  color: var(--gray-500);
+}
+
+.searchable-select-detail-treffer {
+  font-weight: 600;
+}
+
+.searchable-select-detail-tags {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+
+/* Tag / Neutral: auf grauen Zeilen (Hover, gewählt) weiß, sonst gray-50. */
+.searchable-select-detail-tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 14rem;
+  padding: 2px var(--space-xs);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-xl);
+  background: var(--gray-50);
+  font-size: var(--text-xs);
+  line-height: 14px;
+  color: var(--gray-800);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.searchable-select-detail-tag--mehr {
+  flex-shrink: 0;
+  color: var(--gray-500);
+}
+
+.searchable-select-item--detail:hover .searchable-select-detail-tag,
+.searchable-select-item--detail.hover .searchable-select-detail-tag,
+.searchable-select-item--detail.is-selected .searchable-select-detail-tag {
+  background: var(--color-bg);
+}
+
+/* Rechte Spalte: feste Breite, rechtsbündig, damit die Beträge untereinander stehen. */
+.searchable-select-detail-wert {
+  flex: 0 0 6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.searchable-select-detail-betrag {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-primary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.searchable-select-detail-betrag.is-leer {
+  color: var(--text-muted);
+}
+
+.searchable-select-detail-notiz {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--gray-500);
+  white-space: nowrap;
+}
+
+.searchable-select-detail-notiz.is-warnung {
+  color: var(--color-warning-dark);
+}
+
+/* Preis der gewählten Option im geschlossenen Feld (Feldtext bleibt das Label). */
+.searchable-select-container.has-wert .searchable-select-input {
+  padding-right: 9.5rem;
+  text-overflow: ellipsis;
+}
+
+.searchable-select-wert-badge {
+  position: absolute;
+  right: var(--space-sm);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--gray-600);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.searchable-select-container.has-wert:focus-within .searchable-select-wert-badge {
+  display: none;
+}
