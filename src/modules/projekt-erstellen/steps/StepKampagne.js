@@ -16,6 +16,7 @@ import {
 } from '../../../core/form/moneyInput.js';
 import {
   distributeKampagnen,
+  einzelKampagneFolgtAuftrag,
   flattenCampaignBlocks,
   kampagnenSplitHint,
   parentTotals,
@@ -121,6 +122,11 @@ export class StepKampagne {
 
     if (!this.wizard.isEditMode && slots.length === 1 && slots[0].volumen !== totals.volumen) {
       this._setKampagnen(distributeKampagnen(1, totals, slots));
+      return;
+    }
+
+    if (slots.length === 1) {
+      this._setKampagnen(einzelKampagneFolgtAuftrag(slots, fd.auftrag.nettobetrag));
       return;
     }
 
