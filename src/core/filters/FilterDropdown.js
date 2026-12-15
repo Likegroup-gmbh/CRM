@@ -31,6 +31,9 @@ import {
   setFilters as _setFilters,
 } from './FilterDropdownFormatApply.js';
 
+/** Toggle als gestrichelter SM-Button „Filter“ für Werkzeugleisten nach dem Zonenmodell (Z4). */
+export const ZONEN_FILTER_TOGGLE = { toggleLabel: 'Filter', toggleClass: 'mdc-btn mdc-btn--dashed' };
+
 export class FilterDropdown {
   constructor() {
     this.instances = new Map();
@@ -72,6 +75,8 @@ export class FilterDropdown {
     this.callbacks.set(entityType, {
       onFilterApply: callbacks.onFilterApply || (() => {}),
       onFilterReset: callbacks.onFilterReset || (() => {}),
+      toggleLabel: callbacks.toggleLabel,
+      toggleClass: callbacks.toggleClass,
     });
 
     const config = await this.loadFilterConfig(entityType);

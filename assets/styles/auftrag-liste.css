@@ -1,0 +1,153 @@
+/* ==========================================================================
+   Aufträge-Seite nach dem Zonenmodell (Paper „Aufträge · Liste“, AuftragListShell.js)
+
+   Z3 Tabs „Aufträge | Contracts“ wie die Workflow-Tabs der Produktion (40 px, Balken auf der Linie).
+   Z4 Werkzeugleiste aus produktion-zonen.css: Suche, Liste | Kalender, Filter (gestrichelt);
+   rechts die Auswahl-Buttons der Liste bzw. Export im Kalender. Die Sekundär-Buttons rechts bleiben
+   sekundär, deshalb eine eigene rechte Spalte statt .kampagne-werkzeugleiste__rechts (dort Ghost).
+   Tabelle randlos, Inhalt der ersten und letzten Zelle auf 24 px (Regeln wie tabellen-seitenrand.css).
+   ========================================================================== */
+
+.auftrag-liste {
+  --auftrag-seitenrand: var(--space-lg);
+}
+
+/* --- Z3 --- */
+
+.auftrag-liste > .auftrag-tabs {
+  --tab-indicator-height: var(--border-sm);
+  --tab-indicator-offset: calc(-1 * var(--border-xs));
+  align-items: flex-end;
+  gap: var(--space-lg);
+  height: 40px;
+  padding: 0 var(--auftrag-seitenrand);
+  overflow-x: auto;
+  box-shadow: inset 0 calc(-1 * var(--border-xs)) 0 var(--border-primary);
+}
+
+.auftrag-liste > .auftrag-tabs .tab-button {
+  gap: var(--space-xxs);
+  padding: 0 0 var(--space-10);
+}
+
+.auftrag-liste > .auftrag-tabs .tab-button.active {
+  font-weight: 500;
+}
+
+.auftrag-liste > .auftrag-tabs .tab-count,
+.auftrag-liste > .auftrag-tabs .tab-button.active .tab-count {
+  min-width: 0;
+  height: auto;
+  margin-left: 0;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--gray-500);
+}
+
+/* --- Z4 --- */
+
+.auftrag-werkzeugleiste .kampagne-werkzeugleiste__links {
+  gap: var(--space-xs);
+}
+
+.auftrag-werkzeugleiste__rechts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  margin-left: auto;
+}
+
+.auftrag-werkzeugleiste [hidden] {
+  display: none;
+}
+
+.auftrag-werkzeugleiste__suche .search-input-container {
+  width: 220px;
+}
+
+.auftrag-auswahl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.auftrag-auswahl__zahl {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Filter-Toggle des FilterDropdown als SM-Button „Filter“ (.mdc-btn--dashed), die Chips stehen daneben */
+.auftrag-werkzeugleiste .filter-row {
+  flex-wrap: nowrap;
+}
+
+.auftrag-werkzeugleiste .filter-dropdown-toggle.mdc-btn--dashed {
+  gap: var(--space-xxs);
+  border: 1px dashed var(--gray-200);
+  background: var(--gray-50);
+  color: var(--gray-600);
+  font-weight: 400;
+}
+
+.auftrag-werkzeugleiste .filter-dropdown-toggle.mdc-btn--dashed:hover {
+  border-color: var(--gray-300);
+  background: var(--gray-100);
+  color: var(--gray-700);
+}
+
+.auftrag-werkzeugleiste .filter-dropdown-toggle.mdc-btn--dashed[aria-expanded="true"] {
+  border-style: solid;
+  border-color: var(--gray-300);
+  background: var(--gray-100);
+  color: var(--gray-900);
+}
+
+.auftrag-werkzeugleiste .filter-dropdown-toggle svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.auftrag-werkzeugleiste .filter-chip {
+  height: 28px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+}
+
+/* Export im Kalender: Ghost mit Chevron */
+.auftrag-werkzeugleiste .export-dropdown .mdc-btn {
+  gap: var(--space-6);
+}
+
+/* --- Tabelle: randlos, Inhalt auf dem Seitenrand --- */
+
+.auftrag-liste #auftrag-table-container .auftrag-table {
+  --auftrag-col-checkbox-width: 53px;
+}
+
+.auftrag-liste #auftrag-table-container .auftrag-table th.col-checkbox,
+.auftrag-liste #auftrag-table-container .auftrag-table td.col-checkbox {
+  padding-left: var(--auftrag-seitenrand);
+  padding-right: var(--space-sm);
+  text-align: left;
+}
+
+.auftrag-liste #auftrag-table-container .auftrag-table thead th:first-child:not(.col-checkbox),
+.auftrag-liste #auftrag-table-container .auftrag-table tbody tr:not(.auftrag-teilrechnung-row) > td:first-child:not(.col-checkbox) {
+  padding-left: var(--auftrag-seitenrand);
+}
+
+.auftrag-liste #auftrag-table-container .auftrag-table th:last-child,
+.auftrag-liste #auftrag-table-container .auftrag-table td:last-child {
+  padding-right: var(--auftrag-seitenrand);
+}
+
+.auftrag-liste .pagination-wrapper {
+  padding-left: var(--auftrag-seitenrand);
+  padding-right: var(--auftrag-seitenrand);
+}

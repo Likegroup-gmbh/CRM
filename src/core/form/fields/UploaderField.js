@@ -1,6 +1,7 @@
 import { compressImage } from '../../ImageCompressor.js';
 import { openImageLightbox } from '../../media/ImageLightbox.js';
 import { icon } from '../../../core/icons/IconSystem.js';
+import { installUploaderListe } from './uploaderListe.js';
 
 /**
  * Marker, den automatisch uebernommene Dateien am File-Objekt tragen (z. B. ein
@@ -9,6 +10,7 @@ import { icon } from '../../../core/icons/IconSystem.js';
 export const EXTRACT_SOURCE_MARKER = '__extractSource';
 
 const TRASH_ICON = icon('trash-alt');
+const UPLOAD_ICON = icon('arrow-up-tray');
 
 // Zeigt nach unten; die Aufwaerts-Variante entsteht per Drehung im CSS.
 // Ohne width/height, damit die Groesse aus var(--icon-xs) kommt.
@@ -79,9 +81,10 @@ export class UploaderField {
     const id = `uploader-input-${Math.random().toString(36).slice(2)}`;
     const drop = `
       <div class="uploader-drop" tabindex="0">
+        <span class="uploader-drop__icon" aria-hidden="true">${UPLOAD_ICON}</span>
         <div class="uploader-instructions">
-          <span>Per Drag & Drop hierher ziehen oder</span>
-          <button type="button" class="uploader-btn">Datei(en) auswählen</button>
+          <span class="uploader-drop__titel">${this.multiple ? 'Dateien' : 'Datei'} hierher ziehen</span>
+          <span class="uploader-drop__oder">oder <button type="button" class="uploader-btn">vom Computer auswählen</button></span>
         </div>
         <input type="file" id="${id}" ${this.multiple ? 'multiple' : ''} accept="${this.accept}" style="display:none" />
       </div>
@@ -109,6 +112,11 @@ export class UploaderField {
     
     drop.addEventListener('click', (e) => {
       if (e.target.closest('.uploader-remove')) return;
+      this.input.click();
+    });
+    drop.addEventListener('keydown', (e) => {
+      if (e.target !== drop || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
       this.input.click();
     });
     
@@ -235,84 +243,7 @@ export class UploaderField {
     this.onFilesChanged(this.files);
   }
 
-  // --- Render ---
-
-  renderList() {
-    if (!this.listEl) return;
-
-    this.releaseObjectUrls();
-    this.previewItems = [];
-
-    const keptExisting = this.existingFiles.filter(f => !this.deletedFileIds.includes(f.id));
-
-    if (!keptExisting.length && !this.files.length) {
-      this.listEl.innerHTML = this.variant === 'table'
-        ? ''
-        : '<div class="uploader-empty">Keine Dateien ausgewählt</div>';
-      return;
-    }
-
-    if (this.variant === 'table') {
-      this.renderTable(keptExisting);
-      return;
-    }
-
-    let html = '';
-
-    // Existing files (already uploaded)
-    keptExisting.forEach((f, idx) => {
-      const sizeStr = f.size != null ? this.formatSize(f.size) : '';
-      const linkHtml = f.url
-        ? `<a href="${f.url}" target="_blank" rel="noopener noreferrer" class="uploader-name uploader-name--link">${this.escapeHtml(f.name)}</a>`
-        : `<span class="uploader-name">${this.escapeHtml(f.name)}</span>`;
-      const badge = f.isTemporary
-        ? '<span class="uploader-badge uploader-badge--extracted">Von der Webseite</span>'
-        : '<span class="uploader-badge">Gespeichert</span>';
-      html += `
-        <div class="uploader-item uploader-item--existing">
-          ${this.renderThumb(this.existingPreviewUrl(f), f.name)}
-          <div class="uploader-meta">
-            ${linkHtml}
-            ${sizeStr ? `<span class="uploader-size">${sizeStr}</span>` : ''}
-            ${badge}
-            ${this.renderPrimary(`existing:${f.id}`)}
-          </div>
-          ${this.renderSort('existing', idx, keptExisting.length)}
-          <button type="button" class="uploader-remove" data-existing-id="${f.id}">Entfernen</button>
-        </div>
-      `;
-    });
-
-    // New files (pending upload)
-    this.files.forEach((f, idx) => {
-      const fromExtraction = Boolean(f[EXTRACT_SOURCE_MARKER]);
-      const badge = fromExtraction
-        ? '<span class="uploader-badge uploader-badge--extracted">Von der Webseite</span>'
-        : '<span class="uploader-badge uploader-badge--new">Neu</span>';
-      const hint = fromExtraction
-        ? '<span class="uploader-hint">Wird beim Anlegen gespeichert</span>'
-        : '';
-
-      html += `
-        <div class="uploader-item">
-          ${this.renderThumb(this.previewUrlFor(f), f.name)}
-          <div class="uploader-meta">
-            <span class="uploader-name">${this.escapeHtml(f.name)}</span>
-            <span class="uploader-size">${this.formatSize(f.size)}</span>
-            ${badge}
-            ${hint}
-            ${this.renderPrimary(`new:${idx}`)}
-          </div>
-          ${this.renderSort('new', idx, this.files.length)}
-          <button type="button" class="uploader-remove" data-index="${idx}">Entfernen</button>
-        </div>
-      `;
-    });
-
-    this.listEl.innerHTML = html;
-    this.bindRemove();
-    this.bindSortAndPrimary(keptExisting);
-  }
+  // --- Render (Listenansicht: uploaderListe.js) ---
 
   /**
    * Tabellenansicht im CRM-Look. Nutzt dieselben Buttons und Radios wie die
@@ -780,6 +711,9 @@ export class UploaderField {
     let size = bytes;
     let i = 0;
     while (size >= 1024 && i < units.length - 1) { size /= 1024; i++; }
-    return `${size.toFixed(1)} ${units[i]}`;
+    const zahl = size.toLocaleString('de-DE', { maximumFractionDigits: i >= 2 ? 1 : 0 });
+    return `${zahl} ${units[i]}`;
   }
 }
+
+installUploaderListe(UploaderField.prototype, { extractMarker: EXTRACT_SOURCE_MARKER });

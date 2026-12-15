@@ -3,7 +3,7 @@
 
 import { AuftragList } from './AuftragListCore.js';
 import { modularFilterSystem as filterSystem } from '../../core/filters/ModularFilterSystem.js';
-import { filterDropdown } from '../../core/filters/FilterDropdown.js';
+import { filterDropdown, ZONEN_FILTER_TOGGLE } from '../../core/filters/FilterDropdown.js';
 import { AuftragFilterLogic } from './filters/AuftragFilterLogic.js';
 import { sortRowsByPrefixedNumberDesc } from './logic/PrefixedNumberSort.js';
 import { FINAL_AUFTRAG_OR_FILTER } from '../../core/finalisiert.js';
@@ -259,7 +259,10 @@ AuftragList.prototype.loadAuftraegeWithPagination = async function(filters = {},
 
     // Teilrechnungen der sichtbaren Seite laden — Bezahlt-Zelle und die
     // aufklappbare Teilrechnungen-Spalte lesen und schreiben die Teilrechnung.
-    const teilrechnungenMap = await this.loadTeilrechnungenMap(pageIds);
+    const [teilrechnungenMap, abMap] = await Promise.all([
+      this.loadTeilrechnungenMap(pageIds),
+      mode === 'auftraege' && !this.isKunde ? this.loadAuftragsbestaetigungenMap(pageIds) : new Map()
+    ]);
 
     const formattedData = orderedData.map(auftrag => {
       const details = auftrag.auftrag_details;
@@ -270,6 +273,7 @@ AuftragList.prototype.loadAuftraegeWithPagination = async function(filters = {},
         has_auftragsdetails: Boolean(detailsId),
         auftragsdetails_id: detailsId || null,
         teilrechnungen: teilrechnungenMap.get(auftrag.id) || [],
+        auftragsbestaetigungen: abMap.get(auftrag.id) || [],
         created_by: auftrag.created_by || createdByFallbacks.get(auftrag.created_by_id) || null,
         unternehmen: auftrag.unternehmen ? {
           id: auftrag.unternehmen.id,
@@ -352,6 +356,7 @@ AuftragList.prototype.initializeFilterBar = async function() {
   const filterContainer = document.getElementById('filter-dropdown-container');
   if (filterContainer) {
     await filterDropdown.init('auftrag', filterContainer, {
+      ...ZONEN_FILTER_TOGGLE,
       onFilterApply: (filters) => this.onFiltersApplied(filters),
       onFilterReset: () => this.onFiltersReset()
     });

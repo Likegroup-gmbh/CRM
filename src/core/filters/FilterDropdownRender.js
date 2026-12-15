@@ -12,13 +12,14 @@ import { icon } from '../../core/icons/IconSystem.js';
 export function renderDropdown(ctx, entityType, config) {
   const activeFilterCount = ctx.getActiveFilterCount(entityType);
   const hasActiveFilters = activeFilterCount > 0;
+  const { toggleLabel = 'Filter hinzufügen', toggleClass = '' } = ctx.callbacks?.get(entityType) || {};
 
   return `
     <div class="filter-dropdown-container" data-entity-type="${entityType}">
       <div class="filter-row">
-        <button class="filter-dropdown-toggle" aria-expanded="false" aria-label="Filter hinzufügen">
+        <button type="button" class="filter-dropdown-toggle${toggleClass ? ` ${toggleClass}` : ''}" aria-expanded="false" aria-label="${toggleLabel}">
           ${iconRegistry.get('filter')}
-          <span>Filter hinzufügen</span>
+          <span>${toggleLabel}</span>
           ${hasActiveFilters ? `<span class="filter-count-badge">${activeFilterCount}</span>` : ''}
         </button>
 

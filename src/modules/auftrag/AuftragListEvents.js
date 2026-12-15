@@ -2,15 +2,10 @@
 // Event-Handling Methoden fuer AuftragList (Prototype-Mixin)
 
 import { AuftragList } from './AuftragListCore.js';
-import { SearchInput } from '../../core/components/SearchInput.js';
 import { CustomDatePicker } from '../../core/components/CustomDatePicker.js';
 
 AuftragList.prototype.bindEvents = function() {
-  if (this.currentView === 'list') {
-    SearchInput.bind('auftrag', (value) => this.handleSearch(value));
-  }
-
-  if (this.currentView === 'list') {
+  if (!this.isCalendarView()) {
     this.initDragToScroll();
   } else if (this._dragToScrollCleanup) {
     this._dragToScrollCleanup();
@@ -111,41 +106,6 @@ AuftragList.prototype.bindGlobalDelegatedEvents = function() {
         window.navigateTo(`/contracts/${contractRow.dataset.id}`);
         return;
       }
-    }
-
-    if (e.target.id === 'btn-view-list' || e.target.closest('#btn-view-list')) {
-      e.preventDefault();
-      if (this.activeTab === 'contracts') return;
-      if (this.currentView === 'list') return;
-
-      if (this.cashFlowCalendar) {
-        this.cashFlowCalendar.destroy();
-        this.cashFlowCalendar = null;
-      }
-
-      this.currentView = 'list';
-      this.renderAuftraegeContent();
-      SearchInput.bind('auftrag', (value) => this.handleSearch(value));
-      this.initDragToScroll();
-      this.loadAuftraegeData();
-
-      document.getElementById('btn-view-list')?.classList.add('active');
-      document.getElementById('btn-view-calendar')?.classList.remove('active');
-      return;
-    }
-
-    if (e.target.id === 'btn-view-calendar' || e.target.closest('#btn-view-calendar')) {
-      e.preventDefault();
-      if (this.activeTab === 'contracts') return;
-      if (this.currentView === 'calendar') return;
-
-      this.currentView = 'calendar';
-      this.renderAuftraegeContent();
-      this.initCashFlowCalendar();
-
-      document.getElementById('btn-view-list')?.classList.remove('active');
-      document.getElementById('btn-view-calendar')?.classList.add('active');
-      return;
     }
 
     if (e.target.id === 'btn-auftrag-new' || e.target.id === 'btn-auftrag-new-filter') {
@@ -302,6 +262,7 @@ AuftragList.prototype.bindGlobalDelegatedEvents = function() {
   document.addEventListener('change', this._globalChangeHandler);
   document.addEventListener('focusin', this._globalFocusInHandler);
   this.bindTeilrechnungEvents();
+  this.bindAuftragsbestaetigungEvents();
   this._inlineDatePickerCleanup = CustomDatePicker.bind(document);
   window.addEventListener('entityUpdated', this._entityUpdatedHandler);
 };
@@ -320,18 +281,18 @@ AuftragList.prototype.updateSelection = function() {
 
   if (selectedCountElement) {
     selectedCountElement.textContent = `${selectedCount} ausgewählt`;
-    selectedCountElement.style.display = selectedCount > 0 ? 'inline' : 'none';
+    selectedCountElement.style.display = selectedCount > 0 ? '' : 'none';
   }
 
   if (selectBtn) {
-    selectBtn.style.display = selectedCount > 0 ? 'none' : 'inline-block';
+    selectBtn.style.display = selectedCount > 0 ? 'none' : '';
   }
 
   if (deselectBtn) {
-    deselectBtn.style.display = selectedCount > 0 ? 'inline-block' : 'none';
+    deselectBtn.style.display = selectedCount > 0 ? '' : 'none';
   }
 
   if (deleteBtn) {
-    deleteBtn.style.display = selectedCount > 0 ? 'inline-block' : 'none';
+    deleteBtn.style.display = selectedCount > 0 ? '' : 'none';
   }
 };

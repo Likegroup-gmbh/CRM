@@ -41,8 +41,9 @@ export function verknuepfungChipLabel(kinds, anzahl, label) {
  * @param {object}   [opts]
  * @param {string[]} [opts.kinds] Kind je Pill, bestimmt Icon und Plural
  * @param {string}   [opts.label] Eigenes Nomen statt des Plurals ("2 Linien")
+ * @param {string}   [opts.aktionHtml] Aktion unter einem Trenner am Listenende, zählt nicht mit
  */
-export function renderVerknuepfungDropdown(pillsHtml, { kinds = [], label } = {}) {
+export function renderVerknuepfungDropdown(pillsHtml, { kinds = [], label, aktionHtml = '' } = {}) {
   const pills = (pillsHtml || []).filter(Boolean);
   if (!pills.length) return '-';
   ensureVerknuepfungDropdowns();
@@ -51,13 +52,14 @@ export function renderVerknuepfungDropdown(pillsHtml, { kinds = [], label } = {}
     ? entityIcon(einzig[0], { className: 'verknuepfung-pill__icon' })
     : icon('link', { className: 'verknuepfung-pill__icon' });
   const text = verknuepfungChipLabel(kinds, pills.length, label);
+  const aktion = aktionHtml ? `<div class="verknuepfung-popover__trenner" role="separator"></div>${aktionHtml}` : '';
   // table-link: die Zeilen-Handler der Listen lassen Klicks auf .table-link aus.
   return '<div class="verknuepfung-dropdown">'
     + '<button type="button" class="table-link verknuepfung-pill verknuepfung-chip" aria-haspopup="true" aria-expanded="false">'
     + `${chipIcon}<span class="verknuepfung-pill__label">${escapeHtml(text)}</span>`
     + icon('chevron-down', { className: 'verknuepfung-chip__chevron' })
     + '</button>'
-    + `<div class="verknuepfung-menu" hidden>${pills.join('')}</div>`
+    + `<div class="verknuepfung-menu" hidden>${pills.join('')}${aktion}</div>`
     + '</div>';
 }
 

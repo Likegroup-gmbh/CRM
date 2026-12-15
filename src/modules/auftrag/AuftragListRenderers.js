@@ -48,7 +48,7 @@ AuftragList.prototype.getListColumnCount = function(mode) {
     return (this.isAdmin ? 1 : 0) + 19;
   }
   if (this.isKunde) return 11;
-  return (this.isAdmin ? 1 : 0) + 14;
+  return (this.isAdmin ? 1 : 0) + 15;
 };
 
 AuftragList.prototype.renderAuftragsdetailsLink = function(auftrag) {
@@ -109,6 +109,7 @@ AuftragList.prototype._renderAuftraegeListHead = function() {
     <th class="col-marke">Marke</th>
     ${!this.isKunde ? '<th class="col-details">Details</th>' : ''}
     <th class="col-angebotsnr">Angebotsnummer</th>
+    ${!this.isKunde ? '<th class="col-auftragsbestaetigungen">Auftragsbestätigungen</th>' : ''}
     <th class="col-zahlungsziel">Zahlungsziel</th>
     <th class="col-leistungszeitraum">Leistungszeitraum</th>
     <th class="col-teilrechnungen">Teilrechnungen</th>
@@ -241,6 +242,7 @@ AuftragList.prototype._renderAuftraegeRow = function(auftrag) {
     <td class="col-marke">${this.formatMarkeTag(auftrag.marke)}</td>
     ${!this.isKunde ? `<td class="col-details">${detailsLink}</td>` : ''}
     <td class="col-angebotsnr">${window.validatorSystem.sanitizeHtml(auftrag.angebotsnummer || '-')}</td>
+    ${!this.isKunde ? `<td class="col-auftragsbestaetigungen">${this.renderAuftragsbestaetigungenZelle(auftrag)}</td>` : ''}
     <td class="col-zahlungsziel">${this.formatZahlungsziel(auftrag.zahlungsziel_tage)}</td>
     <td class="col-leistungszeitraum">${this.formatLeistungszeitraum(auftrag.start, auftrag.ende)}</td>
     <td class="col-teilrechnungen">${this.renderTeilrechnungenZelle(auftrag)}</td>
