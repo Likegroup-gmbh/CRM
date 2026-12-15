@@ -184,6 +184,15 @@ export function allocateCreatorBudgets(slots, auftragCreatorBudget) {
   );
 }
 
+// Eine einzelne Kampagne ist der ganze Auftrags-Topf: ihr Volumen ist immer das Netto.
+// Mehrere Kampagnen aus dem frueheren Split behalten ihr Volumen.
+export function einzelKampagneFolgtAuftrag(slots, netto) {
+  const list = slots || [];
+  const wert = parseCurrencyInput(netto);
+  if (list.length !== 1 || wert == null) return list;
+  return [{ ...list[0], volumen: roundMoney(wert) }];
+}
+
 export function seedSlotBlocksFromDetails(formData) {
   const slots = Array.isArray(formData?.kampagnen) ? formData.kampagnen : [];
   if (slots.some(slot => (slot?.campaign_blocks || []).length > 0)) return slots;

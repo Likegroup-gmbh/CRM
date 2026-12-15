@@ -15,6 +15,7 @@ import {
 } from '../logic/CampaignBudgetFields.js';
 import {
   allocateCreatorBudgets,
+  einzelKampagneFolgtAuftrag,
   flattenCampaignBlocks,
   kampagneDisplayName,
   normalizeKampagnenSlots
@@ -666,7 +667,10 @@ export class ProjektErstellenPersistence {
       // 3) Kampagnen updaten/anlegen
       const existingKampagnen = existingRaw?.kampagnen
         || (existingRaw?.kampagne ? [existingRaw.kampagne] : []);
-      const slots = this._resolveKampagnenSlots(formData, { kampagneId, existingKampagnen });
+      const slots = einzelKampagneFolgtAuftrag(
+        this._resolveKampagnenSlots(formData, { kampagneId, existingKampagnen }),
+        formData.auftrag?.nettobetrag
+      );
       const includePrefixColumns = slots.length === 1;
       const auftragCreatorBudget = this.calculateCreatorBudget(formData);
       const creatorBudgets = auftragCreatorBudget == null
