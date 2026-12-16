@@ -1,12 +1,13 @@
-// Filterspalte: Sortierung oben, Filter in aufklappbaren Gruppen, Chips über der Liste.
+// Filterspalte: Sortierung oben, Filter in aufklappbaren Gruppen. Aktive Filter stehen als
+// Tags im Filter-Button (filterTags.js).
 // Genutzt von der Creator-Datenbank und den Tabellen in der Produktion.
 // Ein Aufrufer liefert Filter, Gruppen, Sortierungen und reagiert auf onApply/onSort.
 
 import { renderFilterControl } from '../filters/FilterDropdownRender.js';
-import { formatFilterValue } from '../filters/FilterDropdownFormatApply.js';
 import { bindFilterSelects, renderFilterSelect } from '../filters/FilterSelect.js';
 import { icon } from '../icons/IconSystem.js';
 import { isActive, paintFilterValues, readFiltersFromColumn } from './filterColumnValues.js';
+import { bindFilterTags, renderFilterTrigger } from './filterTags.js';
 
 export const NARROW_QUERY = '(max-width: 768px)';
 const APPLY_DELAY_MS = 250;
@@ -124,45 +125,17 @@ export function renderColumnBody(filters, groups, values = {}, { sorts = [], sor
   `;
 }
 
-const CHIP_NAMES = 2;
-
-/** Mehrfachauswahl als „A, B +N“ (Paper), alle anderen Werte unverändert. Der volle Text steht im Tooltip. */
-async function chipDisplay(filter, value, full) {
-  if (filter.type === 'multiSelect' && Array.isArray(value) && value.length > CHIP_NAMES) {
-    return `${await formatFilterValue(filter, value.slice(0, CHIP_NAMES))} +${value.length - CHIP_NAMES}`;
-  }
-  return full;
-}
-
-export async function renderChipsHtml(filters, values) {
-  const chips = [];
-  for (const [id, value] of Object.entries(values || {})) {
-    const filter = filters.find((entry) => entry.id === id);
-    if (!filter || !isActive(value)) continue;
-    const full = await formatFilterValue(filter, value);
-    const display = await chipDisplay(filter, value, full);
-    chips.push(`
-      <span class="filter-chip" data-filter-id="${esc(id)}">
-        <span class="filter-chip-label" title="${esc(filter.label)}: ${esc(full)}">${esc(filter.label)}: ${esc(display)}</span>
-        <button type="button" class="filter-chip-remove filter-column-chip-remove" data-filter-id="${esc(id)}" aria-label="Filter entfernen">×</button>
-      </span>
-    `);
-  }
-  if (chips.length) {
-    chips.push('<button type="button" class="mdc-btn mdc-btn--secondary filter-column-reset">Zurücksetzen</button>');
-  }
-  return chips.join('');
-}
-
-/** Filter-Button (Paper „Filter & Sortierung“): gestrichelt, mit gesetzten Filtern durchgezogen und mit Zähler. */
+/**
+ * Filter-Button (Paper „Filter & Sortierung“): gestrichelt, mit gesetzten Filtern durchgezogen.
+ * Aktive Filter stehen als Tags im Button, ab drei mit „+N“ und Liste (filterTags.js).
+ */
 export function renderFilterToggle({ key, collapsed, label = 'Filter' }) {
-  return `
-    <button type="button" class="mdc-btn mdc-btn--sm mdc-btn--dashed filter-column-toggle" id="${esc(key)}-filter-toggle" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="${esc(key)}-filter-column">
+  return renderFilterTrigger(key, `
+    <button type="button" class="mdc-btn mdc-btn--sm mdc-btn--dashed filter-column-toggle filter-trigger__toggle" id="${esc(key)}-filter-toggle" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="${esc(key)}-filter-column">
       ${icon('filter-horizontal')}
-      <span>${esc(label)}</span>
+      <span class="filter-trigger__label">${esc(label)}</span>
       <span class="filter-count-badge" data-filter-total hidden></span>
-    </button>
-  `;
+    </button>`);
 }
 
 /** Sortierung | Filter nebeneinander, Trenner dazwischen. Ohne sortHtml nur der Filter-Button. */
@@ -205,37 +178,32 @@ export function paintCounts(root, sections, values, toggleBadge) {
 }
 
 /**
- * Verdrahtet eine gerenderte Spalte. Liefert renderChips() und setCollapsed().
+ * Verdrahtet eine gerenderte Spalte. Liefert renderChips() (Zähler und Tags) und setCollapsed().
  * @param {object} o
  * @param {Element} o.layout          Container mit Klasse is-column-collapsed
  * @param {Element} o.column          die <aside>
- * @param {Element} [o.toggle]        Button zum Auf- und Zuklappen
- * @param {Element|Function} [o.chipsHost]  Ziel der Chips (oder Getter)
+ * @param {Element} [o.toggle]        Button zum Auf- und Zuklappen, in der Hülle aus renderFilterTrigger
+ * @param {string[]} [o.tagOrder]     Reihenfolge der Tags im Filter-Button, über Neuzeichnen geteilt
  * @param {Function} o.getValues      aktuelle Werte
  * @param {Function} o.onApply        (values) => void
  * @param {Function} [o.onSort]       (sortId) => void
  * @param {Function} [o.onReset]      () => void, Standard: alles leeren
  */
 export function bindFilterColumn({
-  layout, column, toggle = null, chipsHost = null, filters, sections,
+  layout, column, toggle = null, tagOrder = [], filters, sections,
   sortName = 'filter-column-sort', storageKey = '', defaultCollapsed = false, settle = null,
   getValues, onApply, onSort = null, onReset = null,
   isDestroyed = () => false, debounceMs = APPLY_DELAY_MS, signal
 }) {
   let timer = null;
-  let chipReq = 0;
+  let tags = null;
   const toggleBadge = () => toggle?.querySelector('[data-filter-total]') || null;
-  const chipsEl = () => (typeof chipsHost === 'function' ? chipsHost() : chipsHost);
+  const trigger = toggle?.closest('.filter-trigger') || null;
 
   const renderChips = async () => {
     const values = { ...getValues() };
     paintCounts(column, sections, values, toggleBadge());
-    const host = chipsEl();
-    if (!host) return;
-    const req = ++chipReq;
-    const html = await renderChipsHtml(filters, values);
-    if (req !== chipReq) return;
-    host.innerHTML = html;
+    await tags?.render(values);
   };
 
   const setCollapsed = (collapsed, { persist = true } = {}) => {
@@ -271,6 +239,14 @@ export function bindFilterColumn({
     apply({});
   };
 
+  const removeOne = (id) => {
+    const current = { ...getValues() };
+    delete current[id];
+    const next = settle ? settle(current) : current;
+    paintFilterValues(column, filters, next);
+    apply(next);
+  };
+
   bindFilterSelects(column, { signal });
 
   column.addEventListener('input', (event) => {
@@ -301,21 +277,25 @@ export function bindFilterColumn({
     if (event.target.closest('.filter-column-reset')) {
       event.preventDefault();
       reset();
-      return;
-    }
-    const remove = event.target.closest('.filter-column-chip-remove');
-    if (remove) {
-      event.preventDefault();
-      const current = { ...getValues() };
-      delete current[remove.dataset.filterId];
-      const next = settle ? settle(current) : current;
-      paintFilterValues(column, filters, next);
-      apply(next);
     }
   };
   layout.addEventListener('click', onClick, { signal });
-  const host = chipsEl();
-  if (host && !layout.contains(host)) host.addEventListener('click', onClick, { signal });
+
+  // Tag oder Listeneintrag angeklickt: Spalte auf, Gruppe des Filters auf, Feld in den Blick
+  const openField = (id) => {
+    setCollapsed(false, { persist: !isNarrow() });
+    if (!id) return;
+    const field = column.querySelector(`[data-field="${String(id).replace(/["\\]/g, '\\$&')}"]`);
+    const group = field?.closest('details');
+    if (group) group.open = true;
+    field?.scrollIntoView?.({ block: 'nearest' });
+    field?.querySelector('button, input, select')?.focus({ preventScroll: true });
+  };
+  if (trigger) {
+    tags = bindFilterTags({
+      trigger, filters, order: tagOrder, onOpenField: openField, onRemove: removeOne, onReset: reset, signal
+    });
+  }
 
   try {
     const media = window.matchMedia(NARROW_QUERY);

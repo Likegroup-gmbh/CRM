@@ -240,8 +240,6 @@
   display: inline-block;
 }
 
-/* .filter-reset-all verwendet jetzt secondary-btn Styles */
-
 /* Responsive Filter Dropdown */
 
 @media (max-width: 768px) {
@@ -678,6 +676,11 @@
 
 .kampagne-list-page .filter-dropdown-toggle {
   display: none;
+}
+
+/* Ohne Toggle (Filter öffnet über das Plus-Menü) stehen nur die Tags im Rahmen */
+.kampagne-list-page .filter-trigger.has-tags {
+  padding-left: 3px;
 }
 
 /* --- Pill-Dropdown --- */

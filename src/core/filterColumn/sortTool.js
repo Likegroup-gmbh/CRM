@@ -52,7 +52,8 @@ export function renderSortToolGeruest() {
   return `<span class="filter-sort">${toggleHtml({ label: SORT_LABEL, active: false })}</span>`;
 }
 
-function place(toggle, panel) {
+/** Panel 4 px unter (oder über) dem Auslöser, innerhalb des Fensters. Auch für die Filter-Tags. */
+export function placePanel(toggle, panel) {
   const rect = toggle.getBoundingClientRect();
   panel.style.left = `${Math.max(EDGE, Math.min(rect.left, window.innerWidth - panel.offsetWidth - EDGE))}px`;
   const below = window.innerHeight - rect.bottom;
@@ -100,7 +101,7 @@ export function bindSortTool(wrap, { sorts, defaultSort, getSort, onSort, signal
     panel.hidden = false;
     panel.classList.add('is-open');
     toggle.setAttribute('aria-expanded', 'true');
-    place(toggle, panel);
+    placePanel(toggle, panel);
     (panel.querySelector('[aria-selected="true"]') || panel.querySelector('.filter-select__item'))?.focus();
   };
 
@@ -138,7 +139,7 @@ export function bindSortTool(wrap, { sorts, defaultSort, getSort, onSort, signal
   }, { signal, capture: true });
 
   window.addEventListener('scroll', (event) => {
-    if (isOpen() && !panel.contains(event.target)) place(toggle, panel);
+    if (isOpen() && !panel.contains(event.target)) placePanel(toggle, panel);
   }, { signal, capture: true });
   window.addEventListener('resize', () => close(), { signal });
   signal?.addEventListener('abort', () => close());

@@ -12,7 +12,7 @@ import { icon } from '../../core/icons/IconSystem.js';
 import { renderTableIdentity } from '../../core/format/tableIdentity.js';
 import { settleRezensionFilters } from './rezension.js';
 import { columnStartsCollapsed, mountCreatorFilterColumn } from './creatorFilterColumn.js';
-import { renderFilterColumnAside } from '../../core/filterColumn/filterColumnView.js';
+import { renderFilterColumnAside, renderFilterToggle } from '../../core/filterColumn/filterColumnView.js';
 
 /**
  * Rendert eine einzelne Creator-Zeile
@@ -94,11 +94,7 @@ CreatorList.prototype.renderShellContent = function() {
 
   const collapsed = this.usesFilterColumn() && columnStartsCollapsed();
   const filterSlot = this.usesFilterColumn()
-    ? `<button type="button" id="creator-filter-toggle" class="mdc-btn mdc-btn--secondary" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="creator-filter-column">
-        <span class="mdc-btn__icon">${icon('adjustments-horizontal')}</span>
-        <span class="mdc-btn__label">Sortieren und Filtern</span>
-        <span class="filter-count-badge" id="creator-filter-count" data-filter-total hidden></span>
-      </button>`
+    ? renderFilterToggle({ key: 'creator', collapsed, label: 'Sortieren und Filtern' })
     : '<div id="filter-dropdown-container"></div>';
 
   const filterColumn = this.usesFilterColumn();
@@ -135,11 +131,6 @@ CreatorList.prototype.renderShellContent = function() {
           ${rightActions}
         </div>
       </div>
-      ${filterColumn ? `
-        <div class="creator-toolbar-meta">
-          <div class="creator-column-chips" id="creator-column-chips"></div>
-        </div>
-      ` : ''}
     </div>
   `;
 

@@ -1709,10 +1709,6 @@ span.verknuepfung-pill--statisch:hover {
   overflow: hidden;
 }
 
-.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .filter-column-layout--table .filter-column-chips {
-  flex-shrink: 0;
-}
-
 .grid-table {
   border-collapse: collapse;
   font-size: var(--text-sm);
@@ -3255,10 +3251,6 @@ width: 18em;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-}
-
-.casting-body .filter-column-layout--table .filter-column-chips {
-  flex: 0 0 auto;
 }
 
 .casting-body .table-container,

@@ -10,38 +10,9 @@ export function getActiveFilterCount(ctx, entityType) {
   return instance ? instance.activeFilters.size : 0;
 }
 
-export function getEntityTypeForFilter(ctx, filterId) {
-  for (const [entityType, instance] of ctx.instances.entries()) {
-    if (instance.config.filters.some(f => f.id === filterId)) {
-      return entityType;
-    }
-  }
-  return null;
-}
-
 // ---------------------------------------------------------------------------
 // Formatierung
 // ---------------------------------------------------------------------------
-
-export function formatFilterValueSync(ctx, filterConfig, value) {
-  if (filterConfig.type === 'boolean') {
-    return value === true ? 'Ja' : value === false ? 'Nein' : '';
-  }
-
-  if (value === null || value === undefined || value === '') return '';
-
-  if (filterConfig.type === 'select') {
-    const option = filterConfig.options?.find(opt => (opt.value || opt.id) === value);
-    if (option) return option.label || option.name || value;
-  }
-
-  if (filterConfig.table && typeof value === 'string' && value.length > 10) {
-    ctx.loadFilterLabelAsync(filterConfig, value);
-    return value;
-  }
-
-  return String(value);
-}
 
 export async function formatFilterValue(filterConfig, value) {
   if (filterConfig.type === 'boolean') {
@@ -122,31 +93,6 @@ export async function formatFilterValue(filterConfig, value) {
   }
 }
 
-export async function loadFilterLabelAsync(ctx, filterConfig, value) {
-  if (!filterConfig.table || !filterConfig.displayField || !filterConfig.valueField) return;
-
-  try {
-    const { data, error } = await window.supabase
-      .from(filterConfig.table)
-      .select(`${filterConfig.valueField}, ${filterConfig.displayField}`)
-      .eq(filterConfig.valueField, value)
-      .single();
-
-    if (!error && data && data[filterConfig.displayField]) {
-      const label = data[filterConfig.displayField];
-      const entityType = ctx.getEntityTypeForFilter(filterConfig.id);
-      const instance = ctx.instances.get(entityType);
-      if (instance) {
-        if (!instance.labelCache) instance.labelCache = new Map();
-        instance.labelCache.set(`${filterConfig.id}:${value}`, label);
-        await ctx.updateUI(entityType);
-      }
-    }
-  } catch (err) {
-    console.error('Fehler beim Nachladen des Labels:', err);
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Filter anwenden / entfernen / zurücksetzen
 // ---------------------------------------------------------------------------
@@ -212,13 +158,6 @@ export async function applyFilterFromSubmenu(ctx, entityType, filterId, submenu)
 
   if (hasValidValue) {
     instance.activeFilters.set(filterId, filterValue);
-
-    if (filterConfig.type === 'select' && filterConfig.table &&
-        filterConfig.displayField && filterConfig.valueField) {
-      if (typeof filterValue === 'string' && filterValue.length > 10) {
-        ctx.loadFilterLabelAsync(filterConfig, filterValue);
-      }
-    }
   } else {
     instance.activeFilters.delete(filterId);
   }
@@ -258,10 +197,7 @@ export async function updateUI(ctx, entityType) {
   const instance = ctx.instances.get(entityType);
   if (!instance) return;
 
-  const activeFiltersContainer = document.getElementById(`active-filters-${entityType}`);
-  if (activeFiltersContainer) {
-    activeFiltersContainer.innerHTML = await ctx.renderActiveFiltersAsync(entityType);
-  }
+  await instance.tags?.render(getActiveFilters(ctx, entityType));
 
   const container = instance.containerElement.querySelector('.filter-dropdown-container');
   const toggle = container?.querySelector('.filter-dropdown-toggle');

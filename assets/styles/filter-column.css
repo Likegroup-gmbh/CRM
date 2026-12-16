@@ -186,17 +186,6 @@
   padding: var(--space-md);
 }
 
-.filter-column-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.filter-column-chips:empty {
-  display: none;
-}
-
 /* Tabellen in der Produktion: Spalte neben breiter Tabelle mit fixierten
    Spalten. Die Tabelle scrollt weiter horizontal in ihrem eigenen Container. */
 
@@ -211,10 +200,6 @@
   z-index: 6;
 }
 
-.filter-column-layout--table .filter-column-chips {
-  margin-bottom: var(--space-sm);
-}
-
 .filter-column-layout--table .filter-column-layout__main {
   overflow: visible;
 }
@@ -226,10 +211,6 @@
 }
 
 @media (max-width: 768px) {
-  .filter-column-layout:not(.is-column-collapsed) .filter-column-chips {
-    display: none;
-  }
-
   .filter-column-backdrop {
     display: block;
     position: fixed;
