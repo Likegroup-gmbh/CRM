@@ -1778,23 +1778,9 @@ h3.section-title,
   height: unset !important;
 }
 
-/* Nur X-Scrollbar anzeigen, Y verstecken */
+/* Nur X-Scrollbar anzeigen, Y verstecken; Griff und Farben aus base.css */
 #auftrag-table-container::-webkit-scrollbar {
-  height: 8px;
   width: 0;
-}
-
-#auftrag-table-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-#auftrag-table-container::-webkit-scrollbar-thumb {
-  background: var(--gray-300);
-  border-radius: 4px;
-}
-
-#auftrag-table-container::-webkit-scrollbar-thumb:hover {
-  background: var(--gray-400);
 }
 
 /* ============================================

@@ -202,20 +202,8 @@ body:has(.kampagne-detail-body[data-workflow="videos"]) {
   overflow-y: hidden;
 }
 
-/* Feste Leiste, sobald die Spalten nicht mehr ins Fenster passen.
-   scrollbar-width hier nicht setzen. Philip Mayer, ADR 0098. */
-.vb-cols::-webkit-scrollbar {
-  height: 10px;
-}
-
-.vb-cols::-webkit-scrollbar-thumb {
-  background: var(--gray-400);
-  border-radius: var(--radius-lg);
-}
-
-.vb-cols::-webkit-scrollbar-track {
-  background: transparent;
-}
+/* Feste Leiste, sobald die Spalten nicht mehr ins Fenster passen (tabellen-scrollleiste.css,
+   Optik aus base.css). scrollbar-width hier nicht setzen. Philip Mayer, ADR 0098. */
 
 .vb-col {
   display: flex;

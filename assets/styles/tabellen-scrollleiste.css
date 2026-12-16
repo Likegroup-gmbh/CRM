@@ -14,6 +14,10 @@
  * sobald scrollbar-width etwas anderes als auto ist, und fällt auf die
  * Mac-Leiste zurück, die erst beim Scrollen aufblinkt.
  *
+ * Optik (Griff, Farbe, Spur) kommt für alle Leisten der App aus base.css.
+ * Hier keinen eigenen Griff und keine Spur für die native Leiste, sonst sieht die
+ * Tabellenleiste wieder anders aus als Filter, Menüs und Seite.
+ *
  * Wenn die Leiste doch wieder weg soll, das nicht stillschweigend tun,
  * sondern bei Gelegenheit kurz gegenüber Philip Mayer begründen, warum.
  * docs/adr/0098-waagerechte-tabellenleiste-immer-sichtbar.md
@@ -78,76 +82,11 @@
 .main-wrapper:has(.list-container > .table-container > .data-table--vertraege)::-webkit-scrollbar {
   display: block;
   -webkit-appearance: none;
-  height: 12px;
-  width: 12px;
+  height: 8px;
+  width: 8px;
 }
 
-.table-container::-webkit-scrollbar-thumb,
-.data-table-container::-webkit-scrollbar-thumb,
-.grid-wrapper::-webkit-scrollbar-thumb,
-.grid-editor-content::-webkit-scrollbar-thumb,
-.kampagne-table-container::-webkit-scrollbar-thumb,
-.auftragsdetails-table-container::-webkit-scrollbar-thumb,
-.ansprechpartner-table-container::-webkit-scrollbar-thumb,
-.rechnung-table-container::-webkit-scrollbar-thumb,
-.auswertung-tabelle::-webkit-scrollbar-thumb,
-.betreuung-table-wrap::-webkit-scrollbar-thumb,
-.rohmaterial-table-wrap::-webkit-scrollbar-thumb,
-.projekt-erstellen-summary-campaign-table-wrap::-webkit-scrollbar-thumb,
-.skripte-editor-block-tabelle-wrap::-webkit-scrollbar-thumb,
-.stakeholder-scroll-x::-webkit-scrollbar-thumb,
-.dq-scroll-x::-webkit-scrollbar-thumb,
-.casting-detail-custom::-webkit-scrollbar-thumb,
-.vb-cols::-webkit-scrollbar-thumb,
-.cash-flow-table-container::-webkit-scrollbar-thumb,
-#masterlisten-inhalt::-webkit-scrollbar-thumb,
-#auftrag-table-container::-webkit-scrollbar-thumb,
-.table-container.drag-scroll-enabled::-webkit-scrollbar-thumb,
-.data-table-container.drag-scroll-enabled::-webkit-scrollbar-thumb,
-.kampagne-konzept-worksheet .table-container::-webkit-scrollbar-thumb,
-.main-wrapper.drag-scroll-enabled::-webkit-scrollbar-thumb,
-.main-wrapper:has(.creator-pool-table-container):not(:has(.kampagne-casting-worksheet, .casting-page))::-webkit-scrollbar-thumb,
-.main-wrapper:has(.list-container > .table-container > .data-table--vertraege)::-webkit-scrollbar-thumb,
-.tabellen-scrollleiste::-webkit-scrollbar-thumb,
-.floating-scrollbar-kampagne::-webkit-scrollbar-thumb {
-  background: var(--gray-500);
-  border-radius: var(--radius-lg);
-  min-width: 2.5rem;
-  min-height: 2.5rem;
-}
-
-.table-container::-webkit-scrollbar-track,
-.data-table-container::-webkit-scrollbar-track,
-.grid-wrapper::-webkit-scrollbar-track,
-.grid-editor-content::-webkit-scrollbar-track,
-.kampagne-table-container::-webkit-scrollbar-track,
-.auftragsdetails-table-container::-webkit-scrollbar-track,
-.ansprechpartner-table-container::-webkit-scrollbar-track,
-.rechnung-table-container::-webkit-scrollbar-track,
-.auswertung-tabelle::-webkit-scrollbar-track,
-.betreuung-table-wrap::-webkit-scrollbar-track,
-.rohmaterial-table-wrap::-webkit-scrollbar-track,
-.projekt-erstellen-summary-campaign-table-wrap::-webkit-scrollbar-track,
-.skripte-editor-block-tabelle-wrap::-webkit-scrollbar-track,
-.stakeholder-scroll-x::-webkit-scrollbar-track,
-.dq-scroll-x::-webkit-scrollbar-track,
-.casting-detail-custom::-webkit-scrollbar-track,
-.vb-cols::-webkit-scrollbar-track,
-.cash-flow-table-container::-webkit-scrollbar-track,
-#masterlisten-inhalt::-webkit-scrollbar-track,
-#auftrag-table-container::-webkit-scrollbar-track,
-.table-container.drag-scroll-enabled::-webkit-scrollbar-track,
-.data-table-container.drag-scroll-enabled::-webkit-scrollbar-track,
-.kampagne-konzept-worksheet .table-container::-webkit-scrollbar-track,
-.main-wrapper.drag-scroll-enabled::-webkit-scrollbar-track,
-.main-wrapper:has(.creator-pool-table-container):not(:has(.kampagne-casting-worksheet, .casting-page))::-webkit-scrollbar-track,
-.main-wrapper:has(.list-container > .table-container > .data-table--vertraege)::-webkit-scrollbar-track,
-.tabellen-scrollleiste::-webkit-scrollbar-track,
-.floating-scrollbar-kampagne::-webkit-scrollbar-track {
-  background: var(--gray-200);
-}
-
-/* Firefox: scrollbar-color macht die Leiste klassisch und dauerhaft sichtbar.
+/* Firefox: scrollbar-color macht die Leiste dauerhaft sichtbar, Farben wie base.css.
    Chrome versteht diesen Block nicht und behält ::-webkit-scrollbar. */
 @supports (-moz-appearance: none) {
   .table-container,
@@ -177,24 +116,25 @@
   .main-wrapper.drag-scroll-enabled,
   .main-wrapper:has(.creator-pool-table-container):not(:has(.kampagne-casting-worksheet, .casting-page)),
   .main-wrapper:has(.list-container > .table-container > .data-table--vertraege),
-  .tabellen-scrollleiste,
-  .floating-scrollbar-kampagne {
+  .floating-scrollbar-kampagne,
+  .floating-scrollbar-kanban {
     scrollbar-width: thin;
-    scrollbar-color: var(--gray-500) var(--gray-200);
+    scrollbar-color: var(--gray-300) transparent;
   }
 }
 
 /* Eigener Griff. Die Systemleiste auf dem Mac bleibt unsichtbar, bis man
    schon scrollt, auch wenn ::-webkit-scrollbar gesetzt ist. Der Griff ist
-   ein normales Element und damit immer sichtbar. Philip Mayer, ADR 0098. */
+   ein normales Element und damit immer sichtbar. Philip Mayer, ADR 0098.
+   Optik wie die Leiste aus base.css: 4 px Griff, keine Spur. Die Leiste bleibt
+   14 px hoch (leisteBottom in tabellenScrollleiste.js), damit man sie trifft. */
 .tabellen-scrollleiste {
   position: fixed;
   z-index: 45;
   box-sizing: border-box;
   height: 14px;
   overflow: hidden;
-  background: var(--gray-200);
-  border-top: 1px solid var(--gray-300);
+  background: transparent;
   visibility: hidden;
   pointer-events: none;
   cursor: pointer;
@@ -207,16 +147,24 @@
 
 .tabellen-scrollleiste__griff {
   position: absolute;
-  top: 2px;
+  top: 5px;
   left: 0;
-  height: 10px;
+  height: 4px;
   min-width: 2.5rem;
-  background: var(--gray-500);
-  border-radius: var(--radius-lg);
-  cursor: grab;
+  background: var(--gray-300);
+  border-radius: 4px;
+  cursor: default;
+  transition: background-color 120ms ease;
 }
 
+/* Breitere Trefferfläche als der sichtbare Griff */
+.tabellen-scrollleiste__griff::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+
+.tabellen-scrollleiste__griff:hover,
 .tabellen-scrollleiste__griff:active {
-  cursor: grabbing;
-  background: var(--gray-700, #404040);
+  background: var(--gray-400);
 }

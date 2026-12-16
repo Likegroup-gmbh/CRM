@@ -373,20 +373,6 @@
   margin-bottom: 2px;
 }
 
-.actions-dropdown-portal.is-scrollable {
-  scrollbar-width: thin;
-  scrollbar-color: var(--gray-400) transparent;
-}
-
-.actions-dropdown-portal.is-scrollable::-webkit-scrollbar {
-  width: 8px;
-}
-
-.actions-dropdown-portal.is-scrollable::-webkit-scrollbar-thumb {
-  background: var(--gray-400);
-  border-radius: 8px;
-}
-
 .actions-dropdown-portal .action-submenu:hover > .submenu { opacity: 1; visibility: visible; transform: translateY(0); }
 
 .submenu-item {
