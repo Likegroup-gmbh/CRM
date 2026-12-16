@@ -2698,6 +2698,28 @@ tr.is-flow-fokus > td {
   text-align: center;
 }
 
+/* Produktions-Tab: vereinbarte Leistung und Stückzahlen aus dem Vertrag */
+.data-table.data-table--vertraege th.col-leistung,
+.data-table.data-table--vertraege td.col-leistung {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.data-table.data-table--vertraege th.col-zahl,
+.data-table.data-table--vertraege td.col-zahl {
+  width: 1%;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* EK (nur intern): Beträge rechtsbündig */
+.data-table.data-table--vertraege th.col-betrag,
+.data-table.data-table--vertraege td.col-betrag {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
 .data-table.data-table--vertraege th.col-signed,
 .data-table.data-table--vertraege td.col-signed {
   width: 7.2em;

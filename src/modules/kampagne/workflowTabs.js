@@ -12,7 +12,7 @@ export const WORKFLOW_TABS = [
   { id: 'casting', label: 'Casting' },
   { id: 'konzepte', label: 'Konzepte' },
   { id: 'skripte', label: 'Skripte' },
-  { id: 'vertraege', label: 'Verträge' },
+  { id: 'vertraege', label: 'Verträge', intern: true },
   { id: 'kooperationen', label: 'Kooperationen' },
   { id: 'videos', label: 'Videos', gast: true },
   { id: 'auswertung', label: 'Auswertung' }
@@ -22,6 +22,9 @@ export const KOOPERATIONEN_TAB = 'kooperationen';
 
 export const DEFAULT_WORKFLOW_TAB = KOOPERATIONEN_TAB;
 
+// intern: nie für Kunden und Gäste, auch nicht mit freigeschalteter Seiten-Berechtigung.
 export function getVisibleWorkflowTabs() {
-  return WORKFLOW_TABS.filter(t => (!t.preise || window.canSeePricing?.() === true) && (canViewTab(t.id) || (t.gast && window.isGast?.() === true)));
+  return WORKFLOW_TABS.filter(t => (!t.preise || window.canSeePricing?.() === true)
+    && (!t.intern || window.isKunde?.() !== true)
+    && (canViewTab(t.id) || (t.gast && window.isGast?.() === true)));
 }

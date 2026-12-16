@@ -180,7 +180,8 @@ export function renderVertraegeView({ isAdmin, canBulkDelete }, activeTypeTab = 
   `;
 }
 
-export function renderVertraegeTableBody(vertraege, { canBulkDelete, canEdit, isAdmin, canDelete = canBulkDelete, canCreate = false }) {
+/** zusatzZellen(vertrag) liefert fertige <td>s, die direkt hinter der Creator-Spalte stehen. */
+export function renderVertraegeTableBody(vertraege, { canBulkDelete, canEdit, isAdmin, canDelete = canBulkDelete, canCreate = false, zusatzZellen = null }) {
   const formatDate = (date) => date ? new Date(date).toLocaleDateString('de-DE') : '-';
 
   return vertraege.map(vertrag => {
@@ -235,6 +236,7 @@ export function renderVertraegeTableBody(vertraege, { canBulkDelete, canEdit, is
             ? renderVerknuepfungPill({ kind: 'creator', labelHtml: creatorName, attrs: `data-table="creator" data-id="${creator.id}"` })
             : '-'}
         </td>
+        ${zusatzZellen ? zusatzZellen(vertrag) : ''}
         <td class="col-datei">${dateiHtml}</td>
         <td class="col-signed">${unterschriebenHtml}</td>
         <td class="col-erstellt-am">${formatDate(vertrag.created_at)}</td>
