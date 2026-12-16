@@ -3,8 +3,16 @@
 // wenn die native Leiste am unteren Rand von .grid-wrapper nicht zu sehen ist
 // (unter dem Bildschirmrand oder hinter den klebenden Offen/Abgeschlossen-Reitern),
 // und sitzt dann direkt über den Reitern.
+//
+// Es steht immer genau eine Leiste im Bild: Solange die schwebende sichtbar ist,
+// trägt .grid-wrapper die Klasse SCHWEBT_KLASSE und blendet die native aus (tabellen.css).
+// Ein veralteter Messwert zeigt dann höchstens die schwebende an der falschen Stelle,
+// nie zwei Leisten übereinander.
 
 const BAR_ID = 'floating-scrollbar-kampagne';
+const SCHWEBT_KLASSE = 'grid-wrapper--leiste-schwebt';
+/** Rundungsspielraum: Wrapper und Reiter liegen sonst um Bruchteile eines Pixels versetzt. */
+const TOLERANZ_PX = 1;
 
 function ensureBar() {
   let bar = document.getElementById(BAR_ID);
@@ -42,7 +50,10 @@ export function installFloatingScrollbar(proto) {
 
     const floatingScrollbar = ensureBar();
     const inner = floatingScrollbar.querySelector('.floating-scrollbar-inner');
-    const updateWidth = () => { inner.style.width = tableEl.scrollWidth + 'px'; };
+    // Scrollweite des Wrappers, nicht der Tabelle: Nur sie entspricht dem, was die native Leiste
+    // erreicht. Ragt Inhalt über die Tabelle hinaus, käme die schwebende sonst nicht ans Ende.
+    const scrollBreite = () => Math.max(gridWrapper.scrollWidth, tableEl.scrollWidth);
+    const updateWidth = () => { inner.style.width = scrollBreite() + 'px'; };
     const updatePosition = (unterkante) => {
       const rect = gridWrapper.getBoundingClientRect();
       floatingScrollbar.style.left = rect.left + 'px';
@@ -55,16 +66,14 @@ export function installFloatingScrollbar(proto) {
     const toggleVisibility = () => {
       const rect = gridWrapper.getBoundingClientRect();
       const unterkante = sichtbareUnterkante(gridWrapper);
-      const needsScroll = tableEl.scrollWidth > gridWrapper.clientWidth;
+      const needsScroll = scrollBreite() > gridWrapper.clientWidth;
       const tabelleImBild = rect.top < unterkante.kante && rect.bottom > 0;
-      const nativeLeisteVerdeckt = rect.bottom > unterkante.kante;
+      const nativeLeisteVerdeckt = rect.bottom - unterkante.kante > TOLERANZ_PX;
+      const schwebt = gridWrapper.isConnected && needsScroll && tabelleImBild && nativeLeisteVerdeckt;
 
-      if (gridWrapper.isConnected && needsScroll && tabelleImBild && nativeLeisteVerdeckt) {
-        updatePosition(unterkante);
-        floatingScrollbar.classList.add('visible');
-      } else {
-        floatingScrollbar.classList.remove('visible');
-      }
+      if (schwebt) updatePosition(unterkante);
+      floatingScrollbar.classList.toggle('visible', schwebt);
+      gridWrapper.classList.toggle(SCHWEBT_KLASSE, schwebt);
     };
 
     updateWidth();
@@ -74,6 +83,14 @@ export function installFloatingScrollbar(proto) {
     resizeObserver.observe(tableEl);
     resizeObserver.observe(gridWrapper);
     resizeObserver.observe(mainWrapper);
+    // Reiter und Pane ändern ihre Lage, ohne dass sich der Wrapper ändert (Zähler laden,
+    // Filter-Chips erscheinen). Ohne sie bliebe der Messwert von vorhin stehen.
+    const pane = gridWrapper.closest('.workflow-pane');
+    if (pane) resizeObserver.observe(pane);
+    const reiter = pane?.querySelector('.kampagne-filter-tabs');
+    if (reiter) resizeObserver.observe(reiter);
+    // Nach dem ersten Layout (Spaltenbreiten, Reiter-Zähler) noch einmal messen.
+    window.requestAnimationFrame?.(() => { if (!abortSignal.aborted) { updateWidth(); toggleVisibility(); } });
 
     let syncFromFloating = false;
     let syncFromTable = false;
@@ -100,6 +117,7 @@ export function installFloatingScrollbar(proto) {
 
     const cleanup = () => {
       floatingScrollbar.classList.remove('visible');
+      gridWrapper.classList.remove(SCHWEBT_KLASSE);
       resizeObserver.disconnect();
       controller.abort();
       if (this._scrollbarAbort === controller) this._scrollbarAbort = null;

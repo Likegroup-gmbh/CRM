@@ -43,8 +43,9 @@ export class StrategieCreatorDrawer {
     this.castingId = null;
   }
 
-  async open(itemOrId, { onSuccess } = {}) {
-    const item = typeof itemOrId === 'object' && itemOrId?.id
+  /** onPick: nur auswählen, nichts speichern (Schnellerfassung, das Konzept gibt es noch nicht). */
+  async open(itemOrId, { onSuccess, onPick } = {}) {
+    const item = typeof itemOrId === 'object' && (itemOrId?.id || onPick)
       ? itemOrId
       : this.detail?.items?.find(i => i.id === itemOrId);
     if (!item) {
@@ -56,6 +57,7 @@ export class StrategieCreatorDrawer {
 
     this.item = item;
     this.onSuccess = onSuccess || null;
+    this.onPick = onPick || null;
     this.selectedItemId = item.creator_auswahl_item_id || null;
     this.castingItems = [];
     this.castingId = null;
@@ -232,6 +234,12 @@ export class StrategieCreatorDrawer {
           return;
         }
         throw error;
+      }
+
+      if (this.onPick) {
+        this.onPick(this.castingItems.find(e => e.id === this.selectedItemId) || eintrag);
+        this.close();
+        return;
       }
 
       await strategieService.assignCastingItem(this.item.id, this.selectedItemId);

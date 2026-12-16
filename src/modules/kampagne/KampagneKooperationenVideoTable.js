@@ -185,8 +185,6 @@ export class KampagneKooperationenVideoTable {
     if (this.store) return this.store.getVersandForVideo(videoId);
     return this.dataLoader.getVersandForVideo(videoId);
   }
-  async loadColumnVisibilitySettings() { return this.dataLoader.loadColumnVisibilitySettings(); }
-
   async loadAssetsAndCommentsForVisible() {
     // Stills gehoeren zur gleichen Nachlade-Runde wie die Video-Assets: laeuft
     // parallel und ist selbst gegen Mehrfachladen abgesichert.

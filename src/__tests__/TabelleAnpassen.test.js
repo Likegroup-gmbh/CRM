@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { VideoTableColumnVisibilityDrawer } from '../modules/kampagne/VideoTableColumnVisibilityDrawer.js';
-import { StrategieDetailColumnVisibilityDrawer } from '../modules/strategie/StrategieDetailColumnVisibilityDrawer.js';
+import { erstelleKooperationSpaltenMenue } from '../modules/kampagne/kooperationSpaltenMenue.js';
+import { erstelleKonzeptSpaltenMenue } from '../modules/strategie/konzeptSpaltenMenue.js';
 import { StrategieDetail } from '../modules/strategie/StrategieDetail.js';
 import { renderProduktionHeaderActions } from '../modules/kampagne/kampagneHeaderActions.js';
 import { renderWerkzeugleiste } from '../modules/kampagne/kampagneWerkzeugleiste.js';
@@ -9,28 +9,13 @@ import {
   standardBeweglicheSpalten,
   uebernehmeEigeneReihenfolge
 } from '../modules/strategie/strategieSpaltenfolge.js';
-
-function zieh(griff, quelle, ziel) {
-  griff.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-  const dataTransfer = {
-    effectAllowed: '',
-    dropEffect: '',
-    setData() {},
-    setDragImage() {}
-  };
-  const feuer = (type, target) => {
-    const event = new Event(type, { bubbles: true, cancelable: true });
-    event.dataTransfer = dataTransfer;
-    target.dispatchEvent(event);
-  };
-  feuer('dragstart', quelle);
-  feuer('dragover', ziel);
-  feuer('dragend', quelle);
-}
+import { installiereSichtbarkeitsDb } from './spaltenSichtbarkeitTestKit.js';
+import { ausloeser, checkbox, schalte, stubAnimationFrame, warte, zeile, zeilenIds, zeilenLabels, zieh } from './spaltenMenueTestKit.js';
 
 beforeEach(() => {
   document.body.innerHTML = '';
-  vi.stubGlobal('requestAnimationFrame', (cb) => cb());
+  stubAnimationFrame(vi);
+  window.toastSystem = { show: vi.fn() };
 });
 
 describe('Konzept – Spaltenfolge', () => {
@@ -60,97 +45,87 @@ describe('Konzept – Spaltenfolge', () => {
   });
 });
 
-describe('Drawer Konzept „Tabelle anpassen“', () => {
-  it('heißt Tabelle anpassen und lässt die Reihenfolge ziehen', async () => {
-    const onColumnOrderChange = vi.fn();
-    const drawer = new StrategieDetailColumnVisibilityDrawer(
-      [],
-      vi.fn(),
-      [{ className: 'custom:abc', label: 'Notiz' }],
-      null,
-      null,
-      onColumnOrderChange
-    );
-    drawer.open();
+describe('Spalten-Menü Konzept', () => {
+  function konzept({ hidden = [], columnOrder = null } = {}) {
+    return {
+      hiddenColumns: hidden,
+      columnOrder,
+      customColumns: { getOrderedColumns: () => [{ id: 'abc', name: 'Notiz' }] },
+      columnContext: () => null,
+      saveColumnVisibility: vi.fn(),
+      saveColumnOrder: vi.fn(async function (order) { this.columnOrder = order; }),
+      rerenderItemsTable: vi.fn()
+    };
+  }
 
-    expect(document.querySelector('.drawer-title').textContent).toBe('Tabelle anpassen');
-    const list = document.getElementById('strategie-tabelle-anpassen-spalten');
-    const ids = [...list.querySelectorAll('.sourcing-spalten-item')].map(row => row.dataset.column);
+  it('stellt Creator fest oben, lässt den Rest ziehen und führt Bild als ausblendbare Spalte', async () => {
+    const detail = konzept();
+    erstelleKonzeptSpaltenMenue(detail).oeffne(ausloeser());
+
+    const ids = zeilenIds();
+    expect(ids[0]).toBe('col-creator');
+    expect(zeile('col-creator').querySelector('[data-spalte-griff]')).toBeNull();
     expect(ids).toContain('custom:abc');
-    expect(ids).not.toContain('col-image');
-    expect(list.querySelectorAll('.sourcing-spalten-griff').length).toBe(ids.length);
+    expect(ids).toContain('col-bild');
+    expect(ids).not.toContain('col-auswahl');
+    expect(zeile('custom:abc').querySelector('[data-spalte-bearbeiten]')).toBeNull();
 
-    const status = list.querySelector('[data-column="col-status"]');
-    const prio = list.querySelector('[data-column="col-prio"]');
-    zieh(status.querySelector('.sourcing-spalten-griff'), status, prio);
-    await Promise.resolve();
-
-    const danach = [...list.querySelectorAll('.sourcing-spalten-item')].map(row => row.dataset.column);
-    expect(danach.indexOf('col-status')).toBeLessThan(danach.indexOf('col-prio'));
-    expect(onColumnOrderChange).toHaveBeenCalledTimes(1);
-    const gemeldet = onColumnOrderChange.mock.calls[0][0];
+    zieh(zeile('col-status'), zeile('col-prio'));
+    await warte();
+    const gemeldet = detail.saveColumnOrder.mock.calls[0][0];
+    expect(gemeldet).not.toContain('col-creator');
     expect(gemeldet.indexOf('col-status')).toBeLessThan(gemeldet.indexOf('col-prio'));
+    expect(detail.rerenderItemsTable).toHaveBeenCalledTimes(1);
   });
 
-  it('schaltet eine feste Spalte über denselben Toggle', () => {
-    const onSave = vi.fn();
-    const drawer = new StrategieDetailColumnVisibilityDrawer([], onSave, [], null, null, vi.fn());
-    drawer.open();
+  it('schaltet feste Spalten über ihren fixed:-Schlüssel', () => {
+    const detail = konzept();
+    erstelleKonzeptSpaltenMenue(detail).oeffne(ausloeser());
+    schalte('col-prio', false);
+    expect(detail.saveColumnVisibility).toHaveBeenCalledWith({ entfernen: ['fixed:prio', 'show:fixed:prio'], hinzufuegen: ['fixed:prio'] });
+    schalte('custom:abc', false);
+    expect(detail.saveColumnVisibility).toHaveBeenLastCalledWith({ entfernen: ['custom:abc', 'show:custom:abc'], hinzufuegen: ['custom:abc'] });
+  });
 
-    const toggle = document.querySelector('.column-visibility-toggle[data-column="col-prio"]');
-    toggle.checked = false;
-    toggle.dispatchEvent(new Event('change'));
-
-    expect(onSave).toHaveBeenCalledWith(['fixed:prio']);
+  it('liest die Sichtbarkeit fester Spalten aus fixed:-Einträgen', () => {
+    erstelleKonzeptSpaltenMenue(konzept({ hidden: ['fixed:produkt', 'show:fixed:status', 'custom:abc'] })).oeffne(ausloeser());
+    expect(checkbox('col-produkt').checked).toBe(false);
+    expect(checkbox('custom:abc').checked).toBe(false);
+    expect(checkbox('col-status').checked).toBe(true);
+    expect(checkbox('col-prio').checked).toBe(false);
   });
 });
 
-describe('Drawer Kooperation „Tabelle anpassen“', () => {
-  it('heißt Tabelle anpassen und speichert die gezogene Reihenfolge', async () => {
-    window.supabase = {
-      from() {
-        return {
-          select() { return this; },
-          update() { return this; },
-          eq() { return Promise.resolve({ error: null }); },
-          single() { return Promise.resolve({ data: { video_table_hidden_columns: [] }, error: null }); }
-        };
-      }
-    };
-    const store = {
-      columnOrder: null,
-      customColumns: [],
-      setColumnOrder(order) { this.columnOrder = order; }
-    };
-    const onTableRefresh = vi.fn();
-    const drawer = new VideoTableColumnVisibilityDrawer('kampagne-a', store, { onTableRefresh });
-    drawer.open();
+describe('Spalten-Menü Kooperation', () => {
+  it('speichert die gezogene Reihenfolge in kampagne.column_order', async () => {
+    const db = installiereSichtbarkeitsDb({ 'kampagne:kampagne-a': [] });
+    const store = { columnOrder: null, customColumns: [], setColumnOrder(order) { this.columnOrder = order; } };
+    const refilter = vi.fn();
+    const detail = { kampagneId: 'kampagne-a', store, kampagneData: { video_table_hidden_columns: [] }, kooperationenVideoTable: { refilter } };
+    erstelleKooperationSpaltenMenue(detail).oeffne(ausloeser());
+    await warte();
 
-    expect(document.querySelector('.drawer-title').textContent).toBe('Tabelle anpassen');
-    const list = document.getElementById('video-tabelle-anpassen-spalten');
-    const vertrag = list.querySelector('[data-column="col-vertrag"]');
-    const status = list.querySelector('[data-column="col-status"]');
-    zieh(vertrag.querySelector('.sourcing-spalten-griff'), vertrag, status);
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(store.columnOrder.slice(0, 5)).toEqual(['col-nr', 'col-creator', 'col-koop-name', 'col-vertrag', 'col-status']);
+    zieh(zeile('col-vertrag'), zeile('col-status'));
+    await warte();
+    expect(store.columnOrder.slice(0, 5)).toEqual(['col-nr', 'col-creator', 'col-vertrag', 'col-status', 'col-produkt']);
     expect(store.columnOrder.at(-1)).toBe('col-actions');
-    expect(onTableRefresh).toHaveBeenCalledTimes(1);
+    expect(db.updates.at(-1)).toMatchObject({ tabelle: 'kampagne', id: 'kampagne-a' });
+    expect(refilter).toHaveBeenCalledTimes(1);
   });
 
   it('listet alle Spalten', () => {
+    installiereSichtbarkeitsDb({ 'kampagne:kampagne-a': [] });
     const store = { columnOrder: null, customColumns: [], setColumnOrder() {} };
-    new VideoTableColumnVisibilityDrawer('kampagne-a', store).open();
+    erstelleKooperationSpaltenMenue({ kampagneId: 'kampagne-a', store, kampagneData: {} }).oeffne(ausloeser());
 
-    const labels = [...document.querySelectorAll('#video-tabelle-anpassen-spalten .sourcing-spalten-name')]
-      .map(el => el.textContent.trim());
-    const erwartet = ['Tags', 'Thema', 'Idee/Konzept', 'Link Skript / Briefing', 'Skript', 'Stills', 'Freigabe',
+    const labels = zeilenLabels();
+    const erwartet = ['Tags', 'Thema', 'Konzept', 'Link Skript / Briefing', 'Skript', 'Stills', 'Finale Content-Freigabe',
       'Content', 'Caption', 'Finale Version', 'LG Feedback 1', 'Kunde Feedback 1', 'LG Feedback 3', 'Kunde Feedback 3',
-      'Erstellt', 'Video-Nr', 'Live Link', 'Views', 'Likes', 'Kommentare'];
+      'Erstellt', 'Video-Nr', 'Live-Link', 'Views', 'Likes', 'Kommentare'];
     for (const label of erwartet) expect(labels, label).toContain(label);
     expect(labels).not.toContain('Videos');
     expect(labels.filter(label => label.startsWith('CJ'))).toEqual([]);
+    expect(document.querySelector('[data-spalte-hinzufuegen]')).not.toBeNull();
   });
 });
 

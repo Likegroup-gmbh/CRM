@@ -3,6 +3,7 @@
 // Feste Spalten + Custom Columns, Reihenfolge, Visibility.
 
 import { VIDEO_FEEDBACK_FIELDS } from '../../../core/VideoFeedbackBuckets.js';
+import { istSichtbar, setzeSichtbar, showKey } from '../../../core/table/spaltenSichtbarkeit.js';
 
 // Feste Spalten in Default-Reihenfolge.
 // `id` = CSS-Klasse (col-*), `dataCol` = Resize-Handle-Referenz
@@ -60,9 +61,9 @@ const DEFAULT_COLUMNS = [
 
 const BUILTIN_MAP = new Map(DEFAULT_COLUMNS.map(c => [c.id, c]));
 
-// Ohne Eintrag ausgeblendet. Sichtbar nur mit `show:${id}` in hidden_columns,
-// damit eine leere Liste sie nicht wieder aufblendet.
-const DEFAULT_HIDDEN_COLUMNS = new Set([
+// Standard für Spalten ohne Eintrag in video_table_hidden_columns (ADR 0098).
+// Bestehende Spalten nie umstellen, nur neue ergänzen: SpaltenStandardsEingefroren.test.js.
+export const DEFAULT_HIDDEN_COLUMNS = new Set([
   'col-koop-name', 'col-tags', 'col-nutzungsrechte', 'col-start-datum', 'col-video-nr',
   'col-video-script-deadline', 'col-video-typ', 'col-thema', 'col-organic-paid',
   'col-lieferadresse', 'col-telefon', 'col-paket-tracking', 'col-drehort', 'col-link-skript',
@@ -82,24 +83,15 @@ const KUNDE_HIDDEN_COLUMNS = new Set(['col-vertrag', 'col-nutzungsrechte', 'col-
 const PREISRECHT_COLUMNS = new Set(['col-ek-video']);
 
 export function showColumnKey(colId) {
-  return `show:${colId}`;
+  return showKey(colId);
 }
 
 export function isColumnPreferredVisible(colId, hiddenColumns) {
-  const list = hiddenColumns || [];
-  if (DEFAULT_HIDDEN_COLUMNS.has(colId)) return list.includes(showColumnKey(colId));
-  return !list.includes(colId);
+  return istSichtbar(hiddenColumns, colId, !DEFAULT_HIDDEN_COLUMNS.has(colId));
 }
 
 export function setColumnPreferredVisible(hiddenColumns, colId, visible) {
-  const showKey = showColumnKey(colId);
-  const list = (hiddenColumns || []).filter(id => id !== colId && id !== showKey);
-  if (DEFAULT_HIDDEN_COLUMNS.has(colId)) {
-    list.push(visible ? showKey : colId);
-    return list;
-  }
-  if (!visible) list.push(colId);
-  return list;
+  return setzeSichtbar(hiddenColumns, colId, visible);
 }
 
 const CUSTOM_COL_PREFIX = 'custom:';

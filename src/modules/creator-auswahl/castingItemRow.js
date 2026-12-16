@@ -19,6 +19,7 @@ import {
   herkunftZeile
 } from './castingItemZellen.js';
 import { renderFreigabeZelle } from './castingFreigabeZelle.js';
+import { renderAngebotInternZelle } from './castingAngebotZelle.js';
 import { FORMATZEILEN_AKTIV, renderBereichZellen } from './castingFormatBereich.js';
 
 export function renderItemRow(ctx, item, index) {
@@ -80,10 +81,16 @@ export function renderItemRow(ctx, item, index) {
         ` : `<div class="cell-text-readonly">${escapeHtml(item.notiz || '-')}</div>`}
       </td>
       ${customAt('cp-col-notiz')}
+      ${renderAngebotInternZelle(ctx, item, { hide, canWrite })}
+      ${customAt('cp-col-angebot-intern')}
       <td class="cp-col-kunden-feedback" style="${hide('cp-col-kunden-feedback')}">
         ${renderKundenFeedbackCell(ctx, item)}
       </td>
       ${customAt('cp-col-kunden-feedback')}
+      <td class="cp-col-status" style="${hide('cp-col-status')}">
+        ${renderSourcingStatusCell(ctx, item, { mitAnfrageIndikator: !FORMATZEILEN_AKTIV })}
+      </td>
+      ${customAt('cp-col-status')}
       <td class="cell-textarea cp-col-feedback" style="${hide('cp-col-feedback')}">
         <textarea
           class="strategie-textarea auto-resize-textarea ${(ctx.isKunde && !ctx.gastReadonly) ? '' : 'readonly-textarea'}"
@@ -98,10 +105,6 @@ export function renderItemRow(ctx, item, index) {
           </div>` : ''}
       </td>
       ${customAt('cp-col-feedback')}
-      <td class="cp-col-status" style="${hide('cp-col-status')}">
-        ${renderSourcingStatusCell(ctx, item, { mitAnfrageIndikator: !FORMATZEILEN_AKTIV })}
-      </td>
-      ${customAt('cp-col-status')}
       <td class="cell-textarea cp-col-location" style="${hide('cp-col-location')}">
         ${canWrite ? `
           <textarea class="strategie-textarea" data-field="wohnort" data-item-id="${item.id}" placeholder="Location...">${item.wohnort || ''}</textarea>

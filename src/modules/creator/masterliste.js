@@ -7,6 +7,7 @@ import { bareInstagramHandle, parseSocialLink } from '../../core/format/socialLi
 import { normalizeHandle } from './creatorProfil.js';
 import { eindeutigerCreator } from '../creator-auswahl/castingCreatorVerknuepfung.js';
 import { profilFuerFilter } from './masterlisteFilterModul.js';
+import { istSichtbar } from '../../core/table/spaltenSichtbarkeit.js';
 export const MASTERLISTE_SPALTEN = [
   { key: 'ml-col-drag', label: 'Reihenfolge', fixed: true },
   { key: 'ml-col-name', label: 'Name', fixed: true },
@@ -24,6 +25,9 @@ export const MASTERLISTE_SPALTEN = [
   { key: 'ml-col-actions', label: 'Aktionen', fixed: true }
 ];
 
+// defaultHidden gilt nur ohne Eintrag in hidden_columns. Bei bestehenden Spalten nicht
+// ändern, sonst kippt die Ansicht aller Listen, die nie umgeschaltet wurden
+// (SpaltenStandardsEingefroren.test.js).
 export const DEFAULT_HIDDEN = MASTERLISTE_SPALTEN.filter(col => col.defaultHidden).map(col => col.key);
 
 export const ANCHOR_COLUMNS = MASTERLISTE_SPALTEN.filter(col => !col.fixed).map(col => col.key);
@@ -37,16 +41,21 @@ export function canManageMasterliste() {
   return typeof window.isAdmin === 'function' && window.isAdmin();
 }
 
+/** Gespeicherte Liste mit "key" (aus) und "show:key" (an). Die Standards stehen nicht drin. */
 export function resolveHidden(stored) {
-  if (stored == null) return [...DEFAULT_HIDDEN];
-  return Array.isArray(stored) ? stored.filter(key => typeof key === 'string') : [...DEFAULT_HIDDEN];
+  return Array.isArray(stored) ? stored.filter(key => typeof key === 'string') : [];
+}
+
+export function spalteSichtbar(hidden, key) {
+  const col = MASTERLISTE_SPALTEN.find(c => c.key === key);
+  return istSichtbar(hidden, key, !col?.defaultHidden);
 }
 
 export function visibleColumns(hidden, { canManage = false } = {}) {
   return MASTERLISTE_SPALTEN.filter(col => {
     if (col.key === 'ml-col-drag' || col.key === 'ml-col-actions') return canManage;
     if (col.fixed) return true;
-    return !hidden.includes(col.key);
+    return spalteSichtbar(hidden, col.key);
   });
 }
 

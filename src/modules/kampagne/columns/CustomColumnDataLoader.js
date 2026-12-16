@@ -4,6 +4,17 @@
 
 import { ablageEntityLoeschen } from '../../../core/ablage/ablageApi.js';
 
+export function meldeEigeneSpaltenFehler() {
+  window.toastSystem?.show('Eigene Spalten konnten nicht geladen werden', 'error');
+}
+
+/** Nach einem Ladefehler ist die Reihenfolge im Speicher nicht die gespeicherte: nicht überschreiben. */
+export function reihenfolgeSpeicherbar(store) {
+  if (!store?.spaltenStandUnsicher) return true;
+  window.toastSystem?.show('Spalten sind nicht vollständig geladen. Bitte die Seite neu laden.', 'warning');
+  return false;
+}
+
 export class CustomColumnDataLoader {
 
   /**
@@ -23,10 +34,9 @@ export class CustomColumnDataLoader {
         .order('position', { ascending: true })
     ]);
 
-    if (colResult.error) {
-      console.error('❌ Custom Columns laden fehlgeschlagen:', colResult.error);
-      return [];
-    }
+    // Werfen statt [] liefern: sonst verschwinden alle eigenen Spalten ohne Hinweis
+    if (colResult.error) throw colResult.error;
+    if (optResult.error) throw optResult.error;
 
     const columns = colResult.data || [];
     const allOptions = optResult.data || [];
@@ -73,7 +83,8 @@ export class CustomColumnDataLoader {
   }
 
   /**
-   * Laedt die column_order von der Kampagne.
+   * Laedt die column_order von der Kampagne. Wirft bei Fehler: null hieße
+   * "Standardfolge", und das nächste Speichern würde die echte Folge überschreiben.
    */
   static async loadColumnOrder(kampagneId) {
     const { data, error } = await window.supabase
@@ -82,10 +93,7 @@ export class CustomColumnDataLoader {
       .eq('id', kampagneId)
       .single();
 
-    if (error) {
-      console.warn('⚠️ Column Order laden fehlgeschlagen:', error);
-      return null;
-    }
+    if (error) throw error;
     return data?.column_order || null;
   }
 

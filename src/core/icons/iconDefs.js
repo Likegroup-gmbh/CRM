@@ -6,6 +6,7 @@ import { EDITOR_ICON_DEFS } from './editorIcons.js';
 import { IDEE_ICON_DEFS } from './ideeIcons.js';
 import { SCHLOSS_ICON_DEFS } from './schlossIcons.js';
 import { SEITEN_AKTION_ICON_DEFS } from './seitenAktionIcons.js';
+import { SPALTEN_MENUE_ICON_DEFS } from './spaltenMenueIcons.js';
 
 export const ICON_DEFS = {
   // Wiederverwendbares Editor-Set (eigene Datei, projektuebergreifend kopierbar)
@@ -13,6 +14,7 @@ export const ICON_DEFS = {
   ...IDEE_ICON_DEFS,
   ...SCHLOSS_ICON_DEFS,
   ...SEITEN_AKTION_ICON_DEFS,
+  ...SPALTEN_MENUE_ICON_DEFS,
 
   // --- Dashboard / Navigation ---
   search: {

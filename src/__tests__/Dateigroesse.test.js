@@ -24,6 +24,7 @@ const ORDNER = [
   'src/core/uploadJobs',
   'src/modules/navigation',
   'src/modules/kampagne/upload',
+  'src/core/table',
   'src/modules/rechnungen-tab',
 ];
 

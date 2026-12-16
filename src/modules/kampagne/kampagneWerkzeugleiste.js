@@ -39,7 +39,7 @@ function renderKooperationenView({ searchQuery, kooperationFilter }) {
         ${icon('bookmark')}
       </button>
     </div>
-    ${canTableLayout ? renderSeitenButton({ id: 'btn-column-visibility', icon: 'spalten', label: 'Spalten', title: 'Spaltenreihenfolge und Sichtbarkeit' }) : ''}`);
+    ${canTableLayout ? renderSeitenButton({ id: 'btn-column-visibility', icon: 'spalten', label: 'Spalten', title: 'Spaltenreihenfolge und Sichtbarkeit', attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } }) : ''}`);
 }
 
 function renderKooperationenAktionen(kooperationen = []) {

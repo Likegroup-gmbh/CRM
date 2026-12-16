@@ -2,9 +2,8 @@
 // Spalten daraus folgen. Reine Funktionen ohne DOM-Zugriff, damit die Matrix
 // testbar bleibt.
 //
-// Genutzt vom Anlege-Formular (SourcingFormConfig) und vom Drawer
-// "Tabelle anpassen" (SourcingTabelleAnpassenDrawer) - beide ziehen Optionen
-// und Preset aus dieser Datei, damit sie nicht auseinanderlaufen.
+// Genutzt vom Anlege-Formular (SourcingFormConfig) - Optionen und Preset
+// kommen aus dieser Datei, damit sie nicht auseinanderlaufen.
 //
 //   liste_typ   'ugc' | 'influencer' | 'mix' (mix nur noch Bestand)
 //   plattformen 'instagram' | 'tiktok' | 'instagram,tiktok'
@@ -125,6 +124,6 @@ export function berechneHiddenColumns(auswahl = {}) {
  */
 export function wendePresetAn(hiddenColumns = [], auswahl = {}) {
   const gesteuert = new Set(PRESET_SPALTEN);
-  const unberuehrt = (hiddenColumns || []).filter(col => !gesteuert.has(col));
+  const unberuehrt = (hiddenColumns || []).filter(col => !gesteuert.has(String(col).replace(/^show:/, '')));
   return [...unberuehrt, ...berechneHiddenColumns(auswahl)];
 }

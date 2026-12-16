@@ -1,5 +1,5 @@
 // strategieToolbarActions.js
-// Konzept-Toolbar, geteilt in Ansicht (Filter, Spalten, Kategorien, Casting), Aktionen (Vorschlag | Hinzufügen),
+// Konzept-Toolbar, geteilt in Ansicht (Filter, Spalten, Kategorien, Casting), Aktionen (Vorschlag | Konzept anlegen),
 // Teilen und ⋯-Menü. Eingebettet im Produktionsflow stehen Ansicht und Aktionen in der Werkzeugleiste
 // über der Tabelle, Teilen und das Menü oben rechts in der Topbar. Dort sind Spalten, Kategorien,
 // Casting verknüpfen und Teilen Buttons, auf der eigenen Seite stehen sie im ⋯.
@@ -20,7 +20,7 @@ export function renderKonzeptViewTools(detail) {
   if (!imFlow(detail) || !detail.canEdit) return filter;
   const verknuepft = !!detail.strategie?.creator_auswahl_id;
   return `${filter}
-          ${renderSeitenButton({ id: 'btn-strategie-detail-column-visibility', icon: 'spalten', label: 'Spalten', title: SPALTEN_TITLE })}
+          ${renderSeitenButton({ id: 'btn-strategie-detail-column-visibility', icon: 'spalten', label: 'Spalten', title: SPALTEN_TITLE, attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } })}
           ${renderSeitenButton({ id: 'btn-manage-kategorien', icon: 'kategorien', label: 'Kategorien', title: 'Kategorien verwalten' })}
           ${renderSeitenButton({
     id: 'btn-strategie-casting-link',
@@ -34,7 +34,7 @@ export function renderKonzeptViewTools(detail) {
 export function renderKonzeptActions(detail) {
   if (!detail.canEdit && !detail.canCreate) return '';
   const primary = detail.canEdit
-    ? renderSeitenButton({ id: 'btn-open-add-drawer', icon: 'hinzufuegen', label: 'Hinzufügen', variant: 'main' })
+    ? renderSeitenButton({ id: 'btn-open-add-drawer', icon: 'hinzufuegen', label: 'Konzept anlegen', variant: 'main' })
     : '';
   return `
           <div id="videoidee-vorschlag-block"></div>

@@ -55,7 +55,7 @@ export class CreatorAuswahlDetail {
     this.activeTab = STANDARD_REITER;
     this.searchQuery = '';
     this.tableFilter = null;
-    this.tabelleAnpassenDrawer = null;
+    this.spaltenMenue = null;
     this.addDrawer = new CreatorAuswahlAddDrawer(this);
     this.vorschlagPanel = new CastingVorschlagPanel(this);
     this.selectedItems = new Set();
@@ -209,6 +209,8 @@ export class CreatorAuswahlDetail {
     if (this._tornDown) return;
     this._tornDown = true;
     this._unsubscribeRealtime();
+    this.spaltenMenue?.destroy();
+    this.spaltenMenue = null;
     this.tableFilter?.destroy();
     this._boundEventListeners.forEach(cleanup => cleanup());
     this._boundEventListeners.clear();

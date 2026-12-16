@@ -1,7 +1,11 @@
 // Masterliste-Detail: Reihenfolge per Ziehen und sichtbare Spalten.
 
-import { ANCHOR_COLUMNS, ANCHOR_LABELS, canManageMasterliste } from './masterliste.js';
-import { renderSpalteHinzufuegen, renderSpaltenName } from '../../core/customColumns/tabelleSpaltenPflege.js';
+import { ANCHOR_COLUMNS, ANCHOR_LABELS, canManageMasterliste, resolveHidden, spalteSichtbar } from './masterliste.js';
+import { SpaltenMenue } from '../../core/table/SpaltenMenue.js';
+import { menuAnker, offenesMenuPortal } from '../../core/actions/menuPortal.js';
+import { entitySpaltenPflege } from '../../core/customColumns/entitySpaltenPflege.js';
+import { sichtbarkeitsPatch } from '../../core/table/spaltenSichtbarkeit.js';
+import { ladeSichtbarkeit, toggleMitRollback } from '../../core/table/spaltenSichtbarkeitSpeichern.js';
 
 export function installMasterlisteSpalten(proto) {
   Object.assign(proto, {
@@ -98,104 +102,60 @@ export function installMasterlisteSpalten(proto) {
       }
     },
 
-    openColumnsDrawer() {
+    /** „Tabelle anpassen“ umschalten. Öffnet erst, wenn der frische Stand geladen ist. */
+    async zeigeSpaltenMenue(button) {
       if (!canManageMasterliste()) return;
-      this.closeDrawers(true);
-      const overlay = document.createElement('div');
-      overlay.className = 'drawer-overlay';
-      overlay.id = 'masterliste-columns-overlay';
-      const panel = document.createElement('div');
-      panel.className = 'drawer-panel';
-      panel.id = 'masterliste-columns-drawer';
-      panel.setAttribute('role', 'dialog');
-
-      const toggles = [
-        ...ANCHOR_COLUMNS.map(key => ({ key, label: ANCHOR_LABELS[key] })),
-        ...this.customColumns.getOrderedColumns().map(col => ({
-          key: `custom:${col.id}`,
-          label: col.name
-        }))
-      ];
-      const rows = toggles.map(item => `
-        <div class="sourcing-spalten-item">
-          <span aria-hidden="true"></span>
-          ${renderSpaltenName(item.label, item.key)}
-          <label class="toggle-switch">
-            <input type="checkbox" class="column-visibility-toggle" data-column="${item.key}" ${this.hidden.includes(item.key) ? '' : 'checked'}>
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-      `).join('');
-      panel.innerHTML = `
-        <div class="drawer-header">
-          <div>
-            <span class="drawer-title">Tabelle anpassen</span>
-            <p class="drawer-subtitle">Sichtbarkeit der Spalten, nur für diese Masterliste</p>
-          </div>
-          <div><button type="button" class="drawer-close-btn" aria-label="Schließen">&times;</button></div>
-        </div>
-        <div class="drawer-body">
-          <h4 class="drawer-section-title">Spalten</h4>
-          <div class="sourcing-spalten-kopf">
-            <span class="sourcing-spalten-kopf-griff" aria-hidden="true"></span>
-            <span>Spalte</span>
-            <span class="sourcing-spalten-kopf-sichtbar">Sichtbar</span>
-          </div>
-          <div class="sourcing-spalten-liste">${rows}</div>
-          ${renderSpalteHinzufuegen()}
-          <p class="drawer-info-text">„Name“ und „Aktionen“ bleiben fest und können nicht ausgeblendet werden.</p>
-          <div class="drawer-footer">
-            <button type="button" class="mdc-btn" data-action="close-masterliste-columns">Fertig</button>
-          </div>
-        </div>
-      `;
-      const close = () => this.closeDrawers();
-      overlay.addEventListener('click', close);
-      panel.querySelector('.drawer-close-btn').addEventListener('click', close);
-      panel.querySelector('[data-action="close-masterliste-columns"]').addEventListener('click', close);
-      const bindToggles = () => {
-        panel.querySelectorAll('.column-visibility-toggle').forEach(toggle => {
-          toggle.addEventListener('change', () => {
-            const shown = new Set([...panel.querySelectorAll('.column-visibility-toggle:checked')].map(input => input.dataset.column));
-            const keys = [
-              ...ANCHOR_COLUMNS,
-              ...this.customColumns.getOrderedColumns().map(col => `custom:${col.id}`)
-            ];
-            const hidden = keys.filter(key => !shown.has(key));
-            this.saveHidden(hidden, { close: false });
-          });
-        });
-      };
-      bindToggles();
-      const body = panel.querySelector('.drawer-body');
-      body.addEventListener('click', (event) => {
-        const add = event.target.closest('[data-action="spalte-hinzufuegen"]');
-        const edit = event.target.closest('[data-action="spalte-bearbeiten"]');
-        if ((!add && !edit) || !body.contains(event.target)) return;
-        event.preventDefault();
-        this.customColumns.mountEditor(body, {
-          columnId: edit ? edit.dataset.column : null,
-          onChange: () => this.renderTable(),
-          onBack: () => this.openColumnsDrawer()
-        });
-      });
-      document.body.appendChild(overlay);
-      document.body.appendChild(panel);
-      requestAnimationFrame(() => panel.classList.add('show'));
-    },
-
-    async saveHidden(hidden, { close = true } = {}) {
-      const { error } = await window.supabase
-        .from('creator_list')
-        .update({ hidden_columns: hidden })
-        .eq('id', this.listId);
-      if (error) {
-        window.toastSystem?.show('Spalten konnten nicht gespeichert werden.', 'error');
+      const anker = menuAnker(button);
+      if (this._spaltenMenue?.istOffen() && offenesMenuPortal(anker) === this._spaltenMenue.portal) {
+        this._spaltenMenue.schliesse();
         return;
       }
-      this.hidden = hidden;
-      this.list.hidden_columns = hidden;
-      if (close) this.closeDrawers();
+      if (!this._spaltenGeladen) {
+        if (this._spaltenLaedt) return;
+        this._spaltenLaedt = true;
+        try {
+          this.uebernehmeSpalten(await ladeSichtbarkeit('creator_list', this.listId));
+          this._spaltenGeladen = true;
+        } catch (error) {
+          console.error('Spalten der Masterliste konnten nicht geladen werden:', error);
+          window.toastSystem?.show('Spalten-Einstellungen konnten nicht geladen werden', 'error');
+          return;
+        } finally {
+          this._spaltenLaedt = false;
+        }
+        if (!anker.isConnected) return;
+      }
+      this.closeDrawers(true);
+      this._spaltenMenue = new SpaltenMenue({
+        spalten: () => [
+          ...ANCHOR_COLUMNS.map(key => ({ id: key, label: ANCHOR_LABELS[key] })),
+          ...this.customColumns.getOrderedColumns().map(col => ({ id: `custom:${col.id}`, label: col.name, eigeneId: col.id }))
+        ],
+        istSichtbar: (key) => spalteSichtbar(this.hidden, key),
+        onToggle: (key, sichtbar) => this.toggleSpalte(key, sichtbar),
+        pflege: this.customColumns?.dataLoader ? entitySpaltenPflege(this.customColumns) : null,
+        onSpaltenGeaendert: () => this.renderTable()
+      });
+      this._spaltenMenue.oeffne(anker);
+    },
+
+    /** Ein Schalter, ein Patch per RPC (ADR 0098). */
+    toggleSpalte(key, sichtbar) {
+      return toggleMitRollback({
+        lesen: () => this.hidden,
+        setzen: (liste) => this.uebernehmeSpalten(liste),
+        tabelle: 'creator_list',
+        id: this.listId,
+        patch: sichtbarkeitsPatch(key, sichtbar)
+      });
+    },
+
+    uebernehmeSpalten(liste) {
+      const neu = resolveHidden(liste);
+      if (neu.join('|') === (this.hidden || []).join('|')) return;
+      this.hidden = neu;
+      if (this.list) this.list.hidden_columns = neu;
+      this._spaltenMenue?.synchronisiere();
       this.renderTable();
     }
   });

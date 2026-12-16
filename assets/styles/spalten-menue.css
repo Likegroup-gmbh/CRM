@@ -1,0 +1,190 @@
+/* Spalten-Menü (src/core/table/SpaltenMenue.js) in der Hülle von ActionsDropdown
+   (.actions-dropdown-portal). Paper: „10 · Kooperationen · Eigene Spalte hinzufügen (Flow)“.
+   Liste 260 breit, Formular 320 breit. Nur die Liste scrollt, die Aktion darunter steht fest. */
+
+.spalten-menue-portal {
+  display: flex;
+  flex-direction: column;
+}
+
+.spalten-menue {
+  display: flex;
+  flex-direction: column;
+  width: min(260px, calc(100vw - 24px));
+  min-height: 0;
+  font-size: var(--text-sm);
+}
+
+.spalten-menue[data-ansicht="formular"] {
+  width: min(320px, calc(100vw - 24px));
+}
+
+/* ---- Liste ---- */
+
+.spalten-menue__kopf {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm) var(--space-xxs);
+  font-size: var(--text-xs);
+  color: var(--gray-500);
+}
+
+.spalten-menue__hinweis {
+  color: var(--gray-400);
+}
+
+.spalten-menue__scroll {
+  max-height: min(360px, 50vh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.spalten-menue__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Paper: Zeile 7/12, Abstand 10 zwischen Griff, Checkbox, Name und Stift */
+.spalten-menue__zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-lg);
+}
+
+.spalten-menue__zeile:hover {
+  background: var(--gray-50);
+}
+
+.spalten-menue__zeile.is-dragging {
+  opacity: 0.5;
+}
+
+.spalten-menue__griff {
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 12px;
+  height: 16px;
+  color: var(--gray-400);
+  cursor: grab;
+}
+
+.spalten-menue__griff.is-leer {
+  cursor: default;
+}
+
+.spalten-menue__griff svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.spalten-menue__bearbeiten svg,
+.spalten-menue__hinzufuegen svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.spalten-menue__wahl {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-10);
+  padding: 7px 0;
+  color: var(--gray-700);
+  cursor: pointer;
+}
+
+/* System-Checkbox (forms.css) in der Größe aus Paper; Selektor muss input[type="checkbox"] schlagen */
+.spalten-menue__wahl .spalten-menue__checkbox {
+  --checkbox-size: 14px;
+  margin: 0;
+}
+
+.spalten-menue__checkbox:disabled,
+.spalten-menue__wahl:has(.spalten-menue__checkbox:disabled) {
+  cursor: progress;
+}
+
+.spalten-menue__checkbox:disabled ~ .spalten-menue__name {
+  opacity: 0.5;
+}
+
+.spalten-menue__checkbox:not(:checked) ~ .spalten-menue__name {
+  color: var(--gray-500);
+}
+
+.spalten-menue__name {
+  color: var(--gray-700);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spalten-menue__bearbeiten {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  /* Paper zeichnet nur das 14-px-Icon: Trefferfläche 24, im Layout 14 */
+  margin: -5px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--gray-500);
+  cursor: pointer;
+}
+
+.spalten-menue__bearbeiten:hover,
+.spalten-menue__bearbeiten:focus-visible {
+  background: var(--gray-100);
+  color: var(--gray-900);
+}
+
+.spalten-menue__notiz {
+  margin: var(--space-xxs) var(--space-sm) 0;
+  font-size: var(--text-xs);
+  color: var(--gray-500);
+}
+
+.spalten-menue__trenner {
+  flex-shrink: 0;
+  height: 1px;
+  margin: var(--space-xxs) 0;
+  background: var(--border-primary);
+}
+
+.spalten-menue__hinzufuegen {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-10);
+  width: 100%;
+  padding: 9px var(--space-sm);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--gray-700);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spalten-menue__hinzufuegen svg {
+  color: var(--gray-600);
+}
+
+.spalten-menue__hinzufuegen:hover,
+.spalten-menue__hinzufuegen:focus-visible {
+  background: var(--gray-100);
+}

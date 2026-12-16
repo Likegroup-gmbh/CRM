@@ -117,6 +117,18 @@ CreatorDetail.prototype.renderListenContent = function() {
     `;
 };
 
+const renderKooperationLink = (k) => `
+  <a href="/kooperation/${k.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/kooperation/${k.id}')">
+    ${window.validatorSystem.sanitizeHtml(k.name || 'Kooperation')}
+  </a>`;
+
+const renderKampagnePill = (kampagne) => kampagne?.id ? renderVerknuepfungPill({
+  kind: 'kampagne',
+  labelHtml: window.validatorSystem.sanitizeHtml(KampagneUtils.getDisplayName(kampagne)),
+  href: `/kampagne/${kampagne.id}`,
+  attrs: `onclick="event.preventDefault(); window.navigateTo('/kampagne/${kampagne.id}')"`
+}) : '-';
+
 CreatorDetail.prototype.renderKooperationenContent = function() {
     if (this.kooperationen.length === 0) {
       return renderEmptyState({
@@ -128,17 +140,8 @@ CreatorDetail.prototype.renderKooperationenContent = function() {
 
     const rows = this.kooperationen.map(k => `
       <tr>
-        <td>
-          <a href="/kooperation/${k.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/kooperation/${k.id}')">
-            ${window.validatorSystem.sanitizeHtml(k.name || 'Kooperation')}
-          </a>
-        </td>
-        <td>${k.kampagne?.id ? renderVerknuepfungPill({
-          kind: 'kampagne',
-          labelHtml: window.validatorSystem.sanitizeHtml(KampagneUtils.getDisplayName(k.kampagne)),
-          href: `/kampagne/${k.kampagne.id}`,
-          attrs: `onclick="event.preventDefault(); window.navigateTo('/kampagne/${k.kampagne.id}')"`
-        }) : '-'}</td>
+        <td>${renderKooperationLink(k)}</td>
+        <td>${renderKampagnePill(k.kampagne)}</td>
         <td><span class="status-badge status-${(k.status || 'unknown').toLowerCase().replace(/\s+/g, '-')}">${k.status || '-'}</span></td>
         <td>${k.videoanzahl || 0}</td>
         <td>${k.einkaufspreis_gesamt ? this.formatCurrency(k.einkaufspreis_gesamt) : '-'}</td>
@@ -175,9 +178,15 @@ CreatorDetail.prototype.renderRechnungenContent = function() {
       });
     }
 
-    const rows = this.rechnungen.map(r => `
+    const koopNachId = new Map((this.kooperationen || []).map(k => [k.id, k]));
+
+    const rows = this.rechnungen.map(r => {
+      const koop = koopNachId.get(r.kooperation_id);
+      return `
       <tr>
         <td><a href="/rechnung/${r.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/rechnung/${r.id}')">${window.validatorSystem.sanitizeHtml(r.rechnung_nr || '—')}</a></td>
+        <td>${koop ? renderKooperationLink(koop) : '-'}</td>
+        <td>${renderKampagnePill(koop?.kampagne)}</td>
         <td>${r.status || '-'}</td>
         <td>${this.formatCurrency(r.nettobetrag)}</td>
         <td>${this.formatCurrency(r.bruttobetrag)}</td>
@@ -185,7 +194,8 @@ CreatorDetail.prototype.renderRechnungenContent = function() {
         <td>${this.formatDate(r.bezahlt_am)}</td>
         <td>${renderPdfLinks(r.rechnung_pdfs, r.pdf_url)}</td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
 
     return `
       ${renderSectionHeader({ title: 'Rechnungen' })}
@@ -194,6 +204,8 @@ CreatorDetail.prototype.renderRechnungenContent = function() {
           <thead>
             <tr>
               <th>Rechnungs-Nr</th>
+              <th>Kooperation</th>
+              <th>Kampagne</th>
               <th>Status</th>
               <th>Netto</th>
               <th>Brutto</th>

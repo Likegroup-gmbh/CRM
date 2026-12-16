@@ -24,6 +24,7 @@ function pillIcon(vorschlag, abgelehnt) {
  * @param {string} [p.zusatzKlasse]   weitere Klasse, im Casting `kategorie-header-row`
  * @param {string} [p.checkboxHtml]   Gruppen-Checkbox, schon escaped
  * @param {string} [p.leerHinweis]    Text neben einer leeren Pille
+ * @param {string} [p.rechtsHtml]     Inhalt am rechten Rand (Konzepte: Fortschritt), schon escaped
  */
 export function renderKategorieZeile({
   colCount,
@@ -34,7 +35,8 @@ export function renderKategorieZeile({
   groupKey = '',
   zusatzKlasse = '',
   checkboxHtml = '',
-  leerHinweis = 'Videos hierher ziehen'
+  leerHinweis = 'Videos hierher ziehen',
+  rechtsHtml = ''
 }) {
   const leer = !vorschlag && !abgelehnt && anzahl === 0;
   const zeilenKlassen = [
@@ -45,10 +47,11 @@ export function renderKategorieZeile({
     abgelehnt ? 'category-header-row--abgelehnt' : ''
   ].filter(Boolean).join(' ');
   const vorschlagAttr = vorschlag ? ' data-vorschlag-group="true"' : '';
+  const abgelehntAttr = abgelehnt ? ' data-abgelehnt-group="true"' : '';
   const groupAttr = groupKey ? ` data-group-key="${escapeAttr(groupKey)}"` : '';
 
   return `
-      <tr class="${zeilenKlassen}" data-kategorie="${escapeAttr(kategorie)}"${groupAttr}${vorschlagAttr}>
+      <tr class="${zeilenKlassen}" data-kategorie="${escapeAttr(kategorie)}"${groupAttr}${vorschlagAttr}${abgelehntAttr}>
         <td colspan="${colCount}" class="category-header-cell">
           <div class="category-trenner">
             <div class="category-etikett">
@@ -61,6 +64,7 @@ export function renderKategorieZeile({
               ${leer ? `<span class="category-empty-hint">${escapeAttr(leerHinweis)}</span>` : ''}
             </div>
             <span class="category-linie"></span>
+            ${rechtsHtml ? `<div class="category-rechts">${rechtsHtml}</div>` : ''}
           </div>
         </td>
       </tr>`;

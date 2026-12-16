@@ -35,8 +35,9 @@ export class StrategieProduktDrawer {
     this.produkte = [];
   }
 
-  async open(itemOrId, { onSuccess } = {}) {
-    const item = typeof itemOrId === 'object' && itemOrId?.id
+  /** onPick: nur auswählen, nichts speichern (Schnellerfassung, das Konzept gibt es noch nicht). */
+  async open(itemOrId, { onSuccess, onPick } = {}) {
+    const item = typeof itemOrId === 'object' && (itemOrId?.id || onPick)
       ? itemOrId
       : this.detail?.items?.find(i => i.id === itemOrId);
     if (!item) {
@@ -48,6 +49,7 @@ export class StrategieProduktDrawer {
 
     this.item = item;
     this.onSuccess = onSuccess || null;
+    this.onPick = onPick || null;
     this.selectedProduktId = item.produkt_id || null;
     this.produkte = [];
 
@@ -195,6 +197,13 @@ export class StrategieProduktDrawer {
 
   async handleConnect() {
     if (!this.selectedProduktId || !this.item) return;
+
+    if (this.onPick) {
+      const produkt = this.produkte.find(p => p.id === this.selectedProduktId) || { id: this.selectedProduktId };
+      this.onPick(produkt);
+      this.close();
+      return;
+    }
 
     const btn = document.getElementById('btn-produkt-connect');
     try {

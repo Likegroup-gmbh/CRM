@@ -238,8 +238,9 @@ span.verknuepfung-pill--statisch:hover {
 .kooperation-video-grid .col-idee-strategie { width: 26rem; min-width: 26rem; }
 .kooperation-video-grid .col-skript { width: 25rem; min-width: 25rem; }
 .kooperation-video-grid .col-drehort { width: 18ch; min-width: 18ch; }
-.kooperation-video-grid .col-link-skript,
-  .kooperation-video-grid .col-skript-freigegeben,
+/* Link Skript / Briefing: Platz fuer Host und Pfad plus Oeffnen-Button (videoTableLinkFeld.js) */
+.kooperation-video-grid .col-link-skript { width: 15rem; min-width: 15rem; }
+.kooperation-video-grid .col-skript-freigegeben,
   .kooperation-video-grid .col-link-content,
   .kooperation-video-grid .col-stills { width: 13ch; min-width: 13ch; }
 .kooperation-video-grid .col-freigabe { width: 16ch; min-width: 16ch; }
@@ -1680,8 +1681,19 @@ span.verknuepfung-pill--statisch:hover {
    (videoTableFloatingScrollbar.js) springt nur ein, wenn diese verdeckt ist. */
 .kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar {
   display: block;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
+}
+
+/* Springt die schwebende Leiste ein, geht die native weg: nie zwei Leisten übereinander.
+   scrollbar-width trifft beide Achsen, getrennt lässt sich die waagerechte nicht ausblenden.
+   Die senkrechte liegt in diesem Fall ohnehin zur Hälfte hinter den Reitern bzw. unter dem Rand. */
+.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper.grid-wrapper--leiste-schwebt {
+  scrollbar-width: none;
+}
+
+.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper.grid-wrapper--leiste-schwebt::-webkit-scrollbar {
+  display: none;
 }
 
 .kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar-thumb {
@@ -2050,18 +2062,18 @@ span.verknuepfung-pill--statisch:hover {
 .floating-scrollbar-kampagne {
   position: fixed;
   bottom: 14px;
-  height: 16px;
+  height: 10px;
   overflow-x: auto;
   overflow-y: hidden;
   background: var(--bg-primary);
   align-items: center;
-  
-  box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.05);
   z-index: 100;
   opacity: 0;
-  border: 1px solid var(--border-primary);
+  /* Nur eine Haarlinie nach oben, wie die Reiter darunter; kein Kasten und kein Schatten,
+     damit sie aussieht wie die native Leiste, die sie ersetzt. */
+  border-top: 1px solid var(--border-primary);
   pointer-events: none;
-  transition: opacity 0.3s ease, box-shadow 0.2s ease;
+  transition: opacity 0.3s ease;
   /* left und width setzt das JS; unsichtbar ohne Breite wäre die Leiste so breit wie die Tabelle */
   left: 0;
   max-width: 100vw;
@@ -2072,32 +2084,25 @@ span.verknuepfung-pill--statisch:hover {
   pointer-events: auto;
 }
 
-.floating-scrollbar-kampagne:hover {
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
-}
-
 .floating-scrollbar-inner {
   height: 1px;
   /* Breite wird dynamisch per JS gesetzt */
 }
 
-/* Scrollbar Styling - modernes, subtiles Design */
-/* Safari benötigt explizite Scrollbar-Styles */
+/* Scrollbar-Styling wie die native Leiste in .grid-wrapper (gray-400, 8 px), damit beim
+   Umschalten nichts springt. Safari benötigt explizite Scrollbar-Styles. */
 .floating-scrollbar-kampagne::-webkit-scrollbar {
-  height: 14px;
+  height: 8px;
   -webkit-appearance: none;
 }
 
 .floating-scrollbar-kampagne::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: var(--radius-lg);
-  margin: 0 var(--space-xs);
+  background: transparent;
 }
 
 .floating-scrollbar-kampagne::-webkit-scrollbar-thumb {
-  background: #999;
+  background: var(--gray-400);
   border-radius: var(--radius-lg);
-  border: 2px solid rgba(0, 0, 0, 0.05);
   min-width: 40px;
 }
 
@@ -2112,7 +2117,7 @@ span.verknuepfung-pill--statisch:hover {
 /* Firefox Scrollbar Styling */
 .floating-scrollbar-kampagne {
   scrollbar-width: thin;
-  scrollbar-color: #999 transparent;
+  scrollbar-color: var(--gray-400) transparent;
 }
 
 /* Visueller Hinweis bei Realtime-Updates */

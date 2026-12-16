@@ -147,12 +147,14 @@ describe('StrategieDetailRenderer – Investor read-only', () => {
     });
   });
 
-  it('Mitarbeiter (canEdit true) bekommt Drag-, Aktions-Spalte und editierbare Felder', () => {
+  it('Mitarbeiter (canEdit true) bekommt Auswahl, Ziehen, Aktions-Spalte und editierbare Felder', () => {
     const d = detail({ canEdit: true, canCreate: true });
     const html = renderItemsTable(d);
 
-    expect(html).toContain('col-drag');
+    expect(html).toContain('col-auswahl');
+    expect(html).toContain('drag-handle');
     expect(html).toContain('col-actions');
+    expect(html).toContain('konzept-schnell-zeile');
 
     const rowHtml = renderItemRow(d, d.items[0], 0);
     expect(rowHtml).toContain('actions-dropdown-container');
