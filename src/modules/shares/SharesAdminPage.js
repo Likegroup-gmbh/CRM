@@ -4,21 +4,24 @@
 import { renderEmptyStateRow } from '../../core/components/EmptyState.js';
 import { escapeHtml } from '../../core/format.js';
 import { shareApi } from '../share/shareApi.js';
+import { RECHTE_TEXT, ZUGANGSART_TEXT, rechteFuer } from '../share/shareKonfig.js';
 
 const ENTITY_META = {
   kampagne: { label: 'Kampagne', table: 'kampagne', nameColumns: ['eigener_name', 'kampagnenname'], route: (id) => `/kampagne/${id}` },
   sourcing: { label: 'Castings', table: 'creator_auswahl', nameColumns: ['name'], route: (id) => `/castings/${id}` },
   strategie: { label: 'Konzepte', table: 'strategie', nameColumns: ['name'], route: (id) => `/konzepte/${id}` },
   skript: { label: 'Skript', table: 'skripte', nameColumns: ['titel'], route: (id) => `/skripte/${id}` },
+  creator_list: { label: 'Masterliste', table: 'creator_list', nameColumns: ['name'], route: (id) => `/creator-lists/${id}` },
 };
 
-const RECHTE_LABELS = { ansehen: 'Nur ansehen', feedback: 'Ansehen + Feedback' };
+const ZUGANGSART_FILTER = [['', 'Alle Zugangsarten'], ['code', ZUGANGSART_TEXT.code], ['link', ZUGANGSART_TEXT.link]];
 
 export class SharesAdminPage {
   constructor() {
     this.shares = [];
     this.entityNames = new Map();
     this.showRevoked = false;
+    this.zugangsart = '';
     this._abort = null;
   }
 
@@ -49,7 +52,7 @@ export class SharesAdminPage {
   async loadData() {
     const { data, error } = await window.supabase
       .from('list_shares')
-      .select('id, token, entity_type, entity_id, label, rechte, created_at, last_access_at, revoked_at, expires_at, ends_with_kampagne, ersteller:created_by (name), share_participants (id, name, last_seen_at)')
+      .select('id, token, zugangsart, entity_type, entity_id, label, rechte, created_at, last_access_at, revoked_at, expires_at, ends_with_kampagne, ersteller:created_by (name), share_participants (id, name, last_seen_at)')
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -79,7 +82,9 @@ export class SharesAdminPage {
     this._abort = new AbortController();
     const { signal } = this._abort;
 
-    const visible = this.showRevoked ? this.shares : this.shares.filter(s => !s.revoked_at);
+    const visible = this.shares
+      .filter(s => this.showRevoked || !s.revoked_at)
+      .filter(s => !this.zugangsart || (s.zugangsart || 'code') === this.zugangsart);
 
     const rows = visible.map(share => {
       const meta = ENTITY_META[share.entity_type] || { label: share.entity_type, route: () => '#' };
@@ -90,6 +95,8 @@ export class SharesAdminPage {
         : '–';
       const created = new Date(share.created_at).toLocaleDateString('de-DE');
       const participants = (share.share_participants || []).map(p => p.name).filter(Boolean).join(', ') || '–';
+      const art = share.zugangsart || 'code';
+      const rechte = rechteFuer(share.entity_type, art);
       const expiry = share.expires_at
         ? new Date(share.expires_at).toLocaleDateString('de-DE')
         : (share.ends_with_kampagne ? 'mit Kampagne' : '–');
@@ -99,13 +106,13 @@ export class SharesAdminPage {
           <td><a href="${meta.route(share.entity_id)}" data-route="${meta.route(share.entity_id)}" class="share-entity-link table-link">${this.escape(entityName)}</a></td>
           <td>${meta.label}</td>
           <td>${this.escape(share.label || 'Zugang')}</td>
+          <td><span class="share-admin-art share-admin-art--${art}">${ZUGANGSART_TEXT[art] || art}</span></td>
           <td>${this.escape(participants)}</td>
           <td>
-            ${isRevoked
-              ? `<span>${RECHTE_LABELS[share.rechte] || share.rechte}</span>`
+            ${isRevoked || rechte.length < 2
+              ? `<span>${RECHTE_TEXT[share.rechte] || share.rechte}</span>`
               : `<select class="input share-admin-rechte share-admin-rechte-select" data-share-id="${share.id}">
-                  <option value="ansehen" ${share.rechte === 'ansehen' ? 'selected' : ''}>Nur ansehen</option>
-                  <option value="feedback" ${share.rechte === 'feedback' ? 'selected' : ''}>Ansehen + Feedback</option>
+                  ${rechte.map(r => `<option value="${r}" ${share.rechte === r ? 'selected' : ''}>${RECHTE_TEXT[r]}</option>`).join('')}
                 </select>`}
           </td>
           <td>${this.escape(share.ersteller?.name || '–')}</td>
@@ -126,6 +133,9 @@ export class SharesAdminPage {
         <div class="page-header">
           <h2 class="page-header-title">Geteilte Listen</h2>
           <div class="page-header-right">
+            <select class="input share-admin-zugangsart" id="shares-zugangsart" aria-label="Zugangsart">
+              ${ZUGANGSART_FILTER.map(([wert, text]) => `<option value="${wert}" ${this.zugangsart === wert ? 'selected' : ''}>${text}</option>`).join('')}
+            </select>
             <label class="share-admin-archived-label">
               <input type="checkbox" id="shares-show-revoked" ${this.showRevoked ? 'checked' : ''}>
               Widerrufene anzeigen
@@ -139,6 +149,7 @@ export class SharesAdminPage {
                 <th>Liste</th>
                 <th>Typ</th>
                 <th>Zugang</th>
+                <th>Zugangsart</th>
                 <th>Teilnehmer</th>
                 <th>Rechte</th>
                 <th>Geteilt von</th>
@@ -149,7 +160,7 @@ export class SharesAdminPage {
               </tr>
             </thead>
             <tbody>
-              ${rows || renderEmptyStateRow({ icon: 'list', title: 'Keine geteilten Listen vorhanden' }, 10)}
+              ${rows || renderEmptyStateRow({ icon: 'list', title: 'Keine geteilten Listen vorhanden' }, 11)}
             </tbody>
           </table>
         </div>
@@ -158,6 +169,11 @@ export class SharesAdminPage {
 
     document.getElementById('shares-show-revoked')?.addEventListener('change', (e) => {
       this.showRevoked = e.target.checked;
+      this.render();
+    }, { signal });
+
+    document.getElementById('shares-zugangsart')?.addEventListener('change', (e) => {
+      this.zugangsart = e.target.value;
       this.render();
     }, { signal });
 

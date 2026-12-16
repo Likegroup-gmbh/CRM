@@ -22,7 +22,9 @@ import { closeMasterlisteFormDrawer, openMasterlisteFormDrawer } from './masterl
 import { installMasterlisteSpalten } from './masterlisteDetailSpalten.js';
 import { installMasterlisteEintraege } from './masterlisteDetailEintraege.js';
 import { masterlisteDarfZiehen, masterlisteHatFilter, mountMasterlisteFilter, sichtbareMember, syncMasterlisteTableFilter } from './masterlisteFilterSpalte.js';
+import { istMasterlistenGast, renderMasterlisteGast } from './masterlisteGastAnsicht.js';
 import { LIST_SELECT, MEMBER_SELECT } from './masterlisteMemberQuery.js';
+import { renderTeilenKnopf } from '../../core/components/shareTeilenKnopf.js';
 
 export class CreatorListDetail {
   constructor() {
@@ -50,6 +52,7 @@ export class CreatorListDetail {
   async init(id) {
     this.listId = id;
     this.searchQuery = '';
+    if (istMasterlistenGast()) return renderMasterlisteGast(id);
     await Promise.all([
       this.load(),
       this.customColumns.init(id)
@@ -137,6 +140,7 @@ export class CreatorListDetail {
             </div>
           </div>
           <div class="table-actions">
+            ${renderTeilenKnopf({ entityType: 'creator_list', entityId: this.listId, entityName: name, variant: 'secondary', id: 'btn-share-masterliste' })}
             ${canManage ? `
               <button type="button" class="mdc-btn mdc-btn--secondary" data-action="edit-masterliste">Bearbeiten</button>
               <button type="button" class="mdc-btn mdc-btn--secondary" data-action="masterliste-spalten" aria-haspopup="dialog" aria-expanded="false">Tabelle anpassen</button>

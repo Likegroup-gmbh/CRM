@@ -10,9 +10,12 @@ export const ENTITY_LABELS = {
   strategie: 'Konzept',
   skript: 'Skript',
   skript_paket: 'Skripte',
+  creator_list: 'Masterliste',
 };
 
 export function mountGuestAccountBar(appRoot, { token, route, entityType }) {
+  // Die Masterliste hat keine Kundenansicht (ADR 0076): ein Konto-Login führte ins Leere.
+  if (entityType === 'creator_list') return;
   const paket = entityType === 'skript_paket';
   mountAccountBar(appRoot, () => {
     beginAccountLogin({

@@ -16,6 +16,7 @@ const ACCOUNT_ROUTES = {
   sourcing: (id) => `/castings/${id}`,
   strategie: (id) => `/konzepte/${id}`,
   skript: (id) => `/skripte/${id}`,
+  creator_list: (id) => `/creator-lists/${id}`,
 };
 
 export function accountListPath(entityType, entityId) {

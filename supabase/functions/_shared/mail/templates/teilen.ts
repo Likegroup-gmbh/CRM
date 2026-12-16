@@ -6,7 +6,7 @@ import { MAIL_MARKE } from '../tokens.ts';
 import { esc } from '../html.ts';
 import { renderShell } from '../shell.ts';
 import {
-  absender, button, codeFeld, fallbackLink, nachricht, text, trenner, ueberschrift,
+  absender, button, fallbackLink, nachricht, text, trenner, ueberschrift,
 } from '../sections.ts';
 import type { MailErgebnis } from './typen.ts';
 
@@ -19,7 +19,8 @@ export interface TeilenMail {
   sharedByName: string;
   rechte: 'ansehen' | 'feedback' | string;
   link: string;
-  code: string;
+  /** Code-Zugang: der Code steht nie in der Mail, er kommt separat vom Absender. */
+  mitCode: boolean;
   message?: string;
   /** Skript-Zugang für alle Skripte einer Kampagne. */
   allScripts?: boolean;
@@ -71,16 +72,17 @@ export function teilenMail(p: TeilenMail): MailErgebnis {
     trenner({ oben: 24, unten: 0 }),
     ueberschrift({
       titel: 'Ihr Zugang',
-      text: 'Beim Öffnen geben Sie den Code und Ihren Namen ein. Ein Account ist nicht nötig.',
+      text: p.mitCode
+        ? `Beim Öffnen geben Sie den Code und Ihren Namen ein. Den Code bekommen Sie separat von ${von}. Ein Account ist nicht nötig.`
+        : 'Der Link öffnet die Ansicht direkt. Ein Account ist nicht nötig.',
       oben: 24,
     }),
-    codeFeld({ label: 'Code', code: p.code }),
     button({ label: p.allScripts ? 'Skripte öffnen' : `${p.entityLabel} öffnen`, url: p.link }),
   ].filter(Boolean).join('\n');
 
   const html = renderShell({
     betreff: titel,
-    preheader: `Ihr Code: ${p.code}. ${von} hat ${p.allScripts ? 'Skripte' : `${article} ${p.entityLabel}`} mit Ihnen geteilt, ganz ohne Account.`,
+    preheader: `${von} hat ${p.allScripts ? 'Skripte' : `${article} ${p.entityLabel}`} mit Ihnen geteilt, ganz ohne Account.`,
     kontext: p.entityName,
     titel: ueberschriftText,
     inhalt,

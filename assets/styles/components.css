@@ -634,11 +634,7 @@ h3.section-title,
   overflow-x: auto;
   overflow-y: visible;
   max-width: 100%;
-  scrollbar-width: none;
-}
-
-.kampagne-konzept-worksheet .table-container::-webkit-scrollbar {
-  display: none;
+  /* Leiste nicht ausblenden. Philip Mayer, ADR 0098. */
 }
 
 /* Listen-Tabs (Rechnungen, Aufträge, Monatsblatt): kompakte Buttons mit Hover-Fläche */
@@ -1780,8 +1776,6 @@ h3.section-title,
   overflow-y: hidden !important;
   max-height: unset !important;
   height: unset !important;
-  scrollbar-width: thin;
-  scrollbar-color: var(--gray-300) transparent;
 }
 
 /* Nur X-Scrollbar anzeigen, Y verstecken */
@@ -4285,15 +4279,8 @@ tr:has(+ .category-header-row) > td {
   stroke: var(--red-600);
 }
 
-/* main-wrapper als horizontaler Scroll-Container (Strategie, Creator-Pool) */
-
-.main-wrapper.drag-scroll-enabled {
-  scrollbar-width: none;
-}
-
-.main-wrapper.drag-scroll-enabled::-webkit-scrollbar {
-  display: none;
-}
+/* main-wrapper als horizontaler Scroll-Container (Strategie, Creator-Pool).
+   Die Leiste bleibt sichtbar. Philip Mayer, ADR 0098. */
 
 /* Preisfelder: Betrag + € als kompakte Einheit zentriert. Das Input darf nicht
    auf volle Zellenbreite wachsen, sonst klebt das € am rechten Spaltenrand.

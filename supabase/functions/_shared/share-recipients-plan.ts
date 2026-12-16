@@ -21,7 +21,11 @@ const ACCOUNT_ROUTES: Record<string, (id: string) => string> = {
   sourcing: (id) => `/castings/${id}`,
   strategie: (id) => `/konzepte/${id}`,
   skript: (id) => `/skripte/${id}`,
+  creator_list: (id) => `/creator-lists/${id}`,
 };
+
+/** Ressourcen ohne Kundenansicht im Konto: Kundenkonten bekommen sie als Gast wie ein Externer. */
+const OHNE_KUNDENANSICHT = new Set(['creator_list']);
 
 export function accountListPath(entityType: string, entityId: string): string | null {
   const build = ACCOUNT_ROUTES[entityType];
@@ -46,7 +50,8 @@ export function canSee(links: { unternehmenIds: string[]; markeIds: string[] }, 
 export type AccountInfo = { canSee: boolean; staff?: boolean };
 
 /**
- * Ohne Konto: Gast. Kundenkonto: Listen-Link, außer bei Skript-Paketen oder ohne Zuordnung (dann keine Mail).
+ * Ohne Konto: Gast. Kundenkonto: Listen-Link, außer bei Skript-Paketen oder ohne Zuordnung (dann keine Mail);
+ * Ressourcen ohne Kundenansicht (Masterliste) gehen als Gast.
  * Mitarbeiterkonto: Listen-Link, wenn es die Liste im Konto sieht, sonst Gast wie ein Externer.
  */
 export function planShareRecipients(
@@ -68,6 +73,10 @@ export function planShareRecipients(
     if (account.staff) {
       if (entityType !== 'skript_paket' && account.canSee) listLink.push(email);
       else guest.push(email);
+      continue;
+    }
+    if (OHNE_KUNDENANSICHT.has(entityType)) {
+      guest.push(email);
       continue;
     }
     if (entityType === 'skript_paket') {

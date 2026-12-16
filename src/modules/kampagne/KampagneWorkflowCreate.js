@@ -111,11 +111,11 @@ export function renderWorkflowCreateChrome(action, detail) {
 }
 
 /** Seitenaktionen eines Tabs in der Topbar, links vom ⋯-Menü. */
-export function renderWorkflowSeitenAktionen(action) {
+export function renderWorkflowSeitenAktionen(action, detail) {
   if (action === 'briefing') {
     return `<div class="kampagne-tab-slot" id="${TAB_TEILEN_ID.briefing}"></div>${renderKundeEinladenButton({ permission: ACTION_SPECS.kundeEinladen.permission })}`;
   }
-  if (action === 'skripte') return skripteChromeExtrasHtml();
+  if (action === 'skripte') return skripteChromeExtrasHtml(detail);
   return '';
 }
 

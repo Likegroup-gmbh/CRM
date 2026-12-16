@@ -1,4 +1,6 @@
 // Öffentliche share-list-Aktionen: Diagnose, Link auflösen, Code prüfen.
+// Nur Code-Zugänge (ladeShare filtert Link-Zugänge weg). Das JWT trägt die Sitzungs-Version sv;
+// rotate_code erhöht sie, die RLS lehnt danach alte JWTs ab.
 
 import { normalizeFromEmail } from '../_shared/mail.ts';
 import { hashCode, signJwt, timingSafeEqual } from '../_shared/zugang/krypto.ts';
@@ -82,6 +84,7 @@ async function verify(ctx: ShareKontext, secret: string): Promise<Response> {
     iat: nowSec,
     exp: nowSec + JWT_TTL_SEC,
     share_id: share.id,
+    sv: share.session_version,
     participant_id: participantId,
     name,
   }, secret);

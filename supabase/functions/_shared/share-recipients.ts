@@ -38,7 +38,7 @@ async function finishScope(admin: Admin, scope: Omit<Scope, 'markeUnternehmenId'
 }
 
 async function loadScope(admin: Admin, entityType: string, entityId: string): Promise<Scope | null> {
-  if (entityType === 'skript_paket' || !entityId) return null;
+  if (entityType === 'skript_paket' || entityType === 'creator_list' || !entityId) return null;
   if (entityType === 'kampagne') {
     const row = await one(admin, 'kampagne', entityId, 'unternehmen_id, marke_id');
     if (!row) return null;

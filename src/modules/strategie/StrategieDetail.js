@@ -467,20 +467,9 @@ export class StrategieDetail {
     window.addEventListener('strategieItemCreated', itemCreatedHandler);
     this._boundEventListeners.add(() => window.removeEventListener('strategieItemCreated', itemCreatedHandler));
 
-    // Toolbar, Teilen, Drawer und Kategorien sind Write-/Config-Aktionen:
+    // Toolbar, Drawer und Kategorien sind Write-/Config-Aktionen (Teilen öffnet shareTeilenKnopf.js):
     // nur intern UND mit edit-Recht (Investor ist view-only).
     if (!this.isKunde && this.canEdit) {
-      const shareBtn = this._q('#btn-share-strategie');
-      if (shareBtn) {
-        const handler = () => window.shareListDrawer?.open({
-          entityType: 'strategie',
-          entityId: this.strategieId,
-          entityName: this.strategie?.name || ''
-        });
-        shareBtn.addEventListener('click', handler);
-        this._boundEventListeners.add(() => shareBtn.removeEventListener('click', handler));
-      }
-
       const openDrawerBtn = this._q('#btn-open-add-drawer');
       if (openDrawerBtn) {
         const handler = () => this.openAddItemDrawer();

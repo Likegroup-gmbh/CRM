@@ -1,11 +1,13 @@
 /**
- * share-list: Zugänge per Link + Code, ohne Gast-Account. Nur Router.
+ * share-list: Zugänge anlegen und verwalten, Code-Zugänge prüfen. Nur Router.
+ * Link-Zugänge (ohne Code) lesen nie hier, sondern über share-view.
  *
  * Öffentlich (guest.ts):
- *  - diag, resolve, verify (token + code + name → Gast-JWT, 30 Tage, rate-limitiert)
- * Staff-JWT:
- *  - anlegen.ts:   create, send_account_links
- *  - verwalten.ts: rotate_code, revoke, update, participants, resend, plan
+ *  - diag, resolve, verify (token + code + name → Gast-JWT mit sv, 30 Tage, rate-limitiert)
+ * Staff-JWT, nur für Ressourcen, die der Mitarbeiter selbst sieht (berechtigung.ts):
+ *  - anlegen.ts:   create (zugangsart code | link), send_account_links
+ *  - verwalten.ts: rotate_code, rotate_link, add_code, revoke, update, participants, plan
+ *  - versenden.ts: resend
  *  - vorschau.ts:  preview (Gast-Ansicht ohne Code, 1 h, nur lesen)
  *
  * Ops: JWT_SECRET (oder SUPABASE_JWT_SECRET / GUEST_JWT_SECRET) muss als
@@ -18,6 +20,7 @@ import { corsHeaders, jsonRes } from '../_shared/zugang/http.ts';
 import { jwtSecret, requireStaff } from '../_shared/zugang/staff.ts';
 import { handleGuestAction } from './guest.ts';
 import { handleAnlegen } from './anlegen.ts';
+import { pruefeBerechtigung } from './berechtigung.ts';
 import { handleVerwalten } from './verwalten.ts';
 import { handleVorschau } from './vorschau.ts';
 import type { ShareKontext } from './support.ts';
@@ -53,6 +56,8 @@ serve(async (req: Request) => {
   const auth = await requireStaff(admin, req, 'Nur Mitarbeiter können Listen teilen.');
   if ('error' in auth) return jsonRes({ error: auth.error }, auth.status, headers);
   const staffCtx = { ...ctx, staff: auth.staff };
+  const verboten = await pruefeBerechtigung(staffCtx);
+  if (verboten) return verboten;
 
   return (await handleAnlegen(staffCtx))
     ?? (await handleVorschau(staffCtx))

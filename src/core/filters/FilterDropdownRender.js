@@ -1,9 +1,11 @@
 // FilterDropdownRender.js
-// HTML-Rendering für Dropdown-Shell, Filter-Chips und Submenu-Inhalte.
+// HTML-Rendering für Dropdown-Shell und Submenu-Inhalte. Aktive Filter stehen als
+// Tags im Filter-Button (core/filterColumn/filterTags.js), wie in der Filterspalte.
 
 import { iconRegistry } from '../actions/IconRegistry.js';
 import { loadSelectOptions } from './FilterDropdownSelectOptions.js';
 import { icon } from '../../core/icons/IconSystem.js';
+import { renderFilterTrigger } from '../filterColumn/filterTags.js';
 
 // ---------------------------------------------------------------------------
 // Dropdown-Shell
@@ -17,15 +19,12 @@ export function renderDropdown(ctx, entityType, config) {
   return `
     <div class="filter-dropdown-container" data-entity-type="${entityType}">
       <div class="filter-row">
-        <button type="button" class="filter-dropdown-toggle${toggleClass ? ` ${toggleClass}` : ''}" aria-expanded="false" aria-label="${toggleLabel}">
-          ${iconRegistry.get('filter')}
-          <span>${toggleLabel}</span>
-          ${hasActiveFilters ? `<span class="filter-count-badge">${activeFilterCount}</span>` : ''}
-        </button>
-
-        <div class="active-filters" id="active-filters-${entityType}">
-          ${renderActiveFilters(ctx, entityType)}
-        </div>
+        ${renderFilterTrigger(entityType, `
+          <button type="button" class="filter-dropdown-toggle filter-trigger__toggle${toggleClass ? ` ${toggleClass}` : ''}" aria-expanded="false">
+            ${iconRegistry.get('filter')}
+            <span class="filter-trigger__label">${toggleLabel}</span>
+            ${hasActiveFilters ? `<span class="filter-count-badge">${activeFilterCount}</span>` : ''}
+          </button>`)}
       </div>
 
       <div class="filter-dropdown">
@@ -73,76 +72,6 @@ export function renderFilterOptions(filters, activeIds = new Set()) {
     </div>
   `;
   return html;
-}
-
-// ---------------------------------------------------------------------------
-// Filter-Chips
-// ---------------------------------------------------------------------------
-
-function chipHtml(filterId, label, displayValue) {
-  return `
-    <span class="filter-chip" data-filter-id="${filterId}">
-      <span class="filter-chip-label">${label}: ${displayValue}</span>
-      <button class="filter-chip-remove" data-filter-id="${filterId}" aria-label="Filter entfernen">
-        ×
-      </button>
-    </span>
-  `;
-}
-
-function resetButtonHtml(entityType) {
-  return `
-    <button class="mdc-btn mdc-btn--secondary filter-reset-all" data-entity-type="${entityType}">
-      Alle zurücksetzen
-    </button>
-  `;
-}
-
-export async function renderActiveFiltersAsync(ctx, entityType) {
-  const instance = ctx.instances.get(entityType);
-  if (!instance || instance.activeFilters.size === 0) return '';
-
-  const chips = [];
-  for (const [filterId, filterValue] of instance.activeFilters.entries()) {
-    const filterConfig = instance.config.filters.find(f => f.id === filterId);
-    if (!filterConfig) continue;
-
-    const cacheKey = `${filterId}:${typeof filterValue === 'object' ? JSON.stringify(filterValue) : filterValue}`;
-    let displayValue;
-
-    if (instance.labelCache?.has(cacheKey)) {
-      displayValue = instance.labelCache.get(cacheKey);
-    } else {
-      displayValue = await ctx.formatFilterValue(filterConfig, filterValue);
-      if (!instance.labelCache) instance.labelCache = new Map();
-      instance.labelCache.set(cacheKey, displayValue);
-    }
-
-    chips.push(chipHtml(filterId, filterConfig.label, displayValue));
-  }
-
-  if (chips.length > 0) chips.push(resetButtonHtml(entityType));
-  return chips.join('');
-}
-
-export function renderActiveFilters(ctx, entityType) {
-  const instance = ctx.instances.get(entityType);
-  if (!instance || instance.activeFilters.size === 0) return '';
-
-  const chips = [];
-  instance.activeFilters.forEach((filterValue, filterId) => {
-    const filterConfig = instance.config.filters.find(f => f.id === filterId);
-    if (!filterConfig) return;
-
-    const cacheKey = `${filterId}:${typeof filterValue === 'object' ? JSON.stringify(filterValue) : filterValue}`;
-    const cachedLabel = instance.labelCache?.get(cacheKey);
-    const displayValue = cachedLabel || ctx.formatFilterValueSync(filterConfig, filterValue);
-
-    chips.push(chipHtml(filterId, filterConfig.label, displayValue));
-  });
-
-  if (chips.length > 0) chips.push(resetButtonHtml(entityType));
-  return chips.join('');
 }
 
 // ---------------------------------------------------------------------------

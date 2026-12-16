@@ -8,6 +8,8 @@
 
 import { OVERFLOW_ICON, renderToolbarMenu, renderToolbarMenuItem, setToolbarMenuSeitenAbschnitt } from '../../core/components/ToolbarMenu.js';
 import { renderSeitenButton } from '../../core/components/SeitenButton.js';
+import { renderTeilenKnopf } from '../../core/components/shareTeilenKnopf.js';
+import { KampagneUtils } from './KampagneUtils.js';
 import { renderProduktionAbschnitt, renderProduktionMenuFallback } from './produktionMenue.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { mountHeaderPageActions } from '../../core/navigation/headerPageActions.js';
@@ -28,18 +30,20 @@ function renderKooperationenMenu() {
   return items ? renderToolbarMenu({ toggleId: 'btn-kampagne-toolbar-menu', toggleIcon: OVERFLOW_ICON, itemsHtml: items, sektion: 'Kooperationen' }) : '';
 }
 
-function renderKooperationenSeitenAktionen() {
-  const canShare = typeof window.isInternal === 'function' && window.isInternal();
-  return canShare
-    ? renderSeitenButton({ id: 'btn-share-kampagne', icon: 'teilen', label: 'Teilen', title: 'Liste per E-Mail teilen' })
-    : '';
+function renderKooperationenSeitenAktionen(detail) {
+  return renderTeilenKnopf({
+    entityType: 'kampagne',
+    entityId: detail.kampagneId,
+    entityName: KampagneUtils.getDisplayName(detail.kampagneData) || detail.kampagneData?.kampagnenname || '',
+    id: 'btn-share-kampagne',
+  });
 }
 
 /** Teilen und Kunde einladen eines Tabs, links vom ⋯. Tabs ohne beides bleiben leer. */
-function renderTabSeitenAktionen(tab) {
-  if (tab === 'kooperationen') return renderKooperationenSeitenAktionen();
+function renderTabSeitenAktionen(tab, detail) {
+  if (tab === 'kooperationen') return renderKooperationenSeitenAktionen(detail);
   if (tab === 'auswertung') return renderAuswertungSeitenAktionen();
-  return renderWorkflowSeitenAktionen(tab);
+  return renderWorkflowSeitenAktionen(tab, detail);
 }
 
 /** Eigenes Menü des Tabs; Casting, Konzepte und Produkte rendern es erst nach dem Laden in ihren Slot. */
@@ -55,7 +59,7 @@ export function renderProduktionHeaderActions(detail) {
   setToolbarMenuSeitenAbschnitt(renderProduktionAbschnitt(detail.produktion));
   const fallback = renderProduktionMenuFallback(detail.produktion);
   return WORKFLOW_TABS.filter(t => !t.intern || !internGesperrt()).map(({ id }) => `
-    <div class="kampagne-tab-chrome" data-chrome="${id}">${renderTabSeitenAktionen(id)}${renderTabMenu(id, detail)}${fallback}</div>`).join('');
+    <div class="kampagne-tab-chrome" data-chrome="${id}">${renderTabSeitenAktionen(id, detail)}${renderTabMenu(id, detail)}${fallback}</div>`).join('');
 }
 
 export function renderKampagneHeaderActions() {

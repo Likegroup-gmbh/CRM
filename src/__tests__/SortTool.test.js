@@ -92,7 +92,7 @@ describe('Sortierung | Filter', () => {
     const host = document.createElement('div');
     host.innerHTML = renderFilterTools({ key: 'x', collapsed: true, sortHtml: renderSortToolGeruest() });
     const kinder = [...host.querySelector('.filter-tools').children].map((el) => el.className.split(' ')[0]);
-    expect(kinder).toEqual(['filter-sort', 'filter-tools__trenner', 'mdc-btn']);
+    expect(kinder).toEqual(['filter-sort', 'filter-tools__trenner', 'filter-trigger']);
 
     host.innerHTML = renderFilterTools({ key: 'x', collapsed: true });
     expect(host.querySelector('.filter-tools')).toBeNull();

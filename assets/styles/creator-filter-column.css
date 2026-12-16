@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Creator-Übersicht: Werkzeugzeile, Trefferzahl, Chips-Zeile.
+   Creator-Übersicht: Werkzeugzeile, Trefferzahl.
    Die Filterspalte selbst steht in filter-column.css.
    ========================================================================== */
 
@@ -27,33 +27,6 @@
   align-self: flex-start;
 }
 
-#creator-filter-toggle .filter-count-badge {
-  min-width: 18px;
-  height: 18px;
-}
-
-.creator-toolbar-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs) var(--space-sm);
-}
-
-.creator-toolbar-meta:has(.creator-column-chips:empty) {
-  display: none;
-}
-
-.creator-column-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.creator-column-chips:empty {
-  display: none;
-}
-
 .creator-result-count {
   margin: 0;
   font-size: var(--text-sm);
@@ -68,10 +41,4 @@
 .creator-grid.is-pending {
   opacity: 0.45;
   pointer-events: none;
-}
-
-@media (max-width: 768px) {
-  .creator-browser:not(.is-column-collapsed) .creator-column-chips {
-    display: none;
-  }
 }

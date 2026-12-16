@@ -1,23 +1,26 @@
-// Staff-Aktionen an bestehenden Zugängen (rotate_code, revoke, update, participants, resend)
-// und die Empfänger-Vorschau plan.
+// Staff-Aktionen an bestehenden Zugängen und die Empfänger-Vorschau plan.
+// rotate_code beendet alte Gast-Sitzungen (session_version + 1), rotate_link ersetzt den Link
+// eines Link-Zugangs, add_code macht aus einem Link-Zugang einen Code-Zugang mit demselben Link.
 
 import { EMAIL_REGEX } from '../_shared/mail.ts';
-import { teilenMail } from '../_shared/mail/index.ts';
 import { classifyShareEmails } from '../_shared/share-recipients.ts';
-import { generateCode, hashCode } from '../_shared/zugang/krypto.ts';
+import { generateCode, generateToken, hashCode, hashToken } from '../_shared/zugang/krypto.ts';
 import { istUuid, jsonRes } from '../_shared/zugang/http.ts';
-import {
-  ENTITY_CONFIG,
-  entityName,
-  kampagneDisplayName,
-  mailAccountLinks,
-  parseEmails,
-  scriptTitleList,
-  sendInviteMails,
-} from './support.ts';
+import { pruefeZugang } from '../_shared/zugang/zugangsarten.ts';
+import { ENTITY_CONFIG, parseEmails, zugangsLink } from './support.ts';
 import type { StaffKontext } from './support.ts';
+import { resend } from './versenden.ts';
 
-const SHARE_AKTIONEN = ['rotate_code', 'revoke', 'update', 'participants', 'resend'];
+export const SHARE_AKTIONEN = ['rotate_code', 'rotate_link', 'add_code', 'revoke', 'update', 'participants', 'resend'];
+const MIT_SECRET = ['rotate_code', 'add_code'];
+
+interface VerwaltZeile {
+  id: string;
+  entity_type: string;
+  zugangsart: string;
+  rechte: string;
+  session_version: number;
+}
 
 async function plan(ctx: StaffKontext): Promise<Response> {
   const entityType = String(ctx.body.entityType ?? '');
@@ -35,13 +38,53 @@ async function plan(ctx: StaffKontext): Promise<Response> {
   }
 }
 
-async function rotateCode(ctx: StaffKontext, shareId: string, secret: string): Promise<Response> {
+async function ladeZeile(ctx: StaffKontext, shareId: string): Promise<VerwaltZeile | Response> {
+  const { data, error } = await ctx.admin
+    .from('list_shares')
+    .select('id, entity_type, zugangsart, rechte, session_version, revoked_at')
+    .eq('id', shareId)
+    .maybeSingle();
+  if (error) return jsonRes({ error: 'Fehler beim Laden.' }, 500, ctx.headers);
+  if (!data || data.revoked_at) return jsonRes({ error: 'Zugang nicht gefunden.' }, 404, ctx.headers);
+  return data as VerwaltZeile;
+}
+
+/** Neuer Code und neue Sitzungs-Version: bereits angemeldete Gäste müssen den neuen Code eingeben. */
+async function rotateCode(ctx: StaffKontext, share: VerwaltZeile, secret: string): Promise<Response> {
+  if (share.zugangsart !== 'code') return jsonRes({ error: 'Dieser Zugang hat keinen Code.' }, 400, ctx.headers);
+  const code = generateCode();
+  const { data, error } = await ctx.admin
+    .from('list_shares')
+    .update({ code_hash: await hashCode('share-code', code, secret), session_version: share.session_version + 1 })
+    .eq('id', share.id)
+    .eq('session_version', share.session_version)
+    .select('id');
+  if (error || !data?.length) return jsonRes({ error: 'Code konnte nicht erneuert werden.' }, 500, ctx.headers);
+  return jsonRes({ success: true, code }, 200, ctx.headers);
+}
+
+/** Der alte Link wird sofort ungültig. Der neue ist nur in dieser Antwort sichtbar. */
+async function rotateLink(ctx: StaffKontext, share: VerwaltZeile): Promise<Response> {
+  if (share.zugangsart !== 'link') return jsonRes({ error: 'Nur für Zugänge ohne Code.' }, 400, ctx.headers);
+  const token = generateToken();
+  const { error } = await ctx.admin
+    .from('list_shares')
+    .update({ token_hash: await hashToken(token) })
+    .eq('id', share.id);
+  if (error) return jsonRes({ error: 'Link konnte nicht erneuert werden.' }, 500, ctx.headers);
+  return jsonRes({ success: true, link: zugangsLink(ctx.origin, 'link', token) }, 200, ctx.headers);
+}
+
+/** Link-Zugang bekommt einen Code. Der Link bleibt (Hash), Gäste landen danach in der Code-Abfrage. */
+async function addCode(ctx: StaffKontext, share: VerwaltZeile, secret: string): Promise<Response> {
+  if (share.zugangsart !== 'link') return jsonRes({ error: 'Dieser Zugang hat schon einen Code.' }, 400, ctx.headers);
   const code = generateCode();
   const { error } = await ctx.admin
     .from('list_shares')
-    .update({ code_hash: await hashCode('share-code', code, secret) })
-    .eq('id', shareId);
-  if (error) return jsonRes({ error: 'Code konnte nicht erneuert werden.' }, 500, ctx.headers);
+    .update({ zugangsart: 'code', code_hash: await hashCode('share-code', code, secret) })
+    .eq('id', share.id)
+    .eq('zugangsart', 'link');
+  if (error) return jsonRes({ error: 'Code konnte nicht hinzugefügt werden.' }, 500, ctx.headers);
   return jsonRes({ success: true, code }, 200, ctx.headers);
 }
 
@@ -54,12 +97,13 @@ async function revoke(ctx: StaffKontext, shareId: string): Promise<Response> {
   return jsonRes({ success: true }, 200, ctx.headers);
 }
 
-async function update(ctx: StaffKontext, shareId: string): Promise<Response> {
+async function update(ctx: StaffKontext, share: VerwaltZeile): Promise<Response> {
   const { body, headers } = ctx;
   const patch: Record<string, unknown> = {};
   if (body.rechte !== undefined) {
     const rechte = String(body.rechte);
-    if (!['ansehen', 'feedback'].includes(rechte)) return jsonRes({ error: 'Ungültige Rechte-Stufe.' }, 400, headers);
+    const fehler = pruefeZugang(share.entity_type, share.zugangsart, rechte);
+    if (fehler) return jsonRes({ error: fehler }, 400, headers);
     patch.rechte = rechte;
   }
   if (body.label !== undefined) patch.label = String(body.label).trim().slice(0, 80) || 'Zugang';
@@ -79,7 +123,7 @@ async function update(ctx: StaffKontext, shareId: string): Promise<Response> {
     patch.empfaenger_emails = emails;
   }
   if (Object.keys(patch).length === 0) return jsonRes({ error: 'Keine Änderungen.' }, 400, headers);
-  const { error } = await ctx.admin.from('list_shares').update(patch).eq('id', shareId);
+  const { error } = await ctx.admin.from('list_shares').update(patch).eq('id', share.id);
   if (error) return jsonRes({ error: 'Aktualisierung fehlgeschlagen.' }, 500, headers);
   return jsonRes({ success: true }, 200, headers);
 }
@@ -94,89 +138,24 @@ async function participants(ctx: StaffKontext, shareId: string): Promise<Respons
   return jsonRes({ participants: data || [] }, 200, ctx.headers);
 }
 
-/** Der Code liegt nur gehasht vor: für Gäste muss der Aufrufer den frisch rotierten Code mitsenden. */
-async function resend(ctx: StaffKontext, shareId: string): Promise<Response> {
-  const { body, admin, headers, staff, origin } = ctx;
-  const emails = parseEmails(body.emails ?? body.email);
-  if (emails.length === 0) return jsonRes({ error: 'Bitte mindestens eine E-Mail angeben.' }, 400, headers);
-  const { data: share } = await admin
-    .from('list_shares')
-    .select('id, token, entity_type, entity_id, rechte, label, revoked_at, skript_scope')
-    .eq('id', shareId)
-    .maybeSingle();
-  if (!share || share.revoked_at) return jsonRes({ error: 'Zugang nicht gefunden.' }, 404, headers);
-  const info = await entityName(admin, share.entity_type, share.entity_id);
-  const entityConfig = ENTITY_CONFIG[share.entity_type];
-  const link = `${origin}/share/${share.token}`;
-  let empfaenger;
-  try {
-    empfaenger = await classifyShareEmails(admin, emails, share.entity_type, share.entity_id);
-  } catch (err) {
-    console.error('Empfänger-Aufteilung fehlgeschlagen:', err);
-    return jsonRes({ error: 'Empfänger konnten nicht geprüft werden.' }, 500, headers);
-  }
-  const message = String(body.message ?? '').trim().slice(0, 500) || undefined;
-  const accountResult = await mailAccountLinks({
-    emails: empfaenger.listLink,
-    entityType: share.entity_type,
-    entityId: share.entity_id,
-    entityLabel: entityConfig?.label || 'Liste',
-    entityArticle: entityConfig?.article || 'die',
-    entityName: info?.name || share.label || 'Unbenannt',
-    sharedByName: staff.name || 'Ihr Ansprechpartner',
-    message,
-    replyTo: staff.email,
-    origin,
-  });
-  if (empfaenger.guest.length === 0) {
-    if (empfaenger.listLink.length > 0 && accountResult.error && accountResult.sent === 0) {
-      return jsonRes({ error: accountResult.error, plan: empfaenger }, 502, headers);
-    }
-    return jsonRes({ success: true, mailed: accountResult.sent, plan: empfaenger }, 200, headers);
-  }
-  const code = String(body.code ?? '').replace(/\D/g, '');
-  if (!/^\d{6}$/.test(code)) {
-    return jsonRes({ error: 'Zum erneuten Versand bitte zuerst den Code rotieren und den neuen Code mitsenden.' }, 400, headers);
-  }
-  const allScripts = share.entity_type === 'skript' && share.skript_scope === 'kampagne';
-  const paket = share.entity_type === 'skript_paket';
-  const mailName = (allScripts || paket)
-    ? (await kampagneDisplayName(admin, info?.kampagneId ?? null)) || info?.name || share.label
-    : (info?.name || share.label || 'Unbenannt');
-  const mailResult = await sendInviteMails({
-    emails: empfaenger.guest,
-    replyTo: staff.email,
-    mail: teilenMail({
-      entityLabel: entityConfig?.label || 'Liste',
-      entityArticle: entityConfig?.article || 'die',
-      entityName: mailName,
-      sharedByName: staff.name || 'Ihr Ansprechpartner',
-      rechte: share.rechte,
-      allScripts: allScripts || paket,
-      titles: paket ? scriptTitleList(body.scriptTitles) : undefined,
-      link,
-      code,
-      message,
-      basisUrl: origin,
-    }),
-  });
-  if (mailResult.error && mailResult.sent === 0) return jsonRes({ error: mailResult.error, plan: empfaenger }, 502, headers);
-  return jsonRes({ success: true, mailed: mailResult.sent + accountResult.sent, plan: empfaenger }, 200, headers);
-}
-
 export async function handleVerwalten(ctx: StaffKontext): Promise<Response | null> {
   if (ctx.action === 'plan') return plan(ctx);
   if (!SHARE_AKTIONEN.includes(ctx.action)) return null;
 
   const shareId = String(ctx.body.shareId ?? '').trim();
   if (!istUuid(shareId)) return jsonRes({ error: 'Ungültige Zugangs-ID.' }, 400, ctx.headers);
-  if (['rotate_code', 'resend'].includes(ctx.action) && !ctx.secret) {
+  if (MIT_SECRET.includes(ctx.action) && !ctx.secret) {
     return jsonRes({ error: 'JWT_SECRET fehlt.' }, 500, ctx.headers);
   }
 
-  if (ctx.action === 'rotate_code') return rotateCode(ctx, shareId, ctx.secret!);
   if (ctx.action === 'revoke') return revoke(ctx, shareId);
-  if (ctx.action === 'update') return update(ctx, shareId);
   if (ctx.action === 'participants') return participants(ctx, shareId);
-  return resend(ctx, shareId);
+  if (ctx.action === 'resend') return resend(ctx, shareId);
+
+  const share = await ladeZeile(ctx, shareId);
+  if (share instanceof Response) return share;
+  if (ctx.action === 'rotate_code') return rotateCode(ctx, share, ctx.secret!);
+  if (ctx.action === 'rotate_link') return rotateLink(ctx, share);
+  if (ctx.action === 'add_code') return addCode(ctx, share, ctx.secret!);
+  return update(ctx, share);
 }

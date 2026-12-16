@@ -5,6 +5,7 @@
 // Ordner", die das Team im Finder neben der festen Struktur anlegt (nur intern). Alle Funktionen
 // bekommen den Controller (`vb`).
 
+import { kopieren, kopierenImKlick } from '../../core/ablage/linkKopieren.js';
 import { authorizedFetch } from '../../core/auth/getAccessToken.js';
 import { kopieren, kopierenImKlick } from '../../core/ablage/linkKopieren.js';
 import { icon } from '../../core/icons/IconSystem.js';

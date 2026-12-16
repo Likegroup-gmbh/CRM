@@ -200,12 +200,10 @@ body:has(.kampagne-detail-body[data-workflow="videos"]) {
   min-height: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--gray-400) transparent;
 }
 
-/* Overlay-Scrollbars bleiben unsichtbar, bis man schon scrollt. Eine feste Höhe
-   macht die Leiste sichtbar, sobald die rechte Spalte nicht mehr ins Fenster passt. */
+/* Feste Leiste, sobald die Spalten nicht mehr ins Fenster passen.
+   scrollbar-width hier nicht setzen. Philip Mayer, ADR 0098. */
 .vb-cols::-webkit-scrollbar {
   height: 10px;
 }

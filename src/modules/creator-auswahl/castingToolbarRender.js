@@ -6,12 +6,12 @@
 import { SearchInput } from '../../core/components/SearchInput.js';
 import { OVERFLOW_ICON, renderToolbarMenu, renderToolbarMenuItem } from '../../core/components/ToolbarMenu.js';
 import { renderSeitenButton } from '../../core/components/SeitenButton.js';
+import { renderTeilenKnopf, renderTeilenMenuEintrag } from '../../core/components/shareTeilenKnopf.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { escapeHtml } from '../../core/format.js';
 import { getListenTkp, tkpAlsEingabe } from './castingPreisZellen.js';
 import { renderCreatorHinzufuegenButton, zeigtAddLeisteButton } from './castingAddLeiste.js';
 
-const SHARE_TITLE = 'Liste per E-Mail teilen';
 const SPALTEN_TITLE = 'Spaltenreihenfolge und Sichtbarkeit';
 const KATEGORIEN_TITLE = 'Kategorien verwalten';
 
@@ -76,10 +76,14 @@ export function renderCastingActions(ctx = {}) {
   `;
 }
 
+function teilenZiel(ctx) {
+  return { entityType: 'sourcing', entityId: ctx.liste?.id || '', entityName: ctx.liste?.name || '' };
+}
+
 /** Teilen als Ghost-Button der Topbar. Nur im Produktionsflow, sonst steht Teilen im ⋯. */
 export function renderCastingSeitenAktionen(ctx = {}) {
   if (!ctx.imFlow || !ctx.canCreate) return '';
-  return renderSeitenButton({ id: 'btn-share-sourcing', icon: 'teilen', label: 'Teilen', title: SHARE_TITLE });
+  return renderTeilenKnopf({ ...teilenZiel(ctx), id: 'btn-share-sourcing' });
 }
 
 /** ⋯-Menü der Liste. Im Produktionsflow oben rechts in der Topbar, ohne Teilen und Spalten. */
@@ -87,7 +91,7 @@ export function renderCastingMenu(ctx = {}) {
   if (!ctx.canCreate) return '';
   const verknuepft = Boolean(ctx.liste?.strategie_id);
   const eigeneSeite = ctx.imFlow ? '' : `
-            ${renderToolbarMenuItem({ id: 'btn-share-sourcing', title: SHARE_TITLE, icon: icon('teilen'), label: 'Teilen' })}`;
+            ${renderTeilenMenuEintrag({ ...teilenZiel(ctx), id: 'btn-share-sourcing', anker: '#btn-sourcing-toolbar-menu' })}`;
   const kategorien = ctx.imFlow ? '' : `
             ${renderToolbarMenuItem({ id: 'btn-sourcing-kategorien', title: KATEGORIEN_TITLE, icon: icon('tag'), label: 'Kategorien' })}`;
   const tabelle = ctx.imFlow ? '' : `

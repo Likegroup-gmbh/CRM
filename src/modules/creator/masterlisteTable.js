@@ -133,7 +133,7 @@ function mailCell(mail) {
 
 function kopfKlasse(col, columns) {
   if (col.key === 'ml-col-drag') return 'col-drag col-sticky-1 cp-col-drag';
-  if (col.key === 'ml-col-name') return `cell-textarea cp-col-name ${nameSticky(columns)}`;
+  if (col.key === 'ml-col-name') return `cp-col-name ${nameSticky(columns)}`;
   if (col.key === 'ml-col-actions') return 'col-actions ml-col-actions cp-col-actions';
   if (col.key === 'ml-col-ort') return 'cp-col-location ml-col-ort';
   if (col.key === 'ml-col-engagement') return 'cp-col-engagement-ig ml-col-engagement';
@@ -185,7 +185,7 @@ function cell(col, member, listId, columns) {
     case 'ml-col-drag':
       return `<td class="${kopfKlasse(col, columns)} drag-handle" title="Reihenfolge ändern"><span class="drag-cell-content" aria-hidden="true">${icon('bars-3')}</span></td>`;
     case 'ml-col-name':
-      return `<td class="${kopfKlasse(col, columns)}">${nameCell(member)}</td>`;
+      return `<td class="cell-textarea ${kopfKlasse(col, columns)}">${nameCell(member)}</td>`;
     case 'ml-col-engagement': {
       const zeilen = [{ plattform: 'instagram', inhalt: engagementInhalt(creator) }];
       if (beidePlattformen(columns)) zeilen.push({ plattform: 'tiktok', inhalt: null });

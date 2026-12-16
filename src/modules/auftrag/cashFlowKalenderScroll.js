@@ -37,7 +37,10 @@ export function installCashFlowScroll(proto) {
       const rect = tableContainer.getBoundingClientRect();
       const sichtbar = rect.top < window.innerHeight && rect.bottom > 0;
       const mussScrollen = table.scrollWidth > tableContainer.clientWidth;
-      if (tableContainer.isConnected && mussScrollen && sichtbar) {
+      // Native Leiste bleibt sichtbar. Die schwebende nur, wenn die native
+      // unter dem Bildschirmrand liegt. Philip Mayer, ADR 0098.
+      const nativeVerdeckt = rect.bottom > window.innerHeight + 1;
+      if (tableContainer.isConnected && mussScrollen && sichtbar && nativeVerdeckt) {
         updatePosition();
         floatingScrollbar.classList.add('visible');
       } else {

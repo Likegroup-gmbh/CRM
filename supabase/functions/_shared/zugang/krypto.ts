@@ -35,6 +35,11 @@ export async function sha256Hex(value: string): Promise<string> {
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Link-Zugänge speichern nur diesen Hash. 192 Bit Zufall brauchen keinen Pepper. */
+export async function hashToken(token: string): Promise<string> {
+  return sha256Hex(`share-token:${token}`);
+}
+
 /** Der Zweck ist Teil des Hashs: eine Änderung macht alle aktiven Codes ungültig. */
 export async function hashCode(zweck: CodeZweck, code: string, secret: string): Promise<string> {
   return sha256Hex(`${zweck}:${secret}:${code}`);

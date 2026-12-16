@@ -28,6 +28,7 @@ import '../assets/styles/creator-card.css';
 import '../assets/styles/filter-column.css';
 import '../assets/styles/creator-filter-column.css';
 import '../assets/styles/filter-select.css';
+import '../assets/styles/filter-tags.css';
 import '../assets/styles/searchable-select-detail.css';
 import '../assets/styles/modals-drawers.css';
 import '../assets/styles/domain-video.css';
@@ -64,6 +65,7 @@ import '../assets/styles/toast.css';
 import '../assets/styles/version-check.css';
 import '../assets/styles/share.css';
 import '../assets/styles/share-recipient.css';
+import '../assets/styles/link-zugang.css';
 import '../assets/styles/einladung.css';
 import '../assets/styles/stakeholder.css';
 import '../assets/styles/admin.css';
@@ -121,12 +123,14 @@ import '../assets/styles/utilities.css';
 import '../assets/styles/icons.css';
 import '../assets/styles/motion.css';
 import '../assets/styles/floating-menu.css';
+import '../assets/styles/tabellen-scrollleiste.css';
 
 import { CONFIG } from './core/ConfigSystem.js';
 import { modularFilterSystem as filterSystem } from './core/filters/ModularFilterSystem.js';
 import { toastSystem } from './core/ToastSystem.js';
 import { initDrawerMotion } from './core/animation/drawer.js';
 import { bindHorizontalClipWheel } from './core/horizontalClipWheel.js';
+import { initTabellenScrollleiste } from './core/tabellenScrollleiste.js';
 import { initTabSlider } from './core/animation/tabSlider.js';
 import { initViewToggleSlider } from './core/animation/viewToggleSlider.js';
 import { installDocumentLinkInterceptor } from './core/DocumentUrlHelper.js';
@@ -214,8 +218,8 @@ import { adminPage } from './modules/admin/AdminPage.js';
 import { skriptePage } from './modules/skripte/SkriptePage.js';
 import { sharesAdminPage } from './modules/shares/SharesAdminPage.js';
 import { kiUsagePage } from './modules/ki-usage/KiUsagePage.js';
-import './core/components/ShareListDrawer.js';
-import './modules/skripte/SkriptPaketDrawer.js';
+import './core/components/SharePopover.js';
+import './modules/skripte/skriptPaketTeilen.js';
 // Globale Dienste der eingeloggten App (Dropdowns, Submit-Schutz, ...), einmal pro Seitenaufruf
 import { startAppServices } from './core/appShell.js';
 // Zentrales Bestätigungs-Modal (side-effect Import, hängt window.confirmationModal an)
@@ -431,6 +435,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Trackpad-Scroll in Tabellen, deren Y-Achse clip ist (Kopf bleibt kleben)
   bindHorizontalClipWheel();
+  // Waagerechte Leiste bleibt sichtbar, auch wenn sie unter dem Seitenrand liegt.
+  initTabellenScrollleiste();
 
   // Mausrad-Schutz: verhindert versehentliche Wertaenderung bei fokussierten number-Inputs
   document.addEventListener('wheel', () => {
@@ -494,6 +500,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Query UND Hash behalten, damit keine Token verloren gehen
     window.location.href = buildPasswordResetUrl(window.location.search, window.location.hash);
     return; // Stoppe weitere Ausführung
+  }
+
+  // Link-Zugang ohne Code (/l#token): eigene Seite über share-view, ohne Sitzung - VOR dem Auth-Gate
+  if (window.location.pathname === '/l') {
+    const { initLinkZugang } = await import('./modules/share/LinkZugangApp.js');
+    await initLinkZugang(window.location.hash);
+    return; // Kein normaler Auth-Flow
   }
 
   // Gast-Zugang über Share-Link (/share/:token) - VOR dem Auth-Gate
@@ -624,7 +637,7 @@ window.handleLogout = async () => {
 
     // Dynamische Body-Overlays entfernen (Floating-Scrollbars, Drawer, Modals)
     document.querySelectorAll(
-      '.floating-scrollbar-kanban, .drawer-overlay, .drawer, .modal-overlay, .modal'
+      '.floating-scrollbar-kanban, #tabellen-scrollleiste, .drawer-overlay, .drawer, .modal-overlay, .modal'
     ).forEach(el => el.remove());
 
     // Scroll-/Overflow-State am body/html zurücksetzen

@@ -722,8 +722,16 @@ Gespeicherter Betreff und Body mit Platzhaltern für ein Anschreiben. Ein Standa
 _Avoid_: Template (Kollision mit Vertragstemplate), E-Mail-Template
 
 **Zugang**:
-Gast-Link plus Code auf eine geteilte Liste (`list_shares`). Bei einem Skript wahlweise dieses Skript oder alle Skripte derselben Kampagne, auch später entstandene. Live-Sicht im CRM, kein Anhang.
+Lesezugang ohne Konto auf eine geteilte Liste (`list_shares`), angelegt im Teilen-Dropdown. Zwei Arten: **Code-Zugang** und **Link-Zugang**. Welche eine Ressource anbietet, steht in einer Registry (`ZUGANG_REGELN`, Server und Oberfläche gleich): Masterliste und Casting beide, alles andere nur mit Code. Staff teilt nur, was er selbst sieht (ADR 0099).
 _Avoid_: Anschreiben, Teilen
+
+**Code-Zugang** („Mit Code“):
+Gast-Link `/share/<token>` plus 6-stelliger Code und Name, danach Live-Sicht im CRM unter RLS (Gast-JWT, 30 Tage). Rechte „Nur ansehen“ oder „Ansehen + Feedback“. Bei einem Skript wahlweise dieses Skript oder alle Skripte derselben Kampagne, auch später entstandene. Der Code steht nie in derselben Mail wie der Link. „Neuer Code“ beendet alle Sitzungen mit dem alten.
+_Avoid_: Passwort, PIN
+
+**Link-Zugang** („Ohne Code“):
+Nur ein Link `/l#<token>`, wer ihn hat, sieht die Liste ohne Anmeldung. Nur Masterliste und Casting, nur ansehen, feste Spalten (Name, Profile, Follower, Engagement, Ort, Branchen), keine anderen Seiten der App, keine Sitzung. Der Link ist nur beim Anlegen sichtbar (gespeichert ist nur sein Hash); verloren heißt „Neuen Link erzeugen“. „Code hinzufügen“ macht daraus einen Code-Zugang mit demselben Link (ADR 0099).
+_Avoid_: öffentlicher Link, Gast-Link (das ist der Code-Zugang)
 
 **Einladung**:
 Link plus Code ohne Konto, mit dem ein Kunde oder Creator ein Formular ausfüllt und abschickt. Eine Produkt-Einladung hängt an einer Marke, ohne Marke am Unternehmen. Geht sie vom Produkte-Tab einer Linie aus, hängt sie zusätzlich an dieser Linie; ihre Einreichungen sieht man auf dem Produkte-Tab der Linie und in der Produktliste der Marke (dort mit Hinweis auf die Linie). Fällt die Linie weg, bleibt es eine Marken-Einladung. Eine Briefing-Einladung hängt an einer Produktion und trägt den Briefing-Typ. Eine **Konzept-Einladung** hängt an einem Casting-Eintrag. Widerruf beendet sie.

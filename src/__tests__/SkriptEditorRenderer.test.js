@@ -532,7 +532,7 @@ describe('docHeadActionsHtml', () => {
   };
 
   it('zeigt Senden sichtbar und Teilen im Menü unter demselben Gate', () => {
-    const html = docHeadActionsHtml({ kannTeilen: true });
+    const html = docHeadActionsHtml({ kannTeilen: true, teilenHtml: '<button type="button" class="action-item" id="ed-share" data-share-open>Teilen</button>' });
     expect(html).toContain('>Senden<');
     expect(menuDrin(html, 'ed-anschreiben')).toBe(false);
     expect(menuDrin(html, 'ed-share')).toBe(true);

@@ -212,19 +212,6 @@ export function setupEvents(detail) {
   }
   bindPlatzhalterButton(detail, signal, koopLinie);
 
-  // Kampagne teilen (Gast-Zugang per E-Mail)
-  const btnShareKampagne = document.getElementById('btn-share-kampagne');
-  if (btnShareKampagne) {
-    btnShareKampagne.addEventListener('click', (e) => {
-      e.preventDefault();
-      window.shareListDrawer?.open({
-        entityType: 'kampagne',
-        entityId: detail.kampagneId,
-        entityName: KampagneUtils.getDisplayName(detail.kampagneData) || detail.kampagneData?.kampagnenname || ''
-      });
-    }, { signal });
-  }
-
   // Soft-Refresh
   window.addEventListener('softRefresh', async () => {
     const hasActiveForm = document.querySelector('form.edit-form, .drawer.show, .modal.show');

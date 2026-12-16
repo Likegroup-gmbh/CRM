@@ -15,7 +15,12 @@ export interface VersuchsBereich {
   aktion?: string;
 }
 
-export const SHARE_VERIFY: VersuchsBereich = { tabelle: 'share_verify_attempts', spalte: 'share_id' };
+export const SHARE_VERIFY: VersuchsBereich = { tabelle: 'share_verify_attempts', spalte: 'share_id', aktion: 'verify' };
+/** Aufrufe eines Link-Zugangs (share-view). Großzügig, bremst nur Abgreifen per Skript. */
+export const SHARE_VIEW: VersuchsBereich = { tabelle: 'share_verify_attempts', spalte: 'share_id', aktion: 'view' };
+export const VIEW_FENSTER_MIN = 15;
+export const VIEW_MAX_PRO_IP = 60;
+export const VIEW_MAX_PRO_TOKEN = 600;
 
 export function einladungBereich(aktion: 'verify' | 'upload' | 'submit'): VersuchsBereich {
   return { tabelle: 'einladung_verify_attempts', spalte: 'einladung_id', aktion };
@@ -56,6 +61,11 @@ export async function merkeVersuch(admin: Admin, bereich: VersuchsBereich, id: s
 export async function vergesseVersuch(admin: Admin, bereich: VersuchsBereich, versuchId: string | null) {
   if (!versuchId) return;
   await admin.from(bereich.tabelle).delete().eq('id', versuchId);
+}
+
+export async function ansichtenGesperrt(admin: Admin, id: string, ip: string): Promise<boolean> {
+  if (await zaehleVersuche(admin, SHARE_VIEW, id, VIEW_FENSTER_MIN, ip) >= VIEW_MAX_PRO_IP) return true;
+  return await zaehleVersuche(admin, SHARE_VIEW, id, VIEW_FENSTER_MIN) >= VIEW_MAX_PRO_TOKEN;
 }
 
 /** Gesperrt bei zu vielen Versuchen von dieser IP oder insgesamt für dieses Token. */

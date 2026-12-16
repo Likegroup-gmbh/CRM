@@ -71,9 +71,9 @@ describe('Zone 1: Teilen und Kunde einladen als Buttons vor dem ⋯', () => {
   beforeEach(alleRechte);
 
   it('Kooperationen, Skripte und Auswertung: Teilen als Ghost mit Icon', () => {
-    const html = renderProduktionHeaderActions({ produktion: { id: 'p1', name: 'P', koopAnzahl: 0 } });
+    const html = renderProduktionHeaderActions({ kampagneId: 'k1', produktion: { id: 'p1', name: 'P', koopAnzahl: 0 } });
 
-    for (const [tab, selektor] of [['kooperationen', '#btn-share-kampagne'], ['skripte', '[data-skripte-teilen]'], ['auswertung', '.mdc-btn--ghost']]) {
+    for (const [tab, selektor] of [['kooperationen', '#btn-share-kampagne'], ['skripte', '[data-share-open][data-entity-type="skript_paket"]'], ['auswertung', '.mdc-btn--ghost']]) {
       const knopf = chrome(html, tab).querySelector(selektor);
       expect(knopf.classList.contains('mdc-btn--ghost'), tab).toBe(true);
       expect(text(knopf), tab).toBe('Teilen');
