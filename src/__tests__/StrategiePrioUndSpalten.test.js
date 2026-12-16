@@ -465,15 +465,29 @@ describe('renderItemRow – Plattform als Link', () => {
 });
 
 describe('renderItemRow – Text-Clips', () => {
-  it('packt Beschreibung, Transkript und Caption in einen Clip', () => {
-    const doc = renderRow({ beschreibung: 'B', transkript: 'T', caption: 'C' });
+  it('packt die langen Textspalten in einen Clip mit Auge', () => {
+    const doc = renderRow({
+      kurzbeschreibung: 'B',
+      umsetzungsvorgabe: 'U',
+      kundenadaption: 'K',
+      transkript: 'T',
+      caption: 'C'
+    });
 
-    for (const sel of ['td.col-beschreibung', 'td.col-transkript', 'td.col-caption']) {
+    for (const sel of [
+      'td.col-beschreibung',
+      'td.col-umsetzungsvorgabe',
+      'td.col-kundenadaption',
+      'td.col-transkript',
+      'td.col-caption'
+    ]) {
       const clip = doc.querySelector(`${sel} .strategie-text-clip`);
+      const eye = clip.querySelector('.strategie-text-clip__eye');
       expect(clip).toBeTruthy();
-      expect(clip.querySelector('.strategie-text-clip__toggle')).toBeNull();
       expect(clip.querySelector('.strategie-text-clip__body').hidden).toBe(false);
-      expect(clip.querySelector('.strategie-text-more')).toBeNull();
+      expect(eye.hidden).toBe(true);
+      expect(eye.getAttribute('aria-label')).toBe('Mehr anzeigen');
+      expect(eye.querySelector('use').getAttribute('href')).toBe('#crm-icon-eye');
     }
 
     const open = doc.querySelector('[data-action="open-videoidee"]');
@@ -497,6 +511,9 @@ describe('strategieTextClip', () => {
     expect(clip.classList.contains('is-truncated')).toBe(true);
     expect(clip.classList.contains('is-expanded')).toBe(false);
     expect(clip.closest('tr').classList.contains('has-expanded-text')).toBe(false);
+    const eye = clip.querySelector('.strategie-text-clip__eye');
+    expect(eye.hidden).toBe(false);
+    expect(eye.getAttribute('aria-label')).toBe('Mehr anzeigen');
   });
 
   it('laesst kurzen Text ungeklappt', () => {
@@ -504,6 +521,63 @@ describe('strategieTextClip', () => {
     const row = doc.querySelector('tr.item-row');
     syncRowTextClips(row);
     expect(row.querySelector('.is-truncated')).toBeNull();
+    expect(row.querySelectorAll('.strategie-text-clip__eye:not([hidden])')).toHaveLength(0);
+  });
+
+  it('fährt per Auge aus und wieder ein', () => {
+    const html = renderItemRow(detailStub(), { id: 'i1', kurzbeschreibung: 'B', transkript: 'Lang' }, 0);
+    document.body.innerHTML = `<table class="strategie-items-table"><tbody>${html}</tbody></table>`;
+    const row = document.querySelector('tr.item-row');
+    const clip = row.querySelector('td.col-transkript .strategie-text-clip');
+    const body = clip.querySelector('.strategie-text-clip__body');
+    const textarea = clip.querySelector('textarea');
+    Object.defineProperty(textarea, 'scrollHeight', { configurable: true, get: () => 220 });
+    Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => 80 });
+    syncRowTextClips(row);
+
+    const detail = { _tableEventListeners: new Set() };
+    bindTextClipEvents(detail);
+    const eye = clip.querySelector('.strategie-text-clip__eye');
+    eye.querySelector('svg').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(clip.classList.contains('is-expanded')).toBe(true);
+    expect(clip.classList.contains('is-truncated')).toBe(false);
+    expect(row.classList.contains('has-expanded-text')).toBe(true);
+    expect(eye.getAttribute('aria-label')).toBe('Weniger anzeigen');
+    expect(eye.querySelector('use').getAttribute('href')).toBe('#crm-icon-eye-closed');
+    expect(row.querySelector('td.col-beschreibung .strategie-text-clip').classList.contains('is-expanded')).toBe(false);
+
+    eye.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(clip.classList.contains('is-expanded')).toBe(false);
+    expect(clip.classList.contains('is-truncated')).toBe(true);
+    expect(row.classList.contains('has-expanded-text')).toBe(false);
+    expect(eye.getAttribute('aria-label')).toBe('Mehr anzeigen');
+
+    detail._tableEventListeners.forEach((fn) => fn());
+    document.body.innerHTML = '';
+  });
+
+  it('öffnet eine geklemmte Zelle beim Fokus, eine kurze nicht', () => {
+    const html = renderItemRow(detailStub(), { id: 'i1', transkript: 'Lang', caption: 'Kurz' }, 0);
+    document.body.innerHTML = `<table class="strategie-items-table"><tbody>${html}</tbody></table>`;
+    const row = document.querySelector('tr.item-row');
+    const lang = row.querySelector('td.col-transkript .strategie-text-clip');
+    const kurz = row.querySelector('td.col-caption .strategie-text-clip');
+    Object.defineProperty(lang.querySelector('textarea'), 'scrollHeight', { configurable: true, get: () => 220 });
+    Object.defineProperty(lang.querySelector('.strategie-text-clip__body'), 'clientHeight', { configurable: true, get: () => 80 });
+    syncRowTextClips(row);
+
+    const detail = { _tableEventListeners: new Set() };
+    bindTextClipEvents(detail);
+
+    lang.querySelector('textarea').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(lang.classList.contains('is-expanded')).toBe(true);
+
+    kurz.querySelector('textarea').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(kurz.classList.contains('is-expanded')).toBe(false);
+
+    detail._tableEventListeners.forEach((fn) => fn());
+    document.body.innerHTML = '';
   });
 
   it('zieht die Textarea auf die Inhaltshoehe, damit der Clip bis zur Bildhoehe fuellt', () => {
