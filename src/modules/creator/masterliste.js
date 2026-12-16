@@ -22,6 +22,7 @@ export const MASTERLISTE_SPALTEN = [
   { key: 'ml-col-sprachen', label: 'Sprachen', defaultHidden: true },
   { key: 'ml-col-mail', label: 'Mail', defaultHidden: true },
   { key: 'ml-col-telefon', label: 'Telefon', defaultHidden: true },
+  { key: 'ml-col-feedback', label: 'Kundenfeedback' },
   { key: 'ml-col-actions', label: 'Aktionen', fixed: true }
 ];
 

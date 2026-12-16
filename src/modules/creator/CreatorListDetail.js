@@ -20,6 +20,8 @@ import { masterlistenCrumbs, ordnerDerListe } from './masterlisteOrdner.js';
 import { closeMasterlisteFormDrawer, openMasterlisteFormDrawer } from './masterlisteFormDrawer.js';
 import { installMasterlisteSpalten } from './masterlisteDetailSpalten.js';
 import { installMasterlisteEintraege } from './masterlisteDetailEintraege.js';
+import { installMasterlisteFeedback } from './masterlisteDetailFeedback.js';
+import { MasterlisteFeedbackStore } from './masterlisteFeedbackStore.js';
 import { masterlisteDarfZiehen, masterlisteHatFilter, mountMasterlisteFilter, sichtbareMember, syncMasterlisteTableFilter } from './masterlisteFilterSpalte.js';
 import { mountMasterlisteSeitenAktionen, renderMasterlisteTitel, renderMasterlisteWerkzeugleiste } from './masterlisteKopf.js';
 import { istMasterlistenGast, renderMasterlisteGast } from './masterlisteGastAnsicht.js';
@@ -37,6 +39,7 @@ export class CreatorListDetail {
     this._igWarteschlange = Promise.resolve();
     this.tableFilter = null;
     this._filterMounted = false;
+    this.feedback = new MasterlisteFeedbackStore();
     this.addDrawer = new MasterlisteAddDrawer(this);
     this.customColumns = new EntityCustomColumnsManager({
       parentType: 'masterliste',
@@ -54,7 +57,8 @@ export class CreatorListDetail {
     if (istMasterlistenGast()) return renderMasterlisteGast(id);
     await Promise.all([
       this.load(),
-      this.customColumns.init(id)
+      this.customColumns.init(id),
+      this.ladeFeedback()
     ]);
     await this.customColumns.loadValues(this.members.map(member => member.memberId).filter(Boolean));
     this.renderShell();
@@ -148,6 +152,7 @@ export class CreatorListDetail {
       this.renderTable();
     }, signal);
     this.bindEvents(signal);
+    this.bindFeedbackEvents(signal);
     this.mountLinkBar();
     this.renderTable();
     this.bindTableScroll(signal);
@@ -266,7 +271,7 @@ export class CreatorListDetail {
     }
 
     body.innerHTML = members.map(member => {
-      const row = renderMasterlisteRow(member, columns, this.listId, customAt);
+      const row = renderMasterlisteRow(member, columns, this.listId, customAt, this.feedback);
       if (actionsIndex === -1) return row.replace('</tr>', `${parkedCells(member.memberId)}</tr>`);
       return row.replace(
         /(<td class="col-actions ml-col-actions[^"]*">)/,
@@ -361,10 +366,12 @@ export class CreatorListDetail {
     this._spaltenMenue = null;
     this.members = [];
     this.list = null;
+    this.feedback = new MasterlisteFeedbackStore();
   }
 }
 
 installMasterlisteSpalten(CreatorListDetail.prototype);
 installMasterlisteEintraege(CreatorListDetail.prototype);
+installMasterlisteFeedback(CreatorListDetail.prototype);
 
 export const creatorListDetail = new CreatorListDetail();

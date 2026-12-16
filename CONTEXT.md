@@ -290,6 +290,7 @@ _Avoid_: Casting-Vorschlag, Casting-Eintrag, Selbst-Bewerbung
 **Kundenfeedback**:
 Die Kundenbewertung eines Casting-Eintrags: Prio 1, Prio 2 oder Abgelehnt.
 Unabhängig vom internen Prozessstatus (Angefragt … Gebucht).
+Die Masterliste hat eine gleichnamige Spalte, aber mit anderem Inhalt: ein Freitext-Verlauf je Eintrag (siehe **Masterliste**), keine Prio.
 _Avoid_: Freigabe, Freigabeprozess, Status
 
 **Kooperationsfreigabe**:
@@ -307,6 +308,7 @@ Optional gehört sie einem Unternehmen; die Übersicht zeigt einen Ordner je Unt
 Profilfelder kommen live aus den Stammdaten. Was nur für diese Liste gilt, liegt in eigenen Spalten.
 Die Reihenfolge zieht das Team selbst. Die Tabelle filtert und sortiert über die Filterspalte, wie Casting und Konzept; Standard bleibt die gezogene Reihenfolge. Eine Masterliste ist kein Casting.
 Per Instagram-Profil-Link (auch mehrere auf einmal) oder von Hand (Creator Art, Name und Profilfelder wie im Casting, ohne Preise) kommt auch eine Person ohne Creator-Datensatz auf die Liste. Im Casting einer Produktion übernimmt der Tab „Aus Masterliste“ die angehakten Creator ins Casting: mit Datensatz aus den Stammdaten, ohne Datensatz mit den Werten der Zeile. Preise bleiben leer. Von Hand Eingetragenes gilt vor dem Creator-Pool, Bild und Instagram-Zahlen kommen aus dem Pool; ein Punkt am Bild zeigt, ob der Datensatz da ist (grün) oder fehlt (rot). Gehört der Handle genau einem Creator, wird die Zeile mit ihm verknüpft; „Creator anlegen“ macht aus einer roten Zeile eine grüne. Derselbe Handle steht höchstens einmal auf einer Liste.
+Die Spalte „Kundenfeedback“ ist ein Verlauf je Eintrag (Name, Zeit, Text; Tabelle `creator_list_member_feedback`), derselbe Aufbau wie in der Konzept-Tabelle. Schreiben dürfen Team mit Bearbeitungsrecht, Kunden des Unternehmens und Code-Gäste mit „Ansehen + Feedback“; lesen auch Investor und Code-Gäste mit diesem Recht, nie Link-Zugang und nie die Vorschau. Einträge lassen sich weder löschen noch bearbeiten; sie verschwinden nur, wenn der Creator von der Liste genommen wird (ADR 0101).
 _Avoid_: Creator-Liste, Casting, Excel-Liste
 
 **Casting-Bestand**:
@@ -718,7 +720,7 @@ Lesezugang ohne Konto auf eine geteilte Liste (`list_shares`), angelegt im Teile
 _Avoid_: Anschreiben, Teilen
 
 **Code-Zugang** („Mit Code“):
-Gast-Link `/share/<token>` plus 6-stelliger Code und Name, danach Live-Sicht im CRM unter RLS (Gast-JWT, 30 Tage). Rechte „Nur ansehen“ oder „Ansehen + Feedback“. Bei einem Skript wahlweise dieses Skript oder alle Skripte derselben Kampagne, auch später entstandene. Der Code steht nie in derselben Mail wie der Link. „Neuer Code“ beendet alle Sitzungen mit dem alten.
+Gast-Link `/share/<token>` plus 6-stelliger Code und Name, danach Live-Sicht im CRM unter RLS (Gast-JWT, 30 Tage). Rechte „Nur ansehen“ oder „Ansehen + Feedback“ (bei der Masterliste: Spalte „Kundenfeedback“ lesen und schreiben). Bei einem Skript wahlweise dieses Skript oder alle Skripte derselben Kampagne, auch später entstandene. Der Code steht nie in derselben Mail wie der Link. „Neuer Code“ beendet alle Sitzungen mit dem alten.
 _Avoid_: Passwort, PIN
 
 **Link-Zugang** („Ohne Code“):

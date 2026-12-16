@@ -44,7 +44,7 @@ function textHtml(wert) {
   return wert ? `<span class="link-zugang__text">${escapeHtml(wert)}</span>` : LEER;
 }
 
-function zeileHtml(zeile) {
+function zeileHtml(zeile, feedbackHtml) {
   const branchen = (zeile.branchen || []).slice(0, 3);
   return `
     <tr>
@@ -56,6 +56,7 @@ function zeileHtml(zeile) {
       <td class="link-zugang__branchen">${branchen.length
     ? `<div class="link-zugang__tags">${branchen.map((b) => `<span class="link-zugang__tag">${escapeHtml(b)}</span>`).join('')}</div>`
     : LEER}</td>
+      ${feedbackHtml ? `<td class="link-zugang__feedback">${feedbackHtml(zeile)}</td>` : ''}
     </tr>`;
 }
 
@@ -69,8 +70,12 @@ export function profilbildFehlerAbfangen(root) {
   }, true);
 }
 
-/** @param {{ art: string, titel: string, beschreibung?: string|null, unternehmen?: string|null, zeilen: object[] }} liste */
-export function linkZugangTabelleHtml(liste) {
+/**
+ * @param {{ art: string, titel: string, beschreibung?: string|null, unternehmen?: string|null, zeilen: object[] }} liste
+ * @param {{ feedbackHtml?: (zeile: object) => string }} [optionen] feedbackHtml: Inhalt der Spalte „Kundenfeedback“
+ *   (nur der Code-Zugang der Masterliste mit Feedback-Recht; der Link-Zugang ruft ohne Optionen auf).
+ */
+export function linkZugangTabelleHtml(liste, { feedbackHtml = null } = {}) {
   const zeilen = Array.isArray(liste?.zeilen) ? liste.zeilen : [];
   const anzahl = zeilen.length === 1 ? '1 Creator' : `${zeilen.length} Creator`;
   return `
@@ -88,12 +93,13 @@ export function linkZugangTabelleHtml(liste) {
             <th class="link-zugang__col-engagement">Engagement</th>
             <th class="link-zugang__col-ort">Ort</th>
             <th>Branchen</th>
+            ${feedbackHtml ? '<th class="link-zugang__col-feedback">Kundenfeedback</th>' : ''}
           </tr>
         </thead>
         <tbody>
           ${zeilen.length
-    ? zeilen.map(zeileHtml).join('')
-    : '<tr><td colspan="6" class="link-zugang__leer-zeile">Diese Liste ist noch leer.</td></tr>'}
+    ? zeilen.map((zeile) => zeileHtml(zeile, feedbackHtml)).join('')
+    : `<tr><td colspan="${feedbackHtml ? 7 : 6}" class="link-zugang__leer-zeile">Diese Liste ist noch leer.</td></tr>`}
         </tbody>
       </table>
     </div>`;

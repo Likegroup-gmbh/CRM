@@ -6,6 +6,8 @@ import { formatCompactNumber, formatExactNumber } from '../../core/format/compac
 import { renderTableIdentity } from '../../core/format/tableIdentity.js';
 import { engagementDesEintrags, formatEngagement } from '../creator-auswahl/castingEngagement.js';
 import { INSTAGRAM_ICON, MAIL_ICON, TIKTOK_ICON } from '../creator-auswahl/sourcingIcons.js';
+import { MasterlisteFeedbackStore } from './masterlisteFeedbackStore.js';
+import { renderMasterlisteFeedbackZelle } from './masterlisteFeedbackZelle.js';
 import {
   displayHandle,
   escapeHtml,
@@ -139,6 +141,7 @@ function kopfKlasse(col, columns) {
   if (col.key === 'ml-col-engagement') return 'cp-col-engagement-ig ml-col-engagement';
   if (col.key === 'ml-col-mail') return 'cp-col-mail ml-col-mail';
   if (col.key === 'ml-col-telefon') return 'cp-col-telefon ml-col-telefon';
+  if (col.key === 'ml-col-feedback') return 'ml-col-feedback';
   return col.key;
 }
 
@@ -179,7 +182,7 @@ function gruppenZelle(item, member) {
   return plattformZelle(item.cp, zeilen);
 }
 
-function cell(col, member, listId, columns) {
+function cell(col, member, listId, columns, feedback) {
   const creator = member.creator;
   switch (col.key) {
     case 'ml-col-drag':
@@ -203,6 +206,8 @@ function cell(col, member, listId, columns) {
       return `<td class="cell-textarea ${kopfKlasse(col, columns)} cell-icon-only">${mailCell(creator.mail)}</td>`;
     case 'ml-col-telefon':
       return `<td class="cell-textarea ${kopfKlasse(col, columns)}"><div class="cell-text-readonly">${escapeHtml(creator.telefonnummer || '-')}</div></td>`;
+    case 'ml-col-feedback':
+      return renderMasterlisteFeedbackZelle(feedback, member.memberId);
     case 'ml-col-actions':
       return `<td class="${kopfKlasse(col, columns)}">${rowMenu(member, listId)}</td>`;
     default:
@@ -227,12 +232,12 @@ export function renderMasterlisteHead(columns, customAt) {
   }).join('');
 }
 
-export function renderMasterlisteRow(member, columns, listId, customAt) {
+export function renderMasterlisteRow(member, columns, listId, customAt, feedback = new MasterlisteFeedbackStore()) {
   const cells = anzeige(columns).map(item => {
     if (item.type === 'gruppe') {
       return `${gruppenZelle(item, member)}${extras(customAt, item.sichtbar, 'cell', member.memberId)}`;
     }
-    return `${cell(item.col, member, listId, columns)}${extras(customAt, [item.col.key], 'cell', member.memberId)}`;
+    return `${cell(item.col, member, listId, columns, feedback)}${extras(customAt, [item.col.key], 'cell', member.memberId)}`;
   }).join('');
   const creatorAttr = member.creator.id ? ` data-creator-id="${escapeHtml(member.creator.id)}"` : '';
   return `<tr class="item-row" data-member-id="${escapeHtml(member.memberId)}"${creatorAttr}>${cells}</tr>`;

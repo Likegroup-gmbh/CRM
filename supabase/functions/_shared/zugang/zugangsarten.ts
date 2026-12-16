@@ -18,7 +18,7 @@ export const ZUGANG_REGELN: Record<string, ZugangRegel> = {
   strategie: { zugangsarten: ['code'], rechte: ['ansehen', 'feedback'], maxZugaenge: null },
   skript: { zugangsarten: ['code'], rechte: ['ansehen', 'feedback'], maxZugaenge: null },
   skript_paket: { zugangsarten: ['code'], rechte: ['ansehen', 'feedback'], maxZugaenge: 1 },
-  creator_list: { zugangsarten: ['code', 'link'], rechte: ['ansehen'], maxZugaenge: null },
+  creator_list: { zugangsarten: ['code', 'link'], rechte: ['ansehen', 'feedback'], maxZugaenge: null },
 };
 
 /** Link-Zugänge sehen nur, nie Feedback. */

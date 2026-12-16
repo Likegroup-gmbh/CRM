@@ -135,7 +135,10 @@ describe('Masterliste', () => {
     expect(html).toContain(formatEngagement(3.2));
     expect(html).toContain('data-return-to="/creator-lists/liste-1"');
     expect(html).toContain('Von der Liste nehmen');
-    expect(html).not.toContain('<input');
+    const vorlage = document.createElement('template');
+    vorlage.innerHTML = `<table><tbody>${html}</tbody></table>`;
+    // Profilwerte sind nur lesbar; die einzige Eingabe der Zeile ist das Feedback-Feld.
+    expect(vorlage.content.querySelectorAll('input:not(.konzept-feedback-input)')).toHaveLength(0);
     expect(html).not.toContain('Zur Masterliste');
     expect(html).not.toContain('>Löschen<');
     expect(html).toContain('status-dot--active');

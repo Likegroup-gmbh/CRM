@@ -23,7 +23,11 @@ export function istLesbar(entityType: string): entityType is LesbarerTyp {
   return (LESBARE_TYPEN as readonly string[]).includes(entityType);
 }
 
-export function listeBereinigen(art: LesbarerTyp, roh: Record<string, unknown> | null): GeteilteListe | null {
+export function listeBereinigen(
+  art: LesbarerTyp,
+  roh: Record<string, unknown> | null,
+  { mitZeilenId = false }: { mitZeilenId?: boolean } = {},
+): GeteilteListe | null {
   if (!roh) return null;
   const zeilen = Array.isArray(roh.zeilen) ? roh.zeilen : [];
   const kurz = (raw: unknown, max: number) => {
@@ -38,6 +42,6 @@ export function listeBereinigen(art: LesbarerTyp, roh: Record<string, unknown> |
     zeilen: zeilen
       .slice(0, MAX_ZEILEN)
       .filter((z): z is Record<string, unknown> => Boolean(z) && typeof z === 'object')
-      .map(zeileBereinigen),
+      .map((z) => zeileBereinigen(z, mitZeilenId)),
   };
 }

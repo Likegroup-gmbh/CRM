@@ -1,0 +1,30 @@
+/* ==========================================================================
+   Masterliste: Spalte „Kundenfeedback“ (Team-Tabelle und Gast-Tabelle).
+   Die Karte selbst (Kopf, Verlauf, Eingabezeile) steht in feedback-verlauf.css
+   (.konzept-feedback*), dieselbe wie in der Konzept-Tabelle.
+   ========================================================================== */
+
+/* Team: Die Karte füllt die Zelle, Padding und Zeilenrand-Regeln der Tabelle gelten hier nicht. */
+.masterliste-seite .data-table.data-table.data-table tbody tr > td.ml-col-feedback {
+  padding: 0;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.masterliste-seite .data-table.data-table.data-table :is(th, td).ml-col-feedback {
+  width: 280px;
+  min-width: 280px;
+  max-width: 280px;
+}
+
+/* Gast: feste Tabelle (table-layout: fixed), die Spalte bekommt ihre Breite im Kopf. */
+.link-zugang__col-feedback { width: 280px; }
+.link-zugang__tabelle:has(.link-zugang__col-feedback) { min-width: 1520px; }
+
+.link-zugang__tabelle-wrap .link-zugang__tabelle td.link-zugang__feedback {
+  padding: 0;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.link-zugang__feedback .konzept-feedback { min-height: 96px; }

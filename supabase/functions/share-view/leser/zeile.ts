@@ -8,6 +8,8 @@ export interface ProfilLink {
 }
 
 export interface ListenZeile {
+  /** Nur bei Code-Gästen mit Recht „feedback“ (masterliste_gast_lesen), nie beim Link-Zugang. */
+  id?: string;
   name: string;
   instagram: ProfilLink | null;
   tiktok: ProfilLink | null;
@@ -84,12 +86,20 @@ export function profilbildUrl(raw: unknown): string | null {
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function zeilenId(raw: unknown): string | null {
+  const t = String(raw ?? '').trim();
+  return UUID.test(t) ? t.toLowerCase() : null;
+}
+
 function text(raw: unknown, max: number): string | null {
   const t = String(raw ?? '').trim();
   return t ? t.slice(0, max) : null;
 }
 
-export function zeileBereinigen(roh: Record<string, unknown>): ListenZeile {
+/** mitId nur für Code-Gäste der Masterliste; der Link-Zugang gibt nie eine ID heraus. */
+export function zeileBereinigen(roh: Record<string, unknown>, mitId = false): ListenZeile {
   const instagram = profilLink(roh.instagram, 'instagram');
   const branchen = Array.isArray(roh.branchen)
     ? roh.branchen.map((b) => text(b, 60)).filter((b): b is string => Boolean(b)).slice(0, 10)
@@ -98,7 +108,9 @@ export function zeileBereinigen(roh: Record<string, unknown>): ListenZeile {
     const n = zahl(raw);
     return n === null ? null : Math.round(n);
   };
+  const id = mitId ? zeilenId(roh.id) : null;
   return {
+    ...(id ? { id } : {}),
     name: text(roh.name, 120) || (instagram ? `@${instagram.handle}` : 'Unbenannt'),
     instagram,
     tiktok: profilLink(roh.tiktok, 'tiktok'),
