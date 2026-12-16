@@ -41,8 +41,7 @@ export function getBaseFilteredItems() {
 }
 
 // Vorschläge bleiben oben stehen, sortiert werden nur die Einträge darunter.
-export function getFilteredItems() {
-  const base = this.getBaseFilteredItems();
+export function getFilteredItems(base = this.getBaseFilteredItems()) {
   const items = base.filter(item => itemImReiter(item, this.activeTab));
   if (!this.tableFilter || this.tableFilter.isManualSort()) return items;
   const vorschlaege = items.filter(item => item.isVorschlag);
@@ -68,8 +67,7 @@ export function syncTableFilter() {
   this.tableFilter.setFilters(filters, castingFilterGroups(filters));
 }
 
-export function getTabCounts() {
-  const baseItems = this.getBaseFilteredItems();
+export function getTabCounts(baseItems = this.getBaseFilteredItems()) {
   const counts = Object.fromEntries(SOURCING_TABS.map(t => [t.key, 0]));
   counts.bewerbung = this.isKunde ? 0 : (this.bewerbungen || []).length;
   baseItems.forEach(item => {
@@ -112,8 +110,7 @@ export function switchTab(tabName) {
   this.rerenderTable();
 }
 
-export function updateTabCounts() {
-  const counts = this.getTabCounts();
+export function updateTabCounts(counts = this.getTabCounts()) {
   this._qq('[data-sourcing-tab-count]').forEach(el => {
     el.textContent = counts[el.dataset.sourcingTabCount] ?? 0;
   });

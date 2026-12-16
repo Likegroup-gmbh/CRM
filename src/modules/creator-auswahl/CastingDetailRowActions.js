@@ -5,7 +5,6 @@
 
 import { creatorAuswahlService } from './CreatorAuswahlService.js';
 import { renderItemRow } from './castingItemRow.js';
-import { initFreigabeButtonsInRoot } from './castingFreigabeZelle.js';
 import { refreshCastingDrawer } from './castingDetailDrawer.js';
 import { applyProfilZelleState } from './sourcingProfilZelle.js';
 import { linkZiel, plattformDesFelds, profilPlattform } from './sourcingProfilPlattformen.js';
@@ -75,9 +74,8 @@ export function refreshItemRow(itemId) {
   absorbCastingEdits(this, row);
   const freigabeZelle = row.querySelector('td.cp-col-freigabe');
   const nr = Number(row.dataset.nr);
-  row.outerHTML = renderItemRow(this.getRenderContext(), item, nr > 0 ? nr - 1 : null);
+  row.outerHTML = renderItemRow(this.getZeilenKontext(), item, nr > 0 ? nr - 1 : null);
   const neueZeile = this._q(`.item-row[data-item-id="${itemId}"]`);
-  initFreigabeButtonsInRoot(neueZeile);
   this.uebernimmFreigabeZelle?.(neueZeile, freigabeZelle, itemId);
   this.bindEvents();
 }
@@ -217,7 +215,7 @@ export function aktualisiereFormatKennzahlen(itemId) {
   const row = this._q(`.item-row[data-item-id="${itemId}"]`);
   const item = this.items.find(i => i.id === itemId);
   if (!row || !item) return;
-  const ctx = this.getRenderContext();
+  const ctx = this.getZeilenKontext();
   const hide = (col) => (isColumnVisibleForCustomer(col, ctx.isKunde, ctx.hiddenColumns) ? '' : ' display:none;');
   const zellen = renderFormatKennzahlZellen(ctx, item, { hide });
   for (const [spalte, html] of Object.entries(zellen)) {
