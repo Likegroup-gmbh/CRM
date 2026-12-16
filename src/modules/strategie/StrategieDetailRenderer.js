@@ -27,6 +27,7 @@ import {
 } from './strategiePersonaOptions.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { icon } from '../../core/icons/IconSystem.js';
+import { renderTextClipEye } from './strategieTextClip.js';
 import { isVideoideeVorschlag, splitVideoideeVorschlaege } from './videoideeVorschlag.js';
 import { actionState } from '../../core/actions/actionState.js';
 import { produktionStartChecks } from '../kooperation/produktionStart.js';
@@ -335,8 +336,8 @@ function openVideoideeId() {
 }
 
 /**
- * Beschreibung, Transkript und Caption bleiben auf Bildhöhe abgeschnitten.
- * Der volle Text liegt zusätzlich im Videoidee-Drawer.
+ * Lange Textspalten bleiben auf Bildhöhe. Das Auge klappt den Rest auf,
+ * der Videoidee-Drawer bleibt die zweite Stelle für den vollen Text.
  */
 function renderClippedTextCell(detail, item, field, cssClass, placeholder, readonly) {
   const value = item[field] || '';
@@ -358,6 +359,7 @@ function renderClippedTextCell(detail, item, field, cssClass, placeholder, reado
         <div class="strategie-text-clip__body">
           ${inner}
         </div>
+        ${renderTextClipEye()}
       </div>
     </td>
   `;

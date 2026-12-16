@@ -2440,7 +2440,7 @@ a.uploader-name--link:hover { text-decoration-color: var(--gray-600); }
   field-sizing: content;
 }
 
-/* Beschreibung, Transkript, Caption: auf Bildhoehe abschneiden. */
+/* Lange Textspalten: auf Bildhoehe abschneiden, der Rest per Auge. */
 
 .strategie-text-clip {
   position: relative;
@@ -2458,9 +2458,63 @@ a.uploader-name--link:hover { text-decoration-color: var(--gray-600); }
   position: relative;
 }
 
+.strategie-text-clip.is-expanded {
+  max-height: none;
+  height: auto;
+  overflow: visible;
+}
+
+.strategie-text-clip.is-expanded .strategie-text-clip__body {
+  overflow: visible;
+}
+
+.strategie-items-table tr.has-expanded-text .strategie-text-clip:not(.is-expanded) {
+  max-height: none;
+  height: 100%;
+}
+
 .strategie-text-clip.is-truncated .strategie-text-clip__body {
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+.strategie-text-clip.is-truncated .strategie-textarea,
+.strategie-text-clip.is-expanded .strategie-textarea,
+.strategie-text-clip.is-truncated .cell-text-readonly,
+.strategie-text-clip.is-expanded .cell-text-readonly {
+  padding-right: calc(var(--space-sm) + var(--icon-md) + var(--space-xs));
+}
+
+.strategie-text-clip__eye {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.strategie-text-clip__eye[hidden] {
+  display: none;
+}
+
+.strategie-text-clip__eye:hover {
+  background: var(--gray-200);
+  color: var(--text-primary);
+}
+
+.strategie-text-clip__eye svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
 
 .strategie-text-clip .cell-text-readonly {
