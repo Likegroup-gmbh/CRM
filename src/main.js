@@ -28,6 +28,7 @@ import '../assets/styles/creator-card.css';
 import '../assets/styles/filter-column.css';
 import '../assets/styles/creator-filter-column.css';
 import '../assets/styles/filter-select.css';
+import '../assets/styles/filter-tags.css';
 import '../assets/styles/searchable-select-detail.css';
 import '../assets/styles/modals-drawers.css';
 import '../assets/styles/domain-video.css';

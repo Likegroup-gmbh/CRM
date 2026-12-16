@@ -1,0 +1,266 @@
+/* ==========================================================================
+   Filter-Tags im Filter-Button der Werkzeugleiste und ihre Liste (filterTags.js).
+   Gilt für Filterspalte und FilterDropdown, beide rendern die Hülle .filter-trigger.
+   Lädt nach filter-select.css, weil die Liste dessen Panel-Optik übernimmt.
+   ========================================================================== */
+
+/* Filter-Button mit aktiven Filtern (Paper „Filter & Sortierung“, Entwurf E2): Icon, bis zu
+   zwei Tags mit × und ab drei „+N“ in einem 28-px-Rahmen. Ohne Filter nur der Button. */
+
+.filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.filter-trigger__tags {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+}
+
+.filter-trigger__tags:empty {
+  display: none;
+}
+
+.filter-trigger.has-tags {
+  gap: var(--space-xxs);
+  height: 28px;
+  padding-right: 3px;
+  background: var(--bg-primary);
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-lg);
+}
+
+.filter-trigger.has-tags .filter-trigger__toggle,
+.filter-trigger.has-tags .filter-trigger__toggle:hover:not([disabled]) {
+  align-self: stretch;
+  gap: 0;
+  padding: 0 var(--space-xxxs) 0 var(--space-xs);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+  color: var(--gray-700);
+}
+
+.filter-trigger.has-tags .filter-trigger__toggle:hover:not([disabled]) {
+  color: var(--gray-900);
+}
+
+.filter-trigger.has-tags .filter-trigger__toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.filter-trigger.has-tags .filter-trigger__label,
+.filter-trigger.has-tags .filter-trigger__toggle .filter-count-badge {
+  display: none;
+}
+
+.filter-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding-right: var(--space-xxxs);
+  background: var(--gray-50);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+.filter-tag__open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  height: 100%;
+  padding: 0 var(--space-xxs) 0 var(--space-6);
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.filter-tag__name,
+.filter-tags__name {
+  color: var(--gray-500);
+  white-space: nowrap;
+}
+
+.filter-tag__wert {
+  max-width: 120px;
+  overflow: hidden;
+  color: var(--gray-900);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-tag__remove,
+.filter-tags__remove {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--gray-400);
+  cursor: pointer;
+}
+
+.filter-tag__remove svg {
+  width: 10px;
+  height: 10px;
+}
+
+.filter-tag__remove:hover,
+.filter-tags__remove:hover {
+  background: var(--gray-200);
+  color: var(--gray-900);
+}
+
+.filter-tag-mehr {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxxs);
+  height: 20px;
+  padding: 0 var(--space-xxs) 0 var(--space-6);
+  background: var(--gray-100);
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--gray-700);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.filter-tag-mehr svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s ease;
+}
+
+.filter-tag-mehr:hover,
+.filter-tag-mehr[aria-expanded="true"] {
+  background: var(--gray-200);
+  color: var(--gray-900);
+}
+
+.filter-tag-mehr[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.filter-tag__open:focus-visible,
+.filter-tag__remove:focus-visible,
+.filter-tag-mehr:focus-visible,
+.filter-tags__open:focus-visible,
+.filter-tags__remove:focus-visible,
+.filter-tags__aktion:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+/* Liste aller aktiven Filter: Panel-Optik der Filter-Selects (forms.css), 4 px unter „+N“ */
+.filter-tags__liste {
+  width: 280px;
+  padding: var(--space-xxs);
+  font-size: var(--text-xs);
+}
+
+.filter-tags__kopf {
+  padding: var(--space-6) var(--space-xs);
+  color: var(--gray-500);
+}
+
+.filter-tags__eintraege {
+  overflow-y: auto;
+}
+
+.filter-tags__eintrag {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding-right: var(--space-xxs);
+  border-radius: var(--radius-md);
+}
+
+.filter-tags__eintrag:hover {
+  background: var(--gray-50);
+}
+
+.filter-tags__open {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-xs);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.filter-tags__name {
+  flex: 0 0 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filter-tags__wert {
+  overflow: hidden;
+  color: var(--gray-900);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-tags__remove {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+}
+
+.filter-tags__remove svg {
+  width: 10px;
+  height: 10px;
+}
+
+.filter-tags__fuss {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-xxs);
+  padding: var(--space-xxs) var(--space-xxxs) 0;
+  border-top: 1px solid var(--border-primary);
+}
+
+.filter-tags__aktion {
+  padding: var(--space-xxs) var(--space-6);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--gray-500);
+  font: inherit;
+  cursor: pointer;
+}
+
+.filter-tags__aktion--stark {
+  color: var(--gray-900);
+}
+
+.filter-tags__aktion:hover {
+  background: var(--gray-100);
+  color: var(--gray-900);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filter-tag-mehr svg {
+    transition: none;
+  }
+}

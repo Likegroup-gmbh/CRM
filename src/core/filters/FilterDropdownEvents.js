@@ -58,27 +58,8 @@ export function bindGlobalEvents(ctx) {
       return;
     }
 
-    // --- Chip entfernen ---
-    const chipRemove = e.target.closest('.filter-chip-remove');
-    if (chipRemove) {
-      e.preventDefault();
-      const filterId = chipRemove.dataset.filterId;
-      const container = chipRemove.closest('.filter-dropdown-container');
-      const entityType = container?.dataset.entityType;
-      if (entityType && filterId) ctx.removeFilter(entityType, filterId);
-      return;
-    }
-
-    // --- Alle Filter zurücksetzen ---
-    const resetAll = e.target.closest('.filter-reset-all');
-    if (resetAll) {
-      e.preventDefault();
-      const entityType = resetAll.dataset.entityType;
-      if (entityType) ctx.resetAllFilters(entityType);
-      return;
-    }
-
-    // --- Klick außerhalb → schließen ---
+    // --- Klick außerhalb → schließen (Tags im Button verarbeitet filterTags.js) ---
+    if (!e.target.isConnected) return;
     if (!e.target.closest('.filter-dropdown-container') && !e.target.closest('.filter-submenu')) {
       closeAllDropdowns();
     }
@@ -134,6 +115,33 @@ export function closeAllDropdowns() {
   });
   document.querySelectorAll('.filter-dropdown-toggle').forEach(t => t.setAttribute('aria-expanded', 'false'));
   document.querySelectorAll('.filter-submenu').forEach(s => s.remove());
+}
+
+/** Tag im Filter-Button angeklickt: Dropdown auf, bei filterId gleich dessen Submenu. */
+export async function openDropdownForFilter(ctx, entityType, filterId) {
+  const container = ctx.instances.get(entityType)?.containerElement;
+  const dropdown = container?.querySelector('.filter-dropdown');
+  const toggle = container?.querySelector('.filter-dropdown-toggle');
+  if (!dropdown) return;
+
+  closeAllDropdowns();
+  dropdown.classList.add('show');
+  toggle?.setAttribute('aria-expanded', 'true');
+  // Kampagnen-Liste blendet den Toggle aus, dann richtet sich das Dropdown an den Tags aus
+  const anchor = toggle?.offsetParent ? toggle : container.querySelector('.filter-trigger');
+  if (anchor) positionDropdown(dropdown, anchor);
+  if (!filterId) return;
+
+  const option = [...dropdown.querySelectorAll('.filter-option')].find((el) => el.dataset.filterId === filterId);
+  if (!option) return;
+  const advanced = option.closest('.filter-advanced-options');
+  if (advanced && !advanced.classList.contains('show')) {
+    advanced.classList.add('show');
+    const advancedToggle = advanced.previousElementSibling;
+    advancedToggle?.setAttribute('aria-expanded', 'true');
+    if (advancedToggle) advancedToggle.textContent = 'Weniger anzeigen';
+  }
+  await showFilterSubmenu(ctx, option);
 }
 
 export function openDropdownAt(ctx, entityType, anchorEl) {

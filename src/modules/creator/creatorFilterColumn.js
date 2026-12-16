@@ -128,7 +128,6 @@ export async function mountCreatorFilterColumn(list) {
         layout,
         column,
         toggle: document.getElementById('creator-filter-toggle'),
-        chipsHost: () => document.getElementById('creator-column-chips'),
         filters,
         sections,
         sortName: SORT_NAME,

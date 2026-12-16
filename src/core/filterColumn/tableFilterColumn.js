@@ -54,7 +54,8 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
     sort: initial.sort,
     abort: null,
     wired: null,
-    sortTool: null
+    sortTool: null,
+    tagOrder: []
   };
 
   // Mit nur einer Sortierung gibt es nichts zu wählen
@@ -114,7 +115,6 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
         <div class="filter-column-layout filter-column-layout--table${collapsed ? ' is-column-collapsed' : ''}" data-filter-layout="${key}">
           ${renderFilterColumnAside({ key, title: 'Filter' })}
           <div class="filter-column-layout__main">
-            <div class="filter-column-chips" data-filter-chips="${key}"></div>
             ${mainHtml}
           </div>
         </div>
@@ -164,7 +164,7 @@ export function createTableFilter({ key, filters = [], groups = [], sorts = [], 
         layout,
         column,
         toggle,
-        chipsHost: () => layout.querySelector(`[data-filter-chips="${key}"]`),
+        tagOrder: state.tagOrder,
         filters: state.filters,
         sections: groupColumnFilters(state.filters, state.groups),
         sortName,

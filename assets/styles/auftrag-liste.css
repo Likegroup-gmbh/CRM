@@ -81,12 +81,13 @@
   white-space: nowrap;
 }
 
-/* Filter-Toggle des FilterDropdown als SM-Button „Filter“ (.mdc-btn--dashed), die Chips stehen daneben */
+/* Filter-Toggle des FilterDropdown als SM-Button „Filter“ (.mdc-btn--dashed). Mit aktiven
+   Filtern übernimmt filter-tags.css die Optik (Tags im Button). */
 .auftrag-werkzeugleiste .filter-row {
   flex-wrap: nowrap;
 }
 
-.auftrag-werkzeugleiste .filter-dropdown-toggle.mdc-btn--dashed {
+.auftrag-werkzeugleiste .filter-trigger:not(.has-tags) .filter-dropdown-toggle.mdc-btn--dashed {
   gap: var(--space-xxs);
   border: 1px dashed var(--gray-200);
   background: var(--gray-50);
@@ -94,13 +95,13 @@
   font-weight: 400;
 }
 
-.auftrag-werkzeugleiste .filter-dropdown-toggle.mdc-btn--dashed:hover {
+.auftrag-werkzeugleiste .filter-trigger:not(.has-tags) .filter-dropdown-toggle.mdc-btn--dashed:hover {
   border-color: var(--gray-300);
   background: var(--gray-100);
   color: var(--gray-700);
 }
 
-.auftrag-werkzeugleiste .filter-dropdown-toggle.mdc-btn--dashed[aria-expanded="true"] {
+.auftrag-werkzeugleiste .filter-trigger:not(.has-tags) .filter-dropdown-toggle.mdc-btn--dashed[aria-expanded="true"] {
   border-style: solid;
   border-color: var(--gray-300);
   background: var(--gray-100);
@@ -110,13 +111,6 @@
 .auftrag-werkzeugleiste .filter-dropdown-toggle svg {
   width: var(--icon-xs);
   height: var(--icon-xs);
-}
-
-.auftrag-werkzeugleiste .filter-chip {
-  height: 28px;
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-lg);
-  font-size: var(--text-xs);
 }
 
 /* Export im Kalender: Ghost mit Chevron */

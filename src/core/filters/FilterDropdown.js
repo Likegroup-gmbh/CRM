@@ -2,11 +2,10 @@
 // Fassade — delegiert an FilterDropdownRender, FilterDropdownEvents, FilterDropdownFormatApply
 
 import { modularFilterSystem } from './ModularFilterSystem.js';
+import { bindFilterTags } from '../filterColumn/filterTags.js';
 
 import {
   renderDropdown as _renderDropdown,
-  renderActiveFilters as _renderActiveFilters,
-  renderActiveFiltersAsync as _renderActiveFiltersAsync,
   renderFilterSubmenu as _renderFilterSubmenu,
 } from './FilterDropdownRender.js';
 
@@ -14,14 +13,12 @@ import {
   bindGlobalEvents as _bindGlobalEvents,
   closeAllDropdowns as _closeAllDropdowns,
   openDropdownAt as _openDropdownAt,
+  openDropdownForFilter as _openDropdownForFilter,
 } from './FilterDropdownEvents.js';
 
 import {
   getActiveFilterCount as _getActiveFilterCount,
-  getEntityTypeForFilter as _getEntityTypeForFilter,
   formatFilterValue as _formatFilterValue,
-  formatFilterValueSync as _formatFilterValueSync,
-  loadFilterLabelAsync as _loadFilterLabelAsync,
   applyFilterFromSubmenu as _applyFilterFromSubmenu,
   removeFilter as _removeFilter,
   resetAllFilters as _resetAllFilters,
@@ -85,12 +82,27 @@ export class FilterDropdown {
       return;
     }
 
+    this.instances.get(entityType)?.abort?.abort();
     containerElement.innerHTML = this.renderDropdown(entityType, config);
+
+    const abort = new AbortController();
+    const trigger = containerElement.querySelector('.filter-trigger');
+    const tags = trigger ? bindFilterTags({
+      trigger,
+      filters: config.filters,
+      onOpenField: (filterId) => this.openForFilter(entityType, filterId),
+      onRemove: (filterId) => this.removeFilter(entityType, filterId),
+      onReset: () => this.resetAllFilters(entityType),
+      oeffnenLabel: 'Filter öffnen',
+      signal: abort.signal,
+    }) : null;
 
     this.instances.set(entityType, {
       containerElement,
       config,
       activeFilters: new Map(),
+      tags,
+      abort,
     });
 
     const existingFilters = modularFilterSystem.getFilters(entityType);
@@ -128,6 +140,7 @@ export class FilterDropdown {
       this._clickHandler = null;
     }
     this._eventsBound = false;
+    this.instances.forEach((instance) => instance.abort?.abort());
     this.instances.clear();
     this.filterConfigs.clear();
     this.optionsCache.clear();
@@ -137,8 +150,6 @@ export class FilterDropdown {
   // --- Render-Delegation ---
 
   renderDropdown(entityType, config) { return _renderDropdown(this, entityType, config); }
-  renderActiveFilters(entityType) { return _renderActiveFilters(this, entityType); }
-  async renderActiveFiltersAsync(entityType) { return _renderActiveFiltersAsync(this, entityType); }
   async renderFilterSubmenu(filterConfig, entityType) { return _renderFilterSubmenu(this, filterConfig, entityType); }
 
   // --- Events-Delegation ---
@@ -146,14 +157,12 @@ export class FilterDropdown {
   bindGlobalEvents() { _bindGlobalEvents(this); }
   closeAllDropdowns() { _closeAllDropdowns(); }
   openFromAnchor(entityType, anchorEl) { return _openDropdownAt(this, entityType, anchorEl); }
+  openForFilter(entityType, filterId) { return _openDropdownForFilter(this, entityType, filterId); }
 
   // --- FormatApply-Delegation ---
 
   getActiveFilterCount(entityType) { return _getActiveFilterCount(this, entityType); }
-  getEntityTypeForFilter(filterId) { return _getEntityTypeForFilter(this, filterId); }
   async formatFilterValue(filterConfig, value) { return _formatFilterValue(filterConfig, value); }
-  formatFilterValueSync(filterConfig, value) { return _formatFilterValueSync(this, filterConfig, value); }
-  async loadFilterLabelAsync(filterConfig, value) { return _loadFilterLabelAsync(this, filterConfig, value); }
   async applyFilterFromSubmenu(entityType, filterId, submenu) { return _applyFilterFromSubmenu(this, entityType, filterId, submenu); }
   async removeFilter(entityType, filterId) { return _removeFilter(this, entityType, filterId); }
   async resetAllFilters(entityType) { return _resetAllFilters(this, entityType); }

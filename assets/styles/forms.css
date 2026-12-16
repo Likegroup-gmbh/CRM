@@ -1422,8 +1422,7 @@ width: 100%;
 
 .filter-dropdown-toggle:focus-visible,
 .filter-option:focus-visible,
-.filter-chip-remove:focus-visible,
-.filter-reset-all:focus-visible {
+.filter-chip-remove:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }

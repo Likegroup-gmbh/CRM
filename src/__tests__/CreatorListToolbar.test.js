@@ -34,9 +34,15 @@ describe('Creator-Toolbar', () => {
     expect(right.querySelector('#btn-delete-selected')).toBeTruthy();
     expect(right.querySelector('#btn-creator-new')).toBeTruthy();
     expect(right.querySelector('#creator-result-count')).toBeTruthy();
-    expect(el.querySelector('.creator-toolbar-meta #creator-result-count')).toBeNull();
-    expect(el.querySelector('.creator-toolbar-meta button')).toBeNull();
     expect(el.querySelectorAll('#btn-select-all')).toHaveLength(1);
+  });
+
+  it('zeigt aktive Filter als Tags im Filter-Button, ohne Chips-Zeile', () => {
+    const el = shell({ filterColumn: true });
+    const trigger = el.querySelector('.filter-left [data-filter-trigger="creator"]');
+    expect(trigger.querySelector('#creator-filter-toggle[aria-controls="creator-filter-column"]')).toBeTruthy();
+    expect(trigger.querySelector('[data-filter-tags]')).toBeTruthy();
+    expect(el.querySelector('.creator-column-chips, .creator-toolbar-meta')).toBeNull();
   });
 
   it('hat keinen Connect-Button mehr', () => {
