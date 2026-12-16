@@ -63,6 +63,19 @@ function fortschrittHtml(detail, kategorie, basis) {
 }
 
 /**
+ * Hinweis an einer Kategorie ohne Zeilen im Reiter. Steht die Kategorie nur leer, weil der
+ * Reiter ihre Konzepte ausblendet (zum Beispiel alle schon freigegeben), darf der Hinweis
+ * nicht „Videos hierher ziehen“ lauten: das sähe aus, als wäre die Zuordnung verloren.
+ * Unter „Alle“ ist nichts ausgeblendet, „Nicht umsetzen“ steht dort als eigene Gruppe.
+ */
+function leerHinweisDerKategorie(detail, kategorie, gruppe, basis) {
+  if (gruppe.length || aktiverStatusTab(detail) === 'alle') return undefined;
+  const name = kategorie === OHNE_KATEGORIE ? null : kategorie;
+  const verborgen = basis.filter((item) => (item.teilbereich || null) === name).length;
+  return verborgen ? `${verborgen} in anderen Reitern, sichtbar unter „Alle“` : undefined;
+}
+
+/**
  * @param {Array} items Konzepte im aktiven Reiter
  * @param {Array} vorschlaege KI-Vorschläge (nur Offen und Alle)
  * @param {Array} basis alle Konzepte nach Tabellenfilter, für den Fortschritt
@@ -98,6 +111,7 @@ export function renderGroupedItems(detail, items, colCount, vorschlaege = [], ba
       kategorie,
       anzahl: gruppe.length,
       zusatzKlasse: 'category-header-row--band',
+      leerHinweis: leerHinweisDerKategorie(detail, kategorie, gruppe, basis),
       rechtsHtml: fortschrittHtml(detail, kategorie, basis)
     }) + renderLauf(detail, gruppe, zaehler);
   }).join('');
