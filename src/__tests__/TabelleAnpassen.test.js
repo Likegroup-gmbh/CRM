@@ -129,13 +129,15 @@ describe('Spalten-Menü Kooperation', () => {
   });
 });
 
-describe('Menüpunkt Tabelle anpassen', () => {
-  it('steht so im Konzept-Menü', () => {
+describe('Menüpunkt Spalten', () => {
+  it('heißt im Konzept-Menü wie der Button', () => {
     const detail = new StrategieDetail();
     detail.canEdit = true;
     detail.strategie = {};
     const html = detail.renderAddItemActions();
-    expect(html).toContain('Tabelle anpassen');
+    expect(html).toContain('id="btn-strategie-detail-column-visibility"');
+    expect(html).toContain('Spalten');
+    expect(html).not.toContain('Tabelle anpassen');
     expect(html).not.toContain('Sichtbarkeit anpassen');
     expect(html).not.toContain('btn-strategie-custom-columns');
     expect(html).not.toContain('Eigene Spalten');

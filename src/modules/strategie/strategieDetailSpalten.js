@@ -4,7 +4,7 @@
 
 import { strategieService } from './StrategieService.js';
 import { erstelleKonzeptSpaltenMenue } from './konzeptSpaltenMenue.js';
-import { menuAnker, offenesMenuPortal } from '../../core/actions/menuPortal.js';
+import { umschalteTabellenMenue } from '../../core/table/tabellenMenueKnopf.js';
 import { buildColumnContext } from './strategieColumns.js';
 import { hatEigeneReihenfolge, uebernehmeEigeneReihenfolge } from './strategieSpaltenfolge.js';
 import { isCustomColumnId, makeCustomColumnId } from '../../core/customColumns/entityColumnUtils.js';
@@ -57,14 +57,9 @@ export function installStrategieSpalten(proto) {
 
   /** „Spalten“ umschalten. Neu gebaut bei jedem Öffnen, damit neue eigene Spalten erscheinen. */
   proto.zeigeSpaltenMenue = function (button) {
-    const anker = menuAnker(button);
-    if (this._spaltenMenue?.istOffen() && offenesMenuPortal(anker) === this._spaltenMenue.portal) {
-      this._spaltenMenue.schliesse();
-      return;
-    }
-    const menue = erstelleKonzeptSpaltenMenue(this);
-    this._spaltenMenue = menue;
-    menue.oeffne(anker);
+    const vorher = this._spaltenMenue;
+    const menue = umschalteTabellenMenue(this, '_spaltenMenue', () => erstelleKonzeptSpaltenMenue(this), button);
+    if (menue === vorher) return;
     ladeSichtbarkeit('strategie', this.strategieId)
       .then(liste => { if (this._spaltenMenue === menue) this._spaltenUebernehmen(liste); })
       .catch(error => console.warn('Spalten-Sichtbarkeit neu laden fehlgeschlagen:', error));

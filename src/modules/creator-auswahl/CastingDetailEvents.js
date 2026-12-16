@@ -144,7 +144,7 @@ export function bindEvents() {
 
     const kategorienBtn = this._q('#btn-sourcing-kategorien');
     if (kategorienBtn) {
-      const handler = () => this.openKategorienDrawer();
+      const handler = () => this.zeigeKategorienMenue(kategorienBtn);
       kategorienBtn.addEventListener('click', handler);
       this._boundEventListeners.add(() => kategorienBtn.removeEventListener('click', handler));
     }

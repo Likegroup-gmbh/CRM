@@ -1,0 +1,12 @@
+/* Kategorien-Menü (src/core/table/KategorienMenue.js). Erbt Hülle, Zeilen und Formular vom
+   Spalten-Menü (spalten-menue.css, spalten-formular.css), hier nur, was ohne Checkbox anders ist. */
+
+.kategorien-menue__name {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+}
+
+.kategorien-menue__leer {
+  margin: var(--space-xxs) var(--space-sm) var(--space-xs);
+}

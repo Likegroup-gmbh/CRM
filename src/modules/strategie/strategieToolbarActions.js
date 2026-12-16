@@ -8,8 +8,12 @@ import { OVERFLOW_ICON, renderToolbarMenu, renderToolbarMenuItem } from '../../c
 import { renderSeitenButton } from '../../core/components/SeitenButton.js';
 import { renderTeilenKnopf, renderTeilenMenuEintrag } from '../../core/components/shareTeilenKnopf.js';
 import { icon } from '../../core/icons/IconSystem.js';
-
-const SPALTEN_TITLE = 'Spaltenreihenfolge und Sichtbarkeit';
+import {
+  renderKategorienKnopf,
+  renderKategorienMenuEintrag,
+  renderSpaltenKnopf,
+  renderSpaltenMenuEintrag
+} from '../../core/table/tabellenMenueKnopf.js';
 
 /** Eigene Werkzeugleiste und Topbar: das Gerüst setzt `imFlow`, die Liste hat dort alle drei Slots. */
 const imFlow = (detail) => detail.imFlow === true || Boolean(detail.viewRoot && detail.menuRoot);
@@ -20,8 +24,8 @@ export function renderKonzeptViewTools(detail) {
   if (!imFlow(detail) || !detail.canEdit) return filter;
   const verknuepft = !!detail.strategie?.creator_auswahl_id;
   return `${filter}
-          ${renderSeitenButton({ id: 'btn-strategie-detail-column-visibility', icon: 'spalten', label: 'Spalten', title: SPALTEN_TITLE, attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } })}
-          ${renderSeitenButton({ id: 'btn-manage-kategorien', icon: 'kategorien', label: 'Kategorien', title: 'Kategorien verwalten' })}
+          ${renderSpaltenKnopf({ id: 'btn-strategie-detail-column-visibility' })}
+          ${renderKategorienKnopf({ id: 'btn-manage-kategorien' })}
           ${renderSeitenButton({
     id: 'btn-strategie-casting-link',
     icon: 'verknuepfen',
@@ -64,8 +68,8 @@ export function renderKonzeptMenu(detail) {
     itemsHtml: `
               ${renderTeilenMenuEintrag({ ...teilenZiel(detail), id: 'btn-share-strategie', anker: '#btn-strategie-toolbar-menu' })}
               ${renderToolbarMenuItem({ id: 'btn-strategie-casting-link', title: verknuepft ? 'Casting-Verknüpfung lösen' : 'Casting verknüpfen', icon: icon('link'), label: verknuepft ? 'Casting lösen' : 'Casting verknüpfen' })}
-              ${renderToolbarMenuItem({ id: 'btn-manage-kategorien', title: 'Kategorien verwalten', icon: icon('tag'), label: 'Kategorien' })}
-              ${renderToolbarMenuItem({ id: 'btn-strategie-detail-column-visibility', title: SPALTEN_TITLE, icon: icon('adjustments-horizontal'), label: 'Tabelle anpassen' })}
+              ${renderKategorienMenuEintrag({ id: 'btn-manage-kategorien' })}
+              ${renderSpaltenMenuEintrag({ id: 'btn-strategie-detail-column-visibility' })}
             `
   });
 }

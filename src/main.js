@@ -61,6 +61,7 @@ import '../assets/styles/segment-switch.css';
 import '../assets/styles/scrollleiste.css';
 import '../assets/styles/spalten-menue.css';
 import '../assets/styles/spalten-formular.css';
+import '../assets/styles/kategorien-menue.css';
 import '../assets/styles/toast.css';
 import '../assets/styles/version-check.css';
 import '../assets/styles/share.css';

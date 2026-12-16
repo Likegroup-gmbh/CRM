@@ -4,7 +4,7 @@
 
 import { creatorAuswahlService } from './CreatorAuswahlService.js';
 import { erstelleCastingSpaltenMenue } from './castingSpaltenMenue.js';
-import { menuAnker, offenesMenuPortal } from '../../core/actions/menuPortal.js';
+import { umschalteTabellenMenue } from '../../core/table/tabellenMenueKnopf.js';
 import { castingSichtbarkeitsPatch, migrateHiddenColumns } from './sourcingSpaltenSichtbarkeit.js';
 import { ladeSichtbarkeit, toggleMitRollback } from '../../core/table/spaltenSichtbarkeitSpeichern.js';
 import { ankerEintraegeAusFolge, ersetzeEigeneSpalten } from './sourcingSpaltenfolge.js';
@@ -93,14 +93,9 @@ export async function saveListenEinstellungen(updates) {
 
 /** „Spalten“ umschalten. Neu gebaut bei jedem Öffnen, damit neue eigene Spalten erscheinen. */
 export function zeigeSpaltenMenue(button) {
-  const anker = menuAnker(button);
-  if (this.spaltenMenue?.istOffen() && offenesMenuPortal(anker) === this.spaltenMenue.portal) {
-    this.spaltenMenue.schliesse();
-    return;
-  }
-  const menue = erstelleCastingSpaltenMenue(this);
-  this.spaltenMenue = menue;
-  menue.oeffne(anker);
+  const vorher = this.spaltenMenue;
+  const menue = umschalteTabellenMenue(this, 'spaltenMenue', () => erstelleCastingSpaltenMenue(this), button);
+  if (menue === vorher) return;
   ladeSichtbarkeit('creator_auswahl', this.listeId)
     .then(liste => { if (this.spaltenMenue === menue) this.uebernehmeSichtbarkeit(liste); })
     .catch(error => console.warn('Spalten-Sichtbarkeit neu laden fehlgeschlagen:', error));

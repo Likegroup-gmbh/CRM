@@ -29,7 +29,7 @@ export function klickInMenu(e) {
 }
 
 /**
- * Anker für ein Menü, das aus einem Menüeintrag heraus öffnet (⋯ › Tabelle anpassen):
+ * Anker für ein Menü, das aus einem Menüeintrag heraus öffnet (⋯ › Spalten):
  * der Knopf des offenen Menüs, sonst das Element selbst.
  */
 export function menuAnker(element) {

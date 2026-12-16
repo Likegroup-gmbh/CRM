@@ -11,7 +11,8 @@ import {
   setFixedColumnVisibility
 } from '../modules/strategie/strategieColumns.js';
 import { standardBeweglicheSpalten } from '../modules/strategie/strategieSpaltenfolge.js';
-import { renderKategorienDrawerBody, applyKategorieOrder } from '../modules/strategie/StrategieDetailKategorienDrawer.js';
+import { strategieKategorienPflege } from '../modules/strategie/strategieKategorienPflege.js';
+import { renderKategorienListe } from '../core/table/kategorienMenueRender.js';
 import { strategieService } from '../modules/strategie/StrategieService.js';
 import { ALTSPALTEN, ALTSPALTEN_EIN } from './strategieSpaltenTestKit.js';
 
@@ -593,17 +594,14 @@ describe('reorderStrategieItemsByKategorien', () => {
   });
 });
 
-describe('Strategie-Kategorien-Drawer Reihenfolge', () => {
-  it('zeigt einen Drag-Griff an jeder Kategorie', () => {
-    const html = renderKategorienDrawerBody({
-      getTeilbereicheFromStrategie: () => ['Reels', 'Stories']
-    });
+describe('Strategie-Kategorien-Menü Reihenfolge', () => {
+  it('zeigt einen Griff an jeder Kategorie', () => {
+    const html = renderKategorienListe({ titel: 'Kategorien', kategorien: ['Reels', 'Stories'] });
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    expect(doc.querySelectorAll('[data-action="drag-kategorie"]')).toHaveLength(2);
+    expect(doc.querySelectorAll('[data-kategorie-griff]')).toHaveLength(2);
   });
 
   it('schreibt CSV und Item-Sortierung in der neuen Reihenfolge', async () => {
-    window.toastSystem = { show: vi.fn() };
     const items = [
       { id: 'a1', teilbereich: 'A', sortierung: 0 },
       { id: 'b1', teilbereich: 'B', sortierung: 1 }
@@ -614,23 +612,20 @@ describe('Strategie-Kategorien-Drawer Reihenfolge', () => {
       items,
       getTeilbereicheFromStrategie() {
         return (this.strategie.teilbereich || '').split(',').map(s => s.trim()).filter(Boolean);
-      },
-      rerenderItemsTable: vi.fn()
+      }
     };
 
     vi.spyOn(strategieService, 'updateStrategie').mockResolvedValue({});
     vi.spyOn(strategieService, 'updateItemsSortierungWithTeilbereich').mockResolvedValue();
 
-    const didSave = await applyKategorieOrder(detail, ['B', 'A']);
+    await strategieKategorienPflege(detail).sortieren(['B', 'A']);
 
-    expect(didSave).toBe(true);
     expect(strategieService.updateStrategie).toHaveBeenCalledWith('strat-1', { teilbereich: 'B, A' });
     expect(strategieService.updateItemsSortierungWithTeilbereich).toHaveBeenCalledWith([
       expect.objectContaining({ id: 'b1', teilbereich: 'B', sortierung: 0 }),
       expect.objectContaining({ id: 'a1', teilbereich: 'A', sortierung: 1 })
     ]);
     expect(detail.items.map(i => i.id)).toEqual(['b1', 'a1']);
-    expect(detail.rerenderItemsTable).toHaveBeenCalled();
-    delete window.toastSystem;
+    expect(detail.strategie.teilbereich).toBe('B, A');
   });
 });

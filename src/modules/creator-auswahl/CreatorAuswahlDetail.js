@@ -32,7 +32,9 @@ import { castingExcelImportMethods } from './castingExcelImport.js';
 import { castingDetailSpaltenMethods } from './CastingDetailSpalten.js';
 import { parseTeilbereiche } from './castingKategorien.js';
 import { loadBewerbungen } from './bewerbungTab.js';
-import { showCastingKategorienDrawer } from './CastingKategorienDrawer.js';
+import { castingKategorienPflege } from './castingKategorienPflege.js';
+import { KategorienMenue } from '../../core/table/KategorienMenue.js';
+import { umschalteTabellenMenue } from '../../core/table/tabellenMenueKnopf.js';
 import { castingDetailFreigabeMethods } from './CastingDetailFreigabe.js';
 import { initFreigabeButtonsInRoot } from './castingFreigabeZelle.js';
 
@@ -57,6 +59,7 @@ export class CreatorAuswahlDetail {
     this.searchQuery = '';
     this.tableFilter = null;
     this.spaltenMenue = null;
+    this.kategorienMenue = null;
     this.addDrawer = new CreatorAuswahlAddDrawer(this);
     this.vorschlagPanel = new CastingVorschlagPanel(this);
     this.selectedItems = new Set();
@@ -118,8 +121,11 @@ export class CreatorAuswahlDetail {
     return parseTeilbereiche(this.liste?.teilbereich);
   }
 
-  openKategorienDrawer() {
-    showCastingKategorienDrawer(this);
+  zeigeKategorienMenue(button) {
+    umschalteTabellenMenue(this, 'kategorienMenue', () => new KategorienMenue({
+      pflege: castingKategorienPflege(this),
+      onGeaendert: () => this.rerenderTable()
+    }), button);
   }
 
   async init(listeId, { root, chromeRoot, viewRoot, menuRoot, embedded, prefetched } = {}) {
@@ -219,6 +225,8 @@ export class CreatorAuswahlDetail {
     this._unsubscribeRealtime();
     this.spaltenMenue?.destroy();
     this.spaltenMenue = null;
+    this.kategorienMenue?.destroy();
+    this.kategorienMenue = null;
     this.tableFilter?.destroy();
     this._boundEventListeners.forEach(cleanup => cleanup());
     this._boundEventListeners.clear();

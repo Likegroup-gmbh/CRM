@@ -2,6 +2,7 @@
 
 import { ANCHOR_COLUMNS, ANCHOR_LABELS, canManageMasterliste, resolveHidden, spalteSichtbar } from './masterliste.js';
 import { SpaltenMenue } from '../../core/table/SpaltenMenue.js';
+import { umschalteTabellenMenue } from '../../core/table/tabellenMenueKnopf.js';
 import { menuAnker, offenesMenuPortal } from '../../core/actions/menuPortal.js';
 import { entitySpaltenPflege } from '../../core/customColumns/entitySpaltenPflege.js';
 import { sichtbarkeitsPatch } from '../../core/table/spaltenSichtbarkeit.js';
@@ -102,7 +103,7 @@ export function installMasterlisteSpalten(proto) {
       }
     },
 
-    /** „Tabelle anpassen“ umschalten. Öffnet erst, wenn der frische Stand geladen ist. */
+    /** „Spalten“ umschalten. Öffnet erst, wenn der frische Stand geladen ist. */
     async zeigeSpaltenMenue(button) {
       if (!canManageMasterliste()) return;
       const anker = menuAnker(button);
@@ -126,7 +127,7 @@ export function installMasterlisteSpalten(proto) {
         if (!anker.isConnected) return;
       }
       this.closeDrawers(true);
-      this._spaltenMenue = new SpaltenMenue({
+      umschalteTabellenMenue(this, '_spaltenMenue', () => new SpaltenMenue({
         spalten: () => [
           ...ANCHOR_COLUMNS.map(key => ({ id: key, label: ANCHOR_LABELS[key] })),
           ...this.customColumns.getOrderedColumns().map(col => ({ id: `custom:${col.id}`, label: col.name, eigeneId: col.id }))
@@ -135,8 +136,7 @@ export function installMasterlisteSpalten(proto) {
         onToggle: (key, sichtbar) => this.toggleSpalte(key, sichtbar),
         pflege: this.customColumns?.dataLoader ? entitySpaltenPflege(this.customColumns) : null,
         onSpaltenGeaendert: () => this.renderTable()
-      });
-      this._spaltenMenue.oeffne(anker);
+      }), button);
     },
 
     /** Ein Schalter, ein Patch per RPC (ADR 0098). */

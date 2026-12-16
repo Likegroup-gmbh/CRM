@@ -1,5 +1,5 @@
 // castingSpaltenMenue.js
-// Spalten-Menü der Casting-Tabelle (Button „Spalten“ im Flow, sonst ⋯ › Tabelle anpassen).
+// Spalten-Menü der Casting-Tabelle (Button „Spalten“ im Flow, sonst ⋯ › Spalten).
 // Name und Aktionen bleiben fest. Öffnet sofort, der frische Stand lädt im Hintergrund.
 // Die Reihenfolge speichert sofort (liste.column_order plus Anker der eigenen Spalten).
 

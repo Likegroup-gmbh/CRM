@@ -9,11 +9,14 @@ import { renderSeitenButton } from '../../core/components/SeitenButton.js';
 import { renderTeilenKnopf, renderTeilenMenuEintrag } from '../../core/components/shareTeilenKnopf.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { escapeHtml } from '../../core/format.js';
+import {
+  renderKategorienKnopf,
+  renderKategorienMenuEintrag,
+  renderSpaltenKnopf,
+  renderSpaltenMenuEintrag
+} from '../../core/table/tabellenMenueKnopf.js';
 import { getListenTkp, tkpAlsEingabe } from './castingPreisZellen.js';
 import { renderCreatorHinzufuegenButton, zeigtAddLeisteButton } from './castingAddLeiste.js';
-
-const SPALTEN_TITLE = 'Spaltenreihenfolge und Sichtbarkeit';
-const KATEGORIEN_TITLE = 'Kategorien verwalten';
 
 const KUNDEN_CALL_ICON = icon('phone');
 const MANAGEMENT_ANFRAGE_ICON = icon('user-plus');
@@ -40,8 +43,8 @@ function renderTkpZeile(ctx) {
 /** Ansichts-Steuerung: Suche, Filter, im Flow auch Spalten. Im Produktionsflow links in der Werkzeugleiste. */
 export function renderCastingViewTools(ctx = {}) {
   const spalten = ctx.imFlow && ctx.canCreate
-    ? `${renderSeitenButton({ id: 'btn-sourcing-tabelle-anpassen', icon: 'spalten', label: 'Spalten', title: SPALTEN_TITLE, attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } })}
-        ${renderSeitenButton({ id: 'btn-sourcing-kategorien', icon: 'kategorien', label: 'Kategorien', title: KATEGORIEN_TITLE })}`
+    ? `${renderSpaltenKnopf({ id: 'btn-sourcing-tabelle-anpassen' })}
+        ${renderKategorienKnopf({ id: 'btn-sourcing-kategorien' })}`
     : '';
   return `
         ${SearchInput.render('sourcing-item', {
@@ -93,9 +96,9 @@ export function renderCastingMenu(ctx = {}) {
   const eigeneSeite = ctx.imFlow ? '' : `
             ${renderTeilenMenuEintrag({ ...teilenZiel(ctx), id: 'btn-share-sourcing', anker: '#btn-sourcing-toolbar-menu' })}`;
   const kategorien = ctx.imFlow ? '' : `
-            ${renderToolbarMenuItem({ id: 'btn-sourcing-kategorien', title: KATEGORIEN_TITLE, icon: icon('tag'), label: 'Kategorien' })}`;
+            ${renderKategorienMenuEintrag({ id: 'btn-sourcing-kategorien' })}`;
   const tabelle = ctx.imFlow ? '' : `
-            ${renderToolbarMenuItem({ id: 'btn-sourcing-tabelle-anpassen', title: SPALTEN_TITLE, icon: icon('adjustments-horizontal'), label: 'Tabelle anpassen' })}`;
+            ${renderSpaltenMenuEintrag({ id: 'btn-sourcing-tabelle-anpassen' })}`;
   return renderToolbarMenu({
     toggleId: 'btn-sourcing-toolbar-menu',
     toggleIcon: OVERFLOW_ICON,

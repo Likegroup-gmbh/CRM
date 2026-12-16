@@ -6,7 +6,9 @@ import { AddItemDrawer } from './AddItemDrawer.js';
 import { renderItemsTable, rerenderItemsTable as _rerenderItemsTable, updateItemRow, refreshItemActions } from './StrategieDetailRenderer.js';
 import { bindTableEvents, cleanupTableEvents, destroyDragToScroll } from './StrategieDetailTableEvents.js';
 import { showEditItemDrawer as _showEditItemDrawer, removeEditItemDrawer, closeEditItemDrawer as _closeEditItemDrawer } from './VideoideeDrawer.js';
-import { showKategorienModal as _showKategorienModal, removeKategorienDrawer } from './StrategieDetailKategorienDrawer.js';
+import { strategieKategorienPflege } from './strategieKategorienPflege.js';
+import { KategorienMenue } from '../../core/table/KategorienMenue.js';
+import { umschalteTabellenMenue } from '../../core/table/tabellenMenueKnopf.js';
 import { handleDeleteItem as _handleDeleteItem } from './StrategieDetailItemActions.js';
 import { StrategieCreatorDrawer, removeStrategieCreatorDrawer } from './StrategieCreatorDrawer.js';
 import { StrategieProduktDrawer, removeStrategieProduktDrawer } from './StrategieProduktDrawer.js';
@@ -130,7 +132,10 @@ export class StrategieDetail {
     const vorbereitet = this._preparedId === strategieId;
     this._preparedId = null;
     this._tornDown = false;
+    this._spaltenMenue?.destroy();
     this._spaltenMenue = null;
+    this._kategorienMenue?.destroy();
+    this._kategorienMenue = null;
     this.bereiteKonzeptTabelle(strategieId);
     this.strategieId = strategieId;
     this.tableFilter?.destroy();
@@ -296,9 +301,12 @@ export class StrategieDetail {
   closeEditItemDrawer() { _closeEditItemDrawer(); }
   removeEditItemDrawer() { removeEditItemDrawer(); }
 
-  // --- Delegations-Methoden (Kategorien Drawer) ---
-  showKategorienModal() { _showKategorienModal(this); }
-  removeKategorienDrawer() { removeKategorienDrawer(); }
+  zeigeKategorienMenue(button) {
+    umschalteTabellenMenue(this, '_kategorienMenue', () => new KategorienMenue({
+      pflege: strategieKategorienPflege(this),
+      onGeaendert: () => this.rerenderItemsTable()
+    }), button);
+  }
 
   // --- Delegations-Methoden (Item Actions) ---
   handleDeleteItem(itemId) { return _handleDeleteItem(this, itemId); }
@@ -479,7 +487,7 @@ export class StrategieDetail {
 
       const manageKategorienBtn = this._q('#btn-manage-kategorien');
       if (manageKategorienBtn) {
-        const handler = () => this.showKategorienModal();
+        const handler = () => this.zeigeKategorienMenue(manageKategorienBtn);
         manageKategorienBtn.addEventListener('click', handler);
         this._boundEventListeners.add(() => manageKategorienBtn.removeEventListener('click', handler));
       }
@@ -598,6 +606,7 @@ export class StrategieDetail {
     if (this._tornDown) return;
     this._tornDown = true;
     this._spaltenMenue?.destroy();
+    this._spaltenMenue = null;
     this.tableFilter?.destroy();
     this._boundEventListeners.forEach(cleanup => cleanup());
     this._boundEventListeners.clear();
@@ -607,7 +616,8 @@ export class StrategieDetail {
     this.destroyKonzeptTabelle();
     this.vorschlagPanel?.unmount?.();
     this.konzeptLiky?.destroy();
-    this.removeKategorienDrawer();
+    this._kategorienMenue?.destroy();
+    this._kategorienMenue = null;
     this.removeEditItemDrawer();
     removeStrategieCreatorDrawer();
     removeStrategieProduktDrawer();

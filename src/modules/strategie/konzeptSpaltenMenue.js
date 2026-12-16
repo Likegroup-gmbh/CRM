@@ -1,5 +1,5 @@
 // konzeptSpaltenMenue.js
-// Spalten-Menü der Konzept-Tabelle (Button „Spalten“ im Flow, sonst ⋯ › Tabelle anpassen).
+// Spalten-Menü der Konzept-Tabelle (Button „Spalten“ im Flow, sonst ⋯ › Spalten).
 // Creator steht fest oben (nur ein-/ausblenden). Auswahl, # und Aktionen
 // tauchen nicht auf. Öffnet sofort, der frische Stand lädt im Hintergrund.
 

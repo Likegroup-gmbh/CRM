@@ -64,6 +64,13 @@ const DATEI_MUSTER = [
   { ordner: 'netlify/functions', muster: /^creator-anfrage-/ },
   { ordner: 'src/bewerbung', muster: /^briefingPdf/ },
   { ordner: 'scripts/medienablage', muster: /^altbestand-/ },
+  { ordner: 'src/core/customColumns', muster: /^(SpaltenFormular|spaltenFormular|spaltenFeldtypen|spaltenOptionen|entitySpaltenPflege)/ },
+  { ordner: 'src/modules/creator-auswahl', muster: /^(castingSpaltenMenue|castingKategorienPflege)/ },
+  { ordner: 'src/modules/strategie', muster: /^(strategieDetailSpalten|konzeptSpaltenMenue|strategieKategorienPflege)/ },
+  { ordner: 'src/modules/kampagne', muster: /^(kooperationSpaltenMenue|kampagneSpaltenSichtbarkeit)/ },
+  { ordner: 'src/modules/kampagne/columns', muster: /^kampagneSpaltenPflege/ },
+  { ordner: 'src/modules/creator', muster: /^(masterlisteDetailSpalten|masterlisteKopf)/ },
+  { ordner: 'src/__tests__', muster: /^(SpaltenMenue|spaltenMenueTestKit|SpaltenFormular|SpaltenOptionen|SpaltenSichtbarkeit|spaltenSichtbarkeitTestKit|KategorienMenue|KategorienPflege|TabellenMenueKnopf)/ },
 ];
 
 function dateienIn(ordner) {

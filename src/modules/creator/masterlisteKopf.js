@@ -8,6 +8,7 @@ import { renderTeilenKnopf } from '../../core/components/shareTeilenKnopf.js';
 import { escapeHtml } from '../../core/format.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { mountHeaderPageActions } from '../../core/navigation/headerPageActions.js';
+import { renderSpaltenKnopf } from '../../core/table/tabellenMenueKnopf.js';
 
 export function renderMasterlisteSeitenAktionen({ listId, name, canManage }) {
   const teilen = renderTeilenKnopf({ entityType: 'creator_list', entityId: listId, entityName: name, id: 'btn-share-masterliste' });
@@ -35,14 +36,7 @@ export function renderMasterlisteTitel({ name, beschreibung, canManage }) {
 }
 
 export function renderMasterlisteWerkzeugleiste({ searchQuery, filterToggle, canManage }) {
-  const spalten = canManage
-    ? renderSeitenButton({
-      label: 'Spalten',
-      icon: 'spalten',
-      title: 'Spalten ein- und ausblenden',
-      attrs: { 'data-action': 'masterliste-spalten', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }
-    })
-    : '';
+  const spalten = canManage ? renderSpaltenKnopf({ attrs: { 'data-action': 'masterliste-spalten' } }) : '';
   const anlegen = canManage
     ? `<div class="kampagne-werkzeugleiste__rechts">${renderSeitenButton({ label: 'Creator hinzufügen', icon: 'hinzufuegen', variant: 'main', attrs: { 'data-action': 'add-masterliste-member' } })}</div>`
     : '';

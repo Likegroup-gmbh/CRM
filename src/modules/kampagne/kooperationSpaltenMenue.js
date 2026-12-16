@@ -5,6 +5,7 @@
 // frische Stand geladen ist. Die Reihenfolge speichert sofort in kampagne.column_order.
 
 import { SpaltenMenue } from '../../core/table/SpaltenMenue.js';
+import { umschalteTabellenMenue } from '../../core/table/tabellenMenueKnopf.js';
 import { sichtbarkeitsPatch } from '../../core/table/spaltenSichtbarkeit.js';
 import { ladeSichtbarkeit, toggleMitRollback } from '../../core/table/spaltenSichtbarkeitSpeichern.js';
 import {
@@ -84,11 +85,7 @@ export function erstelleKooperationSpaltenMenue(detail) {
 /** Klick auf „Spalten“: Menü der aktuellen Kampagne umschalten. */
 export function umschalteKooperationSpaltenMenue(detail, toggle) {
   if (!(window.canFeature?.('kampagneTableLayout') ?? false)) return;
-  const menue = detail.kooperationSpaltenMenue;
-  if (menue && (menue.kampagneId !== detail.kampagneId || menue.store !== detail.store)) {
-    menue.destroy();
-    detail.kooperationSpaltenMenue = null;
-  }
-  detail.kooperationSpaltenMenue ||= erstelleKooperationSpaltenMenue(detail);
-  detail.kooperationSpaltenMenue.umschalten(toggle);
+  umschalteTabellenMenue(detail, 'kooperationSpaltenMenue', () => erstelleKooperationSpaltenMenue(detail), toggle, {
+    behalten: (menue) => menue.kampagneId === detail.kampagneId && menue.store === detail.store
+  });
 }
