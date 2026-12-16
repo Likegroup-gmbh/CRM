@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { initLinkZugang, ladeLinkListe, linkTokenAusHash, linkZugangSeiteHtml } from '../modules/share/LinkZugangApp.js';
-import { sichereProfilUrl } from '../modules/share/linkZugangTabelle.js';
+import { profilbildFehlerAbfangen, sichereProfilUrl } from '../modules/share/linkZugangTabelle.js';
 
 const TOKEN = 'a'.repeat(48);
 
@@ -18,6 +18,17 @@ const LISTE = {
     engagement: 2.5,
     ort: 'Berlin',
     branchen: ['Food'],
+    profilbild: 'https://cdn.example/lisa.jpg',
+  }, {
+    name: 'max',
+    instagram: null,
+    tiktok: null,
+    followerInstagram: null,
+    followerTiktok: null,
+    engagement: null,
+    ort: null,
+    branchen: [],
+    profilbild: null,
   }],
 };
 
@@ -58,12 +69,35 @@ describe('Link-Zugang: Seite', () => {
     const div = document.createElement('div');
     div.innerHTML = linkZugangSeiteHtml(LISTE, null);
     expect(div.querySelector('.link-zugang__sub').textContent).toBe('Geteilte Masterliste · Acme');
-    expect(div.querySelector('.link-zugang__name').innerHTML).toBe('Lisa &lt;b&gt;');
+    expect(div.querySelector('.link-zugang__name-text').innerHTML).toBe('Lisa &lt;b&gt;');
+    expect(div.querySelector('.link-zugang__nur-ansehen').textContent).toBe('Nur ansehen');
+    expect(div.querySelector('.link-zugang__anzahl').textContent).toBe('2 Creator');
     const links = [...div.querySelectorAll('a')];
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute('href')).toBe('https://www.instagram.com/lisa/');
     expect(links[0].getAttribute('rel')).toBe('noopener noreferrer nofollow');
     expect(div.querySelector('[data-link-konto]')).toBeNull();
+  });
+
+  it('zeigt Profilbild als Avatar, ohne Bild das Initial und leere Felder als Strich', () => {
+    const div = document.createElement('div');
+    div.innerHTML = linkZugangSeiteHtml(LISTE, null);
+    const [lisa, max] = div.querySelectorAll('tbody tr');
+    expect(lisa.querySelector('img.table-avatar').getAttribute('src')).toBe('https://cdn.example/lisa.jpg');
+    expect(lisa.querySelector('.link-zugang__zahl').textContent).toBe('12,3K');
+    expect(max.querySelector('img')).toBeNull();
+    expect(max.querySelector('.table-avatar').textContent).toBe('M');
+    expect(max.querySelectorAll('.link-zugang__leer')).toHaveLength(5);
+  });
+
+  it('ersetzt ein nicht ladbares Profilbild durch das Initial', () => {
+    const div = document.createElement('div');
+    div.innerHTML = linkZugangSeiteHtml(LISTE, null);
+    profilbildFehlerAbfangen(div);
+    div.querySelector('img.table-avatar').dispatchEvent(new Event('error'));
+    const avatar = div.querySelector('tbody tr .table-avatar');
+    expect(avatar.tagName).toBe('SPAN');
+    expect(avatar.textContent).toBe('L');
   });
 
   it('bietet Konto-Login nur beim Casting an', () => {
