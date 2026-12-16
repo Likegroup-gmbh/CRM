@@ -166,16 +166,17 @@ describe('Template teilen', () => {
     sharedByName: 'Lisa',
     rechte: 'feedback',
     link: `${BASIS}/share/xyz`,
-    code: '123456',
+    mitCode: true,
     basisUrl: BASIS,
   };
 
-  it('Liste: Betreff, Rechte-Text, Button, Code', () => {
+  it('Liste: Betreff, Rechte-Text, Button, Code-Hinweis ohne Code', () => {
     const { betreff, html } = teilenMail(base);
     expect(betreff).toBe('Sourcing-Liste „Sommer <Edit>" wurde mit Ihnen geteilt');
     expect(html).toContain('ansehen und Feedback geben');
     expect(html).toContain('Sourcing-Liste öffnen');
-    expect(html).toContain('123456');
+    expect(html).toContain('Den Code bekommen Sie separat von Lisa');
+    expect(html).not.toContain('class="code"');
     expect(html).not.toContain('Sommer <Edit>');
     expect(html).toContain('Sommer &lt;Edit&gt;');
   });
@@ -185,6 +186,12 @@ describe('Template teilen', () => {
     expect(betreff).toBe('Skripte der Kampagne „Sommer <Edit>" wurden mit Ihnen geteilt');
     expect(html).toContain('Skripte öffnen');
     expect(html).toContain('Sie können die Skripte ansehen.');
+  });
+
+  it('Link-Zugang: kein Code-Hinweis', () => {
+    const { html } = teilenMail({ ...base, mitCode: false, rechte: 'ansehen', link: `${BASIS}/l#xyz` });
+    expect(html).not.toContain('Code');
+    expect(html).toContain('Der Link öffnet die Ansicht direkt');
   });
 
   it('Nachricht erscheint nur, wenn sie gesetzt ist', () => {
@@ -206,7 +213,7 @@ describe('Template listenLink (Konto, ohne Code)', () => {
 
   it('Betreff wie die Gast-Mail, Button je Typ, kein Code', () => {
     const { betreff, html } = listenLinkMail(base);
-    expect(betreff).toBe(teilenMail({ ...base, entityArticle: 'die', rechte: 'ansehen', link: base.url, code: '123456' }).betreff);
+    expect(betreff).toBe(teilenMail({ ...base, entityArticle: 'die', rechte: 'ansehen', link: base.url, mitCode: true }).betreff);
     expect(html).toContain('Kampagne öffnen');
     expect(html).toContain('einen Code brauchen Sie nicht');
     expect(html).toContain('direkt in der Kampagne');
@@ -315,7 +322,7 @@ describe('Farben', () => {
     const mails = [
       einladungMail({ art: 'briefing', briefingTyp: 'owned_social', absenderName: 'A', kunde: 'K', nachricht: 'N', code: '111111', link: LINK, basisUrl: BASIS }).html,
       einladungMail({ art: 'produkt', absenderName: 'A', code: '111111', link: LINK }).html,
-      teilenMail({ entityLabel: 'Kampagne', entityArticle: 'die', entityName: 'K', sharedByName: 'A', rechte: 'ansehen', link: LINK, code: '111111', message: 'M' }).html,
+      teilenMail({ entityLabel: 'Kampagne', entityArticle: 'die', entityName: 'K', sharedByName: 'A', rechte: 'ansehen', link: LINK, mitCode: true, message: 'M' }).html,
       listenLinkMail({ entityLabel: 'Kampagne', entityArticle: 'die', entityName: 'K', sharedByName: 'A', url: LINK, email: 'a@b.de', message: 'M' }).html,
       einreichungMail({ art: 'briefing', einreicherName: 'A', einladungLabel: 'L', kunde: 'K', link: LINK }).html,
       creatorUploadMail({ link: LINK, kampagneName: 'K', expiresAt: '2026-12-24T10:00:00Z' }).html,

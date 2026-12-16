@@ -179,6 +179,8 @@ describe('matchesStatusFilter', () => {
 });
 
 describe('Filter-Button in der Toolbar', () => {
+  window.isInternal = () => true;
+
   it('setzt den Button der Filterspalte neben die Suche, das Plus-Menü hat keinen Statusfilter mehr', () => {
     const doc = parse(renderAddSection({
       isKunde: false,

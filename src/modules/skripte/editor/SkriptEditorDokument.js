@@ -14,6 +14,8 @@ import { findeAlterEintragFuerSkript } from '../../creator-tausch/CreatorTauschS
 import { quittiereTausch } from './skriptTauschBanner.js';
 import { bindUploadHinweis } from './skriptUploadHinweis.js';
 import { SkriptEditorView } from './SkriptEditorViewCore.js';
+import { kopieren } from '../../../core/ablage/linkKopieren.js';
+import { renderSkripteTeilenMenuEintrag } from '../skriptPaketTeilen.js';
 
 SkriptEditorView.prototype.bindDocHeadActions = function(el) {
   el.querySelector('#ed-zurueck')?.addEventListener('click', () => {
@@ -29,6 +31,7 @@ SkriptEditorView.prototype.bindDocHeadActions = function(el) {
 SkriptEditorView.prototype.docHeadActions = function() {
   return docHeadActionsHtml({
     kannTeilen: this.kannTeilen,
+    teilenHtml: this.kannTeilen ? this.teilenMenuEintrag() : '',
     kannAnschreiben: this.kannAnschreiben,
     kannPdf: Boolean(this.skript?.id),
     kannPdfAuswahl: this.kannPdfAuswahl(),
@@ -77,24 +80,24 @@ SkriptEditorView.prototype.freigeben = async function() {
 
 SkriptEditorView.prototype.copySkriptLink = async function() {
   if (!this.skript?.id) return;
-  const url = `${window.location.origin}/skripte/${this.skript.id}`;
-  try {
-    await navigator.clipboard.writeText(url);
-    window.toastSystem?.success('Link kopiert.');
-  } catch {
-    window.toastSystem?.error('Link konnte nicht kopiert werden.');
-  }
+  if (await kopieren(`${window.location.origin}/skripte/${this.skript.id}`)) window.toastSystem?.success('Link kopiert.');
+};
+
+/** Teilen der Skripte dieses Creators über das zentrale Teilen-Dropdown (skriptPaketTeilen.js). */
+SkriptEditorView.prototype.teilenMenuEintrag = function() {
+  const k = this.skript?.kampagne;
+  const creator = creatorsFuerKopf(this.verknuepfungen, konzeptCreatorFromSkript(this.skript))[0];
+  return renderSkripteTeilenMenuEintrag({
+    kampagneId: this.skript?.kampagne_id,
+    kampagneName: k?.kampagnenname || k?.eigener_name || '',
+    creatorId: creator?.id || '',
+    anker: '#ed-kopf-menu',
+    id: 'ed-share',
+  });
 };
 
 SkriptEditorView.prototype.bindShareButton = function(el) {
   el.querySelector('#ed-copy-link')?.addEventListener('click', () => this.copySkriptLink());
-  el.querySelector('#ed-share')?.addEventListener('click', () => {
-    if (!this.kannTeilen) return;
-    window.skriptPaketDrawer?.open({
-      kampagneId: this.skript.kampagne_id,
-      kampagneName: this.skript.kampagne?.kampagnenname || this.skript.kampagne?.eigener_name || ''
-    });
-  });
 };
 
 SkriptEditorView.prototype.bindAnschreibenButton = function(el) {

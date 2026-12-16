@@ -30,6 +30,7 @@ const ENTITY_ROUTES = {
   strategie: (id) => `/konzepte/${id}`,
   skript: (id) => `/skripte/${id}`,
   skript_paket: () => '/skripte',
+  creator_list: (id) => `/creator-lists/${id}`,
 };
 
 const UNGUELTIG = 'Dieser Link ist ungültig oder wurde widerrufen.';

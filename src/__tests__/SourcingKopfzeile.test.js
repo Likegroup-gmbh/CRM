@@ -7,6 +7,8 @@ import {
 } from '../modules/creator-auswahl/castingTableRender.js';
 
 describe('Sourcing – Kopfzeile der Detailtabelle', () => {
+  window.isInternal = () => true;
+
   function kopf(ctx = {}) {
     // Interner Default hat create-Recht; Kunden-/Investor-Faelle setzen canCreate:false.
     const html = renderAddSection({ isKunde: false, canCreate: true, ...ctx });

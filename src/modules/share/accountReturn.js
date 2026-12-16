@@ -15,11 +15,14 @@ const LIST_TABLES = {
   castings: 'creator_auswahl',
   konzepte: 'strategie',
   skripte: 'skripte',
+  'creator-lists': 'creator_list',
 };
+
+const LIST_PATH = /^\/(kampagne|castings|konzepte|skripte|creator-lists)\/([^/]+)$/;
 
 export function isConcreteListPath(path) {
   const clean = String(path || '').split(/[?#]/)[0];
-  const match = clean.match(/^\/(kampagne|castings|konzepte|skripte)\/([^/]+)$/);
+  const match = clean.match(LIST_PATH);
   if (!match) return false;
   if (match[1] === 'skripte' && RESERVED_SKRIPT.has(match[2])) return false;
   return true;
@@ -75,7 +78,7 @@ export function accountLoginBackUrl(pending) {
 /** RLS-Probe mit dem übergebenen Client: true/false, null wenn kein Listenpfad oder bei Fehler. */
 export async function listVisible(supabase, path) {
   const clean = String(path || '').split(/[?#]/)[0];
-  const match = clean.match(/^\/(kampagne|castings|konzepte|skripte)\/([^/]+)$/);
+  const match = clean.match(LIST_PATH);
   if (!match || !isConcreteListPath(clean)) return null;
   try {
     const { data, error } = await supabase.from(LIST_TABLES[match[1]]).select('id').eq('id', match[2]).maybeSingle();

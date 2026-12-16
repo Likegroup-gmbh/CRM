@@ -4,10 +4,12 @@ import { EMAIL_REGEX } from '../_shared/mail.ts';
 import { teilenMail } from '../_shared/mail/index.ts';
 import { classifyShareEmails } from '../_shared/share-recipients.ts';
 import type { RecipientPlan } from '../_shared/share-recipients.ts';
-import { generateCode, generateToken, hashCode } from '../_shared/zugang/krypto.ts';
+import { generateCode, generateToken, hashCode, hashToken } from '../_shared/zugang/krypto.ts';
 import { istUuid, jsonRes } from '../_shared/zugang/http.ts';
+import { LINK_RECHTE, pruefeZugang, ZUGANG_REGELN } from '../_shared/zugang/zugangsarten.ts';
 import {
   ENTITY_CONFIG,
+  zugangsLink,
   entityName,
   kampagneDisplayName,
   mailAccountLinks,
@@ -38,11 +40,35 @@ function skriptUmfang(raw: unknown, entityType: string, kampagneId: string | nul
   return scope;
 }
 
+/** Link-Zugang: nur der Hash wird gespeichert. Code-Zugang: Klartext-Token (für Link kopieren) und Code-Hash. */
+async function zugangsDaten(zugangsart: string, secret: string) {
+  const token = generateToken();
+  if (zugangsart === 'link') {
+    return { token, code: null, felder: { token: null, token_hash: await hashToken(token), code_hash: null } };
+  }
+  const code = generateCode();
+  return { token, code, felder: { token, token_hash: null, code_hash: await hashCode('share-code', code, secret) } };
+}
+
+async function limitErreicht(ctx: StaffKontext, entityType: string, entityId: string): Promise<boolean> {
+  const max = ZUGANG_REGELN[entityType]?.maxZugaenge;
+  if (!max) return false;
+  const { count, error } = await ctx.admin
+    .from('list_shares')
+    .select('id', { count: 'exact', head: true })
+    .eq('entity_type', entityType)
+    .eq('entity_id', entityId)
+    .is('revoked_at', null);
+  if (error) throw error;
+  return (count ?? 0) >= max;
+}
+
 async function create(ctx: StaffKontext, secret: string): Promise<Response> {
   const { body, admin, headers, staff, origin } = ctx;
   const entityType = String(body.entityType ?? '');
   const entityId = String(body.entityId ?? '');
-  const rechte = String(body.rechte ?? 'ansehen');
+  const zugangsart = String(body.zugangsart ?? 'code');
+  const rechte = zugangsart === 'link' ? LINK_RECHTE : String(body.rechte ?? 'ansehen');
   const label = String(body.label ?? '').trim().slice(0, 80) || 'Zugang';
   const message = String(body.message ?? '').trim().slice(0, 500);
   const emails = parseEmails(body.emails ?? body.email);
@@ -51,7 +77,8 @@ async function create(ctx: StaffKontext, secret: string): Promise<Response> {
   const entityConfig = ENTITY_CONFIG[entityType];
   if (!entityConfig) return jsonRes({ error: 'Ungültiger Listen-Typ.' }, 400, headers);
   if (!istUuid(entityId)) return jsonRes({ error: 'Ungültige Listen-ID.' }, 400, headers);
-  if (!['ansehen', 'feedback'].includes(rechte)) return jsonRes({ error: 'Ungültige Rechte-Stufe.' }, 400, headers);
+  const regelFehler = pruefeZugang(entityType, zugangsart, rechte);
+  if (regelFehler) return jsonRes({ error: regelFehler }, 400, headers);
   const falsch = ungueltigeEmail(emails);
   if (falsch) return jsonRes({ error: `Ungültige E-Mail-Adresse: ${falsch}` }, 400, headers);
 
@@ -93,17 +120,25 @@ async function create(ctx: StaffKontext, secret: string): Promise<Response> {
     return jsonRes({ success: true, link: null, code: null, shareId: null, mailed: accountResult.sent, plan }, 200, headers);
   }
 
-  const token = generateToken();
-  const code = generateCode();
+  try {
+    if (await limitErreicht(ctx, entityType, entityId)) {
+      return jsonRes({ error: 'Für diese Auswahl gibt es schon einen Zugang.' }, 409, headers);
+    }
+  } catch (err) {
+    console.error('Zugangs-Limit prüfen fehlgeschlagen:', err);
+    return jsonRes({ error: 'Zugang konnte nicht angelegt werden.' }, 500, headers);
+  }
+
+  const { token, code, felder } = await zugangsDaten(zugangsart, secret);
   const { data: inserted, error: insertError } = await admin
     .from('list_shares')
     .insert({
-      token,
+      ...felder,
+      zugangsart,
       entity_type: entityType,
       entity_id: entityId,
       rechte,
       label,
-      code_hash: await hashCode('share-code', code, secret),
       expires_at: expiresAt,
       ends_with_kampagne: endsWithKampagne && Boolean(info.kampagneId),
       skript_scope: skriptScope,
@@ -117,7 +152,7 @@ async function create(ctx: StaffKontext, secret: string): Promise<Response> {
     return jsonRes({ error: 'Zugang konnte nicht angelegt werden.' }, 500, headers);
   }
 
-  const link = `${origin}/share/${token}`;
+  const link = zugangsLink(origin, zugangsart, token);
   const paket = entityType === 'skript_paket';
   const mailName = (allScripts || paket)
     ? (await kampagneDisplayName(admin, info.kampagneId)) || info.name
@@ -133,7 +168,7 @@ async function create(ctx: StaffKontext, secret: string): Promise<Response> {
       sharedByName: staff.name || 'Ihr Ansprechpartner',
       rechte,
       link,
-      code,
+      mitCode: zugangsart === 'code',
       message: message || undefined,
       allScripts: allScripts || paket,
       titles: paket ? scriptTitleList(body.scriptTitles) : undefined,
@@ -147,6 +182,7 @@ async function create(ctx: StaffKontext, secret: string): Promise<Response> {
   }
   return jsonRes({
     success: true,
+    zugangsart,
     link,
     code,
     shareId: inserted.id,

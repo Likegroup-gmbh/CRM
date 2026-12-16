@@ -30,11 +30,11 @@ add('Einladung: Produkt', einladungMail({
 }));
 add('Teilen: Sourcing-Liste', teilenMail({
   entityLabel: 'Sourcing-Liste', entityArticle: 'die', entityName: 'Sommer 2026 Creator', sharedByName: 'Lisa Beispiel',
-  rechte: 'feedback', link: `${BASIS}/share/abc`, code: '123456', message: 'Schau dir die Auswahl an und gib kurz Feedback.', basisUrl: BASIS,
+  rechte: 'feedback', link: `${BASIS}/share/abc`, mitCode: true, message: 'Schau dir die Auswahl an und gib kurz Feedback.', basisUrl: BASIS,
 }));
 add('Teilen: Skripte einer Kampagne', teilenMail({
   entityLabel: 'Skript', entityArticle: 'das', entityName: 'Glow Up', sharedByName: 'Lisa Beispiel',
-  rechte: 'ansehen', link: `${BASIS}/share/abc`, code: '654321', allScripts: true, basisUrl: BASIS,
+  rechte: 'ansehen', link: `${BASIS}/share/abc`, mitCode: true, allScripts: true, basisUrl: BASIS,
 }));
 add('Teilen: an ein bestehendes Konto (ohne Code)', listenLinkMail({
   entityLabel: 'Kampagne', entityArticle: 'die', entityName: 'Sommer 2026', sharedByName: 'Lisa Beispiel',
