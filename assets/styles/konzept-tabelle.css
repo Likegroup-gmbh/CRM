@@ -1,7 +1,7 @@
 /* ==========================================================================
    Konzept-Tabelle nach Entwurf O4 (Paper „Kampagne · 06 Konzepte“)
 
-   Kopf 40 px, Zellen oben ausgerichtet mit Linie rechts (außer Aktionen),
+   Kopf wie in den anderen Tabs (48 px, 13 px, gray-50), Zellen oben ausgerichtet mit Linie rechts (außer Aktionen),
    Zeilen ab 96 px, nichts wird abgeschnitten. Textzellen sind selbst das Feld:
    kein Rahmen, Fokus als Innenrahmen über die ganze Zelle.
    Markup: StrategieDetailRenderer.js, konzeptTabelleZeile.js, konzept*.js.
@@ -18,14 +18,13 @@
 /* --- Kopf ---------------------------------------------------------------- */
 
 .konzept-o4.konzept-o4.konzept-o4 thead th {
-  height: 40px;
+  height: var(--space-xxl);
   padding: 0 var(--space-sm);
   border-right: 1px solid var(--border-primary);
   box-shadow: inset 0 1px 0 0 var(--border-primary), inset 0 -1px 0 0 var(--border-primary);
-  background: var(--bg-primary);
-  font-size: var(--text-xs);
+  background: var(--gray-50);
+  font-size: var(--text-xsm);
   font-weight: 500;
-  line-height: 16px;
   color: var(--gray-500);
   vertical-align: middle;
   white-space: nowrap;

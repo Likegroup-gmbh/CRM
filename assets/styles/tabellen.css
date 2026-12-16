@@ -524,6 +524,8 @@ span.verknuepfung-pill--statisch:hover {
 /* Header: zusaetzlich border-top */
 .kooperation-video-grid .col-header {
   border-top: 1px solid var(--kampagne-grid-border);
+  /* Kopfhöhe wie in den anderen Tabs (.data-table th), nicht die 32 px von .col-header */
+  height: var(--space-xxl);
   padding: var(--space-xs) var(--space-sm);
   color: var(--text-secondary);
   position: sticky;
