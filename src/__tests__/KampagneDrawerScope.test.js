@@ -1,58 +1,53 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KampagneDetail } from '../modules/kampagne/KampagneDetail.js';
-import { VideoTableColumnVisibilityDrawer } from '../modules/kampagne/VideoTableColumnVisibilityDrawer.js';
-import { CustomColumnsDrawer } from '../modules/kampagne/columns/CustomColumnsDrawer.js';
+import { umschalteKooperationSpaltenMenue } from '../modules/kampagne/kooperationSpaltenMenue.js';
+import { installiereSichtbarkeitsDb } from './spaltenSichtbarkeitTestKit.js';
+import { ausloeser, menueRoot, stubAnimationFrame } from './spaltenMenueTestKit.js';
 
-describe('Kampagnen-Drawer-Scope', () => {
+describe('Kampagnen-Spalten-Menü: Scope', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
+    stubAnimationFrame(vi);
     window.moduleRegistry = { currentModule: null };
+    window.canFeature = () => true;
+    window.toastSystem = { show: vi.fn() };
   });
 
-  it('verwirft beide gecachten Drawer bei einer neuen Initialisierung', async () => {
+  it('verwirft das Menü bei einer neuen Initialisierung', async () => {
     const detail = new KampagneDetail();
     detail.kampagneId = 'kampagne-a';
-    detail.videoColumnVisibilityDrawer = { destroy: vi.fn() };
-    detail._customColumnsDrawer = { destroy: vi.fn() };
-
-    const visibilityDrawer = detail.videoColumnVisibilityDrawer;
-    const customColumnsDrawer = detail._customColumnsDrawer;
+    const menue = { destroy: vi.fn() };
+    detail.kooperationSpaltenMenue = menue;
 
     await detail.init('kampagne-b');
 
-    expect(visibilityDrawer.destroy).toHaveBeenCalledOnce();
-    expect(customColumnsDrawer.destroy).toHaveBeenCalledOnce();
-    expect(detail.videoColumnVisibilityDrawer).toBeNull();
-    expect(detail._customColumnsDrawer).toBeNull();
+    expect(menue.destroy).toHaveBeenCalledOnce();
+    expect(detail.kooperationSpaltenMenue).toBeNull();
   });
 
-  it('räumt den Sichtbarkeits-Drawer synchron auf und verwirft seinen Cache', () => {
-    document.body.innerHTML = `
-      <div id="video-column-visibility-drawer-overlay"></div>
-      <div id="video-column-visibility-drawer"></div>
-    `;
-    const drawer = new VideoTableColumnVisibilityDrawer('kampagne-a', {});
-    drawer._settingsLoaded = true;
-    drawer.hiddenColumns = ['cp-col-mail'];
+  it('baut das Menü neu, wenn Kampagne oder Store gewechselt haben', () => {
+    installiereSichtbarkeitsDb({ 'kampagne:a': [], 'kampagne:b': [] });
+    const store = () => ({ columnOrder: null, customColumns: [], setColumnOrder() {} });
+    const detail = { kampagneId: 'a', store: store(), kampagneData: {} };
+    const button = ausloeser();
 
-    drawer.destroy();
+    umschalteKooperationSpaltenMenue(detail, button);
+    const erstes = detail.kooperationSpaltenMenue;
+    expect(menueRoot()).not.toBeNull();
 
-    expect(document.getElementById('video-column-visibility-drawer')).toBeNull();
-    expect(document.getElementById('video-column-visibility-drawer-overlay')).toBeNull();
-    expect(drawer._settingsLoaded).toBe(false);
-    expect(drawer.hiddenColumns).toEqual([]);
+    detail.kampagneId = 'b';
+    detail.store = store();
+    umschalteKooperationSpaltenMenue(detail, button);
+    expect(detail.kooperationSpaltenMenue).not.toBe(erstes);
+    expect(detail.kooperationSpaltenMenue.kampagneId).toBe('b');
+    expect(document.querySelectorAll('.spalten-menue-portal')).toHaveLength(1);
   });
 
-  it('räumt den Custom-Columns-Drawer synchron auf', () => {
-    document.body.innerHTML = `
-      <div id="custom-columns-drawer-overlay"></div>
-      <div id="custom-columns-drawer"></div>
-    `;
-    const drawer = new CustomColumnsDrawer('kampagne-a', {}, vi.fn());
-
-    drawer.destroy();
-
-    expect(document.getElementById('custom-columns-drawer')).toBeNull();
-    expect(document.getElementById('custom-columns-drawer-overlay')).toBeNull();
+  it('öffnet ohne kampagneTableLayout nicht', () => {
+    window.canFeature = () => false;
+    const detail = { kampagneId: 'a', store: {}, kampagneData: {} };
+    umschalteKooperationSpaltenMenue(detail, ausloeser());
+    expect(detail.kooperationSpaltenMenue).toBeUndefined();
+    expect(menueRoot()).toBeNull();
   });
 });

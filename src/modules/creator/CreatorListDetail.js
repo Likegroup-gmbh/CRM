@@ -78,6 +78,7 @@ export class CreatorListDetail {
       this.list = listResult.data;
       this.hidden = resolveHidden(listResult.data?.hidden_columns);
     }
+    this._spaltenGeladen = !listResult.error;
 
     this.members = members;
     if (await this.verknuepfeOffene()) this.members = await this.fetchMembers();
@@ -164,9 +165,10 @@ export class CreatorListDetail {
         this.openEditDrawer();
         return;
       }
-      if (e.target.closest('[data-action="masterliste-spalten"]')) {
+      const spaltenBtn = e.target.closest('[data-action="masterliste-spalten"]');
+      if (spaltenBtn) {
         e.preventDefault();
-        this.openColumnsDrawer();
+        this.zeigeSpaltenMenue(spaltenBtn);
         return;
       }
       const removeBtn = e.target.closest('[data-action="remove-masterliste-member"]');
@@ -323,7 +325,8 @@ export class CreatorListDetail {
   }
 
   closeDrawers(immediate = false) {
-    ['masterliste-form', 'masterliste-add', 'masterliste-columns'].forEach((id) => {
+    this._spaltenMenue?.schliesse({ sofort: immediate });
+    ['masterliste-form', 'masterliste-add'].forEach((id) => {
       const overlay = document.getElementById(`${id}-overlay`);
       const panel = document.getElementById(`${id}-drawer`);
       if (!panel) {
@@ -354,6 +357,8 @@ export class CreatorListDetail {
     this._headerDragCleanup?.();
     this._headerDragCleanup = null;
     this.closeDrawers(true);
+    this._spaltenMenue?.destroy();
+    this._spaltenMenue = null;
     this.members = [];
     this.list = null;
   }

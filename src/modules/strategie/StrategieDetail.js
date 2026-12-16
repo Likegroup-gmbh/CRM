@@ -6,16 +6,15 @@ import { AddItemDrawer } from './AddItemDrawer.js';
 import { renderItemsTable, rerenderItemsTable as _rerenderItemsTable, updateItemRow, refreshItemActions } from './StrategieDetailRenderer.js';
 import { bindTableEvents, cleanupTableEvents, destroyDragToScroll } from './StrategieDetailTableEvents.js';
 import { showEditItemDrawer as _showEditItemDrawer, removeEditItemDrawer, closeEditItemDrawer as _closeEditItemDrawer } from './VideoideeDrawer.js';
-import { showKategorienModal as _showKategorienModal, removeKategorienDrawer } from './StrategieDetailKategorienDrawer.js';
+import { strategieKategorienPflege } from './strategieKategorienPflege.js';
+import { KategorienMenue } from '../../core/table/KategorienMenue.js';
+import { umschalteTabellenMenue } from '../../core/table/tabellenMenueKnopf.js';
 import { handleDeleteItem as _handleDeleteItem } from './StrategieDetailItemActions.js';
 import { StrategieCreatorDrawer, removeStrategieCreatorDrawer } from './StrategieCreatorDrawer.js';
 import { StrategieProduktDrawer, removeStrategieProduktDrawer } from './StrategieProduktDrawer.js';
-import { StrategieDetailColumnVisibilityDrawer } from './StrategieDetailColumnVisibilityDrawer.js';
-import { buildColumnContext } from './strategieColumns.js';
+import { installStrategieSpalten } from './strategieDetailSpalten.js';
 import { loadStrategiePersonas, strategiePersonaOptions } from './strategiePersonaOptions.js';
 import { EntityCustomColumnsManager } from '../../core/customColumns/EntityCustomColumnsManager.js';
-import { isCustomColumnId, makeCustomColumnId } from '../../core/customColumns/entityColumnUtils.js';
-import { hatEigeneReihenfolge, uebernehmeEigeneReihenfolge } from './strategieSpaltenfolge.js';
 import { renderToolbarListenKopf } from '../../core/components/ToolbarMenu.js';
 import { renderKonzeptActions, renderKonzeptMenu, renderKonzeptSeitenAktionen, renderKonzeptViewTools } from './strategieToolbarActions.js';
 import { VideoideeVorschlagPanel } from './VideoideeVorschlagPanel.js';
@@ -123,19 +122,27 @@ export class StrategieDetail {
     this.columnOrder = Array.isArray(strategie?.column_order) ? strategie.column_order : null;
     await this.customColumns.loadValues(this.items.map(i => i.id));
     await this.loadPersonas();
-    this._prepared = true;
   }
 
-  // Prefetch: Daten laden, noch nicht rendern. init() sieht _prepared und
-  // überspringt den Fetch.
+  // Prefetch: Daten laden, noch nicht rendern. init() mit derselben ID
+  // verbraucht den Prefetch einmal, jeder weitere init lädt frisch.
   async prepareEmbedded(strategieId) {
     this.strategieId = strategieId;
     this.embedded = true;
     this._applyCaps();
+    this._preparedId = null;
     await this._loadStages(strategieId);
+    this._preparedId = strategieId;
   }
 
   async init(strategieId, { root, chromeRoot, viewRoot, menuRoot, embedded } = {}) {
+    const vorbereitet = this._preparedId === strategieId;
+    this._preparedId = null;
+    this._tornDown = false;
+    this._spaltenMenue?.destroy();
+    this._spaltenMenue = null;
+    this._kategorienMenue?.destroy();
+    this._kategorienMenue = null;
     this.strategieId = strategieId;
     this.tableFilter?.destroy();
     this.tableFilter = null;
@@ -147,7 +154,7 @@ export class StrategieDetail {
     this._applyCaps();
 
     try {
-      if (!this._prepared) await this._loadStages(strategieId);
+      if (!vorbereitet) await this._loadStages(strategieId);
 
       if (!this.embedded && window.breadcrumbSystem && this.strategie) {
         const crumbs = [
@@ -264,72 +271,6 @@ export class StrategieDetail {
     `;
   }
 
-  async saveColumnVisibilitySettings() {
-    try {
-      await strategieService.updateStrategie(this.strategieId, { hidden_columns: this.hiddenColumns });
-      if (this.strategie) this.strategie.hidden_columns = this.hiddenColumns;
-    } catch (error) {
-      console.error('Fehler beim Speichern der Spalten-Sichtbarkeit:', error);
-    }
-  }
-
-  async saveColumnOrder(order) {
-    await strategieService.updateStrategie(this.strategieId, { column_order: order });
-    this.columnOrder = order;
-    if (this.strategie) this.strategie.column_order = order;
-    const eigene = (order || []).filter(id => isCustomColumnId(id));
-    if (this.customColumns) this.customColumns.order = eigene;
-    if (!eigene.length || !this.customColumns?.dataLoader) return;
-    try {
-      await this.customColumns.dataLoader.saveColumnOrder(eigene);
-    } catch (error) {
-      console.error('Eigene Spaltenreihenfolge speichern fehlgeschlagen:', error);
-    }
-  }
-
-  /** Kopf-Griff einer eigenen Spalte: Plaetze in der gespeicherten Folge nachziehen. */
-  async applyCustomColumnReorder() {
-    if (!hatEigeneReihenfolge(this.columnOrder) || !this.customColumns?.getOrderedColumns) return;
-    const eigene = this.customColumns.getOrderedColumns().map(col => makeCustomColumnId(col.id));
-    const next = uebernehmeEigeneReihenfolge(this.columnOrder, eigene);
-    if (next.join('|') === this.columnOrder.join('|')) return;
-    await strategieService.updateStrategie(this.strategieId, { column_order: next });
-    this.columnOrder = next;
-    if (this.strategie) this.strategie.column_order = next;
-  }
-
-  showColumnVisibilityDrawer() {
-    const customColumns = this.customColumns.getOrderedColumns().map(c => ({
-      className: makeCustomColumnId(c.id),
-      label: c.name
-    }));
-    const drawer = new StrategieDetailColumnVisibilityDrawer(
-      this.hiddenColumns,
-      async (newHidden) => {
-        this.hiddenColumns = newHidden;
-        await this.saveColumnVisibilitySettings();
-        this.rerenderItemsTable();
-      },
-      customColumns,
-      this.columnContext(),
-      this.columnOrder,
-      async (order) => {
-        await this.saveColumnOrder(order);
-        this.rerenderItemsTable();
-      },
-      {
-        spaltenPflege: this.customColumns,
-        onColumnsChanged: () => this.rerenderItemsTable()
-      }
-    );
-    drawer.open();
-  }
-
-  /** Default-Sichtbarkeit von Spalten, die vom Konzept abhaengen (Funnel-Stufe, Persona). */
-  columnContext() {
-    return buildColumnContext(this.strategie, this.items);
-  }
-
   /** Personas des Briefings und der gesetzten Videoideen. Kunden lesen sie nicht. */
   async loadPersonas() {
     this.personaById = this.isKunde
@@ -366,9 +307,12 @@ export class StrategieDetail {
   closeEditItemDrawer() { _closeEditItemDrawer(); }
   removeEditItemDrawer() { removeEditItemDrawer(); }
 
-  // --- Delegations-Methoden (Kategorien Drawer) ---
-  showKategorienModal() { _showKategorienModal(this); }
-  removeKategorienDrawer() { removeKategorienDrawer(); }
+  zeigeKategorienMenue(button) {
+    umschalteTabellenMenue(this, '_kategorienMenue', () => new KategorienMenue({
+      pflege: strategieKategorienPflege(this),
+      onGeaendert: () => this.rerenderItemsTable()
+    }), button);
+  }
 
   // --- Delegations-Methoden (Item Actions) ---
   handleDeleteItem(itemId) { return _handleDeleteItem(this, itemId); }
@@ -549,14 +493,14 @@ export class StrategieDetail {
 
       const manageKategorienBtn = this._q('#btn-manage-kategorien');
       if (manageKategorienBtn) {
-        const handler = () => this.showKategorienModal();
+        const handler = () => this.zeigeKategorienMenue(manageKategorienBtn);
         manageKategorienBtn.addEventListener('click', handler);
         this._boundEventListeners.add(() => manageKategorienBtn.removeEventListener('click', handler));
       }
 
       const visibilityBtn = this._q('#btn-strategie-detail-column-visibility');
       if (visibilityBtn) {
-        const handler = () => this.showColumnVisibilityDrawer();
+        const handler = () => this.zeigeSpaltenMenue(visibilityBtn);
         visibilityBtn.addEventListener('click', handler);
         this._boundEventListeners.add(() => visibilityBtn.removeEventListener('click', handler));
       }
@@ -666,6 +610,8 @@ export class StrategieDetail {
   destroy() {
     if (this._tornDown) return;
     this._tornDown = true;
+    this._spaltenMenue?.destroy();
+    this._spaltenMenue = null;
     this.tableFilter?.destroy();
     this._boundEventListeners.forEach(cleanup => cleanup());
     this._boundEventListeners.clear();
@@ -674,11 +620,14 @@ export class StrategieDetail {
     this.unsubscribeFromItemUpdates();
     this.vorschlagPanel?.unmount?.();
     this.konzeptLiky?.destroy();
-    this.removeKategorienDrawer();
+    this._kategorienMenue?.destroy();
+    this._kategorienMenue = null;
     this.removeEditItemDrawer();
     removeStrategieCreatorDrawer();
     removeStrategieProduktDrawer();
   }
 }
+
+installStrategieSpalten(StrategieDetail.prototype);
 
 export const strategieDetail = new StrategieDetail();

@@ -16,8 +16,7 @@ import { handleWorkflowCreate } from './KampagneWorkflowCreate.js';
 import { handleSkripteChromeClick } from './skripteTabChrome.js';
 import { setBudgetTags } from '../produktion/budgetTabFilter.js';
 import { openProduktionBriefingDrawer } from '../produktion/ProduktionBriefingDrawer.js';
-import { VideoTableColumnVisibilityDrawer } from './VideoTableColumnVisibilityDrawer.js';
-import { CustomColumnsDrawer } from './columns/CustomColumnsDrawer.js';
+import { umschalteKooperationSpaltenMenue } from './kooperationSpaltenMenue.js';
 import { ablageCascade } from '../../core/VideoDeleteHelper.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
 import { bindKampagneSicht } from './kampagneSicht.js';
@@ -168,10 +167,11 @@ export function setupEvents(detail) {
       return;
     }
 
-    if (e.target.closest('#btn-column-visibility')) {
+    const spaltenButton = e.target.closest('#btn-column-visibility');
+    if (spaltenButton) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      showColumnVisibilityDrawer(detail);
+      umschalteKooperationSpaltenMenue(detail, spaltenButton);
       return;
     }
 
@@ -277,41 +277,6 @@ export function teardownEvents() {
     _abortController.abort();
     _abortController = null;
   }
-}
-
-function showColumnVisibilityDrawer(detail) {
-  if (!(window.canFeature?.('kampagneTableLayout') ?? false)) return;
-  const drawer = detail.videoColumnVisibilityDrawer;
-  if (drawer && (drawer.kampagneId !== detail.kampagneId || drawer.store !== detail.store)) {
-    drawer.destroy();
-    detail.videoColumnVisibilityDrawer = null;
-  }
-  if (!detail.videoColumnVisibilityDrawer) {
-    detail.videoColumnVisibilityDrawer = new VideoTableColumnVisibilityDrawer(detail.kampagneId, detail.store, {
-      onTableRefresh: () => detail.kooperationenVideoTable?.refilter(),
-      onPflege: (host, ctx) => {
-        const editor = ensureCustomColumnsDrawer(detail);
-        editor.mountIn(host, ctx);
-      }
-    });
-  }
-  detail.videoColumnVisibilityDrawer.open();
-}
-
-function ensureCustomColumnsDrawer(detail) {
-  const drawer = detail._customColumnsDrawer;
-  if (drawer && (drawer.kampagneId !== detail.kampagneId || drawer.store !== detail.store)) {
-    drawer.destroy();
-    detail._customColumnsDrawer = null;
-  }
-  if (!detail._customColumnsDrawer) {
-    detail._customColumnsDrawer = new CustomColumnsDrawer(
-      detail.kampagneId,
-      detail.store,
-      () => detail.kooperationenVideoTable?.refilter()
-    );
-  }
-  return detail._customColumnsDrawer;
 }
 
 function handleKampagneVertragListAction(detail, action, vertragId) {

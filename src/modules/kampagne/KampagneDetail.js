@@ -16,6 +16,7 @@ import { updateSummaryCardsDOM } from './KampagneDetailSummaryCards.js';
 import { setupEvents, teardownEvents } from './KampagneDetailEvents.js';
 import { showEditForm as _showEditForm } from './KampagneDetailEditHandler.js';
 import { KampagneDetailStore } from './KampagneDetailStore.js';
+import { sichtbarkeitFuerTabelle } from './kampagneSpaltenSichtbarkeit.js';
 import { destroyKooperationFilter, mountKooperationFilter, syncKooperationFilter } from './kooperationFilterSpalte.js';
 import {
   activateWorkflowTab,
@@ -63,8 +64,7 @@ export class KampagneDetail {
     this.konzeptWorksheet = null;
     this.kanbanBoard = null;
     this.currentView = 'table';
-    this.videoColumnVisibilityDrawer = null;
-    this._customColumnsDrawer = null;
+    this.kooperationSpaltenMenue = null;
     this.strategien = [];
     this.produktionen = [];
     this.produktion = null;
@@ -81,7 +81,6 @@ export class KampagneDetail {
 
     this._isMounted = false;
     this._initPromise = null;
-    this._visibilityHandler = null;
   }
 
   /** Produktion, Titel und Linien übernehmen; aktive Linie nach URL, Merker, Reihenfolge. */
@@ -394,12 +393,7 @@ export class KampagneDetail {
     this.kooperationenVideoTable.produktionId = this.mode === 'workflow' ? this.produktionId : null;
     this.kooperationenVideoTable.briefingId = this.mode === 'workflow' ? koopLinie(this) : null;
     this.kooperationenVideoTable.statusOptions = tableData?.statusOptions || [];
-
-    const hiddenCols = this.kampagneData?.video_table_hidden_columns;
-    if (hiddenCols) {
-      this.kooperationenVideoTable.hiddenColumns = hiddenCols;
-    }
-
+    this.kooperationenVideoTable.hiddenColumns = sichtbarkeitFuerTabelle(this);
     this.kooperationenVideoTable.reloadKooperationen = () => this.reloadKooperationTable();
     this.kooperationenVideoTable._dataLoaded = true;
   }
@@ -510,18 +504,6 @@ export class KampagneDetail {
       this.kooperationenVideoTable.initRealtimeSubscription();
       void openSkripteChannel(this);
       this.kooperationenVideoTable.loadColumnWidths();
-
-      if (this._visibilityHandler) {
-        window.removeEventListener('video-column-visibility-changed', this._visibilityHandler);
-      }
-      this._visibilityHandler = (e) => {
-        if (e.detail.kampagneId === this.kampagneId) {
-          this.kooperationenVideoTable.hiddenColumns = e.detail.hiddenColumns;
-          this.kooperationenVideoTable.refilter();
-        }
-      };
-      window.addEventListener('video-column-visibility-changed', this._visibilityHandler);
-
       this.kooperationenVideoTable.attachGlobalHandlers(this);
       this.kooperationenVideoTable.updateTabCounts();
     }
@@ -594,6 +576,7 @@ export class KampagneDetail {
     if (btnTable) btnTable.classList.toggle('active', view === 'table');
     if (btnKanban) btnKanban.classList.toggle('active', view === 'kanban');
     if (btnVisibility) btnVisibility.style.display = view === 'table' ? '' : 'none';
+    if (view !== 'table') this.kooperationSpaltenMenue?.schliesse({ sofort: true });
 
     if (view === 'kanban') {
       this._unmountVideoTable();
@@ -605,10 +588,6 @@ export class KampagneDetail {
   }
 
   _unmountVideoTable() {
-    if (this._visibilityHandler) {
-      window.removeEventListener('video-column-visibility-changed', this._visibilityHandler);
-      this._visibilityHandler = null;
-    }
     if (this.kooperationenVideoTable && typeof this.kooperationenVideoTable.destroy === 'function') {
       this.kooperationenVideoTable.destroy();
       this.kooperationenVideoTable = null;
@@ -653,11 +632,7 @@ export class KampagneDetail {
     this.kooperationenVideoTable.produktionId = this.mode === 'workflow' ? this.produktionId : null;
     this.kooperationenVideoTable.briefingId = this.mode === 'workflow' ? koopLinie(this) : null;
     this.kooperationenVideoTable.statusOptions = this.store.statusOptions || [];
-
-    const hiddenCols = this.kampagneData?.video_table_hidden_columns;
-    if (hiddenCols) {
-      this.kooperationenVideoTable.hiddenColumns = hiddenCols;
-    }
+    this.kooperationenVideoTable.hiddenColumns = sichtbarkeitFuerTabelle(this);
     this.kooperationenVideoTable._dataLoaded = true;
 
     await this._mountVideoTable();
@@ -668,11 +643,8 @@ export class KampagneDetail {
   }
 
   _destroyDrawers() {
-    this.videoColumnVisibilityDrawer?.destroy?.();
-    this.videoColumnVisibilityDrawer = null;
-
-    this._customColumnsDrawer?.destroy?.();
-    this._customColumnsDrawer = null;
+    this.kooperationSpaltenMenue?.destroy();
+    this.kooperationSpaltenMenue = null;
   }
 
   destroy() {
@@ -685,11 +657,6 @@ export class KampagneDetail {
 
     teardownEvents();
     this._destroyDrawers();
-
-    if (this._visibilityHandler) {
-      window.removeEventListener('video-column-visibility-changed', this._visibilityHandler);
-      this._visibilityHandler = null;
-    }
 
     if (this.kooperationenVideoTable && typeof this.kooperationenVideoTable.destroy === 'function') {
       this.kooperationenVideoTable.destroy();

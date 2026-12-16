@@ -10,7 +10,7 @@ import {
   TIKTOK_SPALTEN,
   SOURCING_SPALTEN
 } from '../modules/creator-auswahl/sourcingSpaltenKatalog.js';
-import { SourcingTabelleAnpassenDrawer } from '../modules/creator-auswahl/SourcingTabelleAnpassenDrawer.js';
+import { castingSpaltenEintraege } from '../modules/creator-auswahl/castingSpaltenMenue.js';
 import { standardBeweglicheSpalten } from '../modules/creator-auswahl/sourcingSpaltenfolge.js';
 import { baseCtx, rowDoc, cell, tableDoc } from './sourcingTabelleTestKit.js';
 
@@ -287,9 +287,8 @@ describe('Sourcing – deaktivierte Spalten (EK/VK)', () => {
     expect(ek.querySelector('input[data-field="preis_ek"]').value).toBe('300');
   });
 
-  it('bietet sie nicht im Drawer "Tabelle anpassen" an', () => {
-    const drawer = new SourcingTabelleAnpassenDrawer({ liste: {}, hiddenColumns: [] });
-    const klassen = drawer.columns.map(c => c.className);
+  it('bietet sie nicht im Spalten-Menü an', () => {
+    const klassen = castingSpaltenEintraege({ liste: {} }).map(c => c.id);
 
     expect(klassen).not.toContain('cp-col-ek');
     expect(klassen).not.toContain('cp-col-vk');
@@ -340,7 +339,7 @@ describe('Sourcing – Mail und Telefon nur intern', () => {
     expect(html).not.toContain('1234567');
   });
 
-  it('laesst sie fuer interne Nutzer ueber den Drawer abschaltbar', () => {
+  it('laesst sie fuer interne Nutzer ueber das Spalten-Menü abschaltbar', () => {
     expect(isColumnVisibleForCustomer('cp-col-mail', false, [])).toBe(true);
     expect(isColumnVisibleForCustomer('cp-col-mail', false, ['cp-col-mail'])).toBe(false);
   });

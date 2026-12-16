@@ -135,14 +135,14 @@ export function bindEvents() {
 
     const tabelleAnpassenBtn = this._q('#btn-sourcing-tabelle-anpassen');
     if (tabelleAnpassenBtn) {
-      const handler = () => this.showTabelleAnpassenDrawer();
+      const handler = () => this.zeigeSpaltenMenue(tabelleAnpassenBtn);
       tabelleAnpassenBtn.addEventListener('click', handler);
       this._boundEventListeners.add(() => tabelleAnpassenBtn.removeEventListener('click', handler));
     }
 
     const kategorienBtn = this._q('#btn-sourcing-kategorien');
     if (kategorienBtn) {
-      const handler = () => this.openKategorienDrawer();
+      const handler = () => this.zeigeKategorienMenue(kategorienBtn);
       kategorienBtn.addEventListener('click', handler);
       this._boundEventListeners.add(() => kategorienBtn.removeEventListener('click', handler));
     }

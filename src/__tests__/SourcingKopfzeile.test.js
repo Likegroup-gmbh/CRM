@@ -15,11 +15,11 @@ describe('Sourcing – Kopfzeile der Detailtabelle', () => {
     return new DOMParser().parseFromString(html, 'text/html');
   }
 
-  it('fuehrt zum Drawer statt ein eigenes TKP-Feld neben der Suche zu zeigen', () => {
+  it('fuehrt zum Spalten-Menü statt ein eigenes TKP-Feld neben der Suche zu zeigen', () => {
     const doc = kopf({ liste: { tkp: 40 } });
 
     expect(doc.querySelector('#btn-sourcing-tabelle-anpassen').textContent.trim())
-      .toBe('Tabelle anpassen');
+      .toBe('Spalten');
     expect(doc.querySelector('#sourcing-tkp-input')).toBeNull();
     expect(doc.querySelector('.add-item-actions-right > #sourcing-listen-tkp')).toBeNull();
   });

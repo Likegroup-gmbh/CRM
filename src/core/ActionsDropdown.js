@@ -5,8 +5,15 @@
 
 import { iconRegistry } from './actions/IconRegistry.js';
 import { actionBuilder } from './actions/ActionBuilder.js';
-import { playMenu, closeMenu, discardMenu } from './animation/menu.js';
+import { playMenu } from './animation/menu.js';
 import { isLiveMenu, mountLivePortal } from './actions/liveMenuPortal.js';
+import {
+  haeltMenuPortal,
+  istAusloeserOffenesPortal,
+  klickInMenu,
+  positioniereMenuPortal,
+  schliesseAlleMenuPortale
+} from './actions/menuPortal.js';
 
 import { handleAction, setField, GLOBAL_ACTIONS } from './ActionsDropdownHandlers.js';
 import { addToFavorites } from './ActionsDropdownEffects.js';
@@ -200,65 +207,8 @@ export class ActionsDropdown {
     toggleButton.setAttribute('aria-expanded', 'true');
   }
 
-  // Rechts am Button ausrichten, aber im Viewport halten. Die Aktions-Spalte
-  // im Kooperationen-Tab klebt am rechten Rand. Reicht die Hoehe nicht, wird
-  // das Menue zuerst enger gesetzt, damit Eintraege wie Loeschen sichtbar
-  // bleiben, und nur danach scrollbar.
   positionPortal(portal, anchorRect) {
-    const margin = 8;
-    const gap = 4;
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const maxWidth = Math.max(160, viewportWidth - margin * 2);
-
-    portal.style.maxWidth = `${maxWidth}px`;
-    portal.style.right = 'auto';
-    portal.style.bottom = 'auto';
-    portal.style.maxHeight = 'none';
-    portal.style.overflowY = 'visible';
-    portal.classList.remove('is-compact', 'is-scrollable');
-
-    const portalWidth = Math.min(portal.offsetWidth || portal.scrollWidth || 260, maxWidth);
-    let left = anchorRect.right - portalWidth;
-    left = Math.min(left, viewportWidth - portalWidth - margin);
-    left = Math.max(margin, left);
-    portal.style.left = `${left}px`;
-
-    const measure = () => Math.max(portal.offsetHeight, portal.scrollHeight) || 300;
-    let portalHeight = measure();
-    const roomBelow = () => viewportHeight - anchorRect.bottom - gap;
-    const roomAbove = () => anchorRect.top - gap;
-    let openUp = roomBelow() < portalHeight && roomAbove() > roomBelow();
-    let available = openUp
-      ? Math.max(0, anchorRect.top - gap - margin)
-      : Math.max(0, viewportHeight - (anchorRect.bottom + gap) - margin);
-
-    if (portalHeight > available) {
-      portal.classList.add('is-compact');
-      portalHeight = measure();
-      openUp = roomBelow() < portalHeight && roomAbove() > roomBelow();
-      available = openUp
-        ? Math.max(0, anchorRect.top - gap - margin)
-        : Math.max(0, viewportHeight - (anchorRect.bottom + gap) - margin);
-    }
-
-    if (openUp) {
-      const height = Math.min(portalHeight, available);
-      portal.style.top = `${Math.max(margin, anchorRect.top - gap - height)}px`;
-      portal.style.transformOrigin = 'bottom right';
-    } else {
-      portal.style.top = `${Math.max(margin, anchorRect.bottom + gap)}px`;
-      portal.style.transformOrigin = 'top right';
-    }
-
-    if (portalHeight > available) {
-      portal.style.maxHeight = `${available}px`;
-      portal.style.overflowY = 'scroll';
-      portal.classList.add('is-scrollable');
-    } else {
-      portal.style.maxHeight = '';
-      portal.style.overflowY = '';
-    }
+    positioniereMenuPortal(portal, anchorRect);
   }
 
   positionSubmenu(submenu, trigger) {
@@ -306,13 +256,7 @@ export class ActionsDropdown {
   // Standard: animiert zu (Portal verschwindet am Ende der Timeline).
   // { immediate: true }: sofort weg (Wechsel auf anderen Button, Scroll, destroy).
   closeAllDropdowns({ immediate = false } = {}) {
-    document.querySelectorAll('.actions-dropdown-portal').forEach(portal => {
-      if (immediate) discardMenu(portal);
-      else closeMenu(portal);
-    });
-    document.querySelectorAll('.actions-toggle').forEach(toggle => {
-      toggle.setAttribute('aria-expanded', 'false');
-    });
+    schliesseAlleMenuPortale({ sofort: immediate });
   }
 
   // --- Globale Event-Delegation ---
@@ -422,17 +366,20 @@ export class ActionsDropdown {
     }, { signal });
 
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('.actions-dropdown-container') && !e.target.closest('.actions-dropdown-portal')) {
-        this.closeAllDropdowns();
-      }
+      if (klickInMenu(e)) return;
+      if (istAusloeserOffenesPortal(e.target) || haeltMenuPortal()) return;
+      this.closeAllDropdowns();
     }, { signal });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.closeAllDropdowns();
+      if (e.key === 'Escape' && !haeltMenuPortal()) this.closeAllDropdowns();
     }, { signal });
 
-    window.addEventListener('scroll', () => {
-      if (document.querySelector('.actions-dropdown-portal')) this.closeAllDropdowns({ immediate: true });
+    // Scrollen im Menü selbst (lange Spaltenliste) lässt es offen
+    window.addEventListener('scroll', (e) => {
+      const portal = document.querySelector('.actions-dropdown-portal');
+      if (!portal || portal.contains(e.target) || haeltMenuPortal()) return;
+      this.closeAllDropdowns({ immediate: true });
     }, { capture: true, signal });
 
     window.addEventListener('resize', () => {

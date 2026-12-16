@@ -26,6 +26,7 @@ const ORDNER = [
   'src/modules/navigation',
   'src/modules/kampagne/upload',
   'src/modules/rechnungen-tab',
+  'src/core/table',
 ];
 
 const DATEI_MUSTER = [
@@ -57,6 +58,13 @@ const DATEI_MUSTER = [
   { ordner: 'src/modules/creator-auswahl', muster: /^(sourcingProfil|sourcingSpalten|CastingDetail(ProfilAbruf|QuickAdd|RowActions|Events|Bulk|Freigabe|ZeilenStatus)|castingAddLeiste|CreatorAuswahlDetail|castingDetailDrawer|castingEngagement|castingPlattformZellen|castingPreisZellen|castingItem|castingTableRender|castingRealtime|castingFreigabe)/ },
   { ordner: 'src/__tests__', muster: /^(share|guest|einladung|skriptPaket|skriptPdfAuswahl|accountReturn|zugang|dateigroesse|briefing|auswertung|calendar|videoBrowserKalender|videoBrowserShowcase|videoBrowserVollansicht|videoBrowserVerknuepfungen|videoBrowserSuche|searchableSelect|verknuepfung|tableVerknuepfungen|ablageOrdnerLink|tabSlider|viewToggleSlider|produktionFlow|docEinbettung|skriptImFlow|reportPdf|kalenderPdf|VerifyAuthStaffCache|AblageCascade|AblageSpalte|CustomUploadJob|MediaSrc|RohmaterialService|VideoRohmaterialRenderer|VertragPdfUpload|medienablage|TikTok|sourcingZelleKit|CastingPlattformzeilen|CastingAddLeiste|creatorTiktokPrefill|creatorInstagramPrefill|CreatorAnlegen|InstagramCpm|InstagramReels|SourcingPreisZelle|SourcingViewsPreisZelle|SourcingHiddenColumnsMigration|CastingFreigabe|ZipDownload|AblageFreigabeVideo|AblageFremdlink|ablageVideoLinkTestKit|VideoTableSharePointLink|WorkflowChromeGeruest|ProduktHinzufuegen|LinkVideoidee|LinkSkript|ProduktLinkVorschau|ProduktAuslesenServer|VideoUploadDrawer|VideoCodec|exportHinweis|UsableFilters|FilterTags|KampagneVertraegePane|RealtimePause|KampagneRealtime|FetchLimiter|VideoTableNachholen|SortierRpc|VideoBrowserLive)/i },
   { ordner: 'netlify/functions/_shared', muster: /^instagram-cpm-/ },
+  { ordner: 'src/core/customColumns', muster: /^(SpaltenFormular|spaltenFormular|spaltenFeldtypen|spaltenOptionen|entitySpaltenPflege)/ },
+  { ordner: 'src/modules/creator-auswahl', muster: /^(castingSpaltenMenue|castingKategorienPflege)/ },
+  { ordner: 'src/modules/strategie', muster: /^(strategieDetailSpalten|konzeptSpaltenMenue|strategieKategorienPflege)/ },
+  { ordner: 'src/modules/kampagne', muster: /^(kooperationSpaltenMenue|kampagneSpaltenSichtbarkeit)/ },
+  { ordner: 'src/modules/kampagne/columns', muster: /^kampagneSpaltenPflege/ },
+  { ordner: 'src/modules/creator', muster: /^(masterlisteDetailSpalten|masterlisteKopf)/ },
+  { ordner: 'src/__tests__', muster: /^(SpaltenMenue|spaltenMenueTestKit|SpaltenFormular|SpaltenOptionen|SpaltenSichtbarkeit|spaltenSichtbarkeitTestKit|KategorienMenue|KategorienPflege|TabellenMenueKnopf)/ },
 ];
 
 function dateienIn(ordner) {
