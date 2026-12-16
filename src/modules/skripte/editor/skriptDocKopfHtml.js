@@ -18,13 +18,13 @@ function menuItemHtml(id, label, iconName, title, { danger = false } = {}) {
 }
 
 /** Selten genutzte Aktionen hinter "…": PDF, Link, Teilen, Kopieren, Creator tauschen, Löschen. */
-function kopfMenuHtml({ kannPdf, kannPdfAuswahl, kannTeilen, kannKopieren, kannTauschen, kannLoeschen, kannMaster, masterAn }) {
+function kopfMenuHtml({ kannPdf, kannPdfAuswahl, kannTeilen, teilenHtml, kannKopieren, kannTauschen, kannLoeschen, kannMaster, masterAn }) {
   const masterEin = masterAn !== false;
   const items = [
     kannPdf ? menuItemHtml('ed-pdf', 'PDF herunterladen', 'pdf', 'Skript als PDF') : '',
     kannPdfAuswahl ? menuItemHtml('ed-pdf-auswahl', 'Mehrere Skripte als PDF', 'pdf', 'Skripte je Creator auswählen und als eine PDF herunterladen') : '',
     kannTeilen ? menuItemHtml('ed-copy-link', 'Link kopieren', 'link', 'Adresse für ein Kundenkonto kopieren') : '',
-    kannTeilen ? menuItemHtml('ed-share', 'Skripte dieses Creators teilen', 'share-alt', 'Freigegebene Skripte dieses Creators teilen') : '',
+    kannTeilen ? teilenHtml : '',
     kannKopieren ? menuItemHtml('ed-kopieren', 'Für weiteren Creator kopieren', 'document-duplicate', 'Eigene Fassung für einen weiteren Creator anlegen') : '',
     kannTauschen ? tauschSkriptButtonHtml() : '',
     kannMaster ? menuItemHtml(
@@ -53,7 +53,7 @@ function kopfMenuHtml({ kannPdf, kannPdfAuswahl, kannTeilen, kannKopieren, kannT
  * Mit statusWahlHtml (Team) ersetzt die Status-Wahl das Freigegeben-Badge.
  */
 export function docHeadActionsHtml({
-  kannTeilen = false, kannAnschreiben = null, kannPdf = false, kannPdfAuswahl = false, kannZurueck = false, kannFreigeben = false,
+  kannTeilen = false, teilenHtml = '', kannAnschreiben = null, kannPdf = false, kannPdfAuswahl = false, kannZurueck = false, kannFreigeben = false,
   kannLoeschen = false, kannTauschen = false, kannKopieren = false, kannMaster = false, masterAn = true,
   status = '', statusWahlHtml = '',
   verknuepfungenHtml = ''
@@ -84,7 +84,7 @@ export function docHeadActionsHtml({
       <span class="mdc-btn__icon">${icon('anschreiben')}</span>
       <span class="mdc-btn__label">Senden</span>
     </button>` : ''}
-    ${kopfMenuHtml({ kannPdf, kannPdfAuswahl, kannTeilen, kannKopieren, kannTauschen, kannLoeschen, kannMaster, masterAn })}
+    ${kopfMenuHtml({ kannPdf, kannPdfAuswahl, kannTeilen, teilenHtml, kannKopieren, kannTauschen, kannLoeschen, kannMaster, masterAn })}
   `;
 }
 

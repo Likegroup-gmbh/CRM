@@ -7,8 +7,8 @@ type Admin = ReturnType<typeof createClient>;
 
 export type StaffRow = { id: string; rolle: string; auth_user_id: string | null };
 
-/** creator_auswahl und strategie: is_admin_or_mitarbeiter() sieht alles. */
-const FUER_ALLE_MITARBEITER = new Set(['sourcing', 'strategie']);
+/** creator_auswahl, strategie und creator_list: is_admin_or_mitarbeiter() sieht alles. */
+const FUER_ALLE_MITARBEITER = new Set(['sourcing', 'strategie', 'creator_list']);
 
 async function zeile(admin: Admin, table: string, id: string, columns: string) {
   const { data, error } = await admin.from(table).select(columns).eq('id', id).maybeSingle();

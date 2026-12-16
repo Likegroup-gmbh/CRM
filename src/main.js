@@ -62,6 +62,7 @@ import '../assets/styles/toast.css';
 import '../assets/styles/version-check.css';
 import '../assets/styles/share.css';
 import '../assets/styles/share-recipient.css';
+import '../assets/styles/link-zugang.css';
 import '../assets/styles/einladung.css';
 import '../assets/styles/stakeholder.css';
 import '../assets/styles/admin.css';
@@ -209,8 +210,8 @@ import { adminPage } from './modules/admin/AdminPage.js';
 import { skriptePage } from './modules/skripte/SkriptePage.js';
 import { sharesAdminPage } from './modules/shares/SharesAdminPage.js';
 import { kiUsagePage } from './modules/ki-usage/KiUsagePage.js';
-import './core/components/ShareListDrawer.js';
-import './modules/skripte/SkriptPaketDrawer.js';
+import './core/components/SharePopover.js';
+import './modules/skripte/skriptPaketTeilen.js';
 // Globale Dienste der eingeloggten App (Dropdowns, Submit-Schutz, ...), einmal pro Seitenaufruf
 import { startAppServices } from './core/appShell.js';
 // Zentrales Bestätigungs-Modal (side-effect Import, hängt window.confirmationModal an)
@@ -491,6 +492,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Query UND Hash behalten, damit keine Token verloren gehen
     window.location.href = buildPasswordResetUrl(window.location.search, window.location.hash);
     return; // Stoppe weitere Ausführung
+  }
+
+  // Link-Zugang ohne Code (/l#token): eigene Seite über share-view, ohne Sitzung - VOR dem Auth-Gate
+  if (window.location.pathname === '/l') {
+    const { initLinkZugang } = await import('./modules/share/LinkZugangApp.js');
+    await initLinkZugang(window.location.hash);
+    return; // Kein normaler Auth-Flow
   }
 
   // Gast-Zugang über Share-Link (/share/:token) - VOR dem Auth-Gate

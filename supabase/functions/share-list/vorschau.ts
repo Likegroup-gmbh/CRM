@@ -28,6 +28,7 @@ export async function handleVorschau(ctx: StaffKontext): Promise<Response | null
     iat: nowSec,
     exp: nowSec + VORSCHAU_TTL_SEC,
     share_id: share.id,
+    sv: share.session_version,
     participant_id: null,
     vorschau: true,
     name,

@@ -6,9 +6,9 @@
 
 import { OVERFLOW_ICON, renderToolbarMenu, renderToolbarMenuItem } from '../../core/components/ToolbarMenu.js';
 import { renderSeitenButton } from '../../core/components/SeitenButton.js';
+import { renderTeilenKnopf, renderTeilenMenuEintrag } from '../../core/components/shareTeilenKnopf.js';
 import { icon } from '../../core/icons/IconSystem.js';
 
-const SHARE_TITLE = 'Liste per E-Mail teilen';
 const SPALTEN_TITLE = 'Spaltenreihenfolge und Sichtbarkeit';
 
 /** Eigene Werkzeugleiste und Topbar: das Gerüst setzt `imFlow`, die Liste hat dort alle drei Slots. */
@@ -42,10 +42,14 @@ export function renderKonzeptActions(detail) {
     `;
 }
 
+function teilenZiel(detail) {
+  return { entityType: 'strategie', entityId: detail.strategieId || '', entityName: detail.strategie?.name || '' };
+}
+
 /** Teilen als Ghost-Button der Topbar. Nur im Produktionsflow, sonst steht Teilen im ⋯. */
 export function renderKonzeptSeitenAktionen(detail) {
   if (!detail.canEdit || !imFlow(detail)) return '';
-  return renderSeitenButton({ id: 'btn-share-strategie', icon: 'teilen', label: 'Teilen', title: SHARE_TITLE });
+  return renderTeilenKnopf({ ...teilenZiel(detail), id: 'btn-share-strategie' });
 }
 
 /** @param {import('./StrategieDetail.js').StrategieDetail} detail */
@@ -58,7 +62,7 @@ export function renderKonzeptMenu(detail) {
     toggleIcon: OVERFLOW_ICON,
     sektion: 'Konzepte',
     itemsHtml: `
-              ${renderToolbarMenuItem({ id: 'btn-share-strategie', title: SHARE_TITLE, icon: icon('teilen'), label: 'Teilen' })}
+              ${renderTeilenMenuEintrag({ ...teilenZiel(detail), id: 'btn-share-strategie', anker: '#btn-strategie-toolbar-menu' })}
               ${renderToolbarMenuItem({ id: 'btn-strategie-casting-link', title: verknuepft ? 'Casting-Verknüpfung lösen' : 'Casting verknüpfen', icon: icon('link'), label: verknuepft ? 'Casting lösen' : 'Casting verknüpfen' })}
               ${renderToolbarMenuItem({ id: 'btn-manage-kategorien', title: 'Kategorien verwalten', icon: icon('tag'), label: 'Kategorien' })}
               ${renderToolbarMenuItem({ id: 'btn-strategie-detail-column-visibility', title: SPALTEN_TITLE, icon: icon('adjustments-horizontal'), label: 'Tabelle anpassen' })}

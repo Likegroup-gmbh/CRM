@@ -93,7 +93,7 @@ describe('skripteChromeExtrasHtml', () => {
     window.canEdit = () => false;
     const html = skripteChromeExtrasHtml();
     expect(html).toContain('data-skripte-pdf');
-    expect(html).not.toContain('data-skripte-teilen');
+    expect(html).not.toContain('data-share-open');
   });
 
   it('zeigt Kunden nichts', () => {

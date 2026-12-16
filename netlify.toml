@@ -179,6 +179,21 @@
     Referrer-Policy = "no-referrer"
     Cache-Control = "no-store"
 
+# Geteilte Listen: Link-Zugang (/l#token) und Code-Zugang (/share/:token) geben keinen Referer weiter
+[[headers]]
+  for = "/l"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/share/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "no-store"
+
 # Medienablage-Admin: Stand zaehlt ueber alle Asset-Tabellen, "Bestand umziehen" reiht ein
 [functions."ablage-stand"]
   timeout = 26

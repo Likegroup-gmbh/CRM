@@ -5,6 +5,7 @@
 // Ordner", die das Team im Finder neben der festen Struktur anlegt (nur intern). Alle Funktionen
 // bekommen den Controller (`vb`).
 
+import { kopieren, kopierenImKlick } from '../../core/ablage/linkKopieren.js';
 import { authorizedFetch } from '../../core/auth/getAccessToken.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { escapeHtml as esc } from '../../core/format.js';
@@ -73,36 +74,6 @@ export function produktionLinkButton(ctx, { text = false } = {}) {
   const attr = `data-vb-produktionlink="${esc(ctx.produktionId)}"`;
   if (!text) return iconButton('link', PRODUKTION_TITEL, attr);
   return `<button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm vb-sc-bar__link" ${attr} title="${esc(PRODUKTION_TITEL)}">${icon('link')}<span>Produktions-Link</span></button>`;
-}
-
-/**
- * In die Zwischenablage; ohne Clipboard-Recht zeigt ein Prompt den Link zum Kopieren.
- * Safari verlangt den Clipboard-Aufruf noch im Klick: ClipboardItem nimmt dafuer das Promise der URL.
- */
-function kopierenImKlick(anfrage) {
-  if (typeof window.ClipboardItem !== 'function' || !navigator.clipboard?.write) return null;
-  try {
-    const blob = anfrage.then((d) => {
-      if (!d?.url) throw new Error('Kein Link erhalten');
-      return new Blob([d.url], { type: 'text/plain' });
-    });
-    blob.catch(() => {});
-    return navigator.clipboard.write([new window.ClipboardItem({ 'text/plain': blob })]).then(() => true, () => false);
-  } catch {
-    return null;
-  }
-}
-
-async function kopieren(url, imKlick) {
-  if (imKlick && await imKlick) return true;
-  try {
-    await navigator.clipboard.writeText(url);
-    return true;
-  } catch {
-    // Das Prompt-Feld ist einzeilig
-    window.prompt('Link kopieren:', url.replace(/\n/g, '  '));
-    return false;
-  }
 }
 
 /** Der Server nimmt einen aktiven Link wieder, statt einen neuen anzulegen. */

@@ -1,4 +1,4 @@
-// Einziger Client für die Edge Function 'share-list' (Drawer, Admin-Seite, Gastseite).
+// Einziger Client für die Edge Function 'share-list' (Teilen-Dropdown, Admin-Seite, Gastseite).
 // supabase-js liefert bei Status ≠ 2xx data: null, der Body steckt dann in error.context.
 // Er wird trotzdem gelesen: eine 502 nach dem Anlegen trägt shareId, link und code.
 
@@ -40,7 +40,14 @@ export const shareApi = {
 
   rotateCode: (shareId) => call('rotate_code', { shareId }),
 
-  resend: (shareId, { emails, code, ...rest }) => call('resend', { shareId, emails, code, ...rest }),
+  /** Link-Zugang: neuer Link, der alte ist sofort ungültig. Der neue steht nur in der Antwort. */
+  rotateLink: (shareId) => call('rotate_link', { shareId }),
+
+  /** Link-Zugang wird zum Code-Zugang, der Link bleibt. */
+  addCode: (shareId) => call('add_code', { shareId }),
+
+  /** `token` nur, wenn der Link nur gehasht vorliegt (Link-Zugang): der frisch erzeugte. */
+  resend: (shareId, { emails, token, ...rest }) => call('resend', { shareId, emails, token, ...rest }),
 
   revoke: (shareId) => call('revoke', { shareId }),
 

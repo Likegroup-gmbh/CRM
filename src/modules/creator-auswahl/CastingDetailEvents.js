@@ -126,17 +126,6 @@ export function bindEvents() {
   }
 
   if (!this.isKunde && this._canSourcing('edit')) {
-    const shareBtn = this._q('#btn-share-sourcing');
-    if (shareBtn) {
-      const handler = () => window.shareListDrawer?.open({
-        entityType: 'sourcing',
-        entityId: this.listeId,
-        entityName: this.liste?.name || ''
-      });
-      shareBtn.addEventListener('click', handler);
-      this._boundEventListeners.add(() => shareBtn.removeEventListener('click', handler));
-    }
-
     const kundenCallBtn = this._q('#btn-kunden-call-toggle');
     if (kundenCallBtn) {
       const handler = () => this.toggleKundenCall();

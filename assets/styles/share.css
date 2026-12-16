@@ -4,6 +4,8 @@
 
 @import './share-drawer.css';
 @import './share-list-drawer.css';
+@import './share-popover.css';
+@import './share-popover-zugaenge.css';
 
 /* --- Gast-Shell: keine Sidebar, keine Header-Aktionen --- */
 
@@ -169,13 +171,6 @@
   font-size: var(--text-xs);
 }
 
-.skript-paket-aktionen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  margin-top: var(--space-sm);
-}
-
 .skript-paket-vorschlaege {
   display: flex;
   flex-wrap: wrap;
@@ -232,17 +227,6 @@
   color: var(--text-tertiary);
   font-size: var(--text-xs);
   font-weight: 400;
-}
-
-.skript-paket-optionen > summary {
-  cursor: pointer;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  user-select: none;
-}
-
-.skript-paket-optionen-body {
-  margin-top: var(--space-sm);
 }
 
 .share-list-drawer .table-select,

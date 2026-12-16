@@ -14,6 +14,7 @@ const ORDNER = [
   'src/modules/kalender-pdf',
   'src/core/animation',
   'supabase/functions/share-list',
+  'supabase/functions/share-view',
   'supabase/functions/einladung',
   'supabase/functions/_shared',
   'netlify/functions/_shared/ablage',

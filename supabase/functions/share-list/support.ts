@@ -6,6 +6,7 @@ import { listenLinkMail } from '../_shared/mail/index.ts';
 import type { MailErgebnis } from '../_shared/mail/index.ts';
 import { accountListPath } from '../_shared/share-recipients-plan.ts';
 import { jsonRes } from '../_shared/zugang/http.ts';
+import { hashToken } from '../_shared/zugang/krypto.ts';
 import type { Staff } from '../_shared/zugang/staff.ts';
 
 export type Admin = ReturnType<typeof createClient>;
@@ -26,7 +27,7 @@ export interface StaffKontext extends ShareKontext {
 
 export interface ShareZeile {
   id: string;
-  token: string;
+  token: string | null;
   entity_type: string;
   entity_id: string;
   rechte: string;
@@ -34,19 +35,32 @@ export interface ShareZeile {
   revoked_at: string | null;
   expires_at: string | null;
   ends_with_kampagne: boolean;
-  code_hash?: string;
+  zugangsart: 'code' | 'link';
+  session_version: number;
+  code_hash?: string | null;
 }
 
-export const SHARE_SPALTEN = 'id, token, entity_type, entity_id, rechte, label, revoked_at, expires_at, ends_with_kampagne';
+export const SHARE_SPALTEN =
+  'id, token, entity_type, entity_id, rechte, label, revoked_at, expires_at, ends_with_kampagne, zugangsart, session_version';
 export const JWT_TTL_SEC = 60 * 60 * 24 * 30;
 export const VORSCHAU_TTL_SEC = 60 * 60;
 
-export const ENTITY_CONFIG: Record<string, { table: string; nameColumns: string[]; label: string; article: string }> = {
-  kampagne: { table: 'kampagne', nameColumns: ['eigener_name', 'kampagnenname'], label: 'Kampagne', article: 'die' },
-  sourcing: { table: 'creator_auswahl', nameColumns: ['name'], label: 'Sourcing-Liste', article: 'die' },
-  strategie: { table: 'strategie', nameColumns: ['name'], label: 'Strategie-Liste', article: 'die' },
-  skript: { table: 'skripte', nameColumns: ['titel'], label: 'Skript', article: 'das' },
-  skript_paket: { table: 'skript_pakete', nameColumns: ['id'], label: 'Skripte', article: 'die' },
+interface EntityConfig {
+  table: string;
+  nameColumns: string[];
+  label: string;
+  article: string;
+  /** Hat die Tabelle eine Spalte kampagne_id (für „endet mit Kampagne“)? */
+  mitKampagne: boolean;
+}
+
+export const ENTITY_CONFIG: Record<string, EntityConfig> = {
+  kampagne: { table: 'kampagne', nameColumns: ['eigener_name', 'kampagnenname'], label: 'Kampagne', article: 'die', mitKampagne: false },
+  sourcing: { table: 'creator_auswahl', nameColumns: ['name'], label: 'Sourcing-Liste', article: 'die', mitKampagne: true },
+  strategie: { table: 'strategie', nameColumns: ['name'], label: 'Strategie-Liste', article: 'die', mitKampagne: true },
+  skript: { table: 'skripte', nameColumns: ['titel'], label: 'Skript', article: 'das', mitKampagne: true },
+  skript_paket: { table: 'skript_pakete', nameColumns: ['id'], label: 'Skripte', article: 'die', mitKampagne: true },
+  creator_list: { table: 'creator_list', nameColumns: ['name'], label: 'Masterliste', article: 'die', mitKampagne: false },
 };
 
 export function parseEmails(raw: unknown): string[] {
@@ -67,20 +81,37 @@ export function creatorAnzeigeName(creator: { vorname?: string | null; nachname?
   return `${creator?.vorname || ''} ${creator?.nachname || ''}`.trim();
 }
 
+/** Link-Zugang: Token im Fragment (nicht in Server-Logs, nicht im Referrer). Code-Zugang: wie bisher. */
+export function zugangsLink(origin: string, zugangsart: string, token: string): string {
+  return zugangsart === 'link' ? `${origin}/l#${token}` : `${origin}/share/${token}`;
+}
+
 export function gueltigerToken(raw: unknown): string | null {
   const token = String(raw ?? '').trim();
   return token.length >= 32 ? token : null;
 }
 
-/** Share per Token, oder die fertige Fehlerantwort (404/500). */
+/**
+ * Code-Zugang per Token, oder die fertige Fehlerantwort (404/500).
+ * Erst Klartext-Token, dann Token-Hash (Code nachträglich zu einem Link-Zugang hinzugefügt).
+ * Link-Zugänge gibt es hier nicht: die laufen nur über share-view.
+ */
 export async function ladeShare(ctx: ShareKontext, token: string, mitHash = false): Promise<ShareZeile | Response> {
   const spalten = mitHash ? `${SHARE_SPALTEN}, code_hash` : SHARE_SPALTEN;
-  const { data, error } = await ctx.admin.from('list_shares').select(spalten).eq('token', token).maybeSingle();
+  const nachToken = await ctx.admin.from('list_shares').select(spalten).eq('token', token).maybeSingle();
+  let data = nachToken.data as ShareZeile | null;
+  let error = nachToken.error;
+  if (!data && !error) {
+    const nachHash = await ctx.admin.from('list_shares').select(spalten).eq('token_hash', await hashToken(token)).maybeSingle();
+    data = nachHash.data as ShareZeile | null;
+    error = nachHash.error;
+  }
   if (error) {
     console.error('share laden fehlgeschlagen:', error);
     return jsonRes({ error: 'Fehler beim Laden.' }, 500, ctx.headers);
   }
-  return (data as ShareZeile | null) ?? jsonRes({ valid: false, error: 'Link ungültig.' }, 404, ctx.headers);
+  if (!data || data.zugangsart !== 'code') return jsonRes({ valid: false, error: 'Link ungültig.' }, 404, ctx.headers);
+  return data;
 }
 
 export function shareAntwort(share: ShareZeile, info: { name: string } | null) {
@@ -110,7 +141,7 @@ export async function entityName(admin: Admin, entityType: string, entityId: str
   }
   const entityConfig = ENTITY_CONFIG[entityType];
   if (!entityConfig) return null;
-  const extra = entityType === 'kampagne' ? '' : ', kampagne_id';
+  const extra = entityConfig.mitKampagne ? ', kampagne_id' : '';
   const { data: entity, error } = await admin
     .from(entityConfig.table)
     .select(`id, ${entityConfig.nameColumns.join(', ')}${extra}`)
