@@ -442,19 +442,6 @@ thead {
   scroll-behavior: auto;
 }
 
-.kooperationen-kanban-board::-webkit-scrollbar {
-  height: 8px;
-}
-
-.kooperationen-kanban-board::-webkit-scrollbar-thumb {
-  background: var(--gray-300);
-  border-radius: var(--radius-sm);
-}
-
-.kooperationen-kanban-board::-webkit-scrollbar-thumb:hover {
-  background: var(--gray-400);
-}
-
 /* === AUFTRAGS-TABELLE: STICKY COLUMNS & DRAG-SCROLL === */
 
 /* Spaltenbreiten für RE-Fälligkeit und Art der Kampagne */
@@ -897,24 +884,10 @@ thead {
   height: unset;
 }
 
-/* Nur X-Scrollbar anzeigen, Y verstecken */
+/* Nur X-Scrollbar anzeigen, Y verstecken; Griff und Farben aus base.css */
 
 #auftrag-table-container::-webkit-scrollbar {
-  height: 8px;
   width: 0;
-}
-
-#auftrag-table-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-#auftrag-table-container::-webkit-scrollbar-thumb {
-  background: var(--gray-300);
-  border-radius: var(--radius-sm);
-}
-
-#auftrag-table-container::-webkit-scrollbar-thumb:hover {
-  background: var(--gray-400);
 }
 
 /* ============================================

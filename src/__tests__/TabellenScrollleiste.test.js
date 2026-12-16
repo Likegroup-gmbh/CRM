@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
@@ -41,7 +41,26 @@ describe('Waagerechte Tabellenleiste bleibt sichtbar', () => {
     expect(tables).not.toMatch(/drag-scroll-enabled::-webkit-scrollbar\s*\{[^}]*display:\s*none/);
     expect(tabellen).not.toMatch(/\.grid-wrapper\s*\{[^}]*scrollbar-width:\s*none/);
     expect(tabellen).not.toMatch(/\.grid-wrapper::-webkit-scrollbar\s*\{[^}]*display:\s*none/);
-    expect(leiste).toContain('height: 12px');
+    expect(leiste).toContain('height: 8px');
+  });
+});
+
+describe('Eine Scrollleiste für die ganze App', () => {
+  const styles = readdirSync(join(root, 'assets/styles')).filter((datei) => datei.endsWith('.css'));
+
+  it('Griff und Spur stehen nur in base.css', () => {
+    for (const datei of styles.filter((d) => d !== 'base.css')) {
+      expect(text(`assets/styles/${datei}`), datei).not.toMatch(/::-webkit-scrollbar-(thumb|track)/);
+    }
+  });
+
+  it('scrollbar-color nur für Firefox, sonst ignoriert Chrome die Leiste aus base.css', () => {
+    const erlaubt = ['base.css', 'tabellen-scrollleiste.css'];
+    for (const datei of styles.filter((d) => !erlaubt.includes(d))) {
+      const css = text(`assets/styles/${datei}`);
+      expect(css, datei).not.toMatch(/scrollbar-color:/);
+      expect(css, datei).not.toMatch(/scrollbar-width:\s*thin/);
+    }
   });
 });
 
