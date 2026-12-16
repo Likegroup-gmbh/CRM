@@ -13,8 +13,12 @@ describe('Bereich der Route', () => {
     expect(bereichFuerSegment('produktion')).toBe('kampagne');
   });
 
+  it('kennt die Masterlisten (Übersicht und Liste)', () => {
+    expect(bereichFuerSegment('creator-lists')).toBe('masterliste');
+  });
+
   it('lässt alle anderen Seiten außerhalb', () => {
-    for (const segment of ['unternehmen', 'marke', 'auftrag', 'produktionen', '', undefined, null]) {
+    for (const segment of ['unternehmen', 'marke', 'auftrag', 'produktionen', 'creator', 'toString', '', undefined, null]) {
       expect(bereichFuerSegment(segment)).toBeNull();
     }
   });
@@ -97,7 +101,7 @@ describe('Seitenrand im CSS', () => {
   const css = (datei) => readFileSync(join(styles, datei), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
   it('benutzt nur Bereiche, die das Routing auch setzt', () => {
-    const erlaubt = new Set(['kampagne']);
+    const erlaubt = new Set(['kampagne', 'masterliste']);
     const unbekannt = readdirSync(styles)
       .filter(datei => datei.endsWith('.css'))
       .flatMap(datei => [...css(datei).matchAll(/\[data-bereich="([^"]*)"\]/g)].map(m => m[1]))

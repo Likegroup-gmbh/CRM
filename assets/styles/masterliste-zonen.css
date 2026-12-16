@@ -1,0 +1,103 @@
+/* ==========================================================================
+   Masterliste nach dem Zonenmodell (Paper „LikeBase · Creatordaten“, V2 · Masterliste, masterlisteKopf.js)
+
+   Z1 Topbar 56 px auf 24 px Rand, rechts Teilen (Ghost) · Bearbeiten (Secondary). Hängt an der
+      Route (data-bereich="masterliste", seitenBereich.js), damit Übersicht und Liste gleich stehen.
+   Z2 Titel 20 px semibold, Beschreibung darunter höchstens 760 px. Kunden sehen „Nur ansehen“.
+   Z4 Werkzeugleiste aus produktion-zonen.css: links Suche, Sortierung | Filter, Spalten (Ghost),
+      rechts nur der Main-Button „Creator hinzufügen“. Oben 24, unten 16.
+   Tabelle randlos, Griff und Aktionen auf dem Rand: tabellen-seitenrand.css (.masterliste-seite).
+   ========================================================================== */
+
+.main-content[data-bereich="masterliste"] > .main-header {
+  height: 56px;
+  padding: 0 var(--space-lg);
+}
+
+/* Übersicht: Suche, „Neue Masterliste“ und Tabelleninhalt auf demselben Rand wie der Pfad */
+.main-content[data-bereich="masterliste"] .list-container > .table-filter-wrapper {
+  padding-left: var(--space-lg);
+  padding-right: var(--space-lg);
+}
+
+.main-content[data-bereich="masterliste"] #masterlisten-inhalt .data-table th:first-child,
+.main-content[data-bereich="masterliste"] #masterlisten-inhalt .data-table td:first-child {
+  padding-left: var(--space-lg);
+}
+
+.main-content[data-bereich="masterliste"] #masterlisten-inhalt .data-table th:last-child,
+.main-content[data-bereich="masterliste"] #masterlisten-inhalt .data-table td:last-child {
+  padding-right: var(--space-lg);
+}
+
+/* --- Z2 --- */
+
+.masterliste-titel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-xxs);
+  padding: var(--space-md) var(--space-lg) 0;
+}
+
+.masterliste-titel__zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.masterliste-titel__name {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  color: var(--gray-900);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.masterliste-titel .masterliste-beschreibung {
+  max-width: 760px;
+}
+
+.masterliste-nur-ansehen {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-xxs);
+  padding: var(--space-xxxs) var(--space-xs);
+  border-radius: var(--radius-md);
+  background: var(--gray-100);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  color: var(--gray-700);
+}
+
+.masterliste-nur-ansehen svg {
+  width: 14px;
+  height: 14px;
+  color: var(--gray-600);
+}
+
+/* --- Z4 --- */
+
+.masterliste-werkzeugleiste {
+  padding-top: var(--space-lg);
+}
+
+.masterliste-werkzeugleiste .kampagne-werkzeugleiste__links {
+  gap: var(--space-xs);
+}
+
+.masterliste-werkzeugleiste .search-input-container {
+  width: 260px;
+}
+
+/* --- Tabelle: Griff 53 px, der Name klebt rechts daneben --- */
+
+.masterliste-seite .creator-pool-table {
+  --cp-w-drag: var(--tabelle-auswahl-breite);
+}
