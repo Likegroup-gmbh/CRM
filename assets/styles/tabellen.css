@@ -102,7 +102,6 @@ span.verknuepfung-pill--statisch:hover {
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
-  scrollbar-width: thin;
   opacity: 0;
   visibility: hidden;
 }
@@ -1677,8 +1676,8 @@ span.verknuepfung-pill--statisch:hover {
 .kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar {
   display: block;
   -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
 }
 
 /* Springt die schwebende Leiste ein, geht die native weg: nie zwei Leisten übereinander.
@@ -1690,15 +1689,6 @@ span.verknuepfung-pill--statisch:hover {
 
 .kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper.grid-wrapper--leiste-schwebt::-webkit-scrollbar {
   display: none;
-}
-
-.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar-thumb {
-  background: var(--gray-400);
-  border-radius: var(--radius-lg);
-}
-
-.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper::-webkit-scrollbar-track {
-  background: var(--gray-200);
 }
 
 /* Filterspalte sitzt zwischen .detail-section und #kooperationen-videos-container.
@@ -2081,33 +2071,11 @@ span.verknuepfung-pill--statisch:hover {
   /* Breite wird dynamisch per JS gesetzt */
 }
 
-/* Scrollbar-Styling wie die native Leiste in .grid-wrapper (gray-400, 8 px), damit beim
-   Umschalten nichts springt. Safari benötigt explizite Scrollbar-Styles. */
+/* Griff und Farben kommen aus base.css, Firefox aus tabellen-scrollleiste.css.
+   Hier kein scrollbar-width, sonst ignoriert Chrome die feste Leiste. Philip Mayer, ADR 0098. */
 .floating-scrollbar-kampagne::-webkit-scrollbar {
-  height: 8px;
   -webkit-appearance: none;
 }
-
-.floating-scrollbar-kampagne::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.floating-scrollbar-kampagne::-webkit-scrollbar-thumb {
-  background: var(--gray-400);
-  border-radius: var(--radius-lg);
-  min-width: 40px;
-}
-
-.floating-scrollbar-kampagne::-webkit-scrollbar-thumb:hover {
-  background: var(--gray-500);
-}
-
-.floating-scrollbar-kampagne::-webkit-scrollbar-thumb:active {
-  background: var(--gray-800);
-}
-
-/* Firefox-Leiste steht in tabellen-scrollleiste.css. Hier kein scrollbar-width,
-   sonst ignoriert Chrome die feste Leiste. Philip Mayer, ADR 0098. */
 
 /* Visueller Hinweis bei Realtime-Updates */
 .kooperation-video-grid tr.realtime-updated {
@@ -2181,13 +2149,9 @@ tr.is-flow-fokus > td {
 .floating-scrollbar-kanban {
   position: fixed;
   bottom: var(--space-lg);
-  height: 16px;
   overflow-x: auto;
   overflow-y: hidden;
-
-  border: 1px solid var(--gray-300);
-  border-radius: var(--radius-md);
-  
+  background: var(--bg-primary);
   z-index: 100;
   opacity: 0;
   pointer-events: none;
@@ -2198,25 +2162,6 @@ tr.is-flow-fokus > td {
 .floating-scrollbar-kanban.visible {
   opacity: 1;
   pointer-events: auto;
-}
-
-/* Scrollbar Styling für bessere Sichtbarkeit */
-.floating-scrollbar-kanban::-webkit-scrollbar {
-  height: 12px;
-}
-
-.floating-scrollbar-kanban::-webkit-scrollbar-track {
-  background: var(--gray-100);
-}
-
-.floating-scrollbar-kanban::-webkit-scrollbar-thumb {
-  background: var(--gray-400);
-  border-radius: var(--radius-md);
-  border: 2px solid var(--border-primary);
-}
-
-.floating-scrollbar-kanban::-webkit-scrollbar-thumb:hover {
-  background: var(--gray-500);
 }
 
 /* === PAGINATION === */
