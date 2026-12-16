@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { profilLink, zeileBereinigen } from '../../supabase/functions/share-view/leser/zeile.ts';
+import { profilLink, profilbildUrl, zeileBereinigen } from '../../supabase/functions/share-view/leser/zeile.ts';
 import { MAX_ZEILEN, istLesbar, listeBereinigen } from '../../supabase/functions/share-view/leser/liste.ts';
 
 describe('share-view Leser: Profil-Links', () => {
@@ -43,7 +43,19 @@ describe('share-view Leser: Zeilen und Liste', () => {
       engagement: 2.5,
       ort: 'Berlin',
       branchen: ['Food', '42'],
+      profilbild: null,
     });
+  });
+
+  it('lässt als Profilbild nur https ohne Zugangsdaten durch', () => {
+    expect(profilbildUrl(' https://cdn.example/lisa.jpg ')).toBe('https://cdn.example/lisa.jpg');
+    expect(zeileBereinigen({ profilbild: 'https://cdn.example/a.webp' }).profilbild).toBe('https://cdn.example/a.webp');
+    expect(profilbildUrl('http://cdn.example/lisa.jpg')).toBeNull();
+    expect(profilbildUrl('https://user:pw@cdn.example/lisa.jpg')).toBeNull();
+    expect(profilbildUrl('javascript:alert(1)')).toBeNull();
+    expect(profilbildUrl('data:image/png;base64,AAAA')).toBeNull();
+    expect(profilbildUrl(`https://cdn.example/${'a'.repeat(2050)}`)).toBeNull();
+    expect(profilbildUrl(null)).toBeNull();
   });
 
   it('liest nur Masterliste und Casting und kappt die Zeilen', () => {

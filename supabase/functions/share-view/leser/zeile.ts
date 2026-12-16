@@ -1,4 +1,5 @@
-// Eine Zeile einer geteilten Liste: nur die erlaubten Felder, Links nur https auf Instagram/TikTok.
+// Eine Zeile einer geteilten Liste: nur die erlaubten Felder, Links nur https auf Instagram/TikTok,
+// Profilbilder nur https.
 // Ohne URL-Importe, damit vitest die Datei direkt laden kann.
 
 export interface ProfilLink {
@@ -15,6 +16,7 @@ export interface ListenZeile {
   engagement: number | null;
   ort: string | null;
   branchen: string[];
+  profilbild: string | null;
 }
 
 interface Plattform {
@@ -70,6 +72,18 @@ function zahl(raw: unknown): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+/** Profilbild: nur https, ohne Zugangsdaten in der URL. */
+export function profilbildUrl(raw: unknown): string | null {
+  const t = String(raw ?? '').trim();
+  if (!t || t.length > 2048) return null;
+  try {
+    const url = new URL(t);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function text(raw: unknown, max: number): string | null {
   const t = String(raw ?? '').trim();
   return t ? t.slice(0, max) : null;
@@ -93,5 +107,6 @@ export function zeileBereinigen(roh: Record<string, unknown>): ListenZeile {
     engagement: zahl(roh.engagement),
     ort: text(roh.ort, 120),
     branchen,
+    profilbild: profilbildUrl(roh.profilbild),
   };
 }

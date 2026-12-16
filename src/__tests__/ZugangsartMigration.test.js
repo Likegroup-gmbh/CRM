@@ -47,3 +47,19 @@ describe('Migration Zugangsart (Link-Zugang)', () => {
     }
   });
 });
+
+describe('Migration Profilbild in share_liste_lesen', () => {
+  const neu = readFileSync(resolve(__dirname, '../../supabase/migrations/20270118_share_liste_profilbild.sql'), 'utf8');
+
+  it('ergänzt das Profilbild in beiden Zweigen und setzt die Grants erneut', () => {
+    expect(neu.match(/'profilbild', COALESCE\(/g)).toHaveLength(2);
+    expect(neu).toMatch(/REVOKE ALL ON FUNCTION public\.share_liste_lesen\(text, uuid\) FROM PUBLIC, anon, authenticated;/);
+    expect(neu).toMatch(/GRANT EXECUTE ON FUNCTION public\.share_liste_lesen\(text, uuid\) TO service_role;/);
+  });
+
+  it('gibt weiterhin keine Kontaktdaten oder Preise aus', () => {
+    for (const feld of ['email', 'telefon', 'preis', 'honorar', 'adresse\'', 'iban']) {
+      expect(neu, feld).not.toMatch(new RegExp(`'${feld}`, 'i'));
+    }
+  });
+});

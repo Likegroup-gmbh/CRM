@@ -4,7 +4,7 @@
 // Gekürzt wird mit demselben Leser wie in share-view, dargestellt mit derselben Tabelle.
 
 import { listeBereinigen } from '../../../supabase/functions/share-view/leser/liste.ts';
-import { linkZugangTabelleHtml } from '../share/linkZugangTabelle.js';
+import { linkZugangTabelleHtml, profilbildFehlerAbfangen } from '../share/linkZugangTabelle.js';
 
 export function istMasterlistenGast() {
   return window.guestShare?.entityType === 'creator_list';
@@ -25,4 +25,5 @@ export async function renderMasterlisteGast(listId) {
   window.setContentSafely(window.content, liste
     ? `<div class="list-container masterliste-gast">${linkZugangTabelleHtml(liste)}</div>`
     : '<div class="error-message"><p>Die Masterliste konnte nicht geladen werden.</p></div>');
+  if (liste) profilbildFehlerAbfangen(window.content?.querySelector('.masterliste-gast'));
 }

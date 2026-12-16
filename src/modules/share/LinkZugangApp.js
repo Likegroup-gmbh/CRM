@@ -10,10 +10,11 @@
 
 import { CONFIG } from '../../core/ConfigSystem.js';
 import { escapeHtml } from '../../core/format.js';
+import { icon } from '../../core/icons/IconSystem.js';
 import { beginAccountLogin, listVisible } from './accountReturn.js';
 import { detectAccountSession } from './guestAccountEntry.js';
 import { renderMessage } from './guestMessage.js';
-import { ART_TEXT, linkZugangTabelleHtml } from './linkZugangTabelle.js';
+import { ART_TEXT, linkZugangTabelleHtml, profilbildFehlerAbfangen } from './linkZugangTabelle.js';
 
 const UNGUELTIG = 'Dieser Link ist ungültig oder wurde widerrufen.';
 
@@ -74,15 +75,20 @@ export function linkZugangSeiteHtml(liste, kontoPfad) {
   const sub = [`Geteilte ${ART_TEXT[liste.art] || 'Liste'}`, liste.unternehmen].filter(Boolean).join(' · ');
   return `
     <div class="link-zugang">
-      <header class="link-zugang__kopf">
-        <img src="/assets/background/Logo-Icon-gray.svg" alt="" class="link-zugang__logo">
-        <div class="link-zugang__kopf-text">
-          <h1 class="link-zugang__titel">${escapeHtml(liste.titel)}</h1>
-          <p class="link-zugang__sub">${escapeHtml(sub)}</p>
-        </div>
-        ${kontoKnopfHtml(liste, kontoPfad)}
-      </header>
-      <main class="link-zugang__inhalt">${linkZugangTabelleHtml(liste)}</main>
+      <div class="link-zugang__panel">
+        <header class="link-zugang__kopf">
+          <img src="/assets/background/Logo-Icon-gray.svg" alt="" class="link-zugang__logo">
+          <div class="link-zugang__kopf-text">
+            <div class="link-zugang__titelzeile">
+              <h1 class="link-zugang__titel">${escapeHtml(liste.titel)}</h1>
+              <span class="link-zugang__nur-ansehen">${icon('eye')}Nur ansehen</span>
+            </div>
+            <p class="link-zugang__sub">${escapeHtml(sub)}</p>
+          </div>
+          ${kontoKnopfHtml(liste, kontoPfad)}
+        </header>
+        <main class="link-zugang__inhalt">${linkZugangTabelleHtml(liste)}</main>
+      </div>
     </div>`;
 }
 
@@ -119,6 +125,7 @@ export async function initLinkZugang(hash = window.location.hash) {
 
   document.title = `${res.liste.titel} · Geteilt`;
   loginRoot.innerHTML = linkZugangSeiteHtml(res.liste, res.kontoPfad);
+  profilbildFehlerAbfangen(loginRoot);
   loginRoot.querySelector('[data-link-konto]')?.addEventListener('click', () => {
     beginAccountLogin({ back: `/l#${token}`, after: 'list' });
     window.location.href = res.kontoPfad;
