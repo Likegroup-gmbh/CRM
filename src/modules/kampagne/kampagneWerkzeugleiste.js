@@ -7,6 +7,7 @@
 import { SearchInput } from '../../core/components/SearchInput.js';
 import { renderSeitenButton } from '../../core/components/SeitenButton.js';
 import { icon } from '../../core/icons/IconSystem.js';
+import { renderSpaltenKnopf } from '../../core/table/tabellenMenueKnopf.js';
 import { getVisibleWorkflowTabs } from './workflowTabs.js';
 import { renderWorkflowCreateChrome } from './KampagneWorkflowCreate.js';
 import { renderListeSlots } from './workflowListeGeruest.js';
@@ -39,7 +40,7 @@ function renderKooperationenView({ searchQuery, kooperationFilter }) {
         ${icon('bookmark')}
       </button>
     </div>
-    ${canTableLayout ? renderSeitenButton({ id: 'btn-column-visibility', icon: 'spalten', label: 'Spalten', title: 'Spaltenreihenfolge und Sichtbarkeit' }) : ''}`);
+    ${canTableLayout ? renderSpaltenKnopf({ id: 'btn-column-visibility' }) : ''}`);
 }
 
 function renderKooperationenAktionen(kooperationen = []) {

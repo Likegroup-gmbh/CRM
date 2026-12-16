@@ -11,6 +11,7 @@ import {
 } from './sourcingSpaltenKatalog.js';
 import { PROFIL_PLATTFORMEN } from './sourcingProfilPlattformen.js';
 import { formatSpalteHatZeilen, istFormatSpalte } from './castingFormate.js';
+import { istSichtbar } from '../../core/table/spaltenSichtbarkeit.js';
 
 /** Spalten, die es in der Tabelle nicht mehr gibt, aber noch in hidden_columns stehen koennen */
 const ENTFERNTE_SPALTEN = [
@@ -101,6 +102,24 @@ export function migrateHiddenColumns(hiddenColumns) {
   return [...new Set(cols)];
 }
 
+/**
+ * Patch für die gespeicherte (rohe) Liste. Steht dort noch Altbestand, schreibt
+ * derselbe Patch die Migration mit, sonst würde migrateHiddenColumns den Schalter
+ * beim nächsten Laden wieder überstimmen (z. B. cp-col-links -> cp-col-link-ig).
+ */
+export function castingSichtbarkeitsPatch(roh, patch) {
+  const bisher = Array.isArray(roh) ? roh : [];
+  const migriert = migrateHiddenColumns(bisher);
+  const betroffen = new Set(patch.entfernen);
+  const weg = bisher.filter(key => !migriert.includes(key));
+  const dazu = migriert.filter(key => !bisher.includes(key) && !betroffen.has(key));
+  if (!weg.length && !dazu.length) return patch;
+  return {
+    entfernen: [...new Set([...weg, ...patch.entfernen])],
+    hinzufuegen: [...dazu, ...patch.hinzufuegen]
+  };
+}
+
 /** Plattformen, fuer die mindestens ein Eintrag einen Link hat ('instagram', 'tiktok') */
 export function plattformenDerEintraege(items) {
   return Object.values(PROFIL_PLATTFORMEN)
@@ -118,6 +137,12 @@ export function mitPlattformenDerEintraege(hiddenColumns, items) {
   return (hiddenColumns || []).filter(key => !frei.has(key));
 }
 
+/**
+ * Casting-Spalten ohne Eintrag sind sichtbar, die Presets schreiben ausgeblendete Spalten
+ * beim Anlegen. Nur für neue Spalten erweitern (SpaltenStandardsEingefroren.test.js).
+ */
+export const STANDARD_VERSTECKT_BEIM_LESEN = new Set();
+
 /** Spalten mit internen Daten, die Kunden und Gaeste nie sehen duerfen */
 const NUR_INTERN = ['cp-col-vk', 'cp-col-mail', 'cp-col-preis-stueck', 'cp-col-einladung'];
 
@@ -132,7 +157,7 @@ export function isColumnVisibleForCustomer(columnClass, isKunde, hiddenColumns) 
 
   if (isKunde && NUR_INTERN.includes(columnClass)) return false;
 
-  if (hiddenColumns.includes(columnClass)) return false;
+  if (!istSichtbar(hiddenColumns, columnClass, !STANDARD_VERSTECKT_BEIM_LESEN.has(columnClass))) return false;
 
   // Formatspalte: sichtbar, solange die Liste ein Format mit Wert in dieser Spalte zeigt
   if (istFormatSpalte(columnClass)) return formatSpalteHatZeilen(columnClass, hiddenColumns);

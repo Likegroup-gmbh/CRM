@@ -1,4 +1,4 @@
-// Reihenfolge, Kategorie und "nicht umsetzen" der Casting-Einträge (Drag & Drop, Kategorien-Drawer).
+// Reihenfolge, Kategorie und "nicht umsetzen" der Casting-Einträge (Drag & Drop, Kategorien-Menü).
 
 import { einzelnPatchen, sortierenPerRpc } from '../../core/sortierRpc.js';
 

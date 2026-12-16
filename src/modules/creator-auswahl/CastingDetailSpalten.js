@@ -3,8 +3,10 @@
 // (Prototype-Mixin von CreatorAuswahlDetail)
 
 import { creatorAuswahlService } from './CreatorAuswahlService.js';
-import { SourcingTabelleAnpassenDrawer } from './SourcingTabelleAnpassenDrawer.js';
-import { migrateHiddenColumns } from './sourcingSpaltenSichtbarkeit.js';
+import { erstelleCastingSpaltenMenue } from './castingSpaltenMenue.js';
+import { umschalteTabellenMenue } from '../../core/table/tabellenMenueKnopf.js';
+import { castingSichtbarkeitsPatch, migrateHiddenColumns } from './sourcingSpaltenSichtbarkeit.js';
+import { ladeSichtbarkeit, toggleMitRollback } from '../../core/table/spaltenSichtbarkeitSpeichern.js';
 import { ankerEintraegeAusFolge, ersetzeEigeneSpalten } from './sourcingSpaltenfolge.js';
 
 export function loadColumnVisibilitySettings() {
@@ -17,19 +19,30 @@ export function loadColumnVisibilitySettings() {
   }
 }
 
-export async function saveColumnVisibilitySettings() {
-  try {
-    await creatorAuswahlService.updateListe(this.listeId, {
-      hidden_columns: this.hiddenColumns
-    });
-    if (this.liste) this.liste.hidden_columns = this.hiddenColumns;
-  } catch (error) {
-    console.error('Fehler beim Speichern der Spalten-Sichtbarkeit:', error);
-  }
+/** Gespeicherte (rohe) Liste übernehmen, die Tabelle liest die migrierte. */
+export function uebernehmeSichtbarkeit(roh) {
+  const liste = Array.isArray(roh) ? roh : [];
+  if (this.liste) this.liste.hidden_columns = liste;
+  const neu = migrateHiddenColumns(liste);
+  if (neu.join('|') === (this.hiddenColumns || []).join('|')) return;
+  this.hiddenColumns = neu;
+  this.spaltenMenue?.synchronisiere();
+  this.rerenderTable();
+}
+
+/** Ein Schalter, ein Patch per RPC. Altbestand der Liste wird dabei mitmigriert. */
+export function saveColumnVisibility(patch) {
+  return toggleMitRollback({
+    lesen: () => this.liste?.hidden_columns || [],
+    setzen: (liste) => this.uebernehmeSichtbarkeit(liste),
+    tabelle: 'creator_auswahl',
+    id: this.listeId,
+    patch: castingSichtbarkeitsPatch(this.liste?.hidden_columns, patch)
+  });
 }
 
 /**
- * Reihenfolge aus dem Drawer. Die eigenen Spalten bekommen denselben Anker,
+ * Reihenfolge aus dem Spalten-Menü. Die eigenen Spalten bekommen denselben Anker,
  * damit der Griff im Tabellenkopf sie weiterhin an dieselbe Stelle zieht.
  */
 export async function saveColumnOrder(order) {
@@ -78,22 +91,14 @@ export async function saveListenEinstellungen(updates) {
   }
 }
 
-export function showTabelleAnpassenDrawer() {
-  // Drawer bei jedem Oeffnen neu bauen, damit neue Custom-Spalten erscheinen
-  this.tabelleAnpassenDrawer = new SourcingTabelleAnpassenDrawer({
-    liste: this.liste,
-    hiddenColumns: this.hiddenColumns,
-    spaltenPflege: this.customColumns,
-    onColumnsChanged: () => this.rerenderTable(),
-    onHiddenColumnsChange: async (newHiddenColumns) => {
-      this.hiddenColumns = newHiddenColumns;
-      await this.saveColumnVisibilitySettings();
-      this.rerenderTable();
-    },
-    onListeChange: (updates) => this.saveListenEinstellungen(updates),
-    onColumnOrderChange: (order) => this.saveColumnOrder(order)
-  });
-  this.tabelleAnpassenDrawer.open();
+/** „Spalten“ umschalten. Neu gebaut bei jedem Öffnen, damit neue eigene Spalten erscheinen. */
+export function zeigeSpaltenMenue(button) {
+  const vorher = this.spaltenMenue;
+  const menue = umschalteTabellenMenue(this, 'spaltenMenue', () => erstelleCastingSpaltenMenue(this), button);
+  if (menue === vorher) return;
+  ladeSichtbarkeit('creator_auswahl', this.listeId)
+    .then(liste => { if (this.spaltenMenue === menue) this.uebernehmeSichtbarkeit(liste); })
+    .catch(error => console.warn('Spalten-Sichtbarkeit neu laden fehlgeschlagen:', error));
 }
 
 export function toggleKundenCall() {
@@ -113,10 +118,11 @@ export function toggleKundenCall() {
 
 export const castingDetailSpaltenMethods = {
   loadColumnVisibilitySettings,
-  saveColumnVisibilitySettings,
+  uebernehmeSichtbarkeit,
+  saveColumnVisibility,
   saveColumnOrder,
   uebernehmeKopfVerschiebung,
   saveListenEinstellungen,
-  showTabelleAnpassenDrawer,
+  zeigeSpaltenMenue,
   toggleKundenCall
 };

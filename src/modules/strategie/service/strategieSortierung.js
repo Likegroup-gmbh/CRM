@@ -1,4 +1,4 @@
-// Reihenfolge und Teilbereich der Konzept-Items (Drag & Drop, Kategorien-Drawer).
+// Reihenfolge und Teilbereich der Konzept-Items (Drag & Drop, Kategorien-Menü).
 
 import { einzelnPatchen, sortierenPerRpc } from '../../../core/sortierRpc.js';
 

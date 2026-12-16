@@ -41,9 +41,10 @@ describe('Video-Spalten Sichtbarkeit', () => {
     ]);
   });
 
-  it('blendet normale Spalten ohne show-Marker', () => {
+  it('schreibt auch bei normalen Spalten einen ausdrücklichen Eintrag (ADR 0098)', () => {
     expect(setColumnPreferredVisible([], 'col-skript', false)).toEqual(['col-skript']);
-    expect(setColumnPreferredVisible(['col-skript', 'show:col-skript'], 'col-skript', true)).toEqual([]);
+    expect(setColumnPreferredVisible(['col-skript', 'show:col-skript'], 'col-skript', true)).toEqual(['show:col-skript']);
+    expect(isColumnPreferredVisible('col-skript', ['show:col-skript'])).toBe(true);
   });
 });
 

@@ -11,7 +11,7 @@
 // Drag nur mit Layout-Feature (kampagneTableLayout) — interne view-only
 // Rollen (Investor) koennen die Reihenfolge nicht aendern.
 
-import { CustomColumnDataLoader } from './CustomColumnDataLoader.js';
+import { CustomColumnDataLoader, reihenfolgeSpeicherbar } from './CustomColumnDataLoader.js';
 import { getOrderedColumns, getDefaultColumnIds, isCustomColumnId, getBuiltinColumn } from './ColumnRegistry.js';
 
 /** Randzone in px, in der beim Spalten-Ziehen auto-gescrollt wird */
@@ -193,7 +193,7 @@ export class ColumnDragHandler {
 
   async _reorderColumns(dragId, targetId, event, targetTh) {
     const store = this.table.store;
-    if (!store) return;
+    if (!store || !reihenfolgeSpeicherbar(store)) return;
 
     const currentOrder = store.columnOrder || getDefaultColumnIds();
     const order = [...currentOrder];

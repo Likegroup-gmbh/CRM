@@ -44,6 +44,7 @@ export class KampagneDetailStore {
     this.customColumnValues = {};  // { [entityId]: { [columnId]: value } }
     this.customColumnAssets = {};  // { [columnId:entityId]: [assetRow, ...] }
     this.columnOrder = null;       // JSONB Array oder null (= Default)
+    this.spaltenStandUnsicher = false; // Ladefehler: columnOrder nicht speichern
 
     this._loadedAssetVideoIds = new Set();
     this._listeners = new Map();
@@ -618,6 +619,7 @@ export class KampagneDetailStore {
     this.customColumnValues = {};
     this.customColumnAssets = {};
     this.columnOrder = null;
+    this.spaltenStandUnsicher = false;
     this.kooperationSort = DEFAULT_KOOPERATION_SORT;
     this.columnFilters = {};
     this.searchQuery = '';

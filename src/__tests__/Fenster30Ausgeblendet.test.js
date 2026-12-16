@@ -9,7 +9,7 @@ import {
   sichtbareViews
 } from '../modules/creator-auswahl/sourcingSpaltenKatalog.js';
 import { isColumnVisibleForCustomer } from '../modules/creator-auswahl/sourcingSpaltenSichtbarkeit.js';
-import { SourcingTabelleAnpassenDrawer } from '../modules/creator-auswahl/SourcingTabelleAnpassenDrawer.js';
+import { castingSpaltenEintraege } from '../modules/creator-auswahl/castingSpaltenMenue.js';
 import { renderBody } from '../modules/creator-auswahl/castingDetailDrawerView.js';
 import { baseCtx, cell, tableDoc } from './sourcingTabelleTestKit.js';
 
@@ -68,9 +68,8 @@ describe('30er-Fenster ausgeblendet', () => {
     expect(sichtbar).toContain('cp-col-prognose-cpm-12');
   });
 
-  it('bietet die 30er-Spalten nicht unter "Tabelle anpassen" an', () => {
-    const drawer = new SourcingTabelleAnpassenDrawer({ liste: {}, hiddenColumns: [] });
-    const angeboten = drawer.columns.map(c => c.className);
+  it('bietet die 30er-Spalten nicht im Spalten-Menü an', () => {
+    const angeboten = castingSpaltenEintraege({ liste: {} }).map(c => c.id);
 
     for (const spalte of SPALTEN_30) expect(angeboten).not.toContain(spalte);
     expect(angeboten).toContain('cp-col-views-12');

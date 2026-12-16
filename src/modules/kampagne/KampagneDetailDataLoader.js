@@ -6,7 +6,7 @@ import { CREATOR_SELECT, VERSAND_SELECT, videoSelect } from './videoTableQueries
 import { ladeCreatorAdressen } from './versandAdressen.js';
 import { ladeKooperationProdukte, produkteAnhaengen } from './kooperationProdukte.js';
 import { ladeLivePosts } from './kampagneLivePerformance.js';
-import { CustomColumnDataLoader } from './columns/CustomColumnDataLoader.js';
+import { CustomColumnDataLoader, meldeEigeneSpaltenFehler } from './columns/CustomColumnDataLoader.js';
 import { vertraegeProKooperation, VERTRAG_ZELLE_COLS } from '../vertrag/deckung/vertragDeckung.js';
 import { loadKonzeptInhalte, zuordnenKonzeptInhalte } from './konzeptInhalte.js';
 import { filterBlocksForKampagne } from '../projekt-erstellen/logic/kampagnenSplit.js';
@@ -384,11 +384,17 @@ export async function loadFullTableData(kampagneId, store, isKunde, scope = {}) 
   store.setCreatorAdressen(creatorAdressenMap);
   store.setStatusOptions(statusOptions);
 
-  // Custom Columns
-  const customColumns = customColsResult.status === 'fulfilled' ? (customColsResult.value || []) : [];
-  const columnOrder = colOrderResult.status === 'fulfilled' ? (colOrderResult.value || null) : null;
-  store.setCustomColumns(customColumns);
-  store.setColumnOrder(columnOrder);
+  // Custom Columns: bei Ladefehler bleibt der bisherige Stand, Reihenfolge wird nicht gespeichert
+  const spaltenGeladen = customColsResult.status === 'fulfilled' && colOrderResult.status === 'fulfilled';
+  store.spaltenStandUnsicher = !spaltenGeladen;
+  if (spaltenGeladen) {
+    store.setCustomColumns(customColsResult.value || []);
+    store.setColumnOrder(colOrderResult.value || null);
+  } else {
+    console.warn('⚠️ Eigene Spalten/Reihenfolge nicht geladen:', customColsResult.reason || colOrderResult.reason);
+    meldeEigeneSpaltenFehler();
+  }
+  const customColumns = store.customColumns;
 
   if (customColumns.length > 0) {
     try {
