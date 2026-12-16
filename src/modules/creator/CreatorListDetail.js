@@ -11,7 +11,6 @@ import {
   ANCHOR_LABELS,
   canManageMasterliste,
   compareMembers,
-  escapeHtml,
   mapMember,
   resolveHidden,
   visibleColumns
@@ -22,9 +21,9 @@ import { closeMasterlisteFormDrawer, openMasterlisteFormDrawer } from './masterl
 import { installMasterlisteSpalten } from './masterlisteDetailSpalten.js';
 import { installMasterlisteEintraege } from './masterlisteDetailEintraege.js';
 import { masterlisteDarfZiehen, masterlisteHatFilter, mountMasterlisteFilter, sichtbareMember, syncMasterlisteTableFilter } from './masterlisteFilterSpalte.js';
+import { mountMasterlisteSeitenAktionen, renderMasterlisteTitel, renderMasterlisteWerkzeugleiste } from './masterlisteKopf.js';
 import { istMasterlistenGast, renderMasterlisteGast } from './masterlisteGastAnsicht.js';
 import { LIST_SELECT, MEMBER_SELECT } from './masterlisteMemberQuery.js';
-import { renderTeilenKnopf } from '../../core/components/shareTeilenKnopf.js';
 
 export class CreatorListDetail {
   constructor() {
@@ -121,34 +120,18 @@ export class CreatorListDetail {
       detailUrl: `/creator-lists/${this.listId}`
     }));
 
-    const beschreibung = this.list?.beschreibung
-      ? `<p class="masterliste-beschreibung">${escapeHtml(this.list.beschreibung)}</p>`
-      : '';
     syncMasterlisteTableFilter(this);
     this._filterMounted = false;
+    mountMasterlisteSeitenAktionen({ listId: this.listId, name, canManage });
 
     window.setContentSafely(window.content, `
-      <div class="list-container" id="masterliste-page">
-        <div class="table-filter-wrapper masterliste-kopf">
-          <div class="filter-bar">
-            <div class="filter-left">
-              ${SearchInput.render('masterliste-member', {
-                placeholder: 'Creator in dieser Liste suchen...',
-                currentValue: this.searchQuery
-              })}
-              ${this.tableFilter.renderToggle()}
-            </div>
-          </div>
-          <div class="table-actions">
-            ${renderTeilenKnopf({ entityType: 'creator_list', entityId: this.listId, entityName: name, variant: 'secondary', id: 'btn-share-masterliste' })}
-            ${canManage ? `
-              <button type="button" class="mdc-btn mdc-btn--secondary" data-action="edit-masterliste">Bearbeiten</button>
-              <button type="button" class="mdc-btn mdc-btn--secondary" data-action="masterliste-spalten" aria-haspopup="dialog" aria-expanded="false">Tabelle anpassen</button>
-              <button type="button" class="mdc-btn" data-action="add-masterliste-member">Creator hinzufügen</button>
-            ` : ''}
-          </div>
-          ${beschreibung}
-        </div>
+      <div class="list-container masterliste-seite" id="masterliste-page">
+        ${renderMasterlisteTitel({ name, beschreibung: this.list?.beschreibung, canManage })}
+        ${renderMasterlisteWerkzeugleiste({
+          searchQuery: this.searchQuery,
+          filterToggle: this.tableFilter.renderToggle(),
+          canManage
+        })}
         ${this.tableFilter.renderLayout(`
           <div class="table-container creator-pool-table-container">
             <table class="data-table strategie-items-table creator-pool-table" id="masterliste-table">
