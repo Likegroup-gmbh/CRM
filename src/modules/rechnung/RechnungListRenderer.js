@@ -3,7 +3,6 @@
 
 import { actionBuilder } from '../../core/actions/ActionBuilder.js';
 import { TableAnimationHelper } from '../../core/TableAnimationHelper.js';
-import { avatarBubbles } from '../../core/components/AvatarBubbles.js';
 import { SearchInput } from '../../core/components/SearchInput.js';
 import { renderEmptyState, resolveEmptyState } from '../../core/components/EmptyState.js';
 import { icon, renderPdfLinks } from '../../core/icons/IconSystem.js';
@@ -13,46 +12,25 @@ import { ALL_TAB, formatMonthEmptyText } from '../auftrag/logic/InvoiceMonthFilt
 import { renderBezahltToggle } from './RechnungBezahltToggle.js';
 import { renderVertragCell } from './RechnungVertragColumn.js';
 import { summarizeRechnungRows } from './invoiceCardTotals.js';
+import { SKONTO_STATUS_TAB, rechnungMatchesStatusTab } from './rechnungStatus.js';
+import {
+  formatRechnungCurrency, formatRechnungDate, getRechnungRowClass, renderRechnungCreatedBy,
+  renderRechnungCreator, renderRechnungKooperation, renderRechnungKsk, renderRechnungPreisProVideo
+} from './rechnungZellen.js';
 import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
 
-const currencyFormatter = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const summaryFormatter = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
-const dateFormatter = new Intl.DateTimeFormat('de-DE');
+const formatCurrency = formatRechnungCurrency;
+const formatDate = formatRechnungDate;
 
-function formatCurrency(v) { return v == null ? '-' : currencyFormatter.format(v); }
-function formatDate(v) { return v ? dateFormatter.format(new Date(v)) : '-'; }
 export function formatRechnungSummaryCurrency(value) {
   return summaryFormatter.format(Number(value) || 0);
 }
 
-export const SKONTO_STATUS_TAB = 'skonto';
-
-export function rechnungMatchesStatusTab(rechnung, tabId) {
-  if (!tabId || tabId === 'alle') return true;
-  if (tabId === SKONTO_STATUS_TAB) return rechnung?.skonto === true;
-  return rechnung?.status === tabId;
-}
+export { SKONTO_STATUS_TAB, rechnungMatchesStatusTab };
 
 export function getRechnungColumnCount(isAdmin) {
   return isAdmin ? 22 : 21;
-}
-
-function getRowClass(rechnung, today) {
-  if (rechnung.status === 'Bezahlt') return 'rechnung-row-paid';
-  if (rechnung.zahlungsziel) {
-    const d = new Date(rechnung.zahlungsziel);
-    d.setHours(0, 0, 0, 0);
-    if (d < today) return 'rechnung-row-overdue';
-  }
-  return '';
-}
-
-function renderCreatedBy(user) {
-  if (!user || !user.name) return '-';
-  return avatarBubbles.renderBubbles([{
-    name: user.name, type: 'person', id: user.id,
-    entityType: 'mitarbeiter', profile_image_url: user.profile_image_url
-  }]);
 }
 
 // ────────────────────────── Page shell ──────────────────────────
@@ -269,27 +247,27 @@ export async function updateTableRows(rechnungen, { isAdmin, statusOptions, acti
     today.setHours(0, 0, 0, 0);
 
     tbody.innerHTML = rechnungen.map(r => `
-      <tr data-id="${r.id}" class="${getRowClass(r, today)}">
+      <tr data-id="${r.id}" class="${getRechnungRowClass(r, today)}">
         ${isAdmin ? `<td class="col-checkbox"><input type="checkbox" class="rechnung-check" data-id="${r.id}"></td>` : ''}
         <td class="col-name"><span class="col-name-inner">${r.rechnung_nr || '-'}${renderNotizIndicator(r.id, activeStatusTab, notizMap)}</span></td>
         <td class="col-auftrag">${r.auftrag_id ? renderVerknuepfungPill({ kind: r.rechnungstyp === 'contracting' ? 'contract' : 'auftragsdetails', label: r.auftrag?.auftragsname || '-', attrs: `data-table="${r.rechnungstyp === 'contracting' ? 'contracts' : 'auftragsdetails'}" data-id="${r.rechnungstyp === 'contracting' ? r.auftrag_id : (r.auftrag?.auftrag_details?.[0]?.id || r.auftrag_id)}"` }) : '-'}</td>
-        <td class="col-kooperation">${r.kooperation?.id ? renderVerknuepfungPill({ kind: 'kooperation', label: r.kooperation.name || '-', attrs: `data-table="kooperation" data-id="${r.kooperation.id}"` }) : '-'}</td>
+        <td class="col-kooperation">${renderRechnungKooperation(r)}</td>
         <td class="col-po">${r.po_nummer || '-'}</td>
         <td class="col-created-at">${formatDate(r.created_at)}</td>
         <td class="col-unternehmen">${r.unternehmen?.firmenname || '-'}</td>
         <td class="col-land">${r.land || '-'}</td>
-        <td class="col-creator">${[r.creator?.vorname, r.creator?.nachname].filter(Boolean).join(' ') || '-'}</td>
+        <td class="col-creator">${renderRechnungCreator(r)}</td>
         <td class="col-gestellt-am">${formatDate(r.gestellt_am)}</td>
         <td class="col-zahlungsziel">${formatDate(r.zahlungsziel)}</td>
         <td class="col-netto">${formatCurrency(r.nettobetrag)}</td>
         <td class="col-videos">${r.videoanzahl || '-'}</td>
-        <td class="col-preis-video">${r.videoanzahl && r.nettobetrag ? formatCurrency(r.nettobetrag / r.videoanzahl) : '-'}</td>
+        <td class="col-preis-video">${renderRechnungPreisProVideo(r)}</td>
         <td class="col-brutto">${formatCurrency(r.bruttobetrag)}</td>
-        <td class="col-ksk">${r.rechnungstyp === 'contracting' ? (r.ksk_pflichtig ? '<span class="status-badge status-erfolg">Ja</span>' : '<span class="status-badge status-inactive">Nein</span>') : ((parseFloat(r.ksk_betrag) || 0) > 0 ? `<span title="KSK-Selbstzahler: Betrag geht an den Creator — keine separate Abgabe an die Künstlersozialkasse">${formatCurrency(r.ksk_betrag)} · Creator führt selbst ab</span>` : '—')}</td>
+        <td class="col-ksk">${renderRechnungKsk(r)}</td>
         <td class="col-beleg">${renderPdfLinks(r.rechnung_pdfs, r.pdf_url)}</td>
         <td class="col-vertrag">${renderVertragCell(r)}</td>
         <td class="col-status" data-col="status">${r.status || '-'}</td>
-        <td class="col-erstellt-von">${renderCreatedBy(r.created_by)}</td>
+        <td class="col-erstellt-von">${renderRechnungCreatedBy(r.created_by)}</td>
         <td class="table-cell-center col-bezahlt">${renderBezahltToggle(r, canToggleBezahlt)}</td>
         <td class="col-actions">
           ${actionBuilder.create('rechnung', r.id, window.currentUser, {

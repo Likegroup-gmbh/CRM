@@ -141,7 +141,7 @@ export class FormFieldLoader {
 
       // Benutzer-Tabelle: Kunden und Share-Gäste ausschließen
       if (table === 'benutzer') {
-        query = query.neq('rolle', 'kunde').neq('rolle', 'gast');
+        query = query.neq('rolle', 'kunde').neq('rolle', 'gast').neq('rolle', 'archiv');
       }
       if (table === 'campaign_briefings') {
         query = applyFinalisiertFilter(query, table);

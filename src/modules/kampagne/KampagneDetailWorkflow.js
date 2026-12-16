@@ -1,6 +1,6 @@
 // Workflow-Tabs auf der Produktions-Detailseite:
 // Budget, Briefing, Produkte, Personas, Casting, Konzepte, Skripte, Verträge,
-// Kooperationen, Videos, Auswertung. Default beim Öffnen ist Kooperationen.
+// Kooperationen, Videos, Rechnungen, Auswertung. Default beim Öffnen ist Kooperationen.
 //
 // Der Tab „Kooperationen“ ist die Kooperationstabelle. Auf der Kampagne gibt es diese Tabs nicht.
 // „Budget“ zeigt Preise und ist nur für Rollen mit Preis-Sicht da. „Videos“ sehen auch Gäste (ADR 0072).
@@ -34,6 +34,7 @@ import { renderBudgetTab } from '../produktion/budgetTab.js';
 import { ladeBudgetDaten } from '../produktion/budgetTabModel.js';
 import { aktuelleBudgetTags, mountBudgetFilter, unmountBudgetFilter } from '../produktion/budgetTabFilter.js';
 import { mountAuswertungPane, renderAuswertungPane, unmountAuswertungPane } from '../auswertung/auswertungPane.js';
+import { mountRechnungenPane, unmountRechnungenPane } from '../rechnungen-tab/rechnungenPane.js';
 
 export { WORKFLOW_TABS, KOOPERATIONEN_TAB, DEFAULT_WORKFLOW_TAB, getVisibleWorkflowTabs };
 
@@ -269,6 +270,8 @@ function unmountPane(detail, tabId, { verlassen = false } = {}) {
     unmountBudgetFilter(detail);
   } else if (tabId === 'auswertung') {
     unmountAuswertungPane(detail, { verlassen });
+  } else if (tabId === 'rechnungen') {
+    unmountRechnungenPane(detail);
   } else if (tabId === 'videos') {
     unmountVideoBrowser(detail);
     restoreListeGeruest('videos', detail);
@@ -288,7 +291,8 @@ const PANE_MOUNTS = {
   skripte: { mount: (d) => mountSkriptePane(d) },
   briefing: { mount: (d) => mountBriefingPane(d) },
   produkte: { mount: (d) => mountProduktePane(d) },
-  personas: { mount: (d) => mountPersonasPane(d) }
+  personas: { mount: (d) => mountPersonasPane(d) },
+  rechnungen: { mount: (d) => mountRechnungenPane(d) }
 };
 
 /**
@@ -393,6 +397,7 @@ export function refreshWorkflowAfterRender(detail) {
   unmountBriefingPane(detail);
   unmountVideoBrowser(detail);
   unmountAuswertungPane(detail);
+  unmountRechnungenPane(detail);
   detail._workflowLoaded = {};
   detail._workflowData = {};
   const tab = detail.activeWorkflowTab;

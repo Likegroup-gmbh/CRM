@@ -294,6 +294,7 @@ export async function loadBenutzerOptions(filter = {}) {
       .select('id, name, vorname, nachname, rolle')
       .neq('rolle', 'kunde')
       .neq('rolle', 'gast')
+      .neq('rolle', 'archiv')
       .order('name');
 
     if (filter.role) {

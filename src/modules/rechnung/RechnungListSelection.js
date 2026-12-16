@@ -2,6 +2,7 @@
 // Bulk-selection: checkboxes, select-all, download, delete for Rechnung list.
 
 import { resolveDocumentUrl } from '../../core/DocumentUrlHelper.js';
+import { ladeEinzeln } from './rechnungBelege.js';
 
 export class RechnungListSelection {
   constructor() {
@@ -128,26 +129,7 @@ export class RechnungListSelection {
       allPdfs.push(...pdfs);
     }
     window.toastSystem?.show(`Starte Download von ${allPdfs.length} PDF(s)...`, 'info');
-    for (let i = 0; i < allPdfs.length; i++) {
-      const pdf = allPdfs[i];
-      try {
-        const fetchUrl = await resolveDocumentUrl(pdf.url);
-        const response = await fetch(fetchUrl);
-        if (!response.ok) throw new Error(`Fehler beim Laden von ${pdf.name}`);
-        const blob = await response.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = pdf.name;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(blobUrl);
-        if (i < allPdfs.length - 1) await new Promise(resolve => setTimeout(resolve, 500));
-      } catch (error) {
-        console.error(`❌ Fehler beim Download von ${pdf.name}:`, error);
-      }
-    }
+    await ladeEinzeln(allPdfs);
     window.toastSystem?.show(`${allPdfs.length} PDF(s) heruntergeladen`, 'success');
   }
 

@@ -10,7 +10,8 @@ function staffQuery() {
     .from('benutzer')
     .select(STAFF_SELECT)
     .neq('rolle', 'kunde')
-    .neq('rolle', 'gast');
+    .neq('rolle', 'gast')
+    .neq('rolle', 'archiv');
 }
 
 export async function openAssignStaffModal(dropdown, kampagneId) {

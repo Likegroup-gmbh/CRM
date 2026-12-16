@@ -247,7 +247,7 @@ export const SWITCHER_CONFIG = {
     routePrefix: '/mitarbeiter',
     labelField: 'name',
     searchFields: ['name', 'email'],
-    extra: (query) => query.neq('rolle', 'kunde').neq('rolle', 'gast'),
+    extra: (query) => query.neq('rolle', 'kunde').neq('rolle', 'gast').neq('rolle', 'archiv'),
     resolveScope: async () => null
   },
   strategie: {

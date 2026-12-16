@@ -94,6 +94,10 @@ const BASE_PERMISSIONS = {
     'kunden-admin': { ...F },
     feedback:       { ...F },
   },
+
+  // archiv: ehemalige Mitarbeiter. Kein Lesen, kein Schreiben.
+  // Klasse und zugriffsrechte gelten hier nicht (setUserPermissions).
+  archiv: allOf(F),
 };
 
 // agent: Konto fuer automatische Screenshots. Liest wie investor, schreibt nichts.
@@ -160,6 +164,7 @@ const FEATURE_MATRIX = {
   investor:      { contactMail: false, kampagneTableFilter: false, kampagneTableLayout: false, mediaUpload: false, mediaDownload: false, skriptKommentieren: false, videoTeamSicht: false, briefingFruehereAngaben: false },
   agent:         { contactMail: false, kampagneTableFilter: false, kampagneTableLayout: false, mediaUpload: false, mediaDownload: false, skriptKommentieren: false, videoTeamSicht: false, briefingFruehereAngaben: false },
   pending:       { contactMail: false, kampagneTableFilter: false, kampagneTableLayout: false, mediaUpload: false, mediaDownload: false, skriptKommentieren: false, videoTeamSicht: false, briefingFruehereAngaben: false },
+  archiv:        { contactMail: false, kampagneTableFilter: false, kampagneTableLayout: false, mediaUpload: false, mediaDownload: false, skriptKommentieren: false, videoTeamSicht: false, briefingFruehereAngaben: false },
 };
 
 // Finanzen-Klasse = Investor-Zeile (gleiche Einschraenkungen).
@@ -226,18 +231,19 @@ export class PermissionSystem {
   get isKundeEditor() { return this._normalizedRole === 'kunde_editor'; }
   get isMitarbeiter() { return this._normalizedRole === 'mitarbeiter'; }
   get isPending()     { return this._normalizedRole === 'pending'; }
+  get isArchiv()      { return this._normalizedRole === 'archiv'; }
   get isInternal()    { return this.isAdmin || this.isMitarbeiter; }
   // Investor = eigene Rolle (rolle='investor' oder 'agent', RLS-Wahrheit) ODER
   // die Finanzen-Klasse auf rolle=mitarbeiter. Alle Wege fuehren view-only.
-  get isInvestor()    { return this._normalizedRole === 'investor' || this._normalizedRole === 'agent' || this._klasseKey === 'finanzen'; }
-  get isUnscoped()    { return this.isAdmin || this.isKunde || this.isInvestor || !!this._klasseKey; }
+  get isInvestor()    { return !this.isArchiv && (this._normalizedRole === 'investor' || this._normalizedRole === 'agent' || this._klasseKey === 'finanzen'); }
+  get isUnscoped()    { return !this.isArchiv && (this.isAdmin || this.isKunde || this.isInvestor || !!this._klasseKey); }
 
   // Feature-basierte Checks (Capabilities)
   get canSeePricing()      { return this.isInternal || this.isInvestor; }
   get canManageStaff()     { return this.isAdmin; }
   get canBulkDelete()      { return this.isInternal && !this._klasseKey; }
   get canCreateProject()   { return this.isInternal && !this._klasseKey; }
-  get canUseGlobalSearch() { return !this.isPending; }
+  get canUseGlobalSearch() { return !this.isPending && !this.isArchiv; }
   get canViewAccounting()  { return this.isAdmin || this.isInvestor; }
   get canViewContracts() {
     if (this.isAdmin || this.isInvestor) return true;
@@ -247,6 +253,7 @@ export class PermissionSystem {
 
   // Feature-Matrix: Klasse schlaegt Rolle, sonst Rolle, sonst alles false.
   canFeature(name) {
+    if (this.isArchiv) return false;
     if (this.isAdmin && !this._klasseKey) return true;
     if (!this._normalizedRole) return false;
     const row = (this._klasseKey && KLASSE_FEATURES[this._klasseKey])
@@ -257,6 +264,7 @@ export class PermissionSystem {
   // Feld-Editierbarkeit: erst Rollen-Locks, dann Entity-Edit, dann die
   // Kunden-Denylist. Investor faellt ueber canEdit(entity) raus.
   canEditField(entity, field) {
+    if (this.isArchiv) return false;
     if (this.isAdmin && !this._klasseKey) return true;
     if (!this._normalizedRole) return false;
     if (this.isGastReadonly) return false;
@@ -277,13 +285,16 @@ export class PermissionSystem {
     this.userPermissions = user.zugriffsrechte || {};
     this._klasseKey = klasseKey(user);
 
+    // Archiv ignoriert Klasse und Overrides, sonst wuerde z. B. Finanzen weiter lesen.
+    if (this.isArchiv) this._klasseKey = null;
+
     // Klasse (falls vorhanden) ist die Startzeile, sonst die Rolle.
     let calculatedPermissions = this._klasseKey
       ? structuredClone(KLASSE_PERMISSIONS[this._klasseKey])
       : this.getPermissionsByRole(this._normalizedRole);
 
     // Overrides gelten immer — auch ueber einer Klasse (Admin-Toggle schlaegt Klasse).
-    if (user?.zugriffsrechte && typeof user.zugriffsrechte === 'object') {
+    if (!this.isArchiv && user?.zugriffsrechte && typeof user.zugriffsrechte === 'object') {
       calculatedPermissions = this.applyOverrides(calculatedPermissions, user.zugriffsrechte);
     }
 
@@ -338,6 +349,12 @@ export class PermissionSystem {
   setScopedPermissions(rows) {
     this.pagePermissions = {};
     this.tablePermissions = {};
+    if (this.isArchiv) {
+      if (window.currentUser) {
+        window.currentUser.scopedPermissions = { pages: {}, tables: {} };
+      }
+      return;
+    }
     (rows || []).forEach((row) => {
       const base = {
         can_view: !!row.can_view,
@@ -368,6 +385,7 @@ export class PermissionSystem {
   // can('kampagne', 'create') — versteckt den Button, blockt die Route.
   // Akzeptiert 'view' | 'can_view' | 'create' | 'edit' | 'delete'.
   can(entity, verb) {
+    if (this.isArchiv) return false;
     if (this.isAdmin) return true;
     if (!this._normalizedRole) return false;
     const v = String(verb || '').replace(/^can_/, '');
@@ -377,6 +395,7 @@ export class PermissionSystem {
   canView(entity)   { return this.can(entity, 'view'); }
   canCreate(entity) { return this.can(entity, 'create'); }
   canEdit(entity) {
+    if (this.isArchiv) return false;
     if (this.isAdmin) return true;
     if (!this._normalizedRole) return false;
     const key = resolveEntityKey(entity);
@@ -396,6 +415,7 @@ export class PermissionSystem {
   }
 
   canViewPage(pageId) {
+    if (this.isArchiv) return false;
     if (this.isAdmin) return true;
     if (!this._normalizedRole) return false;
 
@@ -408,6 +428,7 @@ export class PermissionSystem {
   }
 
   canViewTable(pageId, tableId) {
+    if (this.isArchiv) return false;
     if (this.isAdmin) return true;
     const tableOverride = this.tablePermissions?.[`${pageId}.${tableId}`]?.can_view;
     if (typeof tableOverride === 'boolean') return tableOverride;
@@ -426,6 +447,7 @@ export class PermissionSystem {
       return false;
     }
 
+    if (this.isArchiv) return false;
     if (this.isAdmin) return true;
 
     const key = resolveEntityKey(entity);
@@ -520,6 +542,7 @@ if (typeof window !== 'undefined') {
   window.isMitarbeiter  = () => permissionSystem.isMitarbeiter;
   window.isInvestor     = () => permissionSystem.isInvestor;
   window.isPending      = () => permissionSystem.isPending;
+  window.isArchiv       = () => permissionSystem.isArchiv;
   window.isInternal     = () => permissionSystem.isInternal;
   window.isUnscoped     = () => permissionSystem.isUnscoped;
 

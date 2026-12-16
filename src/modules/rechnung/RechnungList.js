@@ -9,7 +9,8 @@ import { renderInvoiceMonthSheet, updateInvoiceMonthTabUI } from '../auftrag/log
 import { ENTITY_RECHNUNG, getRechnungTabKey, hydrateRechnungPdfs, loadCounts, loadRows } from './Monatsblatt.js';
 import { loadKooperationCreatorKosten } from './creatorKostenSumme.js';
 import { loadRechnungMitarbeiterScope, clearRechnungMitarbeiterScope } from './RechnungMitarbeiterScope.js';
-import { renderPageShell, updateTableRows, updateSingleRow, updateStatusTabCounts, patchPdfCells, updateInvoiceSummary, SKONTO_STATUS_TAB, rechnungMatchesStatusTab } from './RechnungListRenderer.js';
+import { renderPageShell, updateTableRows, updateSingleRow, updateStatusTabCounts, patchPdfCells, updateInvoiceSummary } from './RechnungListRenderer.js';
+import { SKONTO_STATUS_TAB, STATUS_OPTIONS, STATUS_TABS, rechnungMatchesStatusTab } from './rechnungStatus.js';
 import { bindRechnungListEvents } from './RechnungListEvents.js';
 import { RechnungListSelection } from './RechnungListSelection.js';
 import * as QuickFilter from './RechnungUnternehmenQuickFilter.js';
@@ -17,16 +18,6 @@ import * as SortFilter from './RechnungSortQuickFilter.js';
 
 export { getRechnungTabKey };
 
-const STATUS_OPTIONS = [
-  { id: 'Offen', name: 'Offen' }, { id: 'Rückfrage', name: 'Rückfrage' },
-  { id: 'Bezahlt', name: 'Bezahlt' }, { id: 'An Qonto gesendet', name: 'An Qonto gesendet' },
-  { id: 'Marc an Qonto gesendet', name: 'Marc an Qonto gesendet' }
-];
-const STATUS_TABS = [
-  { id: 'alle', label: 'Alle' },
-  ...STATUS_OPTIONS.map(o => ({ id: o.id, label: o.name })),
-  { id: SKONTO_STATUS_TAB, label: 'Skonto' }
-];
 const TYPE_TABS = [{ id: 'rechnung', label: 'Rechnungen' }, { id: 'contracting', label: 'Contracts' }];
 
 export class RechnungList {

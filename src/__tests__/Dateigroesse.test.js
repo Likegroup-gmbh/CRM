@@ -27,6 +27,7 @@ const ORDNER = [
   'src/creator-anfrage',
   'src/modules/navigation',
   'src/modules/kampagne/upload',
+  'src/modules/rechnungen-tab',
 ];
 
 const DATEI_MUSTER = [

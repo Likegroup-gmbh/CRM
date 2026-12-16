@@ -715,6 +715,8 @@
   
 }
 
+.media-viewer-feedback-kommentare:empty { display: none; }
+
 /* --- Rohmaterial-Ansicht (/videos -> Kampagne -> Rohmaterial) --- */
 
 .rohmaterial-container {

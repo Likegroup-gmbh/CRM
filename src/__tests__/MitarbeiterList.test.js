@@ -148,4 +148,28 @@ describe('MitarbeiterList', () => {
     expect(window.content.innerHTML).toContain('Ohne Rolle');
     expect(window.content.innerHTML).toContain('Paul');
   });
+
+  it('legt archivierte Mitarbeiter in die Gruppe Archiv, nicht in die Klasse', async () => {
+    window.content = document.createElement('div');
+    window.setContentSafely = (el, html) => { el.innerHTML = html; };
+
+    const list = new MitarbeiterList();
+    list.rows = [{
+      id: 'a1',
+      vorname: 'Vanessa',
+      nachname: 'Ziggel',
+      email: 'vanessa@example.com',
+      rolle: 'archiv',
+      mitarbeiter_klasse: { id: 'k1', name: 'Cutter' },
+      freigeschaltet: false
+    }];
+
+    await list.render();
+
+    expect(window.content.innerHTML).toContain('Archiv');
+    expect(window.content.innerHTML).toContain('ARCHIVIERT');
+    expect(window.content.innerHTML).toContain('Vanessa');
+    expect(window.content.innerHTML).not.toContain('Cutter');
+    expect(window.content.innerHTML).not.toContain('WARTET');
+  });
 });

@@ -2,10 +2,11 @@
 // Spalte "Upload & Feedback" (ADR 0090): links die aktuelle Fassung und der Upload, rechts das
 // Feedback zu genau dieser Datei als offene Liste (Kopf mit Status-Tag, je Kommentar eine Zeile,
 // Schnell-Kommentar unten). Hochladen geht über den Upload-Drawer (SharePoint-Ordner der
-// Kooperation), der Klick auf einen Kommentar öffnet die Datei im Videos-Tab. Die alten
-// Feedback-Notizen bleiben in ihren ausgeblendeten Spalten lesbar.
+// Kooperation), der Klick auf einen Kommentar öffnet die Datei im Videos-Tab. Runden-Notizen
+// aus dem Player stehen in derselben Liste (ADR 0090).
 
 import { escapeHtml } from '../../core/format.js';
+import { getVideoFeedbackSlot } from '../../core/VideoFeedbackBuckets.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { formatTimecode } from './videoTableZeitkommentare.js';
 
@@ -40,6 +41,35 @@ function kommentareDesVideos(t, videoId) {
 export function kommentareZurFassung(liste, fassung) {
   if (!fassung) return liste;
   return liste.filter(c => c.asset_id === fassung.assetId || (!c.asset_id && Number(c.runde) === fassung.runde));
+}
+
+function notizLebt(c) {
+  return !c?.deleted_at && !!String(c?.text || '').trim();
+}
+
+/** Runden-Notizen (Player, alte Spalten) der Fassung, in der Form der Datei-Kommentare. */
+export function notizenZurFassung(comments, fassung) {
+  if (!fassung) return [];
+  const runde = Number(fassung.runde) || 1;
+  return ['kunde', 'cj'].flatMap((typ) => {
+    const slot = getVideoFeedbackSlot(runde, typ);
+    if (!slot) return [];
+    return (comments?.[slot.bucket] || []).filter(notizLebt).map(c => ({
+      id: c.id,
+      text: c.text,
+      author_name: c.author_name,
+      created_at: c.created_at,
+      feedback_typ: c.feedback_typ || typ,
+      runde,
+      asset_id: null
+    }));
+  });
+}
+
+/** Datei-Kommentare und Runden-Notizen, älteste zuerst. */
+export function feedbackDerFassung(zeit, notizen) {
+  return [...(notizen || []), ...(zeit || [])]
+    .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
 }
 
 export function feedbackStatus(video, fassung, kommentare) {
@@ -118,7 +148,10 @@ function feedbackSeite(video, fassung, kommentare, status, ids) {
 
 export function renderUploadFeedbackZelle(ctx, video) {
   const fassung = aktuelleFassung(video);
-  const zurFassung = kommentareZurFassung(kommentareDesVideos(ctx.t, video.id), fassung);
+  const zurFassung = feedbackDerFassung(
+    kommentareZurFassung(kommentareDesVideos(ctx.t, video.id), fassung),
+    notizenZurFassung(ctx.t.videoComments?.[video.id], fassung)
+  );
   const status = feedbackStatus(video, fassung, zurFassung);
   const ids = `data-video-id="${escapeHtml(video.id)}" data-kooperation-id="${escapeHtml(ctx.koop.id)}"`;
 
@@ -130,7 +163,7 @@ export function renderUploadFeedbackZelle(ctx, video) {
 
 /** Nach dem Nachladen der Assets und Kommentare die gerenderten Zellen auffrischen. */
 export function patchUploadFeedbackZellen(container, t) {
-  if (!container) return;
+  if (!container || !t?.kooperationen) return;
   container.querySelectorAll('td[data-col-id="col-upload-feedback"] .video-field-wrapper[data-video-id]').forEach((el) => {
     if (el.contains(document.activeElement)) return;
     const koopId = el.closest('tr[data-kooperation-id]')?.dataset.kooperationId;

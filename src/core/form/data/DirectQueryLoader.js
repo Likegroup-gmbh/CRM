@@ -285,7 +285,7 @@ async function loadGenericTable(field) {
   }
 
   if (field.table === 'benutzer') {
-    query = query.neq('rolle', 'kunde').neq('rolle', 'gast');
+    query = query.neq('rolle', 'kunde').neq('rolle', 'gast').neq('rolle', 'archiv');
 
     if (field.filterByKlasse) {
       const klasseNames = Array.isArray(field.filterByKlasse)

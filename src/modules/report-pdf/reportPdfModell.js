@@ -1,6 +1,6 @@
 // reportPdfModell.js
 // View-Model des Report-PDF aus dem Modell der Auswertung (baueModell): Kennzahlen fürs Deckblatt
-// und je bestätigtem Post eine Kachel, nach Aufrufen sortiert. Alle Werte kommen fertig formatiert
+// und je bestätigtem Post eine Kachel, nach Posting-Datum sortiert. Alle Werte kommen fertig formatiert
 // heraus, damit die Vorlage in der Function ohne Formatierer auskommt.
 // Kosten stehen nie darin: das Report-PDF geht an den Kunden. Den Ist-CPM (VK des Kunden je
 // 1.000 Aufrufe) nur mit `mitCpm`, das setzt nur, wer die Preis-Sicht hat.
@@ -16,6 +16,9 @@ import { datum, euro, kompakt, plural, wertNachArt } from '../auswertung/auswert
 const MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
 const FEED_WERTE = ['views', 'likes', 'comments', 'interaktionen'];
+
+/** Kacheln chronologisch; die stabile Sortierung lässt bei gleichem Tag die meisten Aufrufe vorn. */
+const NACH_DATUM = { field: 'gepostet', ascending: true };
 
 /** Vier Kennzahlen je Plattform, in dieser Reihenfolge auf der Kachel. */
 export const KACHEL_WERTE = {
@@ -124,7 +127,7 @@ function introText(anzahl, creator, zeitraum) {
  *   mitCpm: Ist-CPM als neunte Kennzahl und je Kachel. Ohne fehlt jede Spur davon im View-Model.
  */
 export function reportPdfVm(modell, { titel = '', untertitel = '', kunde = null, posterUrls = new Map(), mitCpm = false } = {}) {
-  const posts = sortiertePosts(modell?.posts || [], STANDARD_SORT);
+  const posts = sortiertePosts(sortiertePosts(modell?.posts || [], STANDARD_SORT), NACH_DATUM);
   const einheit = (p) => modell.einheitenById.get(p.einheitId);
   const creator = new Set(posts.map(p => einheit(p)?.creator?.id || einheit(p)?.creator?.name || p.einheitId));
   const zeitraum = zeitraumText(posts);

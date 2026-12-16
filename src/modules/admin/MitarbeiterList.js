@@ -108,6 +108,9 @@ export class MitarbeiterList {
     if (user.rolle === 'investor') {
       return `<div class="tags tags-compact"><span class="tag">Investoren</span></div>`;
     }
+    if (user.rolle === 'archiv') {
+      return `<div class="tags tags-compact"><span class="tag">Archiv</span></div>`;
+    }
     if (user.mitarbeiter_klasse?.name) {
       return `<div class="tags tags-compact"><span class="tag">${window.validatorSystem.sanitizeHtml(user.mitarbeiter_klasse.name)}</span></div>`;
     }
@@ -116,9 +119,11 @@ export class MitarbeiterList {
 
   // Render einzelne Mitarbeiter-Zeile
   renderMitarbeiterRow(u) {
-    const freigeschaltetIcon = u.freigeschaltet ?
-      '<span class="status-badge success">FREIGESCHALTET</span>' :
-      '<span class="status-badge warning">WARTET</span>';
+    const freigeschaltetIcon = u.rolle === 'archiv'
+      ? '<span class="status-badge inactive">ARCHIVIERT</span>'
+      : u.freigeschaltet ?
+        '<span class="status-badge success">FREIGESCHALTET</span>' :
+        '<span class="status-badge warning">WARTET</span>';
 
     const actionsMenu = this.renderActionsMenu(u);
     
@@ -143,18 +148,20 @@ export class MitarbeiterList {
 
   async render() {
     // Hierarchie-Reihenfolge definieren
+    const aktiv = (u) => u.rolle !== 'admin' && u.rolle !== 'investor' && u.rolle !== 'archiv';
     const hierarchie = [
       { key: 'admin', label: 'Admin', filter: u => u.rolle === 'admin' },
       { key: 'investor', label: 'Investoren', filter: u => u.rolle === 'investor' },
-      { key: 'Management', label: 'Management', filter: u => u.rolle !== 'admin' && u.rolle !== 'investor' && u.mitarbeiter_klasse?.name === 'Management' },
-      { key: 'Lead', label: 'Lead', filter: u => u.rolle !== 'admin' && u.rolle !== 'investor' && u.mitarbeiter_klasse?.name === 'Lead' },
-      { key: 'Projektmanagement', label: 'Projektmanagement', filter: u => u.rolle !== 'admin' && u.rolle !== 'investor' && u.mitarbeiter_klasse?.name === 'Projektmanagement' },
-      { key: 'Strategie', label: 'Strategie', filter: u => u.rolle !== 'admin' && u.rolle !== 'investor' && u.mitarbeiter_klasse?.name === 'Strategie' },
-      { key: 'Copywriter', label: 'Copywriter', filter: u => u.rolle !== 'admin' && u.rolle !== 'investor' && u.mitarbeiter_klasse?.name === 'Copywriter' },
-      { key: 'Cutter', label: 'Cutter', filter: u => u.rolle !== 'admin' && u.rolle !== 'investor' && u.mitarbeiter_klasse?.name === 'Cutter' },
-      { key: 'Back-Office-Buchhaltung', label: 'Back-Office-Buchhaltung', filter: u => u.rolle !== 'admin' && u.rolle !== 'investor' && u.mitarbeiter_klasse?.name === 'Back-Office-Buchhaltung' },
-      { key: 'Finanzen', label: 'Finanzen', filter: u => u.rolle !== 'admin' && u.rolle !== 'investor' && u.mitarbeiter_klasse?.name === 'Finanzen' },
-      { key: 'ohne', label: 'Ohne Rolle', filter: u => u.rolle !== 'admin' && u.rolle !== 'investor' && !u.mitarbeiter_klasse?.name }
+      { key: 'Management', label: 'Management', filter: u => aktiv(u) && u.mitarbeiter_klasse?.name === 'Management' },
+      { key: 'Lead', label: 'Lead', filter: u => aktiv(u) && u.mitarbeiter_klasse?.name === 'Lead' },
+      { key: 'Projektmanagement', label: 'Projektmanagement', filter: u => aktiv(u) && u.mitarbeiter_klasse?.name === 'Projektmanagement' },
+      { key: 'Strategie', label: 'Strategie', filter: u => aktiv(u) && u.mitarbeiter_klasse?.name === 'Strategie' },
+      { key: 'Copywriter', label: 'Copywriter', filter: u => aktiv(u) && u.mitarbeiter_klasse?.name === 'Copywriter' },
+      { key: 'Cutter', label: 'Cutter', filter: u => aktiv(u) && u.mitarbeiter_klasse?.name === 'Cutter' },
+      { key: 'Back-Office-Buchhaltung', label: 'Back-Office-Buchhaltung', filter: u => aktiv(u) && u.mitarbeiter_klasse?.name === 'Back-Office-Buchhaltung' },
+      { key: 'Finanzen', label: 'Finanzen', filter: u => aktiv(u) && u.mitarbeiter_klasse?.name === 'Finanzen' },
+      { key: 'ohne', label: 'Ohne Rolle', filter: u => aktiv(u) && !u.mitarbeiter_klasse?.name },
+      { key: 'archiv', label: 'Archiv', filter: u => u.rolle === 'archiv' }
     ];
 
     // Gruppierte Tabellen-Sektionen erstellen
@@ -224,11 +231,14 @@ export class MitarbeiterList {
     const klassenOptions = this.mitarbeiterKlassen.map(k => ({ id: k.id, name: k.name }));
     const statusOptions = [
       { id: '__investor__', name: 'Investoren' },
+      { id: '__archiv__', name: 'Archiv' },
       ...klassenOptions
     ];
     const currentStatus = user.rolle === 'investor'
       ? { id: '__investor__', name: 'Investoren' }
-      : (user.mitarbeiter_klasse ? { id: user.mitarbeiter_klasse.id, name: user.mitarbeiter_klasse.name } : null);
+      : user.rolle === 'archiv'
+        ? { id: '__archiv__', name: 'Archiv' }
+        : (user.mitarbeiter_klasse ? { id: user.mitarbeiter_klasse.id, name: user.mitarbeiter_klasse.name } : null);
     return actionBuilder.create('mitarbeiter', user.id, null, {
       statusOptions,
       currentStatus
@@ -296,12 +306,16 @@ export class MitarbeiterList {
       if (field === 'freigeschaltet') {
         const row = document.querySelector(`tr[data-id="${id}"]`);
         if (!row) return;
+        const person = this.rows.find((r) => r.id === id);
+        if (person) person.freigeschaltet = value;
         // Spalten: Name(0), E-Mail(1), Status(2), Aktionen(3)
         const statusCell = row.children[2];
         if (statusCell) {
-          statusCell.innerHTML = value
-            ? '<span class="status-badge success">FREIGESCHALTET</span>'
-            : '<span class="status-badge warning">WARTET</span>';
+          statusCell.innerHTML = person?.rolle === 'archiv'
+            ? '<span class="status-badge inactive">ARCHIVIERT</span>'
+            : value
+              ? '<span class="status-badge success">FREIGESCHALTET</span>'
+              : '<span class="status-badge warning">WARTET</span>';
         }
       }
     }, { signal });

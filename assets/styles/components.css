@@ -526,6 +526,7 @@ h3.section-title,
 [data-workflow="skripte"] [data-chrome="skripte"],
 [data-workflow="vertraege"] [data-chrome="vertraege"],
 [data-workflow="videos"] [data-chrome="videos"],
+[data-workflow="rechnungen"] [data-chrome="rechnungen"],
 [data-workflow="auswertung"] [data-chrome="auswertung"] {
   display: flex;
 }

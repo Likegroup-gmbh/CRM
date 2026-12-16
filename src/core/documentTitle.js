@@ -22,6 +22,7 @@ const TAB_LABELS = {
   produktion: 'Kooperationen',
   kooperation: 'Kooperationen',
   videos: 'Videos',
+  rechnungen: 'Rechnungen',
   auswertung: 'Auswertung',
   budget: 'Budget',
   informationen: 'Informationen',

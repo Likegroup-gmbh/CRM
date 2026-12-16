@@ -118,9 +118,18 @@ export class AuthService {
       if (data) {
         // Prüfen ob Benutzer freigeschaltet ist. Alle Rollen (auch admin/investor) brauchen
         // freigeschaltet = true, genau wie is_admin() in der Datenbank.
+        // Archiv bleibt gesperrt, auch wenn freigeschaltet später wieder an wäre.
+        const isArchiv = String(data.rolle || '').trim().toLowerCase() === 'archiv';
         const isFreigeschaltet = data.freigeschaltet === true;
-        
-        if (!isFreigeschaltet) {
+
+        if (isArchiv) {
+          console.log('⚠️ Benutzer archiviert:', data.name);
+          window.currentUser = {
+            ...data,
+            isBlocked: true,
+            blockReason: 'Dieses Konto ist archiviert und hat keinen Zugriff mehr.'
+          };
+        } else if (!isFreigeschaltet) {
           console.log('⚠️ Benutzer nicht freigeschaltet:', data.name);
           window.currentUser = {
             ...data,

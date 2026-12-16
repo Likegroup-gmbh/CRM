@@ -40,7 +40,16 @@ describe('Report-PDF: View-Model', () => {
     expect(vm.intro).toMatch(/^1 Post von 1 Creator/);
   });
 
-  it('sortiert nach Aufrufen absteigend, Posts ohne Aufrufe ans Ende', () => {
+  it('sortiert nach Posting-Datum aufsteigend, Posts ohne Datum ans Ende', () => {
+    const { vm } = vmAus([einheit('a'), einheit('b'), einheit('c')], [
+      post('p-a', 'a', { postedAt: '2026-11-20', metrics: { views: 9000 } }),
+      post('p-b', 'b', { postedAt: null, metrics: { views: 50000 } }),
+      post('p-c', 'c', { postedAt: '2026-11-02', metrics: { views: 100 } })
+    ]);
+    expect(vm.kacheln.map(k => k.id)).toEqual(['p-c', 'p-a', 'p-b']);
+  });
+
+  it('bei gleichem Posting-Datum mehr Aufrufe zuerst', () => {
     const { vm } = vmAus([einheit('a'), einheit('b'), einheit('c')], [
       post('p-a', 'a', { metrics: { views: 100 } }),
       post('p-b', 'b', { metrics: {} }),

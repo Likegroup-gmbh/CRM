@@ -55,7 +55,7 @@ export class KooperationEditLoader {
       this._loadKooperationVideos(kooperationId),
       this._loadTagTypen(),
       this._loadKoopTags(kooperationId),
-      this._loadMitarbeiter()
+      this._loadMitarbeiter(data?.assignee_id || null)
     ]);
 
     const t1 = performance.now();
@@ -229,16 +229,22 @@ export class KooperationEditLoader {
     return data || [];
   }
 
-  // Mitarbeiter wie im Create-Flow: intern, ohne Kunden und Gäste
-  async _loadMitarbeiter() {
+  // Mitarbeiter wie im Create-Flow: intern, ohne Kunden, Gäste und Archiv.
+  // Der schon gesetzte Bearbeiter bleibt in der Liste, sonst löscht Speichern ihn.
+  async _loadMitarbeiter(behaltenId = null) {
     if (!window.supabase) return [];
     const { data } = await window.supabase
       .from('benutzer')
-      .select('id, name')
+      .select('id, name, rolle')
       .neq('rolle', 'kunde')
       .neq('rolle', 'gast')
       .order('name');
-    return data || [];
+    return (data || [])
+      .filter((m) => m.rolle !== 'archiv' || m.id === behaltenId)
+      .map((m) => ({
+        id: m.id,
+        name: m.rolle === 'archiv' ? `${m.name} (Archiv)` : m.name
+      }));
   }
 
   async _loadCreators() {
