@@ -127,8 +127,8 @@ describe('Spaltendefault der Funnel-Stufe', () => {
   });
 
   it('beruehrt die anderen festen Spalten nicht', () => {
-    expect(isFixedColumnVisible([], 'prio')).toBe(true);
-    expect(setFixedColumnVisibility([], 'prio', false)).toEqual(['fixed:prio']);
+    expect(isFixedColumnVisible([], 'produkt')).toBe(true);
+    expect(setFixedColumnVisibility([], 'produkt', false)).toEqual(['fixed:produkt']);
   });
 });
 

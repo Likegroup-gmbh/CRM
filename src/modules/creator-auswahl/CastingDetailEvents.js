@@ -148,7 +148,7 @@ export function bindEvents() {
 
     const tabelleAnpassenBtn = this._q('#btn-sourcing-tabelle-anpassen');
     if (tabelleAnpassenBtn) {
-      const handler = () => this.showTabelleAnpassenDrawer();
+      const handler = () => this.zeigeSpaltenMenue(tabelleAnpassenBtn);
       tabelleAnpassenBtn.addEventListener('click', handler);
       this._boundEventListeners.add(() => tabelleAnpassenBtn.removeEventListener('click', handler));
     }

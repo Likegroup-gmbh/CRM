@@ -1,10 +1,9 @@
 // EntityCustomColumnsManager.js
 // Orchestriert Custom Columns fuer einstufige Detail-Tabellen (Sourcing/Strategie):
-// Laden, State, Rendering-Helfer, Verwaltungs-Drawer, Inline-Edit-Routing,
+// Laden, State, Rendering-Helfer, Inline-Edit-Routing,
 // Header-Drag&Drop und Upload-Drawer. Haelt die Modul-Integration duenn.
 
 import { EntityCustomColumnDataLoader } from './EntityCustomColumnDataLoader.js';
-import { EntityCustomColumnsDrawer } from './EntityCustomColumnsDrawer.js';
 import { EntityCustomColumnFieldHandler } from './EntityCustomColumnFieldHandler.js';
 import { renderCustomHeaders, renderCustomCells } from './EntityCustomColumnRenderer.js';
 import { bindColumnResize as bindEntityColumnResize, applySavedWidths } from './EntityCustomColumnResize.js';
@@ -183,29 +182,6 @@ export class EntityCustomColumnsManager {
     const visible = [...(root?.querySelectorAll?.(cellSelector) || [])].some(td => !td.hidden && td.style.display !== 'none');
     if (visible) onRerender?.();
     return true;
-  }
-
-  openManagementDrawer(onChange) {
-    const drawer = new EntityCustomColumnsDrawer({
-      dataLoader: this.dataLoader,
-      columns: this.columns,
-      order: this.order,
-      onChange: () => onChange?.()
-    });
-    drawer.open();
-  }
-
-  /** Formular im schon offenen Drawer "Tabelle anpassen", ohne zweites Overlay. */
-  mountEditor(host, { columnId = null, onBack, onChange } = {}) {
-    this._editor?.unmount?.();
-    const drawer = new EntityCustomColumnsDrawer({
-      dataLoader: this.dataLoader,
-      columns: this.columns,
-      order: this.order,
-      onChange: () => onChange?.()
-    });
-    this._editor = drawer;
-    drawer.mountIn(host, { columnId, onBack });
   }
 
   isCustomField(el) {

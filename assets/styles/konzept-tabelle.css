@@ -1,0 +1,295 @@
+/* ==========================================================================
+   Konzept-Tabelle nach Entwurf O4 (Paper „Kampagne · 06 Konzepte“)
+
+   Kopf 40 px, Zellen oben ausgerichtet mit Linie rechts (außer Aktionen),
+   Zeilen ab 96 px, nichts wird abgeschnitten. Textzellen sind selbst das Feld:
+   kein Rahmen, Fokus als Innenrahmen über die ganze Zelle.
+   Markup: StrategieDetailRenderer.js, konzeptTabelleZeile.js, konzept*.js.
+
+   .konzept-o4 steht dreifach, damit die Regeln die allgemeinen Zellenregeln aus
+   tables.css, kampagne-tabellen.css und tabellen-seitenrand.css schlagen.
+   ========================================================================== */
+
+.konzept-o4.konzept-o4.konzept-o4 {
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+/* --- Kopf ---------------------------------------------------------------- */
+
+.konzept-o4.konzept-o4.konzept-o4 thead th {
+  height: 40px;
+  padding: 0 var(--space-sm);
+  border-right: 1px solid var(--border-primary);
+  box-shadow: inset 0 1px 0 0 var(--border-primary), inset 0 -1px 0 0 var(--border-primary);
+  background: var(--bg-primary);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--gray-500);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* --- Zellen -------------------------------------------------------------- */
+
+.konzept-o4.konzept-o4.konzept-o4 tbody tr.item-row > td,
+.konzept-o4.konzept-o4.konzept-o4 tbody tr.konzept-schnell-zeile > td {
+  height: auto;
+  padding: var(--space-md) var(--space-sm);
+  border-right: 1px solid var(--border-primary);
+  border-bottom: 1px solid var(--border-primary);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--gray-900);
+  vertical-align: top;
+}
+
+.konzept-o4.konzept-o4.konzept-o4 tbody tr.item-row > td {
+  height: 96px;
+}
+
+.konzept-o4.konzept-o4.konzept-o4 tr > .col-actions {
+  border-right: none;
+}
+
+.konzept-o4 .col-auswahl { width: 53px; min-width: 53px; }
+.konzept-o4 .col-number { width: 40px; min-width: 40px; }
+.konzept-o4 .col-creator { width: 156px; min-width: 156px; }
+.konzept-o4 .col-konzept { width: 172px; min-width: 172px; }
+.konzept-o4 .col-hook { width: 180px; min-width: 180px; }
+.konzept-o4 .col-beschreibung { width: 239px; min-width: 239px; }
+.konzept-o4 .col-produkt { width: 146px; min-width: 146px; }
+.konzept-o4 .col-kundenfeedback { width: 208px; min-width: 208px; }
+.konzept-o4 .col-entscheidung { width: 244px; min-width: 244px; }
+.konzept-o4 .col-actions { width: 56px; min-width: 56px; }
+.konzept-o4 .col-bild { width: calc(var(--space-xxl) * 2.5); }
+.konzept-o4 .col-plattform { width: var(--space-xxl); text-align: center; }
+
+.konzept-o4.konzept-o4.konzept-o4 tr > .col-auswahl {
+  display: table-cell;
+  padding-left: var(--space-lg);
+  padding-right: var(--space-sm);
+}
+
+.konzept-o4.konzept-o4.konzept-o4 tr > .col-number {
+  padding-left: var(--space-sm);
+  padding-right: var(--space-xs);
+  text-align: left;
+  font-weight: 400;
+  color: var(--gray-500);
+}
+
+.konzept-o4.konzept-o4.konzept-o4 tr > .col-actions {
+  padding-left: 4px;
+  padding-right: var(--space-lg);
+}
+
+.konzept-o4.konzept-o4.konzept-o4 tbody tr > td.col-creator,
+.konzept-o4.konzept-o4.konzept-o4 tbody tr > td.col-produkt {
+  padding: var(--space-14) var(--space-sm);
+}
+
+.konzept-o4.konzept-o4.konzept-o4 tbody tr > td.col-entscheidung {
+  padding: var(--space-sm);
+}
+
+.konzept-o4 .col-number__stack {
+  align-items: flex-start;
+}
+
+.konzept-o4 .videoidee-open-btn {
+  opacity: 0;
+}
+
+.konzept-o4 tr.item-row:hover .videoidee-open-btn,
+.konzept-o4 .videoidee-open-btn:focus-visible {
+  opacity: 1;
+}
+
+/* --- Zustände der Zeile -------------------------------------------------- */
+
+.konzept-o4.konzept-o4 tbody tr.item-row:hover,
+.konzept-o4.konzept-o4 tbody tr.item-row.is-ausgewaehlt {
+  background: var(--gray-50);
+}
+
+.konzept-o4 tr.item-row.is-neu-angelegt > td {
+  animation: konzept-neu 1.6s ease-out;
+}
+
+@keyframes konzept-neu {
+  from { background: var(--green-50); }
+  to { background: transparent; }
+}
+
+/* Creator-Lauf: dieselbe Person direkt untereinander teilt sich die Zelle.
+   Innerhalb des Laufs keine Linie unter der Creator-Zelle, am Ende eine kräftigere Linie. */
+.konzept-o4.konzept-o4.konzept-o4 tbody tr.item-row:not(.is-creator-ende) > td.col-creator {
+  border-bottom-color: transparent;
+}
+
+.konzept-o4.konzept-o4.konzept-o4 tbody tr.item-row.is-creator-ende:has(+ tr.item-row) > td {
+  border-bottom-color: var(--border-secondary);
+}
+
+/* --- Checkbox ------------------------------------------------------------ */
+
+.konzept-checkbox {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  cursor: pointer;
+}
+
+.konzept-checkbox:checked,
+.konzept-checkbox:indeterminate {
+  border-color: var(--gray-900);
+  background: var(--gray-900);
+}
+
+.konzept-checkbox:checked::after {
+  content: '';
+  width: 8px;
+  height: 4px;
+  margin-top: -2px;
+  border-left: 1.5px solid var(--bg-primary);
+  border-bottom: 1.5px solid var(--bg-primary);
+  transform: rotate(-45deg);
+}
+
+.konzept-checkbox:indeterminate::after {
+  content: '';
+  width: 8px;
+  height: 1.5px;
+  background: var(--bg-primary);
+}
+
+.konzept-checkbox:focus-visible {
+  outline: 2px solid var(--gray-900);
+  outline-offset: 2px;
+}
+
+/* --- Textzellen: Feld füllt die Zelle ------------------------------------ */
+
+.konzept-o4.konzept-o4.konzept-o4 tbody tr > td.konzept-textzelle {
+  position: relative;
+  padding: 0;
+}
+
+.konzept-feld {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: var(--space-md) var(--space-sm);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--gray-900);
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Nur ein allein stehendes Feld füllt die Zelle, sonst rutschen Referenz und Varianten ans Zellenende */
+.konzept-feld:not(:only-child) {
+  min-height: 0;
+}
+
+textarea.konzept-feld:hover {
+  background: var(--gray-50);
+}
+
+textarea.konzept-feld:focus {
+  outline: none;
+  background: var(--bg-primary);
+  box-shadow: var(--gray-900) 0 0 0 2px inset;
+}
+
+.konzept-feld::placeholder,
+.konzept-feld--lesen.is-leer {
+  color: var(--gray-400);
+}
+
+.konzept-feld--titel {
+  font-weight: 500;
+}
+
+.konzept-o4 tr.item-row > td.konzept-textzelle {
+  height: 96px;
+}
+
+/* Referenzlink unter dem Konzept-Titel */
+.konzept-referenz {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: calc(var(--space-xs) * -1) var(--space-sm) var(--space-md);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  color: var(--gray-600);
+  text-decoration: underline;
+  text-decoration-color: var(--gray-300);
+  text-underline-offset: 2px;
+}
+
+.konzept-referenz svg { width: 14px; height: 14px; }
+.konzept-referenz svg:last-child { width: 12px; height: 12px; }
+.konzept-referenz:hover { color: var(--gray-900); }
+
+/* --- Hook mit Varianten -------------------------------------------------- */
+
+.konzept-hookzelle.is-gesperrt .konzept-feld--hook {
+  cursor: default;
+}
+
+.konzept-varianten-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: calc(var(--space-xs) * -1) var(--space-sm) var(--space-sm);
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: var(--text-xs);
+  line-height: 16px;
+  color: var(--gray-600);
+  cursor: pointer;
+}
+
+.konzept-varianten-toggle svg { width: 12px; height: 12px; }
+.konzept-varianten-toggle:hover { color: var(--gray-900); }
+
+.konzept-variante {
+  margin: 0 var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--border-primary);
+}
+
+.konzept-variante:last-child {
+  margin-bottom: var(--space-sm);
+}
+
+.konzept-variante__label {
+  display: block;
+  font-size: var(--text-xxs);
+  line-height: 14px;
+  color: var(--gray-500);
+}
+
+.konzept-variante .konzept-feld {
+  padding: 2px 0 var(--space-xs);
+}

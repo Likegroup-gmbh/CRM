@@ -1,0 +1,40 @@
+/* Scrollleiste (src/core/components/Scrollleiste.js): native Leiste aus, 4 px Griff
+   2 px vom rechten Rand, oben und unten eingerückt. Paper: „Scrollbalken“ im Spalten-Menü. */
+
+.scrollleiste {
+  position: relative;
+  scrollbar-width: none;
+}
+
+.scrollleiste::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollleiste__griff {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  z-index: 1;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--gray-300);
+  cursor: default;
+  transition: background-color 120ms ease;
+  touch-action: none;
+}
+
+.scrollleiste__griff[hidden] {
+  display: none;
+}
+
+/* Breitere Trefferfläche nach innen; nach rechts nicht über den Rand, sonst scrollt es seitlich */
+.scrollleiste__griff::before {
+  content: "";
+  position: absolute;
+  inset: 0 -2px 0 -6px;
+}
+
+.scrollleiste__griff:hover,
+.scrollleiste__griff.is-gezogen {
+  background: var(--gray-400);
+}

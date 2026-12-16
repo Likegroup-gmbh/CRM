@@ -282,6 +282,12 @@
   visibility: hidden;
 }
 
+/* Dialog aus dem Menü heraus (z. B. Spalte löschen bestätigen, mitGehaltenemPortal):
+   das Menü bleibt stehen, liegt aber unter dem Overlay (.overlay-modal: 2000). */
+.actions-dropdown-portal[data-menu-haelt] {
+  z-index: 1900;
+}
+
 .split-btn__menu-portal {
   opacity: 0;
   transform: scale(0.95);

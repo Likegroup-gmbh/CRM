@@ -78,7 +78,8 @@ describe('Gerüst in Werkzeugleiste und Topbar', () => {
     expect(labels(slot(html, 'kampagne-produkte-tools'))).toEqual(['Produkt übernehmen', 'Produkt anlegen']);
     expect(labels(slot(html, 'kampagne-personas-tools'))).toEqual(['Persona anlegen']);
     expect(labels(slot(html, 'kampagne-casting-tools'))).toContain('Creator anschreiben');
-    expect(labels(slot(html, 'kampagne-konzept-tools'))).toContain('Hinzufügen');
+    expect(labels(slot(html, 'kampagne-casting-tools'))).toContain('Creator hinzufügen');
+    expect(labels(slot(html, 'kampagne-konzept-tools'))).toContain('Konzept anlegen');
     for (const id of ['kampagne-produkte-tools', 'kampagne-personas-tools', 'kampagne-casting-tools', 'kampagne-konzept-tools']) {
       const s = slot(html, id);
       expect(s.querySelector('[inert]'), id).not.toBeNull();

@@ -19,7 +19,8 @@ function detailStub(overrides = {}) {
   return {
     isKunde: false,
     canEdit: true,
-    hiddenColumns: [],
+    // Dauer ist seit Entwurf O4 ausgeblendet; die Zellen-Tests blenden sie ein.
+    hiddenColumns: ['show:fixed:dauer'],
     customColumns: null,
     items: [],
     getTeilbereicheFromStrategie: () => ['A'],
@@ -67,10 +68,11 @@ describe('buildStrategieVideolaengeUpdates', () => {
 });
 
 describe('Spalte "Dauer"', () => {
-  it('steht direkt nach der Funnel-Stufe und ist standardmaessig sichtbar', () => {
+  it('steht direkt nach der Funnel-Stufe und ist seit Entwurf O4 ausgeblendet', () => {
     const keys = STRATEGIE_FIXED_COLUMNS.map(c => c.key);
     expect(keys.indexOf('dauer')).toBe(keys.indexOf('funnel') + 1);
-    expect(isFixedColumnVisible([], 'dauer')).toBe(true);
+    expect(isFixedColumnVisible([], 'dauer')).toBe(false);
+    expect(isFixedColumnVisible(['show:fixed:dauer'], 'dauer')).toBe(true);
   });
 
   it('zeigt im Team einen Button mit dem Wert, der den Slider oeffnet', () => {

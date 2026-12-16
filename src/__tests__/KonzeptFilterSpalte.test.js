@@ -15,11 +15,14 @@ const items = [
   { id: 'c', teilbereich: null, nicht_umsetzen: true, created_at: '2026-02-01' }
 ];
 
+// Prio ist seit Entwurf O4 ausgeblendet; ohne Spalte gibt es keinen Prio-Filter.
+// Reiter „Alle“, damit auch „Nicht umsetzen“ in der Tabelle steht.
 function detailStub(overrides = {}) {
   return {
     isKunde: false,
     canEdit: true,
-    hiddenColumns: [],
+    hiddenColumns: ['show:fixed:prio'],
+    _konzeptStatusTab: 'alle',
     customColumns: null,
     items: items.map((item) => ({ ...item })),
     getTeilbereicheFromStrategie: () => ['Hooks', 'Leer'],
@@ -45,8 +48,9 @@ afterEach(() => {
 
 describe('konzeptFilterDefs', () => {
   it('blendet Persona und Skript-Status für Kunden aus', () => {
-    const team = konzeptFilterDefs({ items }).map((def) => def.id);
-    const kunde = konzeptFilterDefs({ items, isKunde: true }).map((def) => def.id);
+    const hiddenColumns = ['show:fixed:persona', 'show:fixed:status', 'show:fixed:prio'];
+    const team = konzeptFilterDefs({ items, hiddenColumns }).map((def) => def.id);
+    const kunde = konzeptFilterDefs({ items, hiddenColumns, isKunde: true }).map((def) => def.id);
     expect(team).toEqual(expect.arrayContaining(['persona', 'status', 'kategorie', 'prio']));
     expect(kunde).not.toContain('persona');
     expect(kunde).not.toContain('status');
@@ -86,7 +90,7 @@ describe('Konzept-Tabelle mit Filterspalte', () => {
     const detail = detailStub();
     syncKonzeptTableFilter(detail);
     detail.tableFilter.setValues({ creator: ['Niemand'] });
-    expect(renderItemsTable(detail)).toContain('Keine Videoideen für die gewählten Filter');
+    expect(renderItemsTable(detail)).toContain('Keine Konzepte für die gewählten Filter');
   });
 
   it('sortiert innerhalb der Kategorie und sperrt dann das Ziehen', () => {

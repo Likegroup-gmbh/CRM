@@ -45,19 +45,19 @@ const member = {
 };
 
 describe('Masterliste', () => {
-  it('nimmt ohne gespeichertes Layout das Startset', () => {
-    expect(resolveHidden(null)).toEqual(DEFAULT_HIDDEN);
-    expect(resolveHidden(null)).toEqual([
-      'ml-col-art',
-      'ml-col-sprachen',
-      'ml-col-mail',
-      'ml-col-telefon'
-    ]);
+  it('blendet ohne Eintrag das Startset aus, die Standards stehen nicht in der Liste', () => {
+    expect(DEFAULT_HIDDEN).toEqual(['ml-col-art', 'ml-col-sprachen', 'ml-col-mail', 'ml-col-telefon']);
+    expect(resolveHidden(null)).toEqual([]);
+    const sichtbar = visibleColumns(resolveHidden(null)).map(col => col.key);
+    for (const key of DEFAULT_HIDDEN) expect(sichtbar).not.toContain(key);
   });
 
-  it('behält ein gespeichertes Layout, auch wenn nichts ausgeblendet ist', () => {
-    expect(resolveHidden([])).toEqual([]);
+  it('ein Eintrag schlägt den Standard: show: blendet ein, der Key blendet aus', () => {
     expect(resolveHidden(['ml-col-ort', 3, null])).toEqual(['ml-col-ort']);
+    const sichtbar = visibleColumns(['ml-col-ort', 'show:ml-col-mail']).map(col => col.key);
+    expect(sichtbar).toContain('ml-col-mail');
+    expect(sichtbar).not.toContain('ml-col-ort');
+    expect(sichtbar).not.toContain('ml-col-telefon');
   });
 
   it('zeigt Ziehen und Aktionen nur, wer die Liste pflegen darf', () => {

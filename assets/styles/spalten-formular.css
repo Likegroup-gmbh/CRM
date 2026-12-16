@@ -1,0 +1,290 @@
+/* Formular „Neue Spalte“ / „Spalte bearbeiten“ im Spalten-Menü (src/core/customColumns/SpaltenFormular.js).
+   Liste und Hülle: spalten-menue.css */
+
+.spalten-formular {
+  display: flex;
+  flex-direction: column;
+}
+
+.spalten-formular__kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  padding: var(--space-xxs) var(--space-xs) var(--space-xxs) var(--space-xxs);
+}
+
+.spalten-formular__zurueck,
+.spalten-formular__icon-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--gray-600);
+  cursor: pointer;
+}
+
+.spalten-formular__icon-btn {
+  border: 1px solid var(--border-primary);
+}
+
+.spalten-formular__zurueck:hover,
+.spalten-formular__icon-btn:hover {
+  background: var(--gray-100);
+  color: var(--gray-900);
+}
+
+.spalten-formular__zurueck svg,
+.spalten-formular__icon-btn svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.spalten-formular__titel {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--gray-900);
+}
+
+.spalten-formular__felder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-xs) var(--space-sm) var(--space-md);
+}
+
+.spalten-formular__feld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+
+.spalten-formular__label,
+.spalten-formular .segment-field__label {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--gray-600);
+}
+
+.spalten-formular__hinweis {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--gray-500);
+}
+
+.spalten-formular__eingabe,
+.spalten-formular__option-text {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-xs);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  color: var(--gray-900);
+  font: inherit;
+  font-size: var(--text-xs);
+}
+
+.spalten-formular__eingabe::placeholder {
+  color: var(--gray-400);
+}
+
+.spalten-formular__eingabe:focus,
+.spalten-formular__option-text:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--border-focus);
+}
+
+.spalten-formular__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.spalten-formular__chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-10);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  color: var(--gray-700);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.spalten-formular__chip:hover:not(:disabled) {
+  background: var(--gray-50);
+}
+
+.spalten-formular__chip.is-aktiv {
+  border-color: var(--gray-900);
+  background: var(--gray-100);
+  color: var(--gray-900);
+  font-weight: 500;
+}
+
+.spalten-formular__chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--border-focus);
+}
+
+.spalten-formular__chips.is-gesperrt .spalten-formular__chip {
+  border-color: var(--border-primary);
+  background: var(--gray-50);
+  color: var(--gray-500);
+  font-weight: 400;
+  cursor: default;
+}
+
+.spalten-formular__optionen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+}
+
+.spalten-formular__optionen:empty {
+  display: none;
+}
+
+.spalten-formular__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  height: 28px;
+  padding: 0 var(--space-xxs) 0 var(--space-xs);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+}
+
+.spalten-formular__option.is-dragging {
+  opacity: 0.5;
+}
+
+.spalten-formular__griff {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--gray-400);
+  cursor: grab;
+}
+
+.spalten-formular__griff svg {
+  width: 14px;
+  height: 14px;
+}
+
+.spalten-formular__option .spalten-formular__option-text {
+  flex: 1;
+  height: 24px;
+  padding: 0 var(--space-xxs);
+  border-color: transparent;
+}
+
+.spalten-formular__option-weg {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--gray-400);
+  cursor: pointer;
+}
+
+.spalten-formular__option-weg:hover {
+  background: var(--gray-100);
+  color: var(--gray-900);
+}
+
+.spalten-formular__option-weg svg {
+  width: 12px;
+  height: 12px;
+}
+
+.spalten-formular__option-neu {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+/* Ebene: SegmentSwitch über die volle Breite, beide Hälften gleich */
+.spalten-formular .segment-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xxs);
+}
+
+.spalten-formular .segment-switch {
+  display: flex;
+  width: 100%;
+}
+
+.spalten-formular .segment-switch .mdc-btn {
+  flex: 1 1 0;
+  font-size: var(--text-xs);
+}
+
+.spalten-formular__feld.is-gesperrt .segment-switch {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.spalten-formular__kunden {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-primary);
+}
+
+.spalten-formular__schalter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+  color: var(--gray-700);
+  cursor: pointer;
+}
+
+.spalten-formular__fuss {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-top: 1px solid var(--border-primary);
+}
+
+.spalten-formular__luecke {
+  flex: 1;
+}
+
+.spalten-formular__loeschen {
+  padding: var(--space-xxs) var(--space-xs);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--red-700);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.spalten-formular__loeschen:hover {
+  background: var(--gray-50);
+}

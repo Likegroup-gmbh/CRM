@@ -27,6 +27,7 @@ const ORDNER = [
   'src/creator-anfrage',
   'src/modules/navigation',
   'src/modules/kampagne/upload',
+  'src/core/table',
   'src/modules/rechnungen-tab',
 ];
 

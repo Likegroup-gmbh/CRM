@@ -10,7 +10,7 @@ import {
   TIKTOK_SPALTEN,
   SOURCING_SPALTEN
 } from '../modules/creator-auswahl/sourcingSpaltenKatalog.js';
-import { SourcingTabelleAnpassenDrawer } from '../modules/creator-auswahl/SourcingTabelleAnpassenDrawer.js';
+import { castingSpaltenEintraege } from '../modules/creator-auswahl/castingSpaltenMenue.js';
 import { standardBeweglicheSpalten } from '../modules/creator-auswahl/sourcingSpaltenfolge.js';
 import { baseCtx, rowDoc, cell, tableDoc } from './sourcingTabelleTestKit.js';
 
@@ -45,11 +45,10 @@ describe('Sourcing – Spaltenreihenfolge', () => {
     expect(kopf.slice(ab, ab + 2)).toEqual(['cp-col-name', 'cp-col-plattform']);
   });
 
-  it('zieht den CPM-Block nach vorn: Plattform bis Link-CTR, danach Einladung', () => {
+  it('zieht den CPM-Block nach vorn: Plattform bis Link-CTR', () => {
     const block = [
       'cp-col-plattform', 'cp-col-follower', 'cp-col-engagement', 'cp-col-views-12',
-      'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-link-klicks', 'cp-col-link-ctr',
-      'cp-col-einladung'
+      'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-link-klicks', 'cp-col-link-ctr'
     ];
     // Die abgeschalteten Spalten (Link, 30er, ...) bleiben im Markup, sind aber unsichtbar
     const sichtbar = (spalten) => spalten.filter(c => !DEAKTIVIERTE_SPALTEN.includes(c));
@@ -62,10 +61,10 @@ describe('Sourcing – Spaltenreihenfolge', () => {
     }
   });
 
-  it('ordnet Gesamtpreis, Kurzbeschreibung, Kundenfeedback, Rückmeldung Kunde, Status, Location und Mail in dieser Folge an', () => {
+  it('ordnet Gesamtpreis, Warum passend?, Creator-Angebot, Kundenentscheidung, Buchungsstatus, Rückmeldung Kunde, Location und Mail in dieser Folge an', () => {
     const block = [
-      'cp-col-pricing', 'cp-col-notiz', 'cp-col-kunden-feedback', 'cp-col-feedback',
-      'cp-col-status', 'cp-col-location', 'cp-col-mail'
+      'cp-col-pricing', 'cp-col-notiz', 'cp-col-angebot-intern', 'cp-col-kunden-feedback',
+      'cp-col-status', 'cp-col-feedback', 'cp-col-location', 'cp-col-mail'
     ];
     const spalten = reihenfolge(rowDoc().querySelectorAll('tr > td'));
     const kopf = reihenfolge(tableDoc([{ id: 'i1' }]).querySelectorAll('thead th'));
@@ -287,9 +286,8 @@ describe('Sourcing – deaktivierte Spalten (EK/VK)', () => {
     expect(ek.querySelector('input[data-field="preis_ek"]').value).toBe('300');
   });
 
-  it('bietet sie nicht im Drawer "Tabelle anpassen" an', () => {
-    const drawer = new SourcingTabelleAnpassenDrawer({ liste: {}, hiddenColumns: [] });
-    const klassen = drawer.columns.map(c => c.className);
+  it('bietet sie nicht im Spalten-Menü an', () => {
+    const klassen = castingSpaltenEintraege({ liste: {} }).map(c => c.id);
 
     expect(klassen).not.toContain('cp-col-ek');
     expect(klassen).not.toContain('cp-col-vk');
@@ -299,6 +297,8 @@ describe('Sourcing – deaktivierte Spalten (EK/VK)', () => {
     // Dokumentiert den Schalter: die Konstante ist die einzige Stelle.
     // Link bis Gesamtpreis sind von den Formatzeilen abgeloest.
     expect(DEAKTIVIERTE_SPALTEN).toEqual([
+      // Einladung: ausgeblendet, nicht mehr im Spalten-Menü (CastingAngebotIntern.test.js)
+      'cp-col-einladung',
       'cp-col-ek', 'cp-col-vk',
       'cp-col-link', 'cp-col-cpm-12', 'cp-col-cpm-30',
       'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing',
@@ -340,7 +340,7 @@ describe('Sourcing – Mail und Telefon nur intern', () => {
     expect(html).not.toContain('1234567');
   });
 
-  it('laesst sie fuer interne Nutzer ueber den Drawer abschaltbar', () => {
+  it('laesst sie fuer interne Nutzer ueber das Spalten-Menü abschaltbar', () => {
     expect(isColumnVisibleForCustomer('cp-col-mail', false, [])).toBe(true);
     expect(isColumnVisibleForCustomer('cp-col-mail', false, ['cp-col-mail'])).toBe(false);
   });

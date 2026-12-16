@@ -119,6 +119,18 @@ CreatorDetail.prototype.renderListenContent = function() {
     `;
 };
 
+const renderKooperationLink = (k) => `
+  <a href="/kooperation/${k.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/kooperation/${k.id}')">
+    ${window.validatorSystem.sanitizeHtml(k.name || 'Kooperation')}
+  </a>`;
+
+const renderKampagnePill = (kampagne) => kampagne?.id ? renderVerknuepfungPill({
+  kind: 'kampagne',
+  labelHtml: window.validatorSystem.sanitizeHtml(KampagneUtils.getDisplayName(kampagne)),
+  href: `/kampagne/${kampagne.id}`,
+  attrs: `onclick="event.preventDefault(); window.navigateTo('/kampagne/${kampagne.id}')"`
+}) : '-';
+
 CreatorDetail.prototype.renderKooperationenContent = function() {
     if (this.kooperationen.length === 0) {
       return renderEmptyState({
@@ -131,17 +143,8 @@ CreatorDetail.prototype.renderKooperationenContent = function() {
 
     const rows = this.kooperationen.map(k => `
       <tr>
-        <td>
-          <a href="/kooperation/${k.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/kooperation/${k.id}')">
-            ${window.validatorSystem.sanitizeHtml(k.name || 'Kooperation')}
-          </a>
-        </td>
-        <td>${k.kampagne?.id ? renderVerknuepfungPill({
-          kind: 'kampagne',
-          labelHtml: window.validatorSystem.sanitizeHtml(KampagneUtils.getDisplayName(k.kampagne)),
-          href: `/kampagne/${k.kampagne.id}`,
-          attrs: `onclick="event.preventDefault(); window.navigateTo('/kampagne/${k.kampagne.id}')"`
-        }) : '-'}</td>
+        <td>${renderKooperationLink(k)}</td>
+        <td>${renderKampagnePill(k.kampagne)}</td>
         <td><span class="status-badge status-${(k.status || 'unknown').toLowerCase().replace(/\s+/g, '-')}">${k.status || '-'}</span></td>
         <td>${k.videoanzahl || 0}</td>
         <td>${k.einkaufspreis_gesamt ? this.formatCurrency(k.einkaufspreis_gesamt) : '-'}</td>

@@ -19,6 +19,7 @@ const KUNDE_ITEM_COLUMNS = [
   'prio_1', 'prio_2', 'nicht_umsetzen', 'video_umgesetzt', 'funnel_stufe',
   'videolaenge_von', 'videolaenge_bis',
   'skript_freigabe', 'skript_freigabe_am', 'skript_freigabe_von',
+  'hook_varianten', 'hook_gesperrt', 'entscheidung_von_name', 'entscheidung_am',
   'kundenadaption', 'kundenadaption_quelle', 'created_at', 'updated_at', 'created_by'
 ].join(', ');
 

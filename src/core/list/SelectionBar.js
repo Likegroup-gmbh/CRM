@@ -146,7 +146,7 @@ export class SelectionBar {
   /**
    * @param {Object} params
    * @param {string} params.id - DOM-ID der Leiste
-   * @param {string} [params.countLabel] - Text hinter der Zahl
+   * @param {string | ((count: number) => string)} [params.countLabel] - Text hinter der Zahl
    * @param {(name: string, event: Event) => void} [params.onAction] - Klick auf [data-selection-action]
    * @param {() => void} [params.onDeselect] - Klick auf "Auswahl aufheben"
    * @param {() => void} [params.onIdleClose] - Mit Funktion trägt der Ruhe-Zustand oben rechts ein X.
@@ -187,7 +187,7 @@ export class SelectionBar {
     bar.innerHTML = `
       ${idleHtml ? `<div class="selection-bar__idle">${idleHtml}</div>` : ''}
       ${schliessen}
-      <span class="bulk-count">0 ${this.countLabel}</span>
+      <span class="bulk-count">${this.zaehlerText(0)}</span>
       <div class="bulk-bar-actions">
         ${actionsHtml}
         <button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm" data-selection-deselect>Auswahl aufheben</button>
@@ -225,8 +225,13 @@ export class SelectionBar {
     this.el.style.display = count > 0 || (this.hasIdle && this.idleOpen) ? 'flex' : 'none';
     this.el.classList.toggle('is-idle', idleZeigen);
     const countEl = this.el.querySelector('.bulk-count');
-    if (countEl) countEl.textContent = `${count} ${this.countLabel}`;
+    if (countEl) countEl.textContent = this.zaehlerText(count);
     syncPageClearance();
+  }
+
+  zaehlerText(count) {
+    const label = typeof this.countLabel === 'function' ? this.countLabel(count) : this.countLabel;
+    return `${count} ${label}`;
   }
 
   /**

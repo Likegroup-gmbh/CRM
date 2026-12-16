@@ -689,6 +689,10 @@ User-definierte Spalte in der Kooperationstabelle.
 Eine Upload-Spalte (Typ Datei-Upload) legt ihre Dateien in SharePoint unter `<Kooperation>/<Spaltenname>/` ab, bei Spalten auf Videoebene je Video in `Video_<N>_<Thema>/` darunter. Die Zelle zeigt den Ordner-Link. Wird die Spalte gelöscht, ist ihr Ordner endgültig weg. In Konzept- und Casting-Listen gibt es keinen Upload-Typ (ADR 0082).
 _Avoid_: Custom Column (in der UI)
 
+**Spalten-Sichtbarkeit**:
+Welche Spalten eine Tabelle mit „Tabelle anpassen“ zeigt (Kooperation, Konzept, Casting, Masterliste). Gilt je Datensatz für alle, nicht je Nutzer. Ein Schalter speichert genau diese eine Spalte als ausdrücklichen Eintrag (ausgeblendet oder eingeblendet), der Standard gilt nur für Spalten, die nie umgeschaltet wurden. Updates ändern den Standard bestehender Spalten nicht (ADR 0098).
+_Avoid_: Spalten-Preset (das sind die Casting-Voreinstellungen), Ansicht
+
 **Altbestand (Ablage)**:
 Datei-Zeile, deren Datei nicht in SharePoint liegt (`ablage = 'dropbox'`): alte Uploads, Dokumente und Spalten-Dateien aus Dropbox oder externe Links. Öffnet nur als Link in einem neuen Tab, spielt nicht im Player, hat kein Poster und lässt sich weder verschieben noch umbenennen. Löschen entfernt nur die Zeile. Mit dem Ende des Dropbox-Kontos sind die Links tot (ADR 0082). `scripts/medienablage/altbestand-umziehen.mjs` zieht den Altbestand an seinen fachlichen Ort in SharePoint (Spalten-Dateien nach `<Kooperation>/<Spaltenname>/`) und stellt die Zeile um. Waisen ohne Kooperation, Video oder Bezug bleiben Link (ADR 0085).
 Nicht die Altbestand-Linie (übernommene V1-Linie ohne Briefing).

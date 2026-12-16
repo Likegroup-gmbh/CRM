@@ -31,9 +31,11 @@
   flex: 1 0 auto;
 }
 
-/* Unter den Kennzahlen weniger Luft als direkt unter der Tab-Leiste */
-.rechnungen-kennzahlen + .rechnungen-werkzeugleiste {
-  padding-top: var(--space-md);
+/* Z4 beginnt wie in allen Tabs 32 px unter der Tab-Leiste. Die globale Werkzeugleiste, die sonst
+   diesen Abstand trägt, ist hier ausgeblendet, darum sitzt er an den Kennzahlen. Die eigene
+   Werkzeugleiste darunter bringt ihre 32 px über .kampagne-werkzeugleiste selbst mit. */
+.rechnungen-kennzahlen {
+  margin-top: var(--space-xl);
 }
 
 .rechnungen-status-tabs {

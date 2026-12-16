@@ -40,7 +40,7 @@ function renderTkpZeile(ctx) {
 /** Ansichts-Steuerung: Suche, Filter, im Flow auch Spalten. Im Produktionsflow links in der Werkzeugleiste. */
 export function renderCastingViewTools(ctx = {}) {
   const spalten = ctx.imFlow && ctx.canCreate
-    ? `${renderSeitenButton({ id: 'btn-sourcing-tabelle-anpassen', icon: 'spalten', label: 'Spalten', title: SPALTEN_TITLE })}
+    ? `${renderSeitenButton({ id: 'btn-sourcing-tabelle-anpassen', icon: 'spalten', label: 'Spalten', title: SPALTEN_TITLE, attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } })}
         ${renderSeitenButton({ id: 'btn-sourcing-kategorien', icon: 'kategorien', label: 'Kategorien', title: KATEGORIEN_TITLE })}`
     : '';
   return `

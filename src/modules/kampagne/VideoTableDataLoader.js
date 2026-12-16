@@ -1,4 +1,4 @@
-import { CustomColumnDataLoader } from './columns/CustomColumnDataLoader.js';
+import { CustomColumnDataLoader, meldeEigeneSpaltenFehler } from './columns/CustomColumnDataLoader.js';
 import { vertraegeProKooperation, VERTRAG_ZELLE_COLS } from '../vertrag/deckung/vertragDeckung.js';
 import { loadKonzeptInhalte, zuordnenKonzeptInhalte } from './konzeptInhalte.js';
 import {
@@ -252,15 +252,25 @@ export class VideoTableDataLoader {
     const store = t.store;
     if (!store) return;
 
+    let columns;
     try {
-      const [columns, columnOrder] = await Promise.all([
+      const [geladen, columnOrder] = await Promise.all([
         CustomColumnDataLoader.loadCustomColumns(t.kampagneId),
         CustomColumnDataLoader.loadColumnOrder(t.kampagneId)
       ]);
-
+      columns = geladen;
+      store.spaltenStandUnsicher = false;
       store.setCustomColumns(columns);
       store.setColumnOrder(columnOrder);
+    } catch (error) {
+      // Bisheriger Stand bleibt, Reihenfolge wird bis zum nächsten Laden nicht gespeichert
+      console.warn('⚠️ Custom Columns konnten nicht geladen werden:', error);
+      store.spaltenStandUnsicher = true;
+      meldeEigeneSpaltenFehler();
+      return;
+    }
 
+    try {
       if (columns.length > 0) {
         const columnIds = columns.map(c => c.id);
         const entityIds = [...koopIds, ...videoIds];
@@ -268,24 +278,8 @@ export class VideoTableDataLoader {
         store.setCustomColumnValues(values);
       }
     } catch (error) {
-      console.warn('⚠️ Custom Columns konnten nicht geladen werden:', error);
-    }
-  }
-
-  async loadColumnVisibilitySettings() {
-    const t = this.table;
-    try {
-      const { data, error } = await window.supabase
-        .from('kampagne')
-        .select('video_table_hidden_columns')
-        .eq('id', t.kampagneId)
-        .single();
-
-      if (error) throw error;
-
-      t.hiddenColumns = data?.video_table_hidden_columns || [];
-    } catch (error) {
-      t.hiddenColumns = [];
+      console.warn('⚠️ Werte der eigenen Spalten konnten nicht geladen werden:', error);
+      meldeEigeneSpaltenFehler();
     }
   }
 }
