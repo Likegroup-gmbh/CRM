@@ -14,11 +14,13 @@
    und forms.css, die diese Zellen sonst mit 12 bis 16 px belassen.
 
    Dieselben Zellregeln gelten für die Kampagnen-Liste (.kampagne-table-container), damit der
-   Rand beim Klick von der Liste in die Kampagne und die Produktion nicht springt.
+   Rand beim Klick von der Liste in die Kampagne und die Produktion nicht springt, und für die
+   Masterliste (.masterliste-seite, masterliste-zonen.css).
    ========================================================================== */
 
 .kampagne-detail-body,
-.kampagne-table-container {
+.kampagne-table-container,
+.masterliste-seite {
   --tabelle-rand: var(--space-lg);
   --tabelle-auswahl-breite: 53px;
   --tabelle-aktionen-breite: 80px;
@@ -31,22 +33,24 @@
 
 /* --- Erste und letzte Zelle jeder Tabelle --- */
 
-:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table th:first-child,
-:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table td:first-child {
+:is(.kampagne-detail-body, .kampagne-table-container, .masterliste-seite) .data-table.data-table th:first-child,
+:is(.kampagne-detail-body, .kampagne-table-container, .masterliste-seite) .data-table.data-table td:first-child {
   padding-left: var(--tabelle-rand);
 }
 
-:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table th:last-child,
-:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table td:last-child {
+:is(.kampagne-detail-body, .kampagne-table-container, .masterliste-seite) .data-table.data-table th:last-child,
+:is(.kampagne-detail-body, .kampagne-table-container, .masterliste-seite) .data-table.data-table td:last-child {
   padding-right: var(--tabelle-rand);
 }
 
 /* --- Auswahl-Zelle (Checkbox, Griff) --- */
 
-:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table th.col-checkbox:first-child,
-:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table td.col-checkbox:first-child,
+:is(.kampagne-detail-body, .kampagne-table-container, .masterliste-seite) .data-table.data-table th.col-checkbox:first-child,
+:is(.kampagne-detail-body, .kampagne-table-container, .masterliste-seite) .data-table.data-table td.col-checkbox:first-child,
 .kampagne-detail-body .data-table.data-table--skripte th.col-drag:first-child,
-.kampagne-detail-body .data-table.data-table--skripte td.col-drag:first-child {
+.kampagne-detail-body .data-table.data-table--skripte td.col-drag:first-child,
+.masterliste-seite .data-table.data-table th.col-drag:first-child,
+.masterliste-seite .data-table.data-table td.col-drag:first-child {
   width: var(--tabelle-auswahl-breite);
   min-width: var(--tabelle-auswahl-breite);
   max-width: var(--tabelle-auswahl-breite);
@@ -121,8 +125,8 @@
 
 /* --- Aktionen-Zelle --- */
 
-:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table th.col-actions,
-:is(.kampagne-detail-body, .kampagne-table-container) .data-table.data-table td.col-actions,
+:is(.kampagne-detail-body, .kampagne-table-container, .masterliste-seite) .data-table.data-table th.col-actions,
+:is(.kampagne-detail-body, .kampagne-table-container, .masterliste-seite) .data-table.data-table td.col-actions,
 .kampagne-detail-body .kooperation-video-grid thead th.col-header.col-actions,
 .kampagne-detail-body .kooperation-video-grid tbody td.grid-cell.col-actions {
   width: var(--tabelle-aktionen-breite);

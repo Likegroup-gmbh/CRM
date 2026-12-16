@@ -25,10 +25,6 @@
     
   }
 
-.masterliste-kopf {
-  flex-wrap: wrap;
-}
-
 .masterliste-ig-vorschau {
   display: flex;
   align-items: center;
@@ -66,7 +62,6 @@
 }
 
 .masterliste-beschreibung {
-  flex: 1 0 100%;
   margin: 0;
   font-size: var(--text-sm);
   line-height: 1.5;
