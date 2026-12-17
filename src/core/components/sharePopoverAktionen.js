@@ -1,7 +1,8 @@
 // Aktionen an bestehenden Zugängen im Teilen-Dropdown (⋯): umbenennen, per Mail senden, neuer Code,
-// neuer Link, Code hinzufügen, Rechte, widerrufen. Alles über shareApi (Edge Function share-list).
-// Mixin für SharePopover.
+// neuer Link, Code hinzufügen, Rechte, widerrufen; dazu Link kopieren aus der Zeile. Alles über shareApi
+// (Edge Function share-list). Mixin für SharePopover.
 
+import { kopieren, kopierenImKlick } from '../ablage/linkKopieren.js';
 import { confirmationModal } from '../ConfirmationModal.js';
 import { escapeHtml } from '../format.js';
 import { mountShareEmailField } from './shareEmailField.js';
@@ -45,9 +46,43 @@ export function installSharePopoverAktionen(proto) {
         return null;
       }
       this.links[shareId] = res.link;
-      this.frischNeu(shareId);
+      const share = this.share(shareId);
+      const warAbrufbar = Boolean(share?.link_abrufbar);
+      if (share) share.link_abrufbar = true;
+      // Ein älterer Link-Zugang bekommt jetzt sein Kopieren-Icon, dafür neu zeichnen.
+      if (!warAbrufbar && !leise && this.ansicht === 'zugaenge') this.zeige('zugaenge');
+      else this.frischNeu(shareId);
       if (!leise) window.toastSystem?.success('Neuer Link erzeugt. Der alte funktioniert nicht mehr.');
       return res.link;
+    },
+
+    /**
+     * Link-Zugang oder Code-Zugang ohne Klartext-Token: Link vom Server holen und kopieren.
+     * Safari verlangt das Schreiben in die Zwischenablage noch im Klick, daher läuft die Anfrage
+     * als Promise in `kopierenImKlick`.
+     */
+    async linkHolen(shareId, btn) {
+      if (!shareId || btn?.disabled) return false;
+      const anfrage = shareApi.link(shareId);
+      const imKlick = kopierenImKlick(anfrage.then((res) => ({ url: res.ok ? res.link : '' })));
+      if (btn) btn.disabled = true;
+      const res = await anfrage;
+      if (btn) btn.disabled = false;
+      if (!res.ok || !res.link) {
+        const share = this.share(shareId);
+        if (res.nichtAbrufbar && share) {
+          share.link_abrufbar = false;
+          if (this.ansicht === 'zugaenge') this.zeige('zugaenge');
+        }
+        window.toastSystem?.error(res.fehler || 'Link konnte nicht geladen werden.');
+        return false;
+      }
+      if (!(await kopieren(res.link, imKlick))) {
+        window.toastSystem?.warning('Kopieren fehlgeschlagen.');
+        return false;
+      }
+      this.kopiertAnzeigen(btn, 'Link kopiert.');
+      return true;
     },
 
     async addCode(shareId) {
@@ -144,7 +179,7 @@ export function installSharePopoverAktionen(proto) {
       const box = this.el?.querySelector(`[data-row-mail="${shareId}"]`);
       if (!box) return;
       const share = this.share(shareId);
-      const neuerLink = share?.zugangsart === 'link' && !this.links[shareId];
+      const neuerLink = share?.zugangsart === 'link' && !share.link_abrufbar && !this.links[shareId];
       box.hidden = false;
       box.innerHTML = `
         <div data-row-mail-field></div>
@@ -199,8 +234,8 @@ export function installSharePopoverAktionen(proto) {
     },
 
     /**
-     * Nachsenden. Der Code steht nie in der Mail, also muss er nicht rotiert werden.
-     * Ein Link-Zugang hat seinen Link nur gehasht: ohne frischen Link aus dieser Sitzung wird einer erzeugt.
+     * Nachsenden. Der Code steht nie in der Mail, also muss er nicht rotiert werden. Den Link nimmt der Server
+     * aus der DB; nur ein älterer Link-Zugang ohne gespeicherten Link bekommt vor dem Senden einen neuen.
      */
     async resend(shareId, emails) {
       const { entityType, entityId } = this.ctx;
@@ -215,7 +250,7 @@ export function installSharePopoverAktionen(proto) {
       }
       const share = this.share(shareId);
       let link = this.links[shareId] || '';
-      if (plan.guest.length && share?.zugangsart === 'link' && !link) {
+      if (plan.guest.length && share?.zugangsart === 'link' && !share.link_abrufbar && !link) {
         link = await this.rotateLink(shareId, { leise: true });
         if (!link) return false;
       }

@@ -169,6 +169,21 @@ export function isColumnVisibleForCustomer(columnClass, isKunde, hiddenColumns) 
   return true;
 }
 
+const sichtbarkeitJeKontext = new WeakMap();
+
+/** isColumnVisibleForCustomer, je Spalte einmal pro Render-Kontext berechnet. */
+export function spaltenSichtbarkeit(ctx) {
+  let vis = sichtbarkeitJeKontext.get(ctx);
+  if (vis) return vis;
+  const bekannt = new Map();
+  vis = (col) => {
+    if (!bekannt.has(col)) bekannt.set(col, isColumnVisibleForCustomer(col, ctx.isKunde, ctx.hiddenColumns));
+    return bekannt.get(col);
+  };
+  sichtbarkeitJeKontext.set(ctx, vis);
+  return vis;
+}
+
 /**
  * Plattformzeilen einer gemeinsamen Spalte, die in dieser Liste sichtbar sind
  * (Instagram vor TikTok). Die Zeilen-Schluessel stehen in hidden_columns und

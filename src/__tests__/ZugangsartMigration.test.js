@@ -48,6 +48,23 @@ describe('Migration Zugangsart (Link-Zugang)', () => {
   });
 });
 
+describe('Migration Link abrufbar (token_enc)', () => {
+  const abrufbar = readFileSync(resolve(__dirname, '../../supabase/migrations/20270121_link_zugang_link_abrufbar.sql'), 'utf8');
+
+  it('legt token_enc an und leitet link_abrufbar daraus ab', () => {
+    expect(abrufbar).toMatch(/ADD COLUMN IF NOT EXISTS token_enc text/);
+    expect(abrufbar).toMatch(/link_abrufbar boolean\s+GENERATED ALWAYS AS \(token IS NOT NULL OR token_enc IS NOT NULL\) STORED/);
+  });
+
+  it('gibt Staff nur das Flag, nie den verschlüsselten Token', () => {
+    const grants = [...abrufbar.matchAll(/GRANT SELECT \(([\s\S]*?)\) ON public\.list_shares TO authenticated;/g)];
+    expect(grants).toHaveLength(1);
+    expect(grants[0][1].trim()).toBe('link_abrufbar');
+    const ohneKommentare = abrufbar.replace(/^--.*$/gm, '');
+    expect(ohneKommentare).not.toMatch(/GRANT[^;]*token_enc/);
+  });
+});
+
 describe('Migration Profilbild in share_liste_lesen', () => {
   const neu = readFileSync(resolve(__dirname, '../../supabase/migrations/20270118_share_liste_profilbild.sql'), 'utf8');
 

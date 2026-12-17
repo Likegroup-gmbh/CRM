@@ -10,6 +10,7 @@ import { renderSekundenSpanne, sekundenSpanneAttrs } from '../../core/components
 import { formatStrategieVideolaenge, getStrategieVideolaenge } from './strategieVideolaenge.js';
 import { STRATEGIE_FUNNEL_OPTIONS, getStrategieFunnel, renderFunnelBadge } from './strategieFunnelOptions.js';
 import { getStrategiePersona, renderPersonaName } from './strategiePersonaOptions.js';
+import { renderTextClipEye } from './strategieTextClip.js';
 
 function feldEditierbar(detail, feld) {
   if (detail.isKunde) return false;
@@ -119,8 +120,8 @@ export function renderUmgesetztCell(item, readonly) {
 }
 
 /**
- * Umsetzungsvorgabe, Kundenadaption, Transkript und Caption bleiben auf Bildhöhe
- * abgeschnitten. Der volle Text liegt zusätzlich im Videoidee-Drawer.
+ * Umsetzungsvorgabe, Kundenadaption, Transkript und Caption bleiben auf Bildhöhe. Das Auge klappt
+ * den Rest auf, der Videoidee-Drawer bleibt die zweite Stelle für den vollen Text.
  */
 export function renderClippedTextCell(detail, item, field, cssClass, placeholder, readonly) {
   const value = item[field] || '';
@@ -141,6 +142,7 @@ export function renderClippedTextCell(detail, item, field, cssClass, placeholder
         <div class="strategie-text-clip__body">
           ${inner}
         </div>
+        ${renderTextClipEye()}
       </div>
     </td>
   `;

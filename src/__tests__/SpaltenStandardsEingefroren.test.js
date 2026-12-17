@@ -60,7 +60,7 @@ const EINGEFROREN = {
   masterliste: {
     sichtbar: [
       'ml-col-ig', 'ml-col-follower-ig', 'ml-col-engagement', 'ml-col-tt', 'ml-col-follower-tt',
-      'ml-col-ort', 'ml-col-branchen'
+      'ml-col-ort', 'ml-col-branchen', 'ml-col-feedback'
     ],
     versteckt: ['ml-col-art', 'ml-col-sprachen', 'ml-col-mail', 'ml-col-telefon']
   }

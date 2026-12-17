@@ -25,11 +25,11 @@ describe('Zugänge: Menü je Zugangsart', () => {
     expect(aktionen(CODE_SHARE, { rechteWaehlbar: false })).not.toContain('share-rechte');
   });
 
-  it('Link-Zugänge haben kein „Link kopieren“, Code-Zugänge den Gast-Link', () => {
+  it('Link-Zugang ohne gespeicherten Link hat kein „Link kopieren“, Code-Zugänge den Gast-Link', () => {
     const div = document.createElement('div');
     div.innerHTML = zugangHtml(LINK_SHARE, { origin: 'https://x' }) + zugangHtml(CODE_SHARE, { origin: 'https://x' });
     const [link, code] = div.querySelectorAll('.share-popover__zugang');
-    expect(link.querySelector('[data-sp="copy"]')).toBeNull();
+    expect(link.querySelector('[data-sp="copy"], [data-sp="link-holen"]')).toBeNull();
     expect(link.querySelector('.share-popover__tag').textContent).toBe('Ohne Code');
     expect(code.querySelector('[data-sp="copy"]').dataset.text).toBe(`https://x/share/${CODE_SHARE.token}`);
   });
@@ -38,7 +38,7 @@ describe('Zugänge: Menü je Zugangsart', () => {
 describe('Zugänge: Aktionen', () => {
   it('erzeugt einen neuen Link und zeigt ihn einmalig an der Zeile', async () => {
     const neu = `https://x/l#${'c'.repeat(48)}`;
-    const { anker, supabase } = richteEin({ shares: [LINK_SHARE], antworten: { rotate_link: () => ({ link: neu }) } });
+    const { anker, supabase } = richteEin({ shares: [{ ...LINK_SHARE }], antworten: { rotate_link: () => ({ link: neu }) } });
     await sharePopover.open({ anker, entityType: 'creator_list', entityId: 'cl1' });
     await flush();
     sharePopover.zeige('zugaenge');
@@ -53,7 +53,7 @@ describe('Zugänge: Aktionen', () => {
   it('sendet einen Link-Zugang per Mail mit frischem Link, weil der alte nur gehasht vorliegt', async () => {
     const neu = `https://x/l#${'d'.repeat(48)}`;
     const { anker, supabase } = richteEin({
-      shares: [LINK_SHARE],
+      shares: [{ ...LINK_SHARE }],
       antworten: { rotate_link: () => ({ link: neu }), plan: () => ({ plan: { guest: ['kim@kunde.de'], listLink: [], blocked: [] } }) },
     });
     await sharePopover.open({ anker, entityType: 'sourcing', entityId: 's1' });

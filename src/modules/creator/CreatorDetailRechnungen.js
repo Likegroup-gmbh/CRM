@@ -47,7 +47,7 @@ CreatorDetail.prototype.renderRechnungenContent = function() {
         <td>${produktionZelle}</td>
         <td>${kooperationZelle}</td>
         <td>${r.status || '-'}</td>
-        <td>${this.formatCurrency(r.nettobetrag)}</td>
+        <td>${this.formatCurrency(r.netto_gesamt)}</td>
         <td>${this.formatCurrency(r.bruttobetrag)}</td>
         <td>${this.formatDate(r.gestellt_am)}</td>
         <td>${this.formatDate(r.bezahlt_am)}</td>
@@ -67,7 +67,7 @@ CreatorDetail.prototype.renderRechnungenContent = function() {
               <th>Produktion</th>
               <th>Kooperation</th>
               <th>Status</th>
-              <th>Netto</th>
+              <th>Netto gesamt</th>
               <th>Brutto</th>
               <th>Gestellt</th>
               <th>Bezahlt</th>

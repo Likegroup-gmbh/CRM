@@ -39,7 +39,7 @@ import {
   videosByKoop,
 } from '../kern/stakeholderOverviewLogic.js';
 
-export const DASHBOARD_VERSION = 3;
+export const DASHBOARD_VERSION = 4;
 
 function zahl(v) {
   return parseFloat(v) || 0;
@@ -169,7 +169,7 @@ export function berechneDashboard(bestand = {}) {
       if (r.auftrag_id) return r.auftrag_id === a.id;
       return koopIds.has(r.kooperation_id);
     });
-    const creatorPayment = calculateCreatorPaymentSummary(creator, auftragRechnungen);
+    const creatorPayment = calculateCreatorPaymentSummary(creator, auftragRechnungen, koops);
     const blockSumme = sumBlockUmsatz(blocks);
 
     const teilrechnungen = teilrechnungenByAuftrag.get(a.id) || [];
@@ -207,6 +207,8 @@ export function berechneDashboard(bestand = {}) {
         volumen_bloecke: mal(blockSumme.sum),
         hat_bloecke: blockSumme.hasAny,
         creator: mal(creator),
+        // Soll fuer „Noch nicht gestellt“: wie Netto gesamt inkl. EK-Zusatzkosten und KSK (ADR 0100).
+        creator_soll: mal(creatorPayment.soll),
         fee_roh: mal(resolvePercentageFee(details)),
         agentur_marge: mal(summary.agencyFeeSummary?.ekVkMargin || 0),
         ksk: mal(summary.agencyFeeSummary?.kskValue || 0),

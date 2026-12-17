@@ -323,26 +323,26 @@ describe('calculateCreatorPaymentSummary', () => {
       { status: 'Offen', nettobetrag: 100 },
       { status: 'Rückfrage', nettobetrag: 50 },
     ];
-    expect(calculateCreatorPaymentSummary(1000, rechnungen)).toEqual({ paid: 400, open: 600 });
+    expect(calculateCreatorPaymentSummary(1000, rechnungen)).toEqual({ paid: 400, open: 600, soll: 1000 });
   });
 
   it('ohne Rechnung ist alles offen', () => {
-    expect(calculateCreatorPaymentSummary(800, [])).toEqual({ paid: 0, open: 800 });
+    expect(calculateCreatorPaymentSummary(800, [])).toEqual({ paid: 0, open: 800, soll: 800 });
   });
 
   it('weist Ueberzahlung negativ aus statt sie auf 0 zu klemmen', () => {
     const rechnungen = [{ status: 'Bezahlt', nettobetrag: 1500 }];
-    expect(calculateCreatorPaymentSummary(1000, rechnungen)).toEqual({ paid: 1500, open: -500 });
+    expect(calculateCreatorPaymentSummary(1000, rechnungen)).toEqual({ paid: 1500, open: -500, soll: 1000 });
   });
 
   it('zaehlt An Qonto gesendet als offen', () => {
     const rechnungen = [{ status: 'An Qonto gesendet', nettobetrag: 200 }];
-    expect(calculateCreatorPaymentSummary(200, rechnungen)).toEqual({ paid: 0, open: 200 });
+    expect(calculateCreatorPaymentSummary(200, rechnungen)).toEqual({ paid: 0, open: 200, soll: 200 });
   });
 
   it('zaehlt Marc an Qonto gesendet als offen', () => {
     const rechnungen = [{ status: 'Marc an Qonto gesendet', nettobetrag: 200 }];
-    expect(calculateCreatorPaymentSummary(200, rechnungen)).toEqual({ paid: 0, open: 200 });
+    expect(calculateCreatorPaymentSummary(200, rechnungen)).toEqual({ paid: 0, open: 200, soll: 200 });
   });
 });
 

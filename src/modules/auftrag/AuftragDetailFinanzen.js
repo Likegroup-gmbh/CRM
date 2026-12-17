@@ -5,6 +5,7 @@
 import { AuftragDetail } from './AuftragDetailCore.js';
 import { tabDataCache } from '../../core/loaders/TabDataCache.js';
 import { summeKskSelbstzahler } from '../../core/budget/kskSelbstzahler.js';
+import { sumRechnungNettoGesamt } from '../../core/budget/rechnungNettoGesamt.js';
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { renderPdfLinks } from '../../core/icons/IconSystem.js';
 import { fmtNum } from './AuftragDetailRenderer.js';
@@ -23,13 +24,13 @@ Object.assign(AuftragDetail.prototype, {
           case 'rechnungen':
             const { data: rechnungen } = await window.supabase
               .from('rechnung')
-              .select('id, rechnung_nr, status, nettobetrag, bruttobetrag, gestellt_am, bezahlt_am, pdf_url, rechnung_pdfs(id, file_name, file_path, file_url)')
+              .select('id, rechnung_nr, status, nettobetrag, netto_gesamt, bruttobetrag, gestellt_am, bezahlt_am, pdf_url, rechnung_pdfs(id, file_name, file_path, file_url)')
               .eq('auftrag_id', this.auftragId)
               .order('gestellt_am', { ascending: false });
             this.rechnungen = rechnungen || [];
             
             // Summaries bilden
-            const sumNetto = (this.rechnungen || []).reduce((s, r) => s + (parseFloat(r.nettobetrag) || 0), 0);
+            const sumNetto = sumRechnungNettoGesamt(this.rechnungen);
             const sumBrutto = (this.rechnungen || []).reduce((s, r) => s + (parseFloat(r.bruttobetrag) || 0), 0);
             const paidCount = (this.rechnungen || []).filter(r => r.status === 'Bezahlt').length;
             const openCount = (this.rechnungen || []).filter(r => r.status !== 'Bezahlt').length;
@@ -63,10 +64,10 @@ Object.assign(AuftragDetail.prototype, {
       if (kampagneIds.length > 0) {
         const { data: koops } = await window.supabase
           .from('kooperationen')
-          .select('einkaufspreis_netto, einkaufspreis_gesamt, ksk_selbstzahler, ksk_betrag')
+          .select('einkaufspreis_netto, einkaufspreis_zusatzkosten, einkaufspreis_gesamt, ksk_selbstzahler, ksk_betrag')
           .in('kampagne_id', kampagneIds);
-        // Netto inkl. KSK-Selbstzahler-Aufschlag; einkaufspreis_gesamt enthaelt die KSK bereits
-        const sumNetto = (koops || []).reduce((s, k) => s + (parseFloat(k.einkaufspreis_netto) || 0), 0)
+        // Netto inkl. EK-Zusatzkosten und KSK-Selbstzahler, vergleichbar mit Netto gesamt der Rechnungen
+        const sumNetto = (koops || []).reduce((s, k) => s + (parseFloat(k.einkaufspreis_netto) || 0) + (parseFloat(k.einkaufspreis_zusatzkosten) || 0), 0)
           + summeKskSelbstzahler(koops || []);
         const sumGesamt = (koops || []).reduce((s, k) => s + (parseFloat(k.einkaufspreis_gesamt) || 0), 0);
         this.koopSummary = { count: (koops || []).length, sumNetto, sumGesamt };
@@ -196,7 +197,7 @@ Object.assign(AuftragDetail.prototype, {
           <div class="detail-card">
             <h3 class="section-title">Rechnungen</h3>
             ${this.renderDetailItem({ icon: 'info', label: 'Anzahl:', value: num(this.rechnungSummary.count) })}
-            ${this.renderDetailItem({ icon: 'currency', label: 'Summe Netto:', value: fmt(this.rechnungSummary.sumNetto) })}
+            ${this.renderDetailItem({ icon: 'currency', label: 'Summe Netto gesamt:', value: fmt(this.rechnungSummary.sumNetto) })}
             ${this.renderDetailItem({ icon: 'currency', label: 'Summe Brutto:', value: fmt(this.rechnungSummary.sumBrutto) })}
             ${this.renderDetailItem({ icon: 'check', label: 'Bezahlt / Offen:', value: `${num(this.rechnungSummary.paidCount)} / ${num(this.rechnungSummary.openCount)}` })}
           </div>
@@ -226,7 +227,7 @@ Object.assign(AuftragDetail.prototype, {
       <tr>
         <td><a href="/rechnung/${r.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/rechnung/${r.id}')">${window.validatorSystem.sanitizeHtml(r.rechnung_nr || '—')}</a></td>
         <td>${r.status || '-'}</td>
-        <td>${fmt(r.nettobetrag)}</td>
+        <td>${fmt(r.netto_gesamt)}</td>
         <td>${fmt(r.bruttobetrag)}</td>
         <td>${fDate(r.gestellt_am)}</td>
         <td>${fDate(r.bezahlt_am)}</td>
@@ -240,7 +241,7 @@ Object.assign(AuftragDetail.prototype, {
             <tr>
               <th>Rechnungs-Nr</th>
               <th>Status</th>
-              <th>Netto</th>
+              <th>Netto gesamt</th>
               <th>Brutto</th>
               <th>Gestellt</th>
               <th>Bezahlt</th>

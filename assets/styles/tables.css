@@ -1440,6 +1440,12 @@ thead {
   vertical-align: top;
 }
 
+/* height: 1px laesst die geschlossenen Nachbar-Clips die Zeile fuellen,
+   sobald eine Zelle per Auge aufklappt. */
+.strategie-items-table tr.has-expanded-text > td:has(.strategie-text-clip) {
+  height: 1px;
+}
+
 /* Sourcing: Kategorie-Zeile vertikal sticky unter dem Table-Header.
    Die Optik (Pille, Haarlinie, kein grauer Balken) steht in tabellen-kategorie-zeile.css.
    Hintergrund und z-index gehoeren an die Zelle: sticky td verliert den

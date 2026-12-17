@@ -140,7 +140,7 @@ export class ManagementDetail extends PersonDetailBase {
         const { data: rechnungenData, error: rechnungenError } = await window.supabase
           .from('rechnung')
           .select(`
-            id, rechnung_nr, rechnungstyp, status, nettobetrag, bruttobetrag,
+            id, rechnung_nr, rechnungstyp, status, nettobetrag, netto_gesamt, bruttobetrag,
             gestellt_am, zahlungsziel, bezahlt_am, po_nummer, land, videoanzahl,
             created_at, pdf_url,
             auftrag:auftrag_id(id, auftragsname),

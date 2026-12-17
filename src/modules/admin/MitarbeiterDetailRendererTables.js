@@ -177,7 +177,7 @@ export function renderBudget(detail) {
       <div class="stat-card"><div class="stat-content"><div class="stat-value">${detail.formatCurrency(totals.gesamt)}</div><div class="stat-label">Summe Gesamtkosten</div></div></div>
     </div>
     <div class="stats-cards-grid stats-cards-grid--2 u-mt-sm">
-      <div class="stat-card"><div class="stat-content"><div class="stat-value">${detail.formatCurrency(totals.invoice_netto)}</div><div class="stat-label">Summe Rechnungen Netto</div></div></div>
+      <div class="stat-card"><div class="stat-content"><div class="stat-value">${detail.formatCurrency(totals.invoice_netto)}</div><div class="stat-label">Summe Rechnungen Netto gesamt</div></div></div>
       <div class="stat-card"><div class="stat-content"><div class="stat-value">${detail.formatCurrency(totals.invoice_brutto)}</div><div class="stat-label">Summe Rechnungen Brutto</div></div></div>
     </div>
   `;

@@ -44,7 +44,7 @@ export function gueltigWerte(gueltig, jetzt = Date.now()) {
 export function hinweisText(entityType, zugangsart) {
   const { titel, artikel } = ressourceText(entityType);
   return zugangsart === 'link'
-    ? `Jeder mit dem Link sieht ${artikel} ${titel} ohne Anmeldung, nur zum Ansehen. Keine anderen Seiten, kein Konto. Der Link ist nur jetzt sichtbar.`
+    ? `Jeder mit dem Link sieht ${artikel} ${titel} ohne Anmeldung, nur zum Ansehen. Keine anderen Seiten, kein Konto. Wer ihn weiterleitet, gibt den Zugang weiter.`
     : 'Gäste öffnen den Link und geben den 6-stelligen Code und ihren Namen ein. Den Code schickst du separat, nie in derselben Mail.';
 }
 
@@ -82,7 +82,7 @@ export function installSharePopoverForm(proto) {
     rechteZeile() {
       const rechte = rechteFuer(this.ctx.entityType, this.form.zugangsart);
       if (rechte.length < 2) {
-        return `<span class="share-popover__fest">${icon('lock-closed')}${escapeHtml(RECHTE_TEXT[rechte[0]])}</span>`;
+        return `<span class="share-popover__fest">${icon('gesperrt')}${escapeHtml(RECHTE_TEXT[rechte[0]])}</span>`;
       }
       return renderTableSelect({
         field: RECHTE_FIELD,
@@ -113,8 +113,8 @@ export function installSharePopoverForm(proto) {
       return `
         <div class="share-popover__fuss" data-sp-fuss>
           ${kontoUrl ? `<button type="button" class="share-popover__textknopf" data-sp="konto-link" title="Für alle mit Konto: öffnet die normale Seite">
-            ${icon('document-duplicate')}<span data-copy-label>Link für Konten</span></button>` : '<span></span>'}
-          ${renderSeitenButton({ label: this.submitLabel(), icon: 'link', variant: 'main', disabled: this._sending, attrs: { 'data-sp': 'submit' } })}
+            ${icon('duplizieren')}<span data-copy-label>Link für Konten</span></button>` : '<span></span>'}
+          ${renderSeitenButton({ label: this.submitLabel(), icon: 'link-kopieren', variant: 'main', disabled: this._sending, attrs: { 'data-sp': 'submit' } })}
         </div>`;
     },
 

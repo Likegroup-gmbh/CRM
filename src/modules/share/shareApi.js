@@ -40,13 +40,16 @@ export const shareApi = {
 
   rotateCode: (shareId) => call('rotate_code', { shareId }),
 
-  /** Link-Zugang: neuer Link, der alte ist sofort ungültig. Der neue steht nur in der Antwort. */
+  /** Link-Zugang: neuer Link, der alte ist sofort ungültig. Der neue steht in der Antwort und bleibt abrufbar. */
   rotateLink: (shareId) => call('rotate_link', { shareId }),
+
+  /** Der Link eines Zugangs noch einmal (zum Kopieren). 409 mit `nichtAbrufbar` bei älteren Link-Zugängen. */
+  link: (shareId) => call('get_link', { shareId }),
 
   /** Link-Zugang wird zum Code-Zugang, der Link bleibt. */
   addCode: (shareId) => call('add_code', { shareId }),
 
-  /** `token` nur, wenn der Link nur gehasht vorliegt (Link-Zugang): der frisch erzeugte. */
+  /** `token` nur, wenn der Link nicht abrufbar ist (älterer Link-Zugang): der frisch erzeugte. */
   resend: (shareId, { emails, token, ...rest }) => call('resend', { shareId, emails, token, ...rest }),
 
   revoke: (shareId) => call('revoke', { shareId }),

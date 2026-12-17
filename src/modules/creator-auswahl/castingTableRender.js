@@ -6,7 +6,7 @@ import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { escapeAttr } from '../../core/VideoUploadUtils.js';
 import { OHNE_KATEGORIE_KEY, orderedKategorieGroups } from './castingKategorien.js';
 import {
-  isColumnVisibleForCustomer,
+  spaltenSichtbarkeit,
   getVisibleColumnCount,
   getStickyClasses
 } from './sourcingSpaltenSichtbarkeit.js';
@@ -118,7 +118,7 @@ export function renderItemsTable(ctx) {
     </div>
   `;
   if (!hatEigeneReihenfolge(ctx.columnOrder)) return html;
-  return ordneSourcingTabellenHtml(html, spaltenfolgeFuerKontext(ctx));
+  return ordneSourcingTabellenHtml(html, ctx.spaltenfolge || spaltenfolgeFuerKontext(ctx));
 }
 
 function hatKategorieGruppen(ctx) {
@@ -129,7 +129,7 @@ function hatKategorieGruppen(ctx) {
 }
 
 function renderColumnHeaderCells(ctx, { includeSelectAll = true } = {}) {
-  const vis = (col) => isColumnVisibleForCustomer(col, ctx.isKunde, ctx.hiddenColumns);
+  const vis = spaltenSichtbarkeit(ctx);
   // Write-Faehigkeiten: Sichtbarkeit interner Spalten bleibt Rollen-Sache
   // (!isKunde), Editierbarkeit ist Capability (Investor: sehen ja, anfassen nein).
   const canWrite = !ctx.isKunde && (ctx.canEdit ?? true);

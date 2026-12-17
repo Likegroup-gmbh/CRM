@@ -65,7 +65,7 @@ function kostenGruppe(z) {
     status: { text: anzahl(z.anzahl, 'Rechnung', 'Rechnungen'), ton: 'neutral' },
     haupt: {
       wert: formatEuro(z.kosten),
-      sub: 'Summe aller Kooperationen',
+      sub: 'Summe aller Kooperationen inkl. Zusatzkosten',
       balken: {
         segmente: [
           { farbe: FARBE.bezahlt, anteil: anteil(z.bezahlt, basis) },

@@ -7,6 +7,9 @@ import { gsap } from './gsap.js';
 // Schloss aus src/core/icons/schlossIcons.js (24er viewBox, rechtes Bein bei x=16.5 bis y=9).
 export const SHACKLE_ORIGIN = '16.5 9';
 const OFFEN = { y: -2.2, rotation: 24 };
+// Offener Bügel als SVG-Attribut, so wie GSAP ihn schreibt. Mit data-svg-origin
+// am Pfad liest GSAP ihn beim ersten Tween ohne Sprung ein.
+export const SHACKLE_OFFEN_TRANSFORM = `translate(0 ${OFFEN.y}) rotate(${OFFEN.rotation} ${SHACKLE_ORIGIN})`;
 
 const reduziert = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,7 +26,11 @@ function teile(btn) {
   };
 }
 
-/** Nach jedem Render aufrufen: setzt Bügel/Icons ohne Animation auf den Zustand. */
+/**
+ * Setzt Bügel/Icons eines einzelnen Buttons ohne Animation auf den Zustand.
+ * Nicht für ganze Tabellen: jedes gsap.set auf SVG erzwingt ein Layout, den
+ * Ruhezustand nach dem Render liefert das Markup (castingFreigabeZelle.js).
+ */
 export function initFreigabeButton(btn, zustand /* 'locked' | 'ready' | 'done' */) {
   const { shackle, lockIcon, checkIcon, checkPath } = teile(btn);
   gsap.set(shackle, { svgOrigin: SHACKLE_ORIGIN, ...(zustand === 'locked' ? { y: 0, rotation: 0 } : OFFEN) });

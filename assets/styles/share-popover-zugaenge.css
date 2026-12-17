@@ -13,6 +13,18 @@
   background: var(--gray-50);
 }
 
+/* Link-Icon links im Feld (Paper „Ergebnis / Link-Zugang“), 16 px gray-500 */
+.share-popover__linkfeld-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--gray-500);
+}
+
+.share-popover__linkfeld-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
 .share-popover__link {
   flex: 1;
   min-width: 0;

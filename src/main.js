@@ -112,6 +112,8 @@ import '../assets/styles/casting-formate.css';
 import '../assets/styles/tabellen-seitenrand.css';
 import '../assets/styles/kampagne-seitenrand.css';
 import '../assets/styles/masterliste-zonen.css';
+import '../assets/styles/feedback-verlauf.css';
+import '../assets/styles/masterliste-feedback.css';
 import '../assets/styles/kennzahl-gruppen.css';
 import '../assets/styles/rechnungen-tab.css';
 import '../assets/styles/kampagne-uebersicht.css';

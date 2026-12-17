@@ -9,7 +9,7 @@ import { effectiveLinie } from '../kampagne/linienScope.js';
 import { batchInQuery } from '../kampagne/videoTableQueries.js';
 import { pruefeRechnungenRecht, RECHNUNGEN_TAB } from './rechnungenRecht.js';
 
-const KOOP_SELECT = 'id, einkaufspreis_netto, ksk_selbstzahler, ksk_betrag';
+const KOOP_SELECT = 'id, einkaufspreis_netto, einkaufspreis_zusatzkosten, ksk_selbstzahler, ksk_betrag';
 
 /** Linie, die der Tab lädt. null = ganze Produktion. */
 export function linieDerSicht(detail) {

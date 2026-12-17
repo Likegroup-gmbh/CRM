@@ -168,7 +168,7 @@ export class AuftragsdetailsDetail {
           id,
           name,
           videoanzahl,
-          einkaufspreis_netto,
+          einkaufspreis_netto, einkaufspreis_zusatzkosten,
           einkaufspreis_gesamt,
           verkaufspreis_netto,
           verkaufspreis_gesamt,
@@ -210,7 +210,7 @@ export class AuftragsdetailsDetail {
         // und die Status-Ableitung „Teilweise bezahlt" aus ADR 0015)
         const { data: rechnungen, error: rechnungError } = await window.supabase
           .from('rechnung')
-          .select('id, status, nettobetrag, nettobetrag_steuerfrei, ist_schlussrechnung, kooperation_id, rechnungstyp, created_at')
+          .select('id, status, nettobetrag, netto_gesamt, nettobetrag_steuerfrei, ist_schlussrechnung, kooperation_id, rechnungstyp, created_at')
           .in('kooperation_id', koopIds);
 
         if (rechnungError) {

@@ -15,7 +15,7 @@ import { FINAL_AUFTRAG_OR_FILTER, isFinalAuftrag } from '../../core/finalisiert.
 import { dokumentQuelle, mitDokumentAblage } from '../../core/ablage/dokumentAblage.js';
 import { sortRowsByPrefixedNumberDesc } from '../auftrag/logic/PrefixedNumberSort.js';
 import { isInvoiceRowPaid } from '../auftrag/logic/PaymentRowStatus.js';
-import { sumInvoiceRows, sumPaidRechnungRows } from './invoiceCardTotals.js';
+import { sumInvoiceRows, sumPaidRechnungRows, sumRechnungRows } from './invoiceCardTotals.js';
 import { kundenrechnungZeilen, TR_FIELDS } from '../../core/budget/kundenrechnungZeilen.js';
 
 export { kundenrechnungZeilen, TR_FIELDS };
@@ -42,7 +42,7 @@ unternehmen_id,
 land,
 gestellt_am,
 zahlungsziel,
-nettobetrag,
+nettobetrag, netto_gesamt, zusatzkosten,
 ust_betrag,
 videoanzahl,
 bruttobetrag,
@@ -598,7 +598,7 @@ export async function loadRows(opts = {}) {
     return { rows, totals: sumInvoiceRows(rows) };
   }
   const rows = await loadRechnungRows(opts);
-  return { rows, totals: sumInvoiceRows(rows) };
+  return { rows, totals: sumRechnungRows(rows) };
 }
 
 export async function loadCounts(opts = {}) {

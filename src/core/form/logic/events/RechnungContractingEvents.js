@@ -3,7 +3,8 @@
 // Nettobetrag wird NICHT prefilled — Mitarbeiter gibt ihn manuell ein.
 // Live-Check: warnt wenn verfuegbares Budget ueberschritten wird.
 
-import { berechneRechnungFromInputs, setupSteuerfreiDisclosure, resolveCreatorRechnungsland } from './RechnungEvents.js';
+import { setupSteuerfreiDisclosure, resolveCreatorRechnungsland } from './RechnungEvents.js';
+import { berechneRechnungFromInputs } from './rechnungBetraege.js';
 
 const BUDGET_BANNER_ID = 'contracting-budget-banner';
 

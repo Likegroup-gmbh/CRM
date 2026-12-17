@@ -5,6 +5,7 @@ import { teilenMail } from '../_shared/mail/index.ts';
 import { classifyShareEmails } from '../_shared/share-recipients.ts';
 import type { RecipientPlan } from '../_shared/share-recipients.ts';
 import { generateCode, generateToken, hashCode, hashToken } from '../_shared/zugang/krypto.ts';
+import { verschluesselToken } from '../_shared/zugang/linkSpeicher.ts';
 import { istUuid, jsonRes } from '../_shared/zugang/http.ts';
 import { LINK_RECHTE, pruefeZugang, ZUGANG_REGELN } from '../_shared/zugang/zugangsarten.ts';
 import {
@@ -40,11 +41,15 @@ function skriptUmfang(raw: unknown, entityType: string, kampagneId: string | nul
   return scope;
 }
 
-/** Link-Zugang: nur der Hash wird gespeichert. Code-Zugang: Klartext-Token (für Link kopieren) und Code-Hash. */
+/**
+ * Link-Zugang: Hash (für share-view) und verschlüsselter Token (für „Link kopieren“), kein Klartext.
+ * Code-Zugang: Klartext-Token (für Link kopieren) und Code-Hash.
+ */
 async function zugangsDaten(zugangsart: string, secret: string) {
   const token = generateToken();
   if (zugangsart === 'link') {
-    return { token, code: null, felder: { token: null, token_hash: await hashToken(token), code_hash: null } };
+    const felder = { token: null, token_hash: await hashToken(token), token_enc: await verschluesselToken(token, secret), code_hash: null };
+    return { token, code: null, felder };
   }
   const code = generateCode();
   return { token, code, felder: { token, token_hash: null, code_hash: await hashCode('share-code', code, secret) } };

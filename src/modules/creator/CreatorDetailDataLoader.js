@@ -270,7 +270,7 @@ CreatorDetail.prototype.loadRechnungen = async function() {
       if (koopIds.length > 0) {
         const { data: rechnungen } = await window.supabase
           .from('rechnung')
-          .select('id, rechnung_nr, status, nettobetrag, bruttobetrag, gestellt_am, bezahlt_am, pdf_url, kooperation_id, rechnung_pdfs(id, file_name, file_path, file_url)')
+          .select('id, rechnung_nr, status, nettobetrag, netto_gesamt, bruttobetrag, gestellt_am, bezahlt_am, pdf_url, kooperation_id, rechnung_pdfs(id, file_name, file_path, file_url)')
           .in('kooperation_id', koopIds)
           .order('gestellt_am', { ascending: false });
         this.rechnungen = rechnungen || [];

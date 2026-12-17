@@ -6,7 +6,7 @@ import { renderTableSelect, tableSelectDisabled } from '../../core/components/Ta
 import { escapeHtml } from '../../core/format.js';
 import { castingUmsetzungGate } from './sourcingStatusOptions.js';
 import { icon } from '../../core/icons/IconSystem.js';
-import { isColumnVisibleForCustomer, getStickyClasses } from './sourcingSpaltenSichtbarkeit.js';
+import { spaltenSichtbarkeit, getStickyClasses } from './sourcingSpaltenSichtbarkeit.js';
 import { hatEigeneReihenfolge, ordneSourcingZeileHtml, spaltenfolgeFuerKontext } from './sourcingSpaltenfolge.js';
 import { rowCanWrite } from './castingPreisZellen.js';
 import { tauschMenuItemHtml } from '../creator-tausch/creatorTauschUi.js';
@@ -25,7 +25,7 @@ import { FORMATZEILEN_AKTIV, renderBereichZellen } from './castingFormatBereich.
 export function renderItemRow(ctx, item, index) {
   const isLinkedToCRM = !!item.creator_id;
   const isVorschlag = !!item.isVorschlag;
-  const vis = (col) => isColumnVisibleForCustomer(col, ctx.isKunde, ctx.hiddenColumns);
+  const vis = spaltenSichtbarkeit(ctx);
   const hide = (col) => !vis(col) ? ' display:none;' : '';
   const sticky = getStickyClasses(ctx);
   // Write-Capabilities: interne Spalten bleiben sichtbar (Investor sieht
@@ -192,6 +192,6 @@ export function renderItemRow(ctx, item, index) {
     </tr>
   `;
   if (!hatEigeneReihenfolge(ctx.columnOrder)) return html;
-  return ordneSourcingZeileHtml(html, spaltenfolgeFuerKontext(ctx));
+  return ordneSourcingZeileHtml(html, ctx.spaltenfolge || spaltenfolgeFuerKontext(ctx));
 }
 

@@ -29,6 +29,8 @@ describe('Zugangsarten: Server und Oberfläche', () => {
     expect(startZugangsart('kampagne')).toBe('code');
     expect(rechteFuer('sourcing', 'link')).toEqual(['ansehen']);
     expect(rechteFuer('sourcing', 'code')).toEqual(['ansehen', 'feedback']);
+    expect(rechteFuer('creator_list', 'link')).toEqual(['ansehen']);
+    expect(rechteFuer('creator_list', 'code')).toEqual(['ansehen', 'feedback']);
   });
 });
 
@@ -45,7 +47,8 @@ describe('pruefeZugang (Server)', () => {
 
   it('prüft Rechte und Typ beim Code-Zugang', () => {
     expect(pruefeZugang('sourcing', 'code', 'feedback')).toBeNull();
-    expect(pruefeZugang('creator_list', 'code', 'feedback')).toMatch(/Rechte/);
+    expect(pruefeZugang('creator_list', 'code', 'feedback')).toBeNull();
+    expect(pruefeZugang('creator_list', 'code', 'bearbeiten')).toMatch(/Rechte/);
     expect(pruefeZugang('unbekannt', 'code', 'ansehen')).toMatch(/Listen-Typ/);
     expect(pruefeZugang('sourcing', 'egal', 'ansehen')).toMatch(/Zugangsart/);
   });

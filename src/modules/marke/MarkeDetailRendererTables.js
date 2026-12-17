@@ -172,7 +172,7 @@ export function renderRechnungen(detail) {
     <tr>
       <td><a href="/rechnung/${r.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/rechnung/${r.id}')">${detail.sanitize(r.rechnung_nr || '—')}</a></td>
       <td>${r.status || '-'}</td>
-      <td>${detail.formatCurrency(r.nettobetrag)}</td>
+      <td>${detail.formatCurrency(r.netto_gesamt)}</td>
       <td>${detail.formatCurrency(r.bruttobetrag)}</td>
       <td>${detail.formatDate(r.gestellt_am)}</td>
       <td>${renderPdfLinks(r.rechnung_pdfs, r.pdf_url)}</td>
@@ -186,7 +186,7 @@ export function renderRechnungen(detail) {
           <tr>
             <th>Rechnungs-Nr</th>
             <th>Status</th>
-            <th>Netto</th>
+            <th>Netto gesamt</th>
             <th>Brutto</th>
             <th>Gestellt</th>
             <th>Beleg</th>

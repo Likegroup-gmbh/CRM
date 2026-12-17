@@ -13,7 +13,6 @@ import {
 import { renderAddSection, renderCastingActions, renderCastingMenu, renderCastingSeitenAktionen, renderCastingViewTools, renderItemsTable, updateStickyHeights } from './castingTableRender.js';
 import { CreatorAuswahlAddDrawer } from './CreatorAuswahlAddDrawer.js';
 import { EntityCustomColumnsManager } from '../../core/customColumns/EntityCustomColumnsManager.js';
-import { mitPlattformenDerEintraege } from './sourcingSpaltenSichtbarkeit.js';
 import { verknuepfeOffeneEintraege, verknuepfungsText } from './castingCreatorVerknuepfung.js';
 import { CastingVorschlagPanel } from './CastingVorschlagPanel.js';
 import { castingDetailEventsMethods } from './CastingDetailEvents.js';
@@ -36,7 +35,7 @@ import { castingKategorienPflege } from './castingKategorienPflege.js';
 import { KategorienMenue } from '../../core/table/KategorienMenue.js';
 import { umschalteTabellenMenue } from '../../core/table/tabellenMenueKnopf.js';
 import { castingDetailFreigabeMethods } from './CastingDetailFreigabe.js';
-import { initFreigabeButtonsInRoot } from './castingFreigabeZelle.js';
+import { castingDetailKontextMethods } from './CastingDetailKontext.js';
 
 export class CreatorAuswahlDetail {
   constructor() {
@@ -278,41 +277,6 @@ export class CreatorAuswahlDetail {
     return window.permissionSystem?.can('sourcing', verb) ?? false;
   }
 
-  getRenderContext() {
-    const can = (verb) => this._canSourcing(verb);
-    const canCreate = can('create');
-    return {
-      items: this.getFilteredItems(),
-      hasAnyItems: this.getDisplayItems().length > 0,
-      activeTab: this.activeTab,
-      searchQuery: this.searchQuery,
-      filterActive: this.hasColumnFilters(),
-      dragDisabled: !(this.tableFilter?.isManualSort() ?? true),
-      filterToggleHtml: this.tableFilter?.renderToggle() || '',
-      tabCounts: this.getTabCounts(),
-      bewerbungen: this.bewerbungen || [],
-      anfrageStand: this.anfrageStand || {},
-      liste: this.liste,
-      isKunde: this.isKunde,
-      canCreate,
-      canEdit: can('edit'),
-      canDelete: can('delete'),
-      canCreateKooperation: this._canCreateKooperation(),
-      freigegebeneCreatorIds: this.freigegebeneCreatorIds,
-      freigabeLaeuft: this._freigabeLaeuft,
-      gastReadonly: window.isGastReadonly?.() || false,
-      hiddenColumns: mitPlattformenDerEintraege(this.hiddenColumns, this.items),
-      columnOrder: Array.isArray(this.liste?.column_order) ? this.liste.column_order : null,
-      kundenCallActive: this.kundenCallActive,
-      teilbereiche: this.getTeilbereiche(),
-      customManager: this.customColumns,
-      actionsOnly: this.embedded,
-      // Eigene Werkzeugleiste und Topbar des Produktionsflows: Teilen und Spalten als Buttons
-      imFlow: this._imFlow(),
-      addLeisteOffen: this._addLeisteOffen()
-    };
-  }
-
   async render() {
     this.syncTableFilter();
     const ctx = this.getRenderContext();
@@ -348,7 +312,6 @@ export class CreatorAuswahlDetail {
     });
     // Eigene Vorschlag-Zeilen ueber der Liste (nie fuer Kunden/Gaeste)
     this.vorschlagPanel?.mount?.();
-    initFreigabeButtonsInRoot(rootEl);
     updateStickyHeights(this._getRoot());
 
     if (!this.isKunde && this._canSourcing('edit')) {
@@ -360,11 +323,11 @@ export class CreatorAuswahlDetail {
     const tableContainer = this._q('.table-container');
     if (tableContainer) {
       absorbCastingEdits(this, tableContainer);
-      tableContainer.outerHTML = renderItemsTable(this.getRenderContext());
-      initFreigabeButtonsInRoot(this._getRoot());
+      const ctx = this.getRenderContext();
+      tableContainer.outerHTML = renderItemsTable(ctx);
       this.bindEvents();
       updateStickyHeights(this._getRoot());
-      this.updateTabCounts();
+      this.updateTabCounts(ctx.tabCounts);
 
       movedItemIds.forEach(id => {
         const row = this._q(`.item-row[data-item-id="${id}"]`);
@@ -391,7 +354,8 @@ Object.assign(
   castingAddLeisteMethods,
   castingExcelImportMethods,
   castingDetailSpaltenMethods,
-  castingDetailFreigabeMethods
+  castingDetailFreigabeMethods,
+  castingDetailKontextMethods
 );
 
 export const creatorAuswahlDetail = new CreatorAuswahlDetail();

@@ -1,8 +1,8 @@
 // SharePopover.js
 // Das Teilen-Dropdown aller Seiten (Paper „Teilen · Dropdown V2“): 340 px, rechtsbündig am Teilen-Knopf.
 // Ansichten: Formular (Zugang Mit/Ohne Code, Rechte, Gültig, Einladen), Ergebnis (Link bzw. Link + Code,
-// nur jetzt sichtbar) und Zugänge (Liste mit ⋯). Welche Zugangsarten und Rechte es gibt, steht in
-// shareKonfig.js; der Server erzwingt dieselben Regeln. Optik in share-popover.css.
+// der Code nur jetzt sichtbar) und Zugänge (Liste mit ⋯, Link jederzeit kopierbar). Welche Zugangsarten
+// und Rechte es gibt, steht in shareKonfig.js; der Server erzwingt dieselben Regeln. Optik in share-popover.css.
 
 import { kopieren, textKopieren } from '../ablage/linkKopieren.js';
 import { escapeHtml } from '../format.js';
@@ -17,7 +17,15 @@ import { regelFuer, ressourceText } from '../../modules/share/shareKonfig.js';
 
 const TITEL_ID = 'share-popover-titel';
 const KOPIERT_MS = 1200;
-const SHARE_SPALTEN = 'id, token, zugangsart, label, rechte, created_at, last_access_at, expires_at, ends_with_kampagne, share_participants(id, name, last_seen_at)';
+const SPALTEN_REST = 'label, rechte, created_at, last_access_at, expires_at, ends_with_kampagne, share_participants(id, name, last_seen_at)';
+const SHARE_SPALTEN = `id, token, zugangsart, link_abrufbar, ${SPALTEN_REST}`;
+// Fehlt die Migration 20270121 (link_abrufbar), scheitert die ganze Abfrage mit 42703 und die Liste
+// wäre leer. Die Datenbank ist für v1 und v2 dieselbe, also lädt das Popover dann ohne die Spalte.
+const SHARE_SPALTEN_OHNE_ABRUFBAR = `id, token, zugangsart, ${SPALTEN_REST}`;
+
+function spalteFehlt(error) {
+  return error?.code === '42703' || /link_abrufbar/.test(error?.message || '');
+}
 
 export class SharePopover {
   constructor() {
@@ -148,6 +156,7 @@ export class SharePopover {
     else if (name === 'zugaenge') this.zeige('zugaenge');
     else if (name === 'zurueck' || name === 'weiterer') this.zeige(this.limitErreicht() ? 'zugaenge' : 'form');
     else if (name === 'copy') this.copy(ziel.dataset.text, ziel);
+    else if (name === 'link-holen') this.linkHolen(ziel.dataset.shareId, ziel);
     else if (name === 'zusatz') this.ctx.adapter?.zusatz?.onKlick?.(this.anker, this.ctx, this);
   }
 
@@ -157,15 +166,20 @@ export class SharePopover {
     return Boolean(max) && this.shares.length >= max;
   }
 
-  async loadShares() {
-    const gen = this._gen;
-    const { data, error } = await window.supabase
+  sharesAbfragen(spalten) {
+    return window.supabase
       .from('list_shares')
-      .select(SHARE_SPALTEN)
+      .select(spalten)
       .eq('entity_type', this.ctx.entityType)
       .eq('entity_id', this.ctx.entityId)
       .is('revoked_at', null)
       .order('created_at', { ascending: false });
+  }
+
+  async loadShares() {
+    const gen = this._gen;
+    let { data, error } = await this.sharesAbfragen(SHARE_SPALTEN);
+    if (error && spalteFehlt(error)) ({ data, error } = await this.sharesAbfragen(SHARE_SPALTEN_OHNE_ABRUFBAR));
     if (gen !== this._gen || !this.el) return;
     this.sharesFehler = Boolean(error);
     this.shares = data || [];
@@ -189,17 +203,21 @@ export class SharePopover {
       window.toastSystem?.warning('Kopieren fehlgeschlagen.');
       return false;
     }
+    this.kopiertAnzeigen(btn, meldung);
+    return true;
+  }
+
+  kopiertAnzeigen(btn, meldung = 'Kopiert.') {
     const label = btn?.querySelector('[data-copy-label]');
     if (!label) {
       btn?.classList.add('is-copied');
       setTimeout(() => btn?.classList.remove('is-copied'), KOPIERT_MS);
       window.toastSystem?.success(meldung);
-      return true;
+      return;
     }
     label.dataset.text ??= label.textContent;
     label.textContent = 'Kopiert';
     setTimeout(() => { label.textContent = label.dataset.text; }, KOPIERT_MS);
-    return true;
   }
 }
 
