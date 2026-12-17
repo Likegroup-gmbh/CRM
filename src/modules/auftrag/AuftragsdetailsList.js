@@ -1,8 +1,7 @@
 // AuftragsdetailsList.js (ES6-Modul)
-// Auftragsdetails-Liste mit Filter, Verwaltung und Pagination
+// Auftragsdetails-Liste mit Filterspalte, Verwaltung und Pagination.
+// Alle sichtbaren Zeilen liegen im Speicher, Seiten werden im Browser geschnitten.
 
-import { modularFilterSystem as filterSystem } from '../../core/filters/ModularFilterSystem.js';
-import { filterDropdown } from '../../core/filters/FilterDropdown.js';
 import { actionBuilder } from '../../core/actions/ActionBuilder.js';
 import { avatarBubbles } from '../../core/components/AvatarBubbles.js';
 import { PaginationSystem } from '../../core/PaginationSystem.js';
@@ -28,12 +27,22 @@ import {
   viewToggleHtml,
   tableActionsHtml,
   tableHtml,
+  tableColspan,
+  filterToggleHtml,
   renderCompaniesView,
   updateCompaniesGrid,
   renderBrandsView,
   updateBrandsGrid,
   renderItemsView
 } from './AuftragsdetailsFolderRenderer.js';
+import { renderRechnungsAmpel, platziereRechnungsAmpelTooltip } from './rechnungsAmpelZelle.js';
+import {
+  auftragsdetailsHatFilter,
+  createAuftragsdetailsTableFilter,
+  mitFilterParams,
+  resetAuftragsdetailsFilter,
+  sichtbareDetails
+} from './auftragsdetailsFilterSpalte.js';
 
 const BASE_PATH = '/auftragsdetails';
 const GRID_BATCH_SIZE = 1000;
@@ -55,7 +64,10 @@ export class AuftragsdetailsList {
     this.brandFolders = [];
     this.currentItems = [];
     this._boundEventListeners = new Set();
-    this.boundFilterResetHandler = null;
+    this.tableFilter = null;
+    this._filterLayout = null;
+    this._ampeln = new Map();
+    this._ampelnQuelle = null;
     this.pagination = new PaginationSystem();
     this.searchQuery = '';
     this._searchDebounceTimer = null;
@@ -63,6 +75,7 @@ export class AuftragsdetailsList {
     this._shellRendered = false;
     this._reloadTimer = null;
     this._loadRequestId = 0;
+    this._seitenRequestId = 0;
     this._isKunde = null;
     this._isMitarbeiter = null;
   }
@@ -87,7 +100,9 @@ export class AuftragsdetailsList {
     this._shellRendered = false;
     this._allDetails = null;
     this.applyQueryParams(new URLSearchParams(window.location.search));
-    
+    this.tableFilter = this.isKunde ? null : createAuftragsdetailsTableFilter(this);
+    this._filterLayout = null;
+
     // Pagination initialisieren mit dynamicResize für animiertes Entfernen
     this.pagination.init('pagination-auftragsdetails', {
       itemsPerPage: 25,
@@ -122,36 +137,15 @@ export class AuftragsdetailsList {
 
       if (!this._shellRendered) {
         await this.render();
-        await this.initializeFilterBar();
         this.bindEvents();
         this.bindSearch();
         this.updateBreadcrumbDisplay();
         this.syncListUrl();
-        console.log('✅ AUFTRAGSDETAILSLIST: Shell gerendert');
       }
-      
-      // Auftragsdetails mit Beziehungen und Pagination laden
-      console.log('🔍 AUFTRAGSDETAILSLIST: Lade Auftragsdetails mit Beziehungen und Pagination');
-      const filters = filterSystem.getFilters('auftragsdetails');
-      const { data: details, count } = await this.loadDetailsWithPagination(
-        filters,
-        this.pagination.currentPage,
-        this.pagination.itemsPerPage
-      );
+
+      await this.ensureAllDetails();
       if (requestId !== this._loadRequestId) return;
-      
-      console.log('📊 AUFTRAGSDETAILSLIST: Auftragsdetails mit Beziehungen geladen:', details?.length, details);
-      
-      // Pagination Total aktualisieren
-      this.pagination.updateTotal(count);
-      
-      this.updateTable(details);
-      
-      // Pagination rendern
-      this.pagination.render();
-      
-      console.log('✅ AUFTRAGSDETAILSLIST: Tabelle aktualisiert');
-      
+      await this.updateItemsPage();
     } catch (error) {
       console.error('❌ AUFTRAGSDETAILSLIST: Fehler beim Laden und Rendern:', error);
       if (window.ErrorHandler && window.ErrorHandler.handle) {
@@ -184,9 +178,9 @@ export class AuftragsdetailsList {
   // GRID: Unternehmen → Marke → Items
   // ══════════════════════════════════════════════════════════════════════════
 
-  // Im Grid liegen alle Zeilen im Speicher, Seitenwechsel schneiden clientseitig
+  // Liste und Items-Ebene schneiden ihre Seiten aus den Zeilen im Speicher
   isItemsPageLocal() {
-    return this.listViewMode === 'grid' && this.viewMode === 'items' && Array.isArray(this._allDetails);
+    return Array.isArray(this._allDetails) && (this.listViewMode === 'list' || this.viewMode === 'items');
   }
 
   sanitize(value) {
@@ -219,7 +213,7 @@ export class AuftragsdetailsList {
 
   syncListUrl() {
     const url = this.listViewMode === 'list' ? BASE_PATH : this.listUrl();
-    replaceRoute(url);
+    replaceRoute(mitFilterParams(this, url));
   }
 
   updateBreadcrumbDisplay() {
@@ -242,9 +236,7 @@ export class AuftragsdetailsList {
 
   async ensureAllDetails() {
     if (this._allDetails) return this._allDetails;
-    const filters = filterSystem.getFilters('auftragsdetails');
-    const { data } = await this.loadDetailsWithPagination(filters, 1, GRID_BATCH_SIZE, { all: true });
-    this._allDetails = data || [];
+    this._allDetails = await this.loadAllDetails();
     return this._allDetails;
   }
 
@@ -317,12 +309,15 @@ export class AuftragsdetailsList {
   }
 
   async updateItemsPage() {
+    const token = ++this._seitenRequestId;
+    const zeilen = this.listViewMode === 'list' ? this._allDetails || [] : this.currentItems;
+    const sichtbar = await sichtbareDetails(this, zeilen);
+    if (token !== this._seitenRequestId) return;
+
     const { currentPage, itemsPerPage } = this.pagination.getState();
     const start = (currentPage - 1) * itemsPerPage;
-    const pageItems = this.currentItems.slice(start, start + itemsPerPage);
-
-    this.pagination.updateTotal(this.currentItems.length);
-    await this.updateTable(pageItems);
+    this.pagination.updateTotal(sichtbar.length);
+    await this.updateTable(sichtbar.slice(start, start + itemsPerPage));
     this.pagination.render();
   }
 
@@ -389,7 +384,7 @@ export class AuftragsdetailsList {
               placeholder: 'Auftragsdetails suchen...', 
               currentValue: this.searchQuery 
             })}
-            ${!this.isKunde ? '<div id="filter-dropdown-container"></div>' : ''}
+            ${filterToggleHtml(this)}
           </div>
         </div>
         ${tableActionsHtml(this)}
@@ -403,15 +398,12 @@ export class AuftragsdetailsList {
     this._shellRendered = true;
   }
 
-  // Lade Auftragsdetails mit Beziehungen und Pagination
-  // options.all: Grid-Modus, lädt alle sichtbaren Zeilen in Batches, ohne Suche/Pagination
-  async loadDetailsWithPagination(filters = {}, page = 1, limit = 25, options = {}) {
-    const loadAll = options.all === true;
+  // Alle sichtbaren Auftragsdetails mit Beziehungen, in Batches (Supabase kappt bei 1000)
+  async loadAllDetails() {
     try {
       if (!window.supabase) {
         console.warn('⚠️ Supabase nicht verfügbar - verwende Mock-Daten');
-        const mockData = await window.dataService.loadEntities('auftrag_details');
-        return { data: mockData, count: mockData.length };
+        return await window.dataService.loadEntities('auftrag_details');
       }
 
       // Sichtbarkeit: Nicht-Admins sehen nur zugewiesene Aufträge
@@ -526,14 +518,10 @@ export class AuftragsdetailsList {
       
       // Wenn keine erlaubten Aufträge, leeres Ergebnis
       if (!isAdmin && allowedAuftragIds !== null && allowedAuftragIds.length === 0) {
-        return { data: [], count: 0 };
+        return [];
       }
 
-      // Berechne Range für Pagination
-      const from = (page - 1) * limit;
-      const to = from + limit - 1;
-
-      const buildAndRunQuery = async (rangeFrom = from, rangeTo = to, forceRange = false) => {
+      const buildAndRunQuery = async (rangeFrom, rangeTo) => {
         const auftragFields = [
           'id',
           'auftragsname',
@@ -554,129 +542,43 @@ export class AuftragsdetailsList {
               ${auftragFields}
             ),
             created_by:created_by_id(id, name, profile_image_url)
-          `, { count: 'estimated' });
+          `);
         
         // Filtere nach erlaubten Aufträgen für Nicht-Admins
         if (!isAdmin && allowedAuftragIds !== null && allowedAuftragIds.length > 0) {
           query = query.in('auftrag_id', allowedAuftragIds);
         }
 
-        // Filter anwenden (einfache Implementierung - kann erweitert werden)
-        if (filters.kategorie) {
-          query = query.eq('kategorie', filters.kategorie);
-        }
-        if (filters.auftrag_id) {
-          query = query.eq('auftrag_id', filters.auftrag_id);
-        }
-
-        // Sortierung
-        query = query.order('created_at', { ascending: false });
-
-        // Nur ohne Suchbegriff serverseitig paginieren
-        if (forceRange || !this.searchQuery) {
-          query = query.range(rangeFrom, rangeTo);
-        }
-
-        return query;
+        return query.order('created_at', { ascending: false }).range(rangeFrom, rangeTo);
       };
 
-      // Grid: alle sichtbaren Zeilen in Batches laden (Supabase kappt bei 1000)
-      if (loadAll) {
-        const rows = [];
-        for (let offset = 0; ; offset += GRID_BATCH_SIZE) {
-          const { data: batch, error: batchError } = await buildAndRunQuery(
-            offset,
-            offset + GRID_BATCH_SIZE - 1,
-            true
-          );
-          if (batchError) {
-            console.error('❌ Fehler beim Laden der Auftragsdetails (Grid):', batchError);
-            throw batchError;
-          }
-          rows.push(...(batch || []));
-          if (!batch || batch.length < GRID_BATCH_SIZE) break;
-        }
-        return { data: rows, count: rows.length };
+      const rows = [];
+      for (let offset = 0; ; offset += GRID_BATCH_SIZE) {
+        const { data: batch, error } = await buildAndRunQuery(offset, offset + GRID_BATCH_SIZE - 1);
+        if (error) throw error;
+        rows.push(...(batch || []));
+        if (!batch || batch.length < GRID_BATCH_SIZE) break;
       }
-
-      const { data, error, count } = await buildAndRunQuery();
-
-      if (error) {
-        console.error('❌ Fehler beim Laden der Auftragsdetails mit Beziehungen:', error);
-        throw error;
-      }
-
-      console.log('✅ Auftragsdetails mit Beziehungen und Pagination geladen:', data);
-
-      // Client-seitige Suche (Relations-Felder können nicht serverseitig per ilike gefiltert werden)
-      let filteredData = data || [];
-      if (this.searchQuery) {
-        const search = this.searchQuery.toLowerCase();
-        filteredData = filteredData.filter(d => {
-          const auftrag = d.auftrag;
-          return (auftrag?.auftragsname?.toLowerCase().includes(search)) ||
-                 (auftrag?.unternehmen?.firmenname?.toLowerCase().includes(search)) ||
-                 (auftrag?.marke?.markenname?.toLowerCase().includes(search)) ||
-                 (auftrag?.po?.toLowerCase().includes(search)) ||
-                 (auftrag?.externe_po?.toLowerCase().includes(search));
-        });
-      }
-
-      if (this.searchQuery) {
-        const paginated = filteredData.slice(from, to + 1);
-        return { data: paginated, count: filteredData.length };
-      }
-
-      return { data: filteredData, count: count || 0 };
-
+      return rows;
     } catch (error) {
       console.error('❌ Fehler beim Laden der Auftragsdetails mit Beziehungen:', error);
       throw error;
     }
   }
 
-  // Initialisiere Filterbar
-  async initializeFilterBar() {
-    if (this.isKunde) return;
-    const filterContainer = document.getElementById('filter-dropdown-container');
-    if (filterContainer) {
-      // Nutze das neue Filter-Dropdown System
-      await filterDropdown.init('auftragsdetails', filterContainer, {
-        onFilterApply: (filters) => this.onFiltersApplied(filters),
-        onFilterReset: () => this.onFiltersReset()
-      });
-    }
-  }
-
-  // Filter angewendet
-  onFiltersApplied(filters) {
-    console.log('🔍 AUFTRAGSDETAILSLIST: Filter angewendet:', filters);
-    filterSystem.applyFilters('auftragsdetails', filters);
-    
-    // Pagination auf Seite 1 zurücksetzen bei Filter-Änderung
-    this.pagination.reset();
-
-    this.scheduleReload();
-  }
-
-  // Filter zurückgesetzt
+  // „Filter zurücksetzen“ im Leerzustand
   onFiltersReset() {
-    console.log('🔄 AUFTRAGSDETAILSLIST: Filter zurückgesetzt');
-    filterSystem.resetFilters('auftragsdetails');
-    
-    // Pagination auf Seite 1 zurücksetzen
-    this.pagination.reset();
-
-    this.scheduleReload();
+    resetAuftragsdetailsFilter(this);
   }
 
-  // Suche mit Debounce
+  // Suche mit Debounce, gefiltert wird im Speicher
   handleSearch(query) {
     if (this._searchDebounceTimer) clearTimeout(this._searchDebounceTimer);
     this._searchDebounceTimer = setTimeout(() => {
       this.searchQuery = query.trim();
-      this.pagination.reset();
-      this.scheduleReload(0);
+      this.pagination.currentPage = 1;
+      if (this.isItemsPageLocal()) this.updateItemsPage();
+      else this.scheduleReload(0);
     }, 300);
   }
 
@@ -728,6 +630,9 @@ export class AuftragsdetailsList {
         }
       }
     });
+
+    this.addManagedListener(document, 'mouseover', (e) => platziereRechnungsAmpelTooltip(e.target));
+    this.addManagedListener(document, 'focusin', (e) => platziereRechnungsAmpelTooltip(e.target));
 
     // Neuen Auftragsdetails anlegen Button
     this.addManagedListener(document, 'click', (e) => {
@@ -790,23 +695,6 @@ export class AuftragsdetailsList {
     this.addManagedListener(window, 'entityUpdated', (e) => {
       if (e.detail.entity === 'auftragsdetails' || e.detail.entity === 'auftrag_details') {
         this._allDetails = null;
-        this.scheduleReload();
-      }
-    });
-
-    // Filter-Tag X-Buttons
-    this.addManagedListener(document, 'click', (e) => {
-      if (e.target.classList.contains('tag-x')) {
-        e.preventDefault();
-        e.stopPropagation();
-        
-        const tagElement = e.target.closest('.filter-tag');
-        const key = tagElement.dataset.key;
-        
-        // Entferne Filter
-        const currentFilters = window.filterSystem.getFilters('auftragsdetails');
-        delete currentFilters[key];
-        window.filterSystem.applyFilters('auftragsdetails', currentFilters);
         this.scheduleReload();
       }
     });
@@ -950,17 +838,14 @@ export class AuftragsdetailsList {
     const tbody = document.querySelector('.data-table tbody');
     if (!tbody) return;
 
-    const isAdmin = window.isAdmin();
+    const ampeln = this._ampeln;
     const canBulkDelete = window.canBulkDelete();
     const formatDate = (date) => date ? new Date(date).toLocaleDateString('de-DE') : '-';
 
     await TableAnimationHelper.animatedUpdate(tbody, () => {
       if (!details || details.length === 0) {
-        const filters = filterSystem.getFilters('auftragsdetails') || {};
-        const hasActiveFilters = Object.values(filters).some(v => v && (Array.isArray(v) ? v.length > 0 : v !== ''))
-          || (this.searchQuery || '').trim().length > 0;
         const html = resolveEmptyState({
-          hasActiveFilters,
+          hasActiveFilters: auftragsdetailsHatFilter(this),
           states: {
             default: {
               icon: 'document',
@@ -972,7 +857,7 @@ export class AuftragsdetailsList {
             }
           }
         }, 'default');
-        tbody.innerHTML = `<tr><td colspan="${this.isKunde ? '8' : canBulkDelete ? '11' : '10'}" class="empty-state-cell">${html}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${tableColspan(this)}" class="empty-state-cell">${html}</td></tr>`;
         return;
       }
 
@@ -1014,6 +899,7 @@ export class AuftragsdetailsList {
             <td class="col-ad-marke">${markeHtml}</td>
             <td>${window.validatorSystem?.sanitizeHtml(this.isKunde ? auftrag.externe_po : auftrag.po) || (this.isKunde ? auftrag.externe_po : auftrag.po) || '-'}</td>
             <td>${renderAuftragAmpel(auftrag.status)}</td>
+            ${!this.isKunde ? `<td class="col-ad-rechnungen">${renderRechnungsAmpel(ampeln.get(detail.auftrag_id))}</td>` : ''}
             <td>${formatDate(auftrag.start)}</td>
             <td>${formatDate(auftrag.ende)}</td>
             <td>${formatDate(detail.created_at)}</td>
@@ -1061,12 +947,9 @@ export class AuftragsdetailsList {
       clearTimeout(this._reloadTimer);
       this._reloadTimer = null;
     }
-    
-    // Event-Listener entfernen
-    if (this.boundFilterResetHandler) {
-      document.removeEventListener('click', this.boundFilterResetHandler);
-      this.boundFilterResetHandler = null;
-    }
+    this.tableFilter?.destroy();
+    this.tableFilter = null;
+    this._filterLayout = null;
   }
 
   addManagedListener(element, type, handler) {
