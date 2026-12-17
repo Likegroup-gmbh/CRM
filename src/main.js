@@ -92,6 +92,7 @@ import '../assets/styles/video-browser-showcase-gruppen.css';
 import '../assets/styles/video-browser-suche.css';
 import '../assets/styles/auswertung.css';
 import '../assets/styles/auswertung-cpm.css';
+import '../assets/styles/auswertung-ampel.css';
 import '../assets/styles/auswertung-spiegelung.css';
 import '../assets/styles/auswertung-pdf.css';
 import '../assets/styles/auswertung-abrufen.css';

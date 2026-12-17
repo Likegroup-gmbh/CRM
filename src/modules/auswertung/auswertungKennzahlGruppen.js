@@ -9,6 +9,7 @@ import { kompakt, prozent, wertNachArt } from './auswertungFormat.js';
 import { KACHELN, kachelSub, kachelWert, zaehlAttrs } from './auswertungKacheln.js';
 import { anteileJeKategorie } from './auswertungKategorien.js';
 import { cpmStatus, renderCpmKennzahl } from './auswertungCpmZelle.js';
+import { renderAmpelKnopf, renderAmpelLabel } from './auswertungAmpelPopover.js';
 
 const KACHEL = Object.fromEntries(KACHELN.map(k => [k.key, k]));
 
@@ -58,22 +59,30 @@ function interaktionenBalken(k, anteile) {
 
 /**
  * @param {object} modell - Modell der Kategorie (modellDerKategorie)
- * @param {{ zeigeKosten?: boolean }} [opts] - ohne Preis-Sicht führt Link-Klicks die dritte Gruppe
+ * @param {{ zeigeKosten?: boolean, ampel?: boolean }} [opts] - ohne Preis-Sicht führt Link-Klicks die dritte
+ *   Gruppe; `ampel`: „Ampel anpassen“ im Kopf von Wirkung & Kosten und „Standard-Ampel“ an der Kennzahl (nur Team)
  */
-export function renderKennzahlGruppenAuswertung(modell, { zeigeKosten = false } = {}) {
+export function renderKennzahlGruppenAuswertung(modell, { zeigeKosten = false, ampel = false } = {}) {
   const k = modell.kennzahlen || {};
+  const stufen = modell.cpmStufen;
   const anteile = anteileJeKategorie(modell.posts);
   const gruppen = GRUPPEN.map((g) => {
     const [haupt, ...neben] = g.haupt === 'kosten' && !zeigeKosten ? g.neben : [g.haupt, ...g.neben];
     const hauptwert = kennzahl(haupt, k);
+    const mitAmpel = ampel && haupt === 'kosten';
     if (haupt === 'aufrufe') hauptwert.balken = aufrufeBalken(k, anteile);
-    if (haupt === 'kosten') hauptwert.zusatzHtml = renderCpmKennzahl(k.kostenPro1000);
+    if (haupt === 'kosten') hauptwert.zusatzHtml = renderCpmKennzahl(k.kostenPro1000, stufen);
+    if (mitAmpel) hauptwert.labelRechtsHtml = renderAmpelLabel(modell.cpmEigen);
     if (haupt === 'interaktionen') {
       hauptwert.balken = interaktionenBalken(k, anteile);
       if (k.interaktionen != null && k.aufrufe > 0) hauptwert.sub += ` · ${dezimal((k.interaktionen / k.aufrufe) * 100)} je 100 Aufrufe`;
     }
-    const status = haupt === 'kosten' ? cpmStatus(k.kostenPro1000) : null;
-    return { key: g.key, titel: g.titel, frage: g.frage, status, haupt: hauptwert, neben: neben.map(key => kennzahl(key, k)) };
+    const status = haupt === 'kosten' ? cpmStatus(k.kostenPro1000, stufen) : null;
+    return {
+      key: g.key, titel: g.titel, frage: g.frage, status,
+      aktionHtml: mitAmpel ? renderAmpelKnopf() : '',
+      haupt: hauptwert, neben: neben.map(key => kennzahl(key, k))
+    };
   });
   return renderKennzahlGruppen(gruppen, { idPrefix: 'auswertung-kennzahlen', klasse: 'auswertung-kennzahl-gruppen' });
 }

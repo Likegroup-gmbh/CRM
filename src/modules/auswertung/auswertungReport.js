@@ -22,7 +22,7 @@ function zielFortschritt(k) {
 }
 
 /** Ohne Wert steht „–“ ohne Zähler da, die Unterzeile nennt, woher der Wert käme. */
-function renderKarte(karte, k) {
+function renderKarte(karte, k, stufen) {
   const wert = kachelWert(karte, k);
   const sub = kachelSub(karte, k);
   const wertHtml = wert == null
@@ -30,12 +30,12 @@ function renderKarte(karte, k) {
     : `<div class="budget-tab__stat-value" ${zaehl(karte.key, wert, karte.art)}>${esc(wertNachArt(karte.art, wert))}</div>`;
   return `
     <div class="budget-tab__stat auswertung-stat">
-      <div class="budget-tab__stat-label">${esc(karte.label)}${karte.key === 'kosten' ? renderCpmStatus(wert) : ''}</div>
+      <div class="budget-tab__stat-label">${esc(karte.label)}${karte.key === 'kosten' ? renderCpmStatus(wert, stufen) : ''}</div>
       ${renderCardHintHtml(karte.hint)}
       ${wertHtml}
       <div class="budget-tab__stat-sub" title="${esc(sub)}">${esc(sub)}</div>
       ${karte.key === 'aufrufe' ? zielFortschritt(k) : ''}
-      ${karte.key === 'kosten' ? renderCpmKennzahl(wert) : ''}
+      ${karte.key === 'kosten' ? renderCpmKennzahl(wert, stufen) : ''}
     </div>`;
 }
 
@@ -47,7 +47,7 @@ export function renderKennzahlen(modell, { zeigeKosten = false } = {}) {
   const k = modell.kennzahlen;
   const karten = KACHELN.filter(karte => !karte.preis || zeigeKosten);
   const spalten = Math.ceil(karten.length / 2);
-  return `<div class="budget-tab__stats auswertung-stats auswertung-stats--${spalten}">${karten.map(karte => renderKarte(karte, k)).join('')}</div>`;
+  return `<div class="budget-tab__stats auswertung-stats auswertung-stats--${spalten}">${karten.map(karte => renderKarte(karte, k, modell.cpmStufen)).join('')}</div>`;
 }
 
 /**
@@ -72,12 +72,15 @@ function leer(team) {
  * @param {object} basis - baueModell
  * `gruppiert`: Kennzahlen als Gruppen (Kampagnenseite) statt Kacheln.
  * `spiegeln`: Plus „Auf TikTok spiegeln“ in der Tabelle (nur mit `team`).
- * @param {{ sort?: object, filter?: object, team?: boolean, zeigeKosten?: boolean, spiegeln?: boolean, kategorie?: string, gruppiert?: boolean }} opts
+ * `ampel`: „Ampel anpassen“ an den Kennzahl-Gruppen (nur mit `gruppiert`).
+ * `abrufen`: „Alle Videos neu abrufen“ rechts neben „PDF-Export“ (nur mit `team`).
+ * @param {{ sort?: object, filter?: object, team?: boolean, zeigeKosten?: boolean, spiegeln?: boolean, ampel?: boolean,
+ *   abrufen?: boolean, kategorie?: string, gruppiert?: boolean }} opts
  */
-export function renderReport(basis, { sort, filter, team = false, zeigeKosten = false, spiegeln = false, kategorie = STANDARD_KATEGORIE, gruppiert = false } = {}) {
+export function renderReport(basis, { sort, filter, team = false, zeigeKosten = false, spiegeln = false, ampel = false, abrufen = false, kategorie = STANDARD_KATEGORIE, gruppiert = false } = {}) {
   if (reportLeer(basis, team)) return leer(team);
   const modell = modellDerKategorie(basis, kategorie);
   return `
-    ${gruppiert ? renderKennzahlGruppenAuswertung(modell, { zeigeKosten }) : renderKennzahlen(modell, { zeigeKosten })}
-    <section class="auswertung-posts" data-auswertung-tabelle>${renderTabelle(modell, { sort, filter, team, zeigeKosten, spiegeln })}</section>`;
+    ${gruppiert ? renderKennzahlGruppenAuswertung(modell, { zeigeKosten, ampel }) : renderKennzahlen(modell, { zeigeKosten })}
+    <section class="auswertung-posts" data-auswertung-tabelle>${renderTabelle(modell, { sort, filter, team, zeigeKosten, spiegeln, abrufen })}</section>`;
 }

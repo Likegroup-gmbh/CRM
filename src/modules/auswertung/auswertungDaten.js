@@ -1,10 +1,12 @@
 // auswertungDaten.js
-// Daten des Reports für eine Ebene: Einheiten, Kosten je Video und die Posts aus kooperation_post.
+// Daten des Reports für eine Ebene: Einheiten, Kosten je Video, die Posts aus kooperation_post und
+// die Ampel der Kampagne.
 // Kurz zwischengespeichert, damit Linien- und Ebenenwechsel nicht jedes Mal den Videos-Baum laden.
 // Sind die Daten der Kampagne schon da, bedient die Produktion sich daraus.
 
 import { ladeEinheiten } from './auswertungEinheiten.js';
 import { ladePosts } from './auswertungPostsDaten.js';
+import { ladeAmpel } from './auswertungAmpelSpeichern.js';
 
 const HALTBAR_MS = 2 * 60 * 1000;
 const cache = new Map();
@@ -19,12 +21,13 @@ function frisch(key) {
 
 async function ladeEinmal({ kampagneId, produktion, ebene }) {
   const produktionId = ebene === 'kampagne' ? null : produktion?.id || null;
-  const [roh, posts] = await Promise.all([
+  const [roh, posts, cpmGrenzen] = await Promise.all([
     ladeEinheiten({ kampagneId, produktion, ebene }),
-    ladePosts({ kampagneId, produktionId })
+    ladePosts({ kampagneId, produktionId }),
+    ladeAmpel(kampagneId)
   ]);
   // Ziel Aufrufe kommt aus dem Briefing, sobald es dort ein Feld gibt
-  return { ...roh, posts, zielFuer: () => null };
+  return { ...roh, posts, cpmGrenzen, zielFuer: () => null };
 }
 
 const PAUSEN_MS = [400, 1200];
