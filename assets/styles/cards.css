@@ -75,13 +75,6 @@
   margin-bottom: var(--space-xs);
 }
 
-.platzhalter-offen {
-  align-self: center;
-  color: var(--color-text-muted, #667085);
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
 .platzhalter-hinweis {
   margin: 0.35rem 0 0;
   color: var(--color-warning, #b54708);

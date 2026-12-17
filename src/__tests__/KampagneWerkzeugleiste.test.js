@@ -42,7 +42,7 @@ describe('Zonen der Produktionsseite', () => {
     expect(links.querySelector('#kampagne-koop-search-input')).not.toBeNull();
     expect(rechts.querySelector('#kampagne-casting-tools')).not.toBeNull();
     expect(rechts.querySelector('#btn-new-kooperation')).not.toBeNull();
-    expect(rechts.querySelector('[data-offene-platzhalter]')).not.toBeNull();
+    expect(rechts.querySelector('[data-offene-platzhalter]')).toBeNull();
     expect(leiste.querySelector('.toolbar-menu')).toBeNull();
   });
 });

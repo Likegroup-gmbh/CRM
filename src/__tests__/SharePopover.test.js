@@ -48,6 +48,29 @@ describe('Teilen-Dropdown: Formular je Ressource', () => {
     expect(el.querySelector('[data-sp-hinweis]').textContent).toContain('6-stelligen Code');
   });
 
+  it('übernimmt die Auswahl in Rechte und Gültig, auch zurück auf den Startwert', async () => {
+    const { anker } = richteEin();
+    const el = await oeffne(anker, { entityType: 'sourcing', entityId: 's1', entityName: 'Casting' });
+    el.querySelector('[data-seg-opt][data-value="code"]').click();
+
+    const waehle = (feld, wert) => {
+      el.querySelector(`[data-field="${feld}"] .table-select__trigger`).click();
+      document.querySelector(`.table-select__portal [data-value="${wert}"]`).click();
+      return el.querySelector(`[data-field="${feld}"] .table-select__label`).textContent;
+    };
+
+    const startGueltig = sharePopover.form.gueltig;
+    expect(waehle('share-pop-gueltig', '30')).toBe('30 Tage');
+    expect(sharePopover.form.gueltig).toBe('30');
+    waehle('share-pop-gueltig', startGueltig);
+    expect(sharePopover.form.gueltig).toBe(startGueltig);
+
+    const andere = el.querySelector('[data-field="share-pop-rechte"] .table-select__panel .table-select__item:not(.is-active)');
+    const { value } = andere.dataset;
+    expect(waehle('share-pop-rechte', value)).toBe(andere.textContent.trim());
+    expect(sharePopover.form.rechte).toBe(value);
+  });
+
   it('legt einen Link-Zugang an und zeigt den Link ohne Code', async () => {
     const link = `https://x/l#${'a'.repeat(48)}`;
     const { anker, supabase } = richteEin({

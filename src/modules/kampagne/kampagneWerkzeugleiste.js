@@ -12,7 +12,6 @@ import { getVisibleWorkflowTabs } from './workflowTabs.js';
 import { renderWorkflowCreateChrome } from './KampagneWorkflowCreate.js';
 import { renderListeSlots } from './workflowListeGeruest.js';
 import { TAB_TOOLS_ID, TAB_VIEW_ID, renderChromeGeruest, renderViewGeruest } from './workflowChromeGeruest.js';
-import { offenePlatzhalterBeschriftung } from '../kooperation/platzhalterAnlegen.js';
 import { renderAuswertungAktion } from '../auswertung/auswertungPane.js';
 
 const VIEW_TABS = ['produkte', 'personas', 'casting', 'konzepte', 'skripte', 'vertraege'];
@@ -43,18 +42,17 @@ function renderKooperationenView({ searchQuery, kooperationFilter }) {
     ${canTableLayout ? renderSpaltenKnopf({ id: 'btn-column-visibility' }) : ''}`);
 }
 
-function renderKooperationenAktionen(kooperationen = []) {
+function renderKooperationenAktionen() {
   const canCreate = window.canCreate?.('kooperation') ?? false;
   return block('kampagne-tab-aktionen', 'kooperationen', `
-    <span class="platzhalter-offen" data-offene-platzhalter>${offenePlatzhalterBeschriftung(kooperationen)}</span>
     ${canCreate ? renderSeitenButton({ id: 'btn-new-kooperation', icon: 'hinzufuegen', label: 'Kooperation anlegen', variant: 'main' }) : ''}`);
 }
 
 /** Rechte Seite aller Tabs. Produkte, Personas, Casting und Konzepte rendern in ihren Slot erst nach dem Laden. */
-export function renderWerkzeugAktionen(detail, kooperationen) {
+export function renderWerkzeugAktionen(detail) {
   const auswertung = renderAuswertungAktion();
   return [
-    renderKooperationenAktionen(kooperationen),
+    renderKooperationenAktionen(),
     ...KATALOG_TABS.map(tab => block('kampagne-tab-aktionen', tab, slot(TAB_TOOLS_ID[tab], renderChromeGeruest(tab, detail)))),
     ...CREATE_TABS.map(tab => block('kampagne-tab-aktionen', tab, renderWorkflowCreateChrome(tab, detail))),
     auswertung ? block('kampagne-tab-aktionen', 'auswertung', auswertung) : ''
@@ -62,7 +60,7 @@ export function renderWerkzeugAktionen(detail, kooperationen) {
 }
 
 /**
- * @param {object} state - Render-State der Produktionsseite (linienDetail, searchQuery, kooperationFilter, kooperationen)
+ * @param {object} state - Render-State der Produktionsseite (linienDetail, searchQuery, kooperationFilter)
  */
 export function renderWerkzeugleiste(state) {
   const detail = state.linienDetail;
@@ -78,7 +76,7 @@ export function renderWerkzeugleiste(state) {
         ${views}
       </div>
       <div class="kampagne-werkzeugleiste__rechts">
-        ${renderWerkzeugAktionen(detail, state.kooperationen)}
+        ${renderWerkzeugAktionen(detail)}
       </div>
     </div>`;
 }

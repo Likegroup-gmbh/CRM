@@ -5,7 +5,6 @@
 import { KampagneKooperationenVideoTable } from './KampagneKooperationenVideoTable.js';
 import { KooperationenKanbanBoard } from './KooperationenKanbanBoard.js';
 import { deckenStandDerSeite } from '../kooperation/platzhalterKontext.js';
-import { setOffenePlatzhalterZahl } from '../kooperation/platzhalterAnlegen.js';
 import { KampagneUtils } from './KampagneUtils.js';
 import { kampagneDetailCrumbs } from './kampagneFolderCrumbs.js';
 import { getRouteConfig } from '../../core/breadcrumbRoutes.js';
@@ -447,7 +446,6 @@ export class KampagneDetail {
       summary.kskUmgebucht,
       { animate, ...this._summaryRows() }
     );
-    setOffenePlatzhalterZahl(this.store.kooperationen);
   }
 
   /** Ungefilterte Kooperationen + Videos: der UGC-Rest ist der Auftragstopf, nicht der Tag-Filter. */

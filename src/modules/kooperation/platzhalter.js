@@ -16,10 +16,6 @@ export function istPlatzhalter(koop) {
   return !!koop && Object.prototype.hasOwnProperty.call(koop, 'creator_id') && !koop.creator_id;
 }
 
-export function offenePlatzhalterAnzahl(koops) {
-  return (koops || []).filter(istPlatzhalter).length;
-}
-
 export function summeVideoanzahl(koops) {
   return (koops || []).reduce((sum, koop) => sum + (parseInt(koop?.videoanzahl, 10) || 0), 0);
 }
