@@ -1,0 +1,70 @@
+/* Namenszelle der Rechnungstabelle: Name über der Nummer, beides markierbar,
+   Kopier-Button beim Hover (src/modules/rechnung/rechnungNameKopieren.js) */
+
+.rechnung-nr-zelle {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rechnung-nr-zeile {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+
+.rechnung-name,
+.rechnung-nr {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+  cursor: text;
+}
+
+.rechnung-name {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.rechnung-name + .rechnung-nr-zeile .rechnung-nr {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rechnung-nr-kopieren {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: var(--space-xxs);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--gray-500);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.rechnung-nr-kopieren svg {
+  width: 14px;
+  height: 14px;
+}
+
+tr:hover .rechnung-nr-kopieren,
+.rechnung-nr-kopieren:focus-visible,
+.rechnung-nr-kopieren.is-kopiert {
+  opacity: 1;
+}
+
+.rechnung-nr-kopieren:hover {
+  color: var(--gray-700);
+  background: var(--gray-100);
+}
+
+.rechnung-nr-kopieren.is-kopiert {
+  color: var(--success-700);
+}
