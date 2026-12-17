@@ -143,11 +143,12 @@ describe('Zone 1 und 4: Casting und Konzepte im Produktionsflow', () => {
     expect(eigen.className).toBe('mdc-btn');
   });
 
-  it('Konzepte: Spalten, Kategorien und Casting verknüpfen als Ghost links, ⋯ nur noch auf der eigenen Seite', () => {
+  it('Konzepte: Spalten und Kategorien als Ghost links, Casting verknüpfen nur im ⋯ der eigenen Seite', () => {
     const view = parse(renderViewGeruest('konzepte', {}));
     const labels = [...view.querySelectorAll('.mdc-btn--ghost')].map(text);
 
-    expect(labels).toEqual(['Spalten', 'Kategorien', 'Casting verknüpfen']);
+    expect(labels).toEqual(['Spalten', 'Kategorien']);
+    expect(view.querySelector('#btn-strategie-casting-link')).toBeNull();
     expect(view.querySelector('.filter-column-toggle')).not.toBeNull();
     expect(renderKonzeptMenu(konzept)).toBe('');
     expect(parse(renderKonzeptMenu({ canEdit: true })).querySelectorAll('.action-item')).toHaveLength(4);

@@ -1,8 +1,10 @@
 // strategieToolbarActions.js
-// Konzept-Toolbar, geteilt in Ansicht (Filter, Spalten, Kategorien, Casting), Aktionen (Vorschlag | Konzept anlegen),
+// Konzept-Toolbar, geteilt in Ansicht (Filter, Spalten, Kategorien), Aktionen (Vorschlag | Konzept anlegen),
 // Teilen und ⋯-Menü. Eingebettet im Produktionsflow stehen Ansicht und Aktionen in der Werkzeugleiste
-// über der Tabelle, Teilen und das Menü oben rechts in der Topbar. Dort sind Spalten, Kategorien,
-// Casting verknüpfen und Teilen Buttons, auf der eigenen Seite stehen sie im ⋯.
+// über der Tabelle, Teilen und das Menü oben rechts in der Topbar. Dort sind Spalten, Kategorien
+// und Teilen Buttons, auf der eigenen Seite stehen sie im ⋯.
+// Casting verknüpfen/lösen gibt es nur im ⋯ der eigenen Seite: im Flow koppelt linkLinePair
+// Konzept und Casting je Briefing selbst.
 
 import { OVERFLOW_ICON, renderToolbarMenu, renderToolbarMenuItem } from '../../core/components/ToolbarMenu.js';
 import { renderSeitenButton } from '../../core/components/SeitenButton.js';
@@ -22,16 +24,9 @@ const imFlow = (detail) => detail.imFlow === true || Boolean(detail.viewRoot && 
 export function renderKonzeptViewTools(detail) {
   const filter = detail.tableFilter?.renderToggle() || '';
   if (!imFlow(detail) || !detail.canEdit) return filter;
-  const verknuepft = !!detail.strategie?.creator_auswahl_id;
   return `${filter}
           ${renderSpaltenKnopf({ id: 'btn-strategie-detail-column-visibility' })}
-          ${renderKategorienKnopf({ id: 'btn-manage-kategorien' })}
-          ${renderSeitenButton({
-    id: 'btn-strategie-casting-link',
-    icon: 'verknuepfen',
-    label: verknuepft ? 'Casting lösen' : 'Casting verknüpfen',
-    title: verknuepft ? 'Casting-Verknüpfung lösen' : 'Casting verknüpfen'
-  })}`;
+          ${renderKategorienKnopf({ id: 'btn-manage-kategorien' })}`;
 }
 
 /** @param {import('./StrategieDetail.js').StrategieDetail} detail */
