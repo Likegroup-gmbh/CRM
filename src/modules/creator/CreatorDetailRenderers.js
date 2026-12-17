@@ -179,7 +179,7 @@ CreatorDetail.prototype.renderRechnungenContent = function() {
       <tr>
         <td><a href="/rechnung/${r.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/rechnung/${r.id}')">${window.validatorSystem.sanitizeHtml(r.rechnung_nr || '—')}</a></td>
         <td>${r.status || '-'}</td>
-        <td>${this.formatCurrency(r.nettobetrag)}</td>
+        <td>${this.formatCurrency(r.netto_gesamt)}</td>
         <td>${this.formatCurrency(r.bruttobetrag)}</td>
         <td>${this.formatDate(r.gestellt_am)}</td>
         <td>${this.formatDate(r.bezahlt_am)}</td>
@@ -195,7 +195,7 @@ CreatorDetail.prototype.renderRechnungenContent = function() {
             <tr>
               <th>Rechnungs-Nr</th>
               <th>Status</th>
-              <th>Netto</th>
+              <th>Netto gesamt</th>
               <th>Brutto</th>
               <th>Gestellt</th>
               <th>Bezahlt</th>

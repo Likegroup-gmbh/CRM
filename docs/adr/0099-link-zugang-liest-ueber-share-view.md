@@ -1,5 +1,7 @@
 # 0099 Link-Zugang liest über share-view, nie über einen Gast-JWT
 
+> Teilweise abgelöst durch ADR 0102: Der Link-Token liegt zusätzlich verschlüsselt in `token_enc`, „Link kopieren“ geht jederzeit. Gelesen wird weiter nur über den Hash.
+
 Teilen sollte auf allen Seiten gleich funktionieren (ein Dropdown statt Drawer und Sonderwegen je Seite) und für Masterliste und Casting auch ohne Code gehen. Ein Zugang ohne Code ist ein Link, den jeder weiterleiten kann. Gäbe er denselben Gast-JWT wie der Code-Zugang aus, hinge die Sicherheit an jeder RLS-Policy, die `share_claim_has_access` nutzt: jede neue Policy und jede neue Spalte wäre ohne Code lesbar, und der JWT öffnete Routen der App.
 
 ## Entscheidung

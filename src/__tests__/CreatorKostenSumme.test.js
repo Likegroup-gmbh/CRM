@@ -27,6 +27,13 @@ describe('sumKooperationCreatorKosten', () => {
     ])).toBe(800);
   });
 
+  it('zaehlt EK-Zusatzkosten mit, damit die Summe zu Netto gesamt der Rechnungen passt', () => {
+    expect(sumKooperationCreatorKosten([
+      { id: 'k1', einkaufspreis_netto: 5700, einkaufspreis_zusatzkosten: 500 },
+      { id: 'k2', einkaufspreis_netto: 1000, einkaufspreis_zusatzkosten: null, ksk_selbstzahler: true, ksk_betrag: 49 }
+    ], [])).toBe(7249);
+  });
+
   it('leere Listen ergeben 0', () => {
     expect(sumKooperationCreatorKosten()).toBe(0);
     expect(sumKooperationCreatorKosten([], [])).toBe(0);

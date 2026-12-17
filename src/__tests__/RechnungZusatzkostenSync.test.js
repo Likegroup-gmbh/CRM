@@ -4,65 +4,7 @@ import {
   syncEkZusatzkostenFromRechnungId,
   syncEkZusatzkostenAfterRechnungSave,
 } from '../core/RechnungZusatzkostenSync.js';
-
-function makeSupabase({
-  koopRow,
-  rechnungRow = null,
-  koopLoadError = null,
-  rechnungLoadError = null,
-  updateError = null,
-} = {}) {
-  const updateCalls = [];
-
-  const supabase = {
-    from: vi.fn((table) => {
-      if (table === 'rechnung') {
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              single: vi.fn(() => Promise.resolve({
-                data: rechnungRow,
-                error: rechnungLoadError,
-              })),
-            })),
-          })),
-        };
-      }
-      if (table !== 'kooperationen') {
-        throw new Error(`Unerwartete Tabelle: ${table}`);
-      }
-      return {
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            single: vi.fn(() => Promise.resolve({
-              data: koopRow,
-              error: koopLoadError,
-            })),
-          })),
-        })),
-        update: vi.fn((payload) => {
-          updateCalls.push(payload);
-          return {
-            eq: vi.fn(() => ({
-              select: vi.fn(() => ({
-                single: vi.fn(() => Promise.resolve({
-                  data: {
-                    id: koopRow?.id || 'k1',
-                    einkaufspreis_zusatzkosten: payload.einkaufspreis_zusatzkosten ?? koopRow?.einkaufspreis_zusatzkosten ?? null,
-                    verkaufspreis_zusatzkosten: payload.verkaufspreis_zusatzkosten ?? koopRow?.verkaufspreis_zusatzkosten ?? null,
-                  },
-                  error: updateError,
-                })),
-              })),
-            })),
-          };
-        }),
-      };
-    }),
-  };
-
-  return { supabase, updateCalls };
-}
+import { makeSupabase } from './rechnungZusatzkostenSyncTestKit.js';
 
 describe('syncEkZusatzkostenFromRechnung', () => {
   beforeEach(() => {
@@ -160,7 +102,7 @@ describe('syncEkZusatzkostenFromRechnung', () => {
     });
   });
 
-  it('rechnet Brutto-Zusatzkosten vor dem Sync auf netto zurueck', async () => {
+  it('zaehlt Brutto-Zusatzkosten voll ohne USt-Aufschlag', async () => {
     const { supabase, updateCalls } = makeSupabase({
       koopRow: {
         id: 'k1',
@@ -183,15 +125,15 @@ describe('syncEkZusatzkostenFromRechnung', () => {
 
     expect(result.success).toBe(true);
     expect(result.updatedSides).toEqual(['ek', 'vk']);
-    // 119 brutto / 1.19 = 100 netto; calcPreisBlock schlaegt die USt wieder auf
+    // Durchlaufender Posten: 119 voll, USt nur auf das Honorar
     expect(updateCalls[0]).toEqual({
-      einkaufspreis_zusatzkosten: 100,
-      einkaufspreis_ust: 209,
+      einkaufspreis_zusatzkosten: 119,
+      einkaufspreis_ust: 190,
       einkaufspreis_gesamt: 1309,
     });
     expect(updateCalls[1]).toEqual({
-      verkaufspreis_zusatzkosten: 100,
-      verkaufspreis_ust: 247,
+      verkaufspreis_zusatzkosten: 119,
+      verkaufspreis_ust: 228,
       verkaufspreis_gesamt: 1547,
     });
   });

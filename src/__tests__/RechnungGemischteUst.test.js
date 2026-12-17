@@ -1,7 +1,7 @@
 // Tests fuer gemischte Umsatzsteuer bei Eingangsrechnungen:
 // nettobetrag (USt-pflichtig) + nettobetrag_steuerfrei (0% USt) in einer Rechnung.
 import { describe, it, expect } from 'vitest';
-import { berechneRechnungFromInputs } from '../core/form/logic/events/RechnungEvents.js';
+import { berechneRechnungFromInputs } from '../core/form/logic/events/rechnungBetraege.js';
 
 function makeInput(value = '') {
   return { value: String(value) };

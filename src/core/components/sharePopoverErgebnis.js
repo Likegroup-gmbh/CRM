@@ -1,5 +1,5 @@
 // Ergebnis im Teilen-Dropdown: der frische Link (Ohne Code) bzw. Link + Code (Mit Code).
-// Beides ist nur jetzt sichtbar: der Server speichert den Link-Token und den Code nur gehasht.
+// Der Code ist nur jetzt sichtbar (der Server speichert nur seinen Hash). Der Link bleibt unter Zugänge kopierbar.
 // Mixin für SharePopover. Das Dropdown bleibt offen, ein Klick daneben schließt es.
 
 import { escapeHtml } from '../format.js';
@@ -28,9 +28,10 @@ export function tokenAusLink(link) {
 export function linkFeldHtml(link, label = 'Link kopieren') {
   return `
     <div class="share-popover__linkfeld">
+      <span class="share-popover__linkfeld-icon" aria-hidden="true">${icon('link-kopieren')}</span>
       <span class="share-popover__link" title="${escapeHtml(link)}">${escapeHtml(link)}</span>
       <button type="button" class="share-popover__icon-knopf" data-sp="copy" data-text="${escapeHtml(link)}"
-              aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon('document-duplicate')}</button>
+              aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon('duplizieren')}</button>
     </div>`;
 }
 
@@ -74,7 +75,7 @@ export function installSharePopoverErgebnis(proto) {
 
     ergebnisHinweis() {
       const { zugangsart, gaeste } = this.ergebnis;
-      if (zugangsart === 'link') return 'Der Link ist nur jetzt sichtbar. Unter Zugänge kannst du später einen neuen erzeugen; der alte gilt dann nicht mehr.';
+      if (zugangsart === 'link') return 'Den Link kannst du unter Zugänge jederzeit wieder kopieren. Ein neuer Link macht den alten ungültig.';
       return gaeste
         ? 'Die Mail enthält nur den Link. Schick den Code separat, zum Beispiel per Telefon oder Chat.'
         : 'Schick Link und Code am besten getrennt. Der Code ist nur jetzt sichtbar.';
@@ -106,7 +107,7 @@ export function installSharePopoverErgebnis(proto) {
           ${this.ohneWeiteren() ? '<span></span>' : '<button type="button" class="share-popover__textknopf" data-sp="weiterer">Weiterer Zugang</button>'}
           ${renderSeitenButton({
             label: mitCode ? 'Link + Code kopieren' : 'Link kopieren',
-            icon: 'link',
+            icon: mitCode ? 'duplizieren' : 'link-kopieren',
             variant: 'main',
             attrs: { 'data-sp': 'copy', 'data-text': hauptText },
           })}

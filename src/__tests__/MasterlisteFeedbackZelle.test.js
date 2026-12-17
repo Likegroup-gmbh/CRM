@@ -46,14 +46,16 @@ describe('Feedback-Zelle: Inhalt', () => {
     expect(td.querySelector('.konzept-feedback__tag')).toBeNull();
   });
 
-  it('zeigt Name, Zeit, Text und zählt nur Kundeneinträge im Tag', () => {
+  it('zeigt Name, Zeit und Text, aber keinen grauen Kopf mit „Feedback“ und Tag', () => {
     setzeRolle('team');
     const td = zelle(storeMit(
       eintrag(1, 'm1'),
       eintrag(2, 'm1', { ist_kunde: false, author_name: 'Anna Team' }),
       eintrag(3, 'm1')
     ));
-    expect(td.querySelector('.konzept-feedback__tag--offen').textContent).toBe('2 Kunden-Feedback');
+    expect(td.querySelector('.konzept-feedback__kopf')).toBeNull();
+    expect(td.querySelector('.konzept-feedback__tag')).toBeNull();
+    expect(td.textContent).not.toContain('Kunden-Feedback');
     expect(td.querySelectorAll('.konzept-feedback__eintrag')).toHaveLength(3);
     expect(td.querySelectorAll('.konzept-feedback__eintrag.is-kunde')).toHaveLength(2);
     expect(td.textContent).toContain('Anna Team');

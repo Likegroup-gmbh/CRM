@@ -1,10 +1,12 @@
 // Staff-Aktion resend: Zugang erneut an Empfänger schicken.
-// Der Code steht nie in der Mail. Liegt der Link nur als Hash vor (Link-Zugang oder Code nach
-// „Code hinzufügen“), muss der Aufrufer den frisch erzeugten Link-Token mitsenden.
+// Der Code steht nie in der Mail. Den Link nimmt die Function aus der DB (Klartext-Token oder entschlüsselter
+// token_enc). Liegt er nur als Hash vor (Zugang aus der Zeit vor token_enc), muss der Aufrufer den frisch
+// erzeugten Link-Token mitsenden.
 
 import { teilenMail } from '../_shared/mail/index.ts';
 import { classifyShareEmails } from '../_shared/share-recipients.ts';
 import { hashToken, timingSafeEqual } from '../_shared/zugang/krypto.ts';
+import { abrufbarerToken } from '../_shared/zugang/linkSpeicher.ts';
 import { jsonRes } from '../_shared/zugang/http.ts';
 import {
   ENTITY_CONFIG,
@@ -22,6 +24,7 @@ import type { StaffKontext } from './support.ts';
 interface VersandZeile {
   id: string;
   token: string | null;
+  token_enc: string | null;
   token_hash: string | null;
   zugangsart: string;
   entity_type: string;
@@ -32,9 +35,10 @@ interface VersandZeile {
   skript_scope: string | null;
 }
 
-/** Klartext-Token aus der DB, sonst der mitgesendete Token, wenn sein Hash passt. */
-async function versandToken(share: VersandZeile, raw: unknown): Promise<string | null> {
-  if (share.token) return share.token;
+/** Abrufbarer Token aus der DB, sonst der mitgesendete Token, wenn sein Hash passt. */
+async function versandToken(share: VersandZeile, raw: unknown, secret: string | null): Promise<string | null> {
+  const gespeichert = await abrufbarerToken(share, secret);
+  if (gespeichert) return gespeichert;
   const token = gueltigerToken(raw);
   if (!token || !share.token_hash) return null;
   return timingSafeEqual(await hashToken(token), share.token_hash) ? token : null;
@@ -46,7 +50,7 @@ export async function resend(ctx: StaffKontext, shareId: string): Promise<Respon
   if (emails.length === 0) return jsonRes({ error: 'Bitte mindestens eine E-Mail angeben.' }, 400, headers);
   const { data } = await admin
     .from('list_shares')
-    .select('id, token, token_hash, zugangsart, entity_type, entity_id, rechte, label, revoked_at, skript_scope')
+    .select('id, token, token_enc, token_hash, zugangsart, entity_type, entity_id, rechte, label, revoked_at, skript_scope')
     .eq('id', shareId)
     .maybeSingle();
   const share = data as VersandZeile | null;
@@ -81,9 +85,9 @@ export async function resend(ctx: StaffKontext, shareId: string): Promise<Respon
     return jsonRes({ success: true, mailed: accountResult.sent, plan: empfaenger }, 200, headers);
   }
 
-  const token = await versandToken(share, body.token);
+  const token = await versandToken(share, body.token, ctx.secret);
   if (!token) {
-    return jsonRes({ error: 'Der Link ist nur einmal sichtbar. Bitte zuerst einen neuen Link erzeugen.' }, 400, headers);
+    return jsonRes({ error: 'Dieser Link lässt sich nicht mehr anzeigen. Bitte zuerst einen neuen Link erzeugen.' }, 400, headers);
   }
   const allScripts = share.entity_type === 'skript' && share.skript_scope === 'kampagne';
   const paket = share.entity_type === 'skript_paket';

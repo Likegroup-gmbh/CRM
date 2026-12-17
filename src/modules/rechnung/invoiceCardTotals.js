@@ -3,6 +3,7 @@
 // das Stakeholder-Dashboard liest dieselben Funktionen.
 
 import { isInvoiceRowPaid, isReFaelligkeitOverdue, sumPaidInvoiceRows } from '../auftrag/logic/PaymentRowStatus.js';
+import { rechnungNettoGesamt } from '../../core/budget/rechnungNettoGesamt.js';
 
 function betrag(v) {
   return parseFloat(v) || 0;
@@ -29,11 +30,22 @@ export function sumInvoiceRows(rows) {
   }, { nettobetrag: 0, ust_betrag: 0, bruttobetrag: 0 });
 }
 
+// Creatorrechnungen: der Key nettobetrag traegt Netto gesamt (inkl. Zusatzkosten,
+// ADR 0100). Der Name bleibt, weil Berichtsstaende die Kachel-Keys einfrieren.
+export function sumRechnungRows(rows) {
+  return (rows || []).reduce((acc, row) => {
+    acc.nettobetrag += rechnungNettoGesamt(row);
+    acc.ust_betrag += betrag(row.ust_betrag);
+    acc.bruttobetrag += betrag(row.bruttobetrag);
+    return acc;
+  }, { nettobetrag: 0, ust_betrag: 0, bruttobetrag: 0 });
+}
+
 // Bezahlt auf Rechnungen: nur status === 'Bezahlt'. bezahlt_am zählt nicht.
 export function sumPaidRechnungRows(rows) {
   return (rows || []).reduce((acc, row) => {
     if (row.status !== 'Bezahlt') return acc;
-    acc.netto += betrag(row.nettobetrag);
+    acc.netto += rechnungNettoGesamt(row);
     acc.brutto += betrag(row.bruttobetrag);
     return acc;
   }, { netto: 0, brutto: 0 });
@@ -98,20 +110,20 @@ export function summarizeKundenrechnungRows(rows) {
   };
 }
 
-// Kacheln Rechnungen.
+// Kacheln Rechnungen, alle Netto-Werte als Netto gesamt.
 // Gestellt = Zeilen mit gestellt_am. Bezahlt = status === 'Bezahlt'.
 // Offen = Gestellt − Bezahlt. Überfällig ist die Teilmenge davon:
 // gestellt, nicht bezahlt, Zahlungsziel vor heute.
 // Unbezahlt = Netto − Bezahlt über alle Zeilen (Zahlungsstand).
 export function summarizeRechnungRows(rows) {
-  const totals = sumInvoiceRows(rows);
+  const totals = sumRechnungRows(rows);
   const paid = sumPaidRechnungRows(rows);
   let gestelltNetto = 0;
   let gestelltUst = 0;
   let ueberfaellig = 0;
   let nichtGestellt = 0;
   for (const row of rows || []) {
-    const netto = betrag(row.nettobetrag);
+    const netto = rechnungNettoGesamt(row);
     const gestellt = hatGestelltAm(row);
     if (gestellt) {
       gestelltNetto += netto;

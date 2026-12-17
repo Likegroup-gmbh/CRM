@@ -8,7 +8,7 @@ Die Masterliste bekommt eine Spalte „Kundenfeedback“: Kunden sagen je Creato
 - **RLS statt Client-Logik:** Lesen Admin/Mitarbeiter, Investor, Kunde des Unternehmens der Liste und Code-Gäste mit `rechte = 'feedback'` (`masterliste_feedback_gast_lesen`). Schreiben nur als man selbst (`author_id = auth.uid()`), als Team, Kunde des Unternehmens oder Gast mit Feedback-Recht (`gast_has_share(..., true)`). Agent, Archiv und Testunternehmen sind wie bei den anderen Tabellen gesperrt.
 - **Gäste brauchen Zeilen-IDs, der Link-Zugang nie:** Feedback hängt am Eintrag der Liste, die gekürzte Zeile aus `share_liste_lesen` trug aber keine ID. Die Funktion bekommt `p_mit_zeilen_id` (Standard `false`); nur `masterliste_gast_lesen` setzt es, und nur wenn der Gast Feedback-Recht hat. `share-view` ruft den Leser ohne Flag auf, der Link-Zugang sieht also weiter keine IDs. Der Leser übernimmt die ID nur, wenn sie eine UUID ist.
 - **Registry:** `ZUGANG_REGELN.creator_list.rechte` ist jetzt `['ansehen', 'feedback']`. Der Link-Zugang bleibt „Nur ansehen“ (ADR 0099).
-- **Gemeinsamer Baustein:** Verlauf, Tag, „+N frühere“ und Eingabezeile stehen in `core/components/feedbackVerlauf.js` und werden von Konzept-Tabelle und Masterliste genutzt (gleiche Klassen `konzept-feedback*`).
+- **Gemeinsamer Baustein:** Verlauf, Tag, „+N frühere“ und Eingabezeile stehen in `core/components/feedbackVerlauf.js` und werden von Konzept-Tabelle und Masterliste genutzt (gleiche Klassen `konzept-feedback*`). Der graue Kopf („Feedback“ + Tag „N Kunden-Feedback“) entfällt in der Masterliste (`kopf: false`): Spaltenkopf sowie Name und Zeit je Eintrag sagen schon alles. Die Konzept-Tabelle behält ihn, dort trägt er auch „Freigegeben“.
 
 ## Folgen
 

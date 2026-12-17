@@ -15,7 +15,7 @@ import { summarizeRechnungRows } from './invoiceCardTotals.js';
 import { SKONTO_STATUS_TAB, rechnungMatchesStatusTab } from './rechnungStatus.js';
 import {
   formatRechnungCurrency, formatRechnungDate, getRechnungRowClass, renderRechnungCreatedBy,
-  renderRechnungCreator, renderRechnungKooperation, renderRechnungKsk, renderRechnungPreisProVideo
+  renderRechnungCreator, renderRechnungKooperation, renderRechnungKsk, renderRechnungNettoGesamt, renderRechnungPreisProVideo
 } from './rechnungZellen.js';
 import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
 
@@ -96,7 +96,7 @@ export function renderPageShell({ isAdmin, canEdit, showSummary, searchQuery, st
             <th class="col-creator">Creator</th>
             <th class="col-gestellt-am">Gestellt am</th>
             <th class="col-zahlungsziel">Zahlungsziel</th>
-            <th class="col-netto">Nettobetrag</th>
+            <th class="col-netto">Netto gesamt</th>
             <th class="col-videos">Videos</th>
             <th class="col-preis-video">Preis/Video</th>
             <th class="col-brutto">Bruttobetrag</th>
@@ -259,7 +259,7 @@ export async function updateTableRows(rechnungen, { isAdmin, statusOptions, acti
         <td class="col-creator">${renderRechnungCreator(r)}</td>
         <td class="col-gestellt-am">${formatDate(r.gestellt_am)}</td>
         <td class="col-zahlungsziel">${formatDate(r.zahlungsziel)}</td>
-        <td class="col-netto">${formatCurrency(r.nettobetrag)}</td>
+        <td class="col-netto">${renderRechnungNettoGesamt(r)}</td>
         <td class="col-videos">${r.videoanzahl || '-'}</td>
         <td class="col-preis-video">${renderRechnungPreisProVideo(r)}</td>
         <td class="col-brutto">${formatCurrency(r.bruttobetrag)}</td>

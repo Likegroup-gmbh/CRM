@@ -57,7 +57,7 @@ export function renderInformationen(detail) {
     : [];
 
   const agencyFeeSummary = detail.budgetSummary.agencyFeeSummary || {};
-  const creatorPayment = calculateCreatorPaymentSummary(creatorAnteil, detail.rechnungen);
+  const creatorPayment = calculateCreatorPaymentSummary(creatorAnteil, detail.rechnungen, detail.kooperationen);
 
   const zusatzleistungenCardsHtml = canViewInternalBudget
     ? validExtraServices.map(s => `

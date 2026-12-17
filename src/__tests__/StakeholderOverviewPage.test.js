@@ -1410,9 +1410,9 @@ describe('StakeholderOverviewPage', () => {
     const karten = page.kartenSummen();
     expect(totals.ksk).toBeCloseTo(245, 2);
     expect(totals.zusatz).toBe(200);
-    expect(karten.creator.nettobetrag).toBe(2000);
+    expect(karten.creator.nettobetrag).toBe(2050); // Netto gesamt inkl. Zusatzkosten
     expect(karten.creator.bezahlt_netto).toBe(0);
-    expect(karten.creator.unbezahlt_netto).toBe(2000);
+    expect(karten.creator.unbezahlt_netto).toBe(2050);
 
     page.destroy();
     window.content.remove();

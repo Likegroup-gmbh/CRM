@@ -61,9 +61,10 @@ export function renderFeedbackEingabe({ itemId, entwurf = '' }) {
   </div>`;
 }
 
-export function renderFeedbackKarte({ tagHtml = '', verlaufHtml, eingabeHtml = '' }) {
+/** `kopf: false` lässt den grauen Kopf weg (Masterliste: Spaltenkopf und Autor + Zeit sagen schon alles). */
+export function renderFeedbackKarte({ tagHtml = '', verlaufHtml, eingabeHtml = '', kopf = true }) {
   return `<div class="konzept-feedback">
-    <div class="konzept-feedback__kopf"><span>Feedback</span>${tagHtml}</div>
+    ${kopf ? `<div class="konzept-feedback__kopf"><span>Feedback</span>${tagHtml}</div>` : ''}
     <div class="konzept-feedback__verlauf">${verlaufHtml}</div>
     ${eingabeHtml}
   </div>`;

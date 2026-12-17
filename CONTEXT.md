@@ -308,7 +308,8 @@ Optional gehört sie einem Unternehmen; die Übersicht zeigt einen Ordner je Unt
 Profilfelder kommen live aus den Stammdaten. Was nur für diese Liste gilt, liegt in eigenen Spalten.
 Die Reihenfolge zieht das Team selbst. Die Tabelle filtert und sortiert über die Filterspalte, wie Casting und Konzept; Standard bleibt die gezogene Reihenfolge. Eine Masterliste ist kein Casting.
 Per Instagram-Profil-Link (auch mehrere auf einmal) oder von Hand (Creator Art, Name und Profilfelder wie im Casting, ohne Preise) kommt auch eine Person ohne Creator-Datensatz auf die Liste. Im Casting einer Produktion übernimmt der Tab „Aus Masterliste“ die angehakten Creator ins Casting: mit Datensatz aus den Stammdaten, ohne Datensatz mit den Werten der Zeile. Preise bleiben leer. Von Hand Eingetragenes gilt vor dem Creator-Pool, Bild und Instagram-Zahlen kommen aus dem Pool; ein Punkt am Bild zeigt, ob der Datensatz da ist (grün) oder fehlt (rot). Gehört der Handle genau einem Creator, wird die Zeile mit ihm verknüpft; „Creator anlegen“ macht aus einer roten Zeile eine grüne. Derselbe Handle steht höchstens einmal auf einer Liste.
-Die Spalte „Kundenfeedback“ ist ein Verlauf je Eintrag (Name, Zeit, Text; Tabelle `creator_list_member_feedback`), derselbe Aufbau wie in der Konzept-Tabelle. Schreiben dürfen Team mit Bearbeitungsrecht, Kunden des Unternehmens und Code-Gäste mit „Ansehen + Feedback“; lesen auch Investor und Code-Gäste mit diesem Recht, nie Link-Zugang und nie die Vorschau. Einträge lassen sich weder löschen noch bearbeiten; sie verschwinden nur, wenn der Creator von der Liste genommen wird (ADR 0101).
+Die Spalte „Kundenfeedback“ ist ein Verlauf je Eintrag (Name, Zeit, Text; Tabelle `creator_list_member_feedback`), derselbe Aufbau wie in der Konzept-Tabelle, aber ohne den grauen Kopf mit „Feedback“ und Tag. Schreiben dürfen Team mit Bearbeitungsrecht, Kunden des Unternehmens und Code-Gäste mit „Ansehen + Feedback“; lesen auch Investor und Code-Gäste mit diesem Recht, nie Link-Zugang und nie die Vorschau. Einträge lassen sich weder löschen noch bearbeiten; sie verschwinden nur, wenn der Creator von der Liste genommen wird (ADR 0101).
+Geteilte Zugänge (Link und Code) zeigen die Spalten der Liste: Was das Team im Spalten-Menü ausblendet, sehen Kunden nicht, was es einblendet, sehen sie, auch Creator Art, Sprachen, Mail und Telefon. Ausgeblendete Felder verlassen die Datenbank gar nicht erst. Eigene Spalten sehen Kunden nur mit „Für Kunden sichtbar“ (Standard aus) und nur, solange das Team sie eingeblendet hat. „Kundenfeedback“ hängt am Recht des Zugangs, nicht an der Spaltenauswahl (ADR 0103).
 _Avoid_: Creator-Liste, Casting, Excel-Liste
 
 **Casting-Bestand**:
@@ -724,7 +725,7 @@ Gast-Link `/share/<token>` plus 6-stelliger Code und Name, danach Live-Sicht im 
 _Avoid_: Passwort, PIN
 
 **Link-Zugang** („Ohne Code“):
-Nur ein Link `/l#<token>`, wer ihn hat, sieht die Liste ohne Anmeldung. Nur Masterliste und Casting, nur ansehen, feste Spalten (Name, Profile, Follower, Engagement, Ort, Branchen), keine anderen Seiten der App, keine Sitzung. Der Link ist nur beim Anlegen sichtbar (gespeichert ist nur sein Hash); verloren heißt „Neuen Link erzeugen“. „Code hinzufügen“ macht daraus einen Code-Zugang mit demselben Link (ADR 0099).
+Nur ein Link `/l#<token>`, wer ihn hat, sieht die Liste ohne Anmeldung. Nur Masterliste und Casting, nur ansehen. Casting hat feste Spalten (Name, Profile, Follower, Engagement, Ort, Branchen), die Masterliste folgt der Spaltenauswahl des Teams (ADR 0103). Keine anderen Seiten der App, keine Sitzung. Der Link lässt sich unter Zugänge jederzeit wieder kopieren (gespeichert ist sein Hash zum Lesen und der Token verschlüsselt zum Kopieren, ADR 0102); „Neuen Link erzeugen“ ersetzt ihn und macht den alten ungültig. Ältere Link-Zugänge ohne gespeicherten Link haben erst nach einem neuen Link ein Kopieren-Icon. „Code hinzufügen“ macht daraus einen Code-Zugang mit demselben Link (ADR 0099).
 _Avoid_: öffentlicher Link, Gast-Link (das ist der Code-Zugang)
 
 **Einladung**:
@@ -791,6 +792,13 @@ Die Summe zählt nur das Honorar (Netto plus steuerfreie Anteile); der KSK-Selbs
 und Zusatzkosten bleiben außen vor (separates Konto bzw. durchlaufende Posten).
 _Avoid_: Offener Posten, Differenz, Rest
 
+**Netto gesamt**:
+Der Nettobetrag einer Creatorrechnung, wie er gezahlt wird: Honorar (Netto plus steuerfreie Anteile)
+plus KSK-Selbstzahler-Aufschlag plus Zusatzkosten. Brutto erfasste Zusatzkosten zählen voll
+(durchlaufender Posten). Steht in Listen, Kacheln und Summen der Creatorrechnungen. Der Restbetrag
+rechnet weiter nur mit dem Honorar.
+_Avoid_: Nettobetrag (meint nur das Honorar), Gesamtbetrag
+
 **KSK-Selbstzahler**:
 Ausnahmefall: Der Creator weist die Künstlersozialabgabe (4,9 %) als Aufschlag auf seiner Rechnung aus
 und führt sie selbst ab — die Agentur zahlt nichts an die KSK. Der Aufschlag ist ein separates Konto:
@@ -830,8 +838,9 @@ Sammelposten fuer Nicht zugeordnetes.
 _Avoid_: Kategorie, Segment, Geschaeftsbereich
 
 **Fremdkosten**:
-Sammelbegriff fuer Creator-Honorar, KSK-Abgabe und Zusatzkosten. Kein eigener Posten: die drei bleiben
-in jeder Auswertung einzeln sichtbar.
+Sammelbegriff fuer Creator-Honorar, KSK und Zusatzkosten. Kein eigener Posten: die drei bleiben
+in jeder Auswertung einzeln sichtbar. KSK ist die Abgabe der Agentur auf das Honorar, bei
+KSK-Selbstzahlern der Aufschlag auf der Creatorrechnung. Zusatzkosten zaehlen mit dem Rechnungsbetrag.
 _Avoid_: Direkte Kosten, Creator-Kosten, COGS
 
 **Bezahlt**:
@@ -850,6 +859,8 @@ _Avoid_: Mahnung, Verzug
 
 **Offen**:
 Unbezahlt plus noch nicht gestellter Restbetrag auf der Creatoranteil-Kachel. Überfällig steckt in Unbezahlt.
+Gerechnet als Soll minus bezahltes Netto gesamt; das Soll ist Creatoranteil plus EK-Zusatzkosten plus
+KSK-Selbstzahler-Aufschlag, damit beide Seiten dieselben Posten enthalten.
 _Avoid_: Offener Posten, Rest
 
 **Berichtsstand**:

@@ -101,3 +101,13 @@
 .masterliste-seite .creator-pool-table {
   --cp-w-drag: var(--tabelle-auswahl-breite);
 }
+
+/* --- Tabellenkopf auf gray-50, wie in den Kampagnen-Tabellen (kampagne-tabellen.css) ---
+   tables.css legt den Kopf samt fixierter Spalten (Griff, Name, Aktionen) mit weißem Grund an,
+   je (0,2,2). Das doppelte .data-table hebt die Regel auf (0,3,2). Die Linie unter dem Kopf
+   bleibt der inset-Schatten aus tables.css. Die Gast-Tabelle steht in link-zugang.css. */
+
+.masterliste-seite .data-table.data-table thead th,
+.main-content[data-bereich="masterliste"] #masterlisten-inhalt .data-table.data-table thead th {
+  background: var(--gray-50);
+}

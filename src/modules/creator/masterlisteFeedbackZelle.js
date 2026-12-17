@@ -1,9 +1,7 @@
-// Spalte „Kundenfeedback“ der Masterliste: Kopf mit Tag, Verlauf, Eingabezeile.
+// Spalte „Kundenfeedback“ der Masterliste: Verlauf und Eingabezeile, ohne grauen Kopf.
 // Derselbe Baustein wie in der Konzept-Tabelle (core/components/feedbackVerlauf.js).
 
 import {
-  feedbackKundenAnzahl,
-  feedbackKundenTag,
   renderFeedbackEingabe,
   renderFeedbackKarte,
   renderFeedbackVerlauf
@@ -23,7 +21,7 @@ export function renderMasterlisteFeedbackInhalt(store, memberId) {
     ? renderFeedbackEingabe({ itemId: memberId, entwurf: store.entwuerfe.get(memberId) || '' })
     : '';
   return renderFeedbackKarte({
-    tagHtml: feedbackKundenTag(feedbackKundenAnzahl(eintraege)),
+    kopf: false,
     verlaufHtml: renderFeedbackVerlauf(eintraege, {
       itemId: memberId,
       offen: store.offen.has(memberId)

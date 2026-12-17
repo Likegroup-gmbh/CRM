@@ -1,6 +1,8 @@
 // Zugänge als zweite Ansicht im Teilen-Dropdown: pro Zugang Tag „Mit Code“ / „Ohne Code“, Meta und ⋯.
-// Link-Zugänge haben kein „Link kopieren“: ihr Link ist nur beim Anlegen sichtbar, im ⋯ gibt es
-// „Neuen Link erzeugen“. Mixin für SharePopover; das ⋯ ist ein ActionsDropdown-Portal an document.body.
+// Link kopieren geht bei jedem Zugang mit abrufbarem Link (`link_abrufbar`): Code-Zugänge mit Klartext-Token
+// kopieren lokal, Link-Zugänge holen ihn vom Server (data-sp="link-holen"). Nur ältere Link-Zugänge ohne
+// gespeicherten Link haben kein Icon; dort hilft „Neuen Link erzeugen“ im ⋯.
+// Mixin für SharePopover; das ⋯ ist ein ActionsDropdown-Portal an document.body.
 
 import { escapeHtml } from '../format.js';
 import { icon } from '../icons/IconSystem.js';
@@ -71,6 +73,14 @@ export function zugangHtml(share, { origin, code = '', link = '', rechteWaehlbar
   const meta = zugangsMeta(share);
   const ohneCode = share.zugangsart === 'link';
   const kopierLink = !ohneCode && share.token ? gastLink(share.token, origin) : '';
+  const linkTitel = ohneCode ? 'Link kopieren' : 'Gast-Link kopieren';
+  const kopierKnopf = kopierLink
+    ? `<button type="button" class="share-popover__icon-knopf" data-sp="copy" data-text="${escapeHtml(kopierLink)}"
+          title="${linkTitel}" aria-label="${linkTitel}">${icon('link-kopieren')}</button>`
+    : (share.link_abrufbar
+      ? `<button type="button" class="share-popover__icon-knopf" data-sp="link-holen" data-share-id="${escapeHtml(share.id)}"
+          title="${linkTitel}" aria-label="${linkTitel}">${icon('link-kopieren')}</button>`
+      : '');
   return `
     <div class="share-popover__zugang" data-share-id="${escapeHtml(share.id)}">
       <div class="share-popover__zugang-zeile">
@@ -81,8 +91,7 @@ export function zugangHtml(share, { origin, code = '', link = '', rechteWaehlbar
             <span class="share-popover__tag share-popover__tag--${ohneCode ? 'link' : 'code'}">${escapeHtml(ZUGANGSART_TEXT[share.zugangsart] || ZUGANGSART_TEXT.code)}</span>${escapeHtml(meta)}
           </span>
         </div>
-        ${kopierLink ? `<button type="button" class="share-popover__icon-knopf" data-sp="copy" data-text="${escapeHtml(kopierLink)}"
-          title="Gast-Link kopieren" aria-label="Gast-Link kopieren">${icon('link')}</button>` : ''}
+        ${kopierKnopf}
         ${menueHtml(share, { rechteWaehlbar })}
       </div>
       <div class="share-popover__zugang-frisch" data-sp-frisch>${code ? codeBlockHtml(code) : ''}${link && ohneCode ? linkFeldHtml(link) : ''}</div>

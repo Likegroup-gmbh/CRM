@@ -226,7 +226,7 @@ export class KooperationDetail extends PersonDetailBase {
     try {
       const { data: rechnungen } = await window.supabase
         .from('rechnung')
-        .select('id, rechnung_nr, status, nettobetrag, bruttobetrag, gestellt_am, bezahlt_am, pdf_url, rechnung_pdfs(id, file_name, file_path, file_url)')
+        .select('id, rechnung_nr, status, nettobetrag, netto_gesamt, bruttobetrag, gestellt_am, bezahlt_am, pdf_url, rechnung_pdfs(id, file_name, file_path, file_url)')
         .eq('kooperation_id', this.kooperationId)
         .order('gestellt_am', { ascending: false });
       this.rechnungen = rechnungen || [];
@@ -546,7 +546,7 @@ export class KooperationDetail extends PersonDetailBase {
       <tr>
         <td><a href="/rechnung/${r.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/rechnung/${r.id}')">${this.sanitize(r.rechnung_nr || '—')}</a></td>
         <td>${r.status || '-'}</td>
-        <td>${fmt(r.nettobetrag)}</td>
+        <td>${fmt(r.netto_gesamt)}</td>
         <td>${fmt(r.bruttobetrag)}</td>
         <td>${fDate(r.gestellt_am)}</td>
         <td>${fDate(r.bezahlt_am)}</td>
@@ -556,7 +556,7 @@ export class KooperationDetail extends PersonDetailBase {
     return `
       <div class="data-table-container">
         <table class="data-table">
-          <thead><tr><th>Rechnungs-Nr</th><th>Status</th><th>Netto</th><th>Brutto</th><th>Gestellt</th><th>Bezahlt</th><th>Beleg</th></tr></thead>
+          <thead><tr><th>Rechnungs-Nr</th><th>Status</th><th>Netto gesamt</th><th>Brutto</th><th>Gestellt</th><th>Bezahlt</th><th>Beleg</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>

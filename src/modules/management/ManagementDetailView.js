@@ -148,7 +148,7 @@ function renderRechnungen(detail) {
         <td>${creatorBubble}</td>
         <td>${detail.formatDate(r.gestellt_am)}</td>
         <td>${detail.formatDate(r.zahlungsziel)}</td>
-        <td>${detail.formatCurrency(r.nettobetrag)}</td>
+        <td>${detail.formatCurrency(r.netto_gesamt)}</td>
         <td>${r.videoanzahl || '-'}</td>
         <td>${preisProVideo}</td>
         <td>${detail.formatCurrency(r.bruttobetrag)}</td>
@@ -176,7 +176,7 @@ function renderRechnungen(detail) {
             <th>Creator</th>
             <th>Gestellt am</th>
             <th>Zahlungsziel</th>
-            <th>Nettobetrag</th>
+            <th>Netto gesamt</th>
             <th>Videos</th>
             <th>Preis/Video</th>
             <th>Bruttobetrag</th>

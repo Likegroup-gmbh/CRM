@@ -167,7 +167,7 @@ export async function loadMarkeTabData(detail, tabName) {
           if (auftragIds.length > 0) {
             const { data: rechnungen } = await window.supabase
               .from('rechnung')
-              .select('id, rechnung_nr, status, nettobetrag, bruttobetrag, gestellt_am, zahlungsziel, bezahlt_am, pdf_url, auftrag_id, rechnung_pdfs(id, file_name, file_path, file_url)')
+              .select('id, rechnung_nr, status, nettobetrag, netto_gesamt, bruttobetrag, gestellt_am, zahlungsziel, bezahlt_am, pdf_url, auftrag_id, rechnung_pdfs(id, file_name, file_path, file_url)')
               .in('auftrag_id', auftragIds);
             if (!isStillActive()) return rechnungen;
             detail.rechnungen = rechnungen || [];

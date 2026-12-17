@@ -53,6 +53,7 @@ export function aggregate(page) {
     verfuegbar: 0,
     verbraucht: 0,
     creator: 0,
+    creatorSoll: 0,
     creatorPaid: 0,
     creatorOpen: 0,
     agentur: 0,
@@ -99,6 +100,7 @@ export function aggregate(page) {
     totals.verfuegbar += verfuegbar;
     totals.verbraucht += verbraucht;
     totals.creator += creator;
+    totals.creatorSoll += z.creator_soll ?? creator;
     totals.agentur += agentur;
     totals.agenturFest += agenturFest;
     totals.agenturMargin += agenturMargin;

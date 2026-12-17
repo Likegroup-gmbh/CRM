@@ -2,6 +2,7 @@
 // Daten-Laden für Mitarbeiter-Detailseite (Phase 1 + 2)
 
 import staticDataCache from '../../core/cache/StaticDataCache.js';
+import { rechnungNettoGesamt } from '../../core/budget/rechnungNettoGesamt.js';
 
 export async function loadMitarbeiterData(detail) {
   try {
@@ -118,12 +119,12 @@ export async function loadMitarbeiterData(detail) {
         try {
           const { data: rechnungen } = await window.supabase
             .from('rechnung')
-            .select('id, rechnung_nr, status, nettobetrag, bruttobetrag, gestellt_am, bezahlt_am, pdf_url, kooperation_id')
+            .select('id, rechnung_nr, status, nettobetrag, netto_gesamt, bruttobetrag, gestellt_am, bezahlt_am, pdf_url, kooperation_id')
             .in('kooperation_id', koopIds);
           (rechnungen || []).forEach(r => {
             if (!invoicesByKoop[r.kooperation_id]) invoicesByKoop[r.kooperation_id] = [];
             invoicesByKoop[r.kooperation_id].push(r);
-            totals.invoice_netto += Number(r.nettobetrag || 0);
+            totals.invoice_netto += rechnungNettoGesamt(r);
             totals.invoice_brutto += Number(r.bruttobetrag || 0);
           });
         } catch (_) {

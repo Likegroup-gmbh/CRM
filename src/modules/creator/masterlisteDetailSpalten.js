@@ -8,6 +8,9 @@ import { entitySpaltenPflege } from '../../core/customColumns/entitySpaltenPfleg
 import { sichtbarkeitsPatch } from '../../core/table/spaltenSichtbarkeit.js';
 import { ladeSichtbarkeit, toggleMitRollback } from '../../core/table/spaltenSichtbarkeitSpeichern.js';
 
+/** Satz unter der Spaltenliste: Geteilte Zugänge folgen der Auswahl (ADR 0103). */
+const GAST_NOTIZ = 'Geteilte Links und Zugänge zeigen dieselben Standardspalten. Eigene Spalten sehen Kunden nur mit „Für Kunden sichtbar“.';
+
 export function installMasterlisteSpalten(proto) {
   Object.assign(proto, {
     bindTableScroll(signal) {
@@ -135,7 +138,8 @@ export function installMasterlisteSpalten(proto) {
         istSichtbar: (key) => spalteSichtbar(this.hidden, key),
         onToggle: (key, sichtbar) => this.toggleSpalte(key, sichtbar),
         pflege: this.customColumns?.dataLoader ? entitySpaltenPflege(this.customColumns) : null,
-        onSpaltenGeaendert: () => this.renderTable()
+        onSpaltenGeaendert: () => this.renderTable(),
+        notiz: GAST_NOTIZ
       }), button);
     },
 

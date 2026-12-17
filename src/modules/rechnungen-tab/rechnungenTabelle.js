@@ -15,7 +15,7 @@ import { summarizeRechnungRows } from '../rechnung/invoiceCardTotals.js';
 import { STATUS_OPTIONS, STATUS_TABS, rechnungMatchesStatusTab } from '../rechnung/rechnungStatus.js';
 import {
   formatRechnungCurrency as euro, formatRechnungDate as datum, getRechnungRowClass, renderRechnungCreatedBy,
-  renderRechnungCreator, renderRechnungKooperation, renderRechnungKsk, renderRechnungPreisProVideo
+  renderRechnungCreator, renderRechnungKooperation, renderRechnungKsk, renderRechnungNettoGesamt, renderRechnungPreisProVideo
 } from '../rechnung/rechnungZellen.js';
 
 export const RECHNUNGEN_FILTER_KEY = 'rechnungen';
@@ -87,7 +87,7 @@ function zeileHtml(r, { isAdmin, ausgewaehlt, today }) {
       <td class="col-creator">${esc(renderRechnungCreator(r))}</td>
       <td class="col-gestellt-am">${datum(r.gestellt_am)}</td>
       <td class="col-zahlungsziel${ueberfaellig ? ' rechnungen-zelle--ueberfaellig' : ''}">${datum(r.zahlungsziel)}</td>
-      <td class="col-netto">${euro(r.nettobetrag)}</td>
+      <td class="col-netto">${renderRechnungNettoGesamt(r)}</td>
       <td class="col-videos">${esc(r.videoanzahl || '-')}</td>
       <td class="col-preis-video">${renderRechnungPreisProVideo(r)}</td>
       <td class="col-brutto">${euro(r.bruttobetrag)}</td>
@@ -146,7 +146,7 @@ export function rechnungenTabelleHtml(rows, { isAdmin, ausgewaehlt = new Set() }
             <th class="col-creator">Creator</th>
             <th class="col-gestellt-am">Gestellt am</th>
             <th class="col-zahlungsziel">Zahlungsziel</th>
-            <th class="col-netto">Nettobetrag</th>
+            <th class="col-netto">Netto gesamt</th>
             <th class="col-videos">Videos</th>
             <th class="col-preis-video">Preis/Video</th>
             <th class="col-brutto">Bruttobetrag</th>

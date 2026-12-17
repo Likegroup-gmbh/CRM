@@ -28,7 +28,7 @@ export const CARD_HINTS = {
   },
   creator: {
     formula: 'Σ Einkaufspreise (EK) der gebuchten Videos',
-    hint: 'Kalkulation — nicht die gestellten Creatorrechnungen'
+    hint: 'Kalkulation. Bezahlt = Netto gesamt bezahlter Creatorrechnungen (inkl. Zusatzkosten), Offen = EK + EK-Zusatzkosten + KSK − Bezahlt'
   },
   agentur: {
     formula: 'Feste Fee + EK/VK-Differenz',

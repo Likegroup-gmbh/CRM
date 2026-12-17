@@ -3,6 +3,7 @@
 
 import { avatarBubbles } from '../../core/components/AvatarBubbles.js';
 import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
+import { rechnungNettoGesamt, rechnungZusatzkosten } from '../../core/budget/rechnungNettoGesamt.js';
 
 const currencyFormatter = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const dateFormatter = new Intl.DateTimeFormat('de-DE');
@@ -36,6 +37,16 @@ export function renderRechnungKooperation(r) {
 
 export function renderRechnungCreator(r) {
   return [r.creator?.vorname, r.creator?.nachname].filter(Boolean).join(' ') || '-';
+}
+
+/** Netto gesamt; bei Zusatzkosten mit Unterzeile, damit das Honorar ablesbar bleibt. */
+export function renderRechnungNettoGesamt(r) {
+  if (r?.nettobetrag == null && r?.netto_gesamt == null) return '-';
+  const zusatz = rechnungZusatzkosten(r);
+  const unterzeile = zusatz > 0
+    ? `<div class="rechnung-netto-zusatz">davon Zusatzkosten ${formatRechnungCurrency(zusatz)}</div>`
+    : '';
+  return `${formatRechnungCurrency(rechnungNettoGesamt(r))}${unterzeile}`;
 }
 
 export function renderRechnungPreisProVideo(r) {

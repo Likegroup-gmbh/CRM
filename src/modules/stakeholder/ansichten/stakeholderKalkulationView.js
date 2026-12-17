@@ -36,7 +36,7 @@ const CARD_HINTS = {
   },
   creator: {
     formula: 'Σ Einkaufspreise (EK) der gebuchten Videos',
-    hint: 'Kopfwert ist die Kalkulation. Netto, Bezahlt und Unbezahlt kommen aus den Rechnungen. Überfällig steckt in Unbezahlt. Noch nicht gestellt = Creatoranteil − Rechnungs-Netto.'
+    hint: 'Kopfwert ist die Kalkulation. Netto, Bezahlt und Unbezahlt kommen aus den Rechnungen (Netto gesamt inkl. Zusatzkosten). Überfällig steckt in Unbezahlt. Noch nicht gestellt = Creatoranteil + EK-Zusatzkosten + KSK − Rechnungs-Netto.'
   },
   prognose: {
     formula: 'Bisher erkannt + Fee bis Kampagnenende + Aus offenem Creator-Budget',
@@ -159,10 +159,10 @@ export function renderCards(page, totals, isInfluencerTab) {
   const creatorBezahlt = creatorKarten.bezahlt_netto || 0;
   const creatorUnbezahlt = creatorKarten.unbezahlt_netto || 0;
   const creatorUeberfaellig = creatorKarten.ueberfaellig_netto || 0;
-  // Kalkulierter Creatoranteil abzüglich bereits erfasster Rechnungen.
+  // Soll (Creatoranteil + EK-Zusatzkosten + KSK) abzüglich erfasster Rechnungen.
   // Rechnungen ohne gestellt_am stecken schon im Netto; der Rest der
   // Kalkulation steht in keiner Zeile und wäre sonst 0.
-  const creatorNichtGestellt = creator - creatorNetto;
+  const creatorNichtGestellt = (totals.creatorSoll ?? creator) - creatorNetto;
   const creatorOffenLines = [
     breakdownLine('Netto', page.fmtEuro(creatorNetto), {
       attr: 'data-creator-netto',

@@ -279,8 +279,12 @@ export function calculateMonatsauswertung({
     // nicht in die Auswertung — sonst landen sie in "Nicht zugeordnet".
     if (auftragId && !gueltigeAuftragIds.has(auftragId)) return;
 
-    // Selbstzahler führen die KSK selbst ab; der Aufschlag steckt im Honorar.
-    const ksk = koop?.ksk_selbstzahler ? 0 : berechneKskBetrag(honorar);
+    // Selbstzahler führen die KSK selbst ab und stellen den Aufschlag als
+    // rechnung.ksk_betrag in Rechnung. Das Formular setzt ihn auch, wenn nur der
+    // Creator Selbstzahler ist, deshalb entscheidet die Rechnung.
+    const kskAufRechnung = parseFloat(r.ksk_betrag) || 0;
+    const selbstzahler = kskAufRechnung > 0 || koop?.ksk_selbstzahler;
+    const ksk = selbstzahler ? kskAufRechnung : berechneKskBetrag(honorar);
     const kosten = { honorar, ksk, zusatzkosten };
     const kostenGesamt = honorar + ksk + zusatzkosten;
 

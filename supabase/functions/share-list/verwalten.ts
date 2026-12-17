@@ -1,18 +1,20 @@
 // Staff-Aktionen an bestehenden Zugängen und die Empfänger-Vorschau plan.
 // rotate_code beendet alte Gast-Sitzungen (session_version + 1), rotate_link ersetzt den Link
-// eines Link-Zugangs, add_code macht aus einem Link-Zugang einen Code-Zugang mit demselben Link.
+// eines Link-Zugangs, add_code macht aus einem Link-Zugang einen Code-Zugang mit demselben Link,
+// get_link liefert den Link eines Zugangs erneut (zum Kopieren), solange er abrufbar ist.
 
 import { EMAIL_REGEX } from '../_shared/mail.ts';
 import { classifyShareEmails } from '../_shared/share-recipients.ts';
 import { generateCode, generateToken, hashCode, hashToken } from '../_shared/zugang/krypto.ts';
+import { abrufbarerToken, verschluesselToken } from '../_shared/zugang/linkSpeicher.ts';
 import { istUuid, jsonRes } from '../_shared/zugang/http.ts';
 import { pruefeZugang } from '../_shared/zugang/zugangsarten.ts';
 import { ENTITY_CONFIG, parseEmails, zugangsLink } from './support.ts';
 import type { StaffKontext } from './support.ts';
 import { resend } from './versenden.ts';
 
-export const SHARE_AKTIONEN = ['rotate_code', 'rotate_link', 'add_code', 'revoke', 'update', 'participants', 'resend'];
-const MIT_SECRET = ['rotate_code', 'add_code'];
+export const SHARE_AKTIONEN = ['rotate_code', 'rotate_link', 'add_code', 'get_link', 'revoke', 'update', 'participants', 'resend'];
+const MIT_SECRET = ['rotate_code', 'rotate_link', 'add_code', 'get_link'];
 
 interface VerwaltZeile {
   id: string;
@@ -63,16 +65,38 @@ async function rotateCode(ctx: StaffKontext, share: VerwaltZeile, secret: string
   return jsonRes({ success: true, code }, 200, ctx.headers);
 }
 
-/** Der alte Link wird sofort ungültig. Der neue ist nur in dieser Antwort sichtbar. */
-async function rotateLink(ctx: StaffKontext, share: VerwaltZeile): Promise<Response> {
+/** Der alte Link wird sofort ungültig. Der neue steht in der Antwort und bleibt über get_link abrufbar. */
+async function rotateLink(ctx: StaffKontext, share: VerwaltZeile, secret: string): Promise<Response> {
   if (share.zugangsart !== 'link') return jsonRes({ error: 'Nur für Zugänge ohne Code.' }, 400, ctx.headers);
   const token = generateToken();
   const { error } = await ctx.admin
     .from('list_shares')
-    .update({ token_hash: await hashToken(token) })
+    .update({ token_hash: await hashToken(token), token_enc: await verschluesselToken(token, secret) })
     .eq('id', share.id);
   if (error) return jsonRes({ error: 'Link konnte nicht erneuert werden.' }, 500, ctx.headers);
   return jsonRes({ success: true, link: zugangsLink(ctx.origin, 'link', token) }, 200, ctx.headers);
+}
+
+/**
+ * Link eines Zugangs noch einmal, zum Kopieren. Code-Zugänge mit Klartext-Token und Link-Zugänge mit
+ * token_enc sind abrufbar; ältere Link-Zugänge nur nach „Neuen Link erzeugen“ (409, `nichtAbrufbar`).
+ */
+async function linkHolen(ctx: StaffKontext, shareId: string, secret: string): Promise<Response> {
+  const { data, error } = await ctx.admin
+    .from('list_shares')
+    .select('id, zugangsart, token, token_enc, token_hash, revoked_at')
+    .eq('id', shareId)
+    .maybeSingle();
+  if (error) return jsonRes({ error: 'Fehler beim Laden.' }, 500, ctx.headers);
+  if (!data || data.revoked_at) return jsonRes({ error: 'Zugang nicht gefunden.' }, 404, ctx.headers);
+  const token = await abrufbarerToken(data, secret);
+  if (!token) {
+    return jsonRes({
+      error: 'Dieser Link lässt sich nicht mehr anzeigen. Über „Neuen Link erzeugen“ gibt es einen neuen; der alte gilt dann nicht mehr.',
+      nichtAbrufbar: true,
+    }, 409, ctx.headers);
+  }
+  return jsonRes({ success: true, link: zugangsLink(ctx.origin, data.zugangsart, token) }, 200, ctx.headers);
 }
 
 /** Link-Zugang bekommt einen Code. Der Link bleibt (Hash), Gäste landen danach in der Code-Abfrage. */
@@ -151,11 +175,12 @@ export async function handleVerwalten(ctx: StaffKontext): Promise<Response | nul
   if (ctx.action === 'revoke') return revoke(ctx, shareId);
   if (ctx.action === 'participants') return participants(ctx, shareId);
   if (ctx.action === 'resend') return resend(ctx, shareId);
+  if (ctx.action === 'get_link') return linkHolen(ctx, shareId, ctx.secret!);
 
   const share = await ladeZeile(ctx, shareId);
   if (share instanceof Response) return share;
   if (ctx.action === 'rotate_code') return rotateCode(ctx, share, ctx.secret!);
-  if (ctx.action === 'rotate_link') return rotateLink(ctx, share);
+  if (ctx.action === 'rotate_link') return rotateLink(ctx, share, ctx.secret!);
   if (ctx.action === 'add_code') return addCode(ctx, share, ctx.secret!);
   return update(ctx, share);
 }

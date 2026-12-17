@@ -3,6 +3,7 @@
 
 import { summeKskSelbstzahler } from './kskSelbstzahler.js';
 import { CARD_HINTS, renderSummaryLabelHtml } from './cardHints.js';
+import { rechnungNettoGesamt, sollAufschlagNettoGesamt } from './rechnungNettoGesamt.js';
 
 export function isFilledPrice(value) {
   const n = parseFloat(value);
@@ -174,27 +175,30 @@ export function isCreatorKampagneInvoice(rechnung) {
 }
 
 /**
- * Summe nettobetrag aller bezahlten Kampagnen-Rechnungen (kein Contracting).
+ * Summe Netto gesamt (inkl. Zusatzkosten, ADR 0100) aller bezahlten
+ * Kampagnen-Rechnungen (kein Contracting).
  */
 export function sumPaidCreatorInvoices(rechnungen) {
   return (rechnungen || []).reduce((sum, r) => {
     if (!isCreatorKampagneInvoice(r)) return sum;
     if (r.status !== 'Bezahlt') return sum;
-    return sum + (parseFloat(r.nettobetrag) || 0);
+    return sum + rechnungNettoGesamt(r);
   }, 0);
 }
 
 /**
- * Bezahlt aus Rechnungen, Offen = Rest des gebuchten Creatoranteils.
- * Kooperationen ohne Rechnung gelten als offen.
+ * Bezahlt aus Rechnungen (Netto gesamt), Offen = Soll − Bezahlt.
+ * Soll = Creatoranteil + EK-Zusatzkosten + KSK-Selbstzahler, damit beide
+ * Seiten Zusatzkosten fuehren (ADR 0100). Kooperationen ohne Rechnung
+ * gelten als offen.
  *
  * Ein negatives open bedeutet Ueberzahlung und wird bewusst nicht geklemmt
  * (ADR 0007): eine Ueberzahlung sieht sonst aus wie eine punktgenaue Zahlung.
  */
-export function calculateCreatorPaymentSummary(creatorAnteil, rechnungen) {
-  const share = parseFloat(creatorAnteil) || 0;
+export function calculateCreatorPaymentSummary(creatorAnteil, rechnungen, kooperationen = []) {
+  const soll = (parseFloat(creatorAnteil) || 0) + sollAufschlagNettoGesamt(kooperationen);
   const paid = sumPaidCreatorInvoices(rechnungen);
-  return { paid, open: share - paid };
+  return { paid, open: soll - paid, soll };
 }
 
 /**
@@ -204,6 +208,12 @@ export function renderCreatorAnteilCardHtml(creatorAnteil, payment, formatCurren
   const total = parseFloat(creatorAnteil) || 0;
   const paid = parseFloat(payment?.paid) || 0;
   const open = parseFloat(payment?.open) || 0;
+  const soll = parseFloat(payment?.soll);
+  const sollZeile = Number.isFinite(soll) && Math.abs(soll - total) > 0.005 ? `
+        <div class="summary-card-breakdown-line">
+          <span>inkl. Zusatzkosten/KSK</span>
+          <span>${formatCurrency(soll)}</span>
+        </div>` : '';
   const totalAttr = dataAttrs ? ' data-summary-value="creator-anteil-total"' : '';
   const paidAttr = dataAttrs ? ' data-summary-value="creator-anteil-paid"' : '';
   const openAttr = dataAttrs ? ' data-summary-value="creator-anteil-open"' : '';
@@ -213,7 +223,7 @@ export function renderCreatorAnteilCardHtml(creatorAnteil, payment, formatCurren
     <div class="summary-card"${cardAttr}>
       <div class="summary-value"${totalAttr}>${formatCurrency(total)}</div>
       ${renderSummaryLabelHtml(label, CARD_HINTS.creator)}
-      <div class="summary-card-breakdown">
+      <div class="summary-card-breakdown">${sollZeile}
         <div class="summary-card-breakdown-line">
           <span>Bezahlt</span>
           <span${paidAttr}>${formatCurrency(paid)}</span>

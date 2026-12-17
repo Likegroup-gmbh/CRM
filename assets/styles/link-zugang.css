@@ -148,7 +148,7 @@
 .link-zugang__tabelle th {
   height: 48px;
   padding-block: 0;
-  background: var(--bg-primary);
+  background: var(--gray-50);
   color: var(--text-tertiary);
   font-size: var(--text-xs);
   font-weight: 500;
@@ -157,8 +157,12 @@
 }
 
 .link-zugang__col-name { width: 340px; }
+/* Mit weiteren Spalten (Creator Art, Mail, eigene Spalten) bekommt jede Spalte eine feste Breite,
+   sonst schrumpft die einzige „auto“-Spalte auf nichts. Die Tabelle scrollt dann seitlich. */
 .link-zugang__col-plattform,
-.link-zugang__col-ort { width: 220px; }
+.link-zugang__col-ort,
+.link-zugang__col-branchen,
+.link-zugang__col-text { width: 220px; }
 .link-zugang__col-engagement { width: 128px; }
 
 .link-zugang__identitaet {

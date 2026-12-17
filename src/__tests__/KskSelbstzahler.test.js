@@ -12,7 +12,7 @@ import {
   calculateAgencyFeeSummary,
   renderKskCardHtml,
 } from '../core/budget/EkVkAgencyFeeHelper.js';
-import { berechneRechnungFromInputs } from '../core/form/logic/events/RechnungEvents.js';
+import { berechneRechnungFromInputs } from '../core/form/logic/events/rechnungBetraege.js';
 
 describe('berechneKskBetrag', () => {
   it('berechnet 4,9% vom EK-Netto (Plan-Beispiel: 1000 -> 49)', () => {
