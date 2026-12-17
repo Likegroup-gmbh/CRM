@@ -87,6 +87,7 @@ export function installSharePopoverForm(proto) {
       return renderTableSelect({
         field: RECHTE_FIELD,
         itemId: 'neu',
+        input: RECHTE_FIELD,
         value: this.form.rechte,
         options: rechte.map((value) => ({ value, label: RECHTE_TEXT[value] })),
       });
@@ -96,6 +97,7 @@ export function installSharePopoverForm(proto) {
       return renderTableSelect({
         field: GUELTIG_FIELD,
         itemId: 'neu',
+        input: GUELTIG_FIELD,
         value: this.form.gueltig,
         options: gueltigOptionen(this.ctx.entityType),
       });

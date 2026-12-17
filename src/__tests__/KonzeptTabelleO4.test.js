@@ -88,7 +88,7 @@ describe('Konzept-Tabelle O4: Status-Reiter und Kategorie-Fortschritt', () => {
     expect(rowIds(doc)).toEqual(['offen']);
     const tabs = Object.fromEntries([...doc.querySelectorAll('[data-konzept-status-tab]')]
       .map((btn) => [btn.dataset.konzeptStatusTab, btn.querySelector('.tab-count').textContent]));
-    expect(tabs).toEqual({ offen: '1', alle: '3', freigegeben: '1', nicht_umsetzen: '1' });
+    expect(tabs).toEqual({ offen: '1', prio_1: '0', prio_2: '0', alle: '3', freigegeben: '1', nicht_umsetzen: '1' });
     expect(doc.querySelector('[data-konzept-status-tab="offen"]').classList.contains('active')).toBe(true);
   });
 

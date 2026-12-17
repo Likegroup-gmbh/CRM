@@ -11,7 +11,6 @@ import {
   kooperationsname,
   linienHinweis,
   naechsteKooperationsnummer,
-  offenePlatzhalterAnzahl,
   pruefeDecke
 } from '../modules/kooperation/platzhalter.js';
 
@@ -40,11 +39,6 @@ describe('Platzhalter', () => {
     expect(istPlatzhalter({ id: 'a', creator_id: '' })).toBe(true);
     expect(istPlatzhalter({ id: 'a', creator_id: 'c1' })).toBe(false);
     expect(istPlatzhalter({ id: 'a' })).toBe(false);
-    expect(offenePlatzhalterAnzahl([
-      { creator_id: null },
-      { creator_id: 'c1' },
-      { id: 'alt' }
-    ])).toBe(1);
   });
 
   it('warnt, wenn Videos oder Preis nicht in den Rest der gebuchten Zeilen passen', () => {

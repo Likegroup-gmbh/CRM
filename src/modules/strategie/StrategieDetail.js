@@ -25,6 +25,7 @@ import { DRAWER_EXIT_MS } from '../../core/animation/drawer.js';
 import { mergeRealtimeRow as mergeProtectedText } from '../../core/table/textFieldBaseline.js';
 import { syncKonzeptTableFilter } from './strategieFilterSpalte.js';
 import { escapeHtml } from '../../core/format.js';
+import { getStrategiePrio } from './strategiePrioOptions.js';
 const REALTIME_JOINS = ['produkt', 'casting_eintrag', 'creator'];
 
 function mergeRealtimeRow(item, row) {
@@ -593,8 +594,9 @@ export class StrategieDetail {
     }
 
     const warVorschlag = !!item.ist_vorschlag;
+    const prioVorher = getStrategiePrio(item);
     mergeRealtimeRow(item, row);
-    if (warVorschlag !== !!item.ist_vorschlag) {
+    if (warVorschlag !== !!item.ist_vorschlag || prioVorher !== getStrategiePrio(item)) {
       this.rerenderItemsTable();
       this.vorschlagPanel?.render?.();
       return;

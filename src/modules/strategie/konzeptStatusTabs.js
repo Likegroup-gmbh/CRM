@@ -1,15 +1,21 @@
 // konzeptStatusTabs.js
-// Reiter unter der Konzept-Tabelle (Entwurf O4): Offen · Alle · Freigegeben · Nicht umsetzen.
+// Reiter unter der Konzept-Tabelle (Entwurf O4): Offen · Prio 1 · Prio 2 · Alle · Freigegeben · Nicht umsetzen.
 // Offen ist der Standard. Wer im Reiter Offen entscheidet, sieht die Zeile bis zum
 // nächsten Reiterwechsel weiter (detail._entschiedenBehalten), sonst springt die Tabelle.
 // „Nicht umsetzen“ steht in Alle als eigene rote Gruppe am Ende.
+// Prio 1 und Prio 2 lesen die Prio-Spalte, alle anderen Reiter die Entscheidung.
 
 import { escapeAttr } from '../../core/VideoUploadUtils.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { ENTSCHEIDUNG, entscheidungVon } from './konzeptEntscheidung.js';
+import { getStrategiePrio } from './strategiePrioOptions.js';
+
+const PRIO_TABS = new Set(['prio_1', 'prio_2']);
 
 export const KONZEPT_STATUS_TABS = Object.freeze([
   { id: 'offen', label: 'Offen' },
+  { id: 'prio_1', label: 'Prio 1' },
+  { id: 'prio_2', label: 'Prio 2' },
   { id: 'alle', label: 'Alle' },
   { id: 'freigegeben', label: 'Freigegeben' },
   { id: 'nicht_umsetzen', label: 'Nicht umsetzen' }
@@ -24,6 +30,7 @@ export function aktiverStatusTab(detail) {
 
 export function imStatusTab(item, tab) {
   if (tab === 'alle') return true;
+  if (PRIO_TABS.has(tab)) return getStrategiePrio(item) === tab;
   return entscheidungVon(item) === tab;
 }
 

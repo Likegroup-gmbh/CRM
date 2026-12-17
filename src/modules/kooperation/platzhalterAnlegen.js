@@ -1,15 +1,6 @@
 // Ein Klick legt eine Kooperation ohne Creator an.
 
-import { PLATZHALTER_NAME, offenePlatzhalterAnzahl } from './platzhalter.js';
-
-export function offenePlatzhalterBeschriftung(koops) {
-  return `${offenePlatzhalterAnzahl(koops)} offen`;
-}
-
-export function setOffenePlatzhalterZahl(koops) {
-  const el = document.querySelector('[data-offene-platzhalter]');
-  if (el) el.textContent = offenePlatzhalterBeschriftung(koops);
-}
+import { PLATZHALTER_NAME } from './platzhalter.js';
 
 export function bindPlatzhalterButton(detail, signal, briefingId = null) {
   const button = document.getElementById('btn-new-platzhalter');
