@@ -85,6 +85,13 @@ const titelHtml = (e) => (e.titel
   ? `<span class="kk-karte__titel">${esc(e.titel)}</span>`
   : '<span class="kk-karte__titel is-leer">Ohne Titel</span>');
 
+/** Name als Link aufs Instagram-Profil. Ohne Account bleibt er Text. */
+function creatorHtml(e) {
+  const name = esc(e.creator);
+  if (!e.instagramUrl) return name;
+  return `<a href="${esc(e.instagramUrl)}" target="_blank" rel="noopener noreferrer" draggable="false">${name}</a>`;
+}
+
 /** Inhalt einer Karte. Den Rahmen (ziehbar, Klick) setzt CalendarGrid bzw. die Liste. */
 export function karteHtml(e, dichte = 'karten') {
   if (dichte === 'kompakt') {
@@ -93,7 +100,7 @@ export function karteHtml(e, dichte = 'karten') {
         ${bubbleHtml(e, 'kk-karte__avatar')}
         <span class="kk-karte__angaben">
           ${titelHtml(e)}
-          <span class="kk-karte__creator">${esc(e.creator)}</span>
+          <span class="kk-karte__creator">${creatorHtml(e)}</span>
           ${formatZeile(e)}
         </span>
       </span>`;
@@ -106,7 +113,7 @@ export function karteHtml(e, dichte = 'karten') {
       </span>
       <span class="kk-karte__angaben">
         ${titelHtml(e)}
-        <span class="kk-karte__creator">${esc(e.creator)}</span>
+        <span class="kk-karte__creator">${creatorHtml(e)}</span>
         ${formatZeile(e)}
         <span class="kk-karte__produktion"><span class="kk-karte__dot" aria-hidden="true"></span><span title="${esc(e.produktion.name)}">${esc(e.produktion.kurz)}</span></span>
       </span>

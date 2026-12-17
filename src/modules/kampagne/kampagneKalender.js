@@ -185,6 +185,7 @@ class KampagneKalender {
     if (liste) {
       bindKalenderListe(liste, { onDrop: id => this.verschiebe(id, null), cleanups: this.cleanups });
       liste.addEventListener('click', (e) => {
+        if (e.target.closest('a[href]')) return;
         const card = e.target.closest('[data-vb-kal-card]');
         if (card) this.oeffne(card.dataset.vbKalCard);
       }, { signal: abort.signal });

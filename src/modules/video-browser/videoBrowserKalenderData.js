@@ -13,7 +13,7 @@ const SELECT = `
   id, kooperation_id, position, titel, thema, video_name, posting_datum, created_at, content_format, content_art,
   kooperation:kooperation_id!inner(
     id, name, produktion_id, briefing_id, kampagne_id,
-    creator:creator_id(vorname, nachname, profilbild_url, profilbild_thumb_url),
+    creator:creator_id(vorname, nachname, instagram, profilbild_url, profilbild_thumb_url),
     linie:briefing_id(id, aktivierung_name)
   )
 `;
@@ -46,6 +46,29 @@ export function mitPostingDatum(rows, videoId, isoDate) {
 function creatorName(koop) {
   const c = koop?.creator || {};
   return [c.vorname, c.nachname].filter(Boolean).join(' ') || koop?.name || 'Creator';
+}
+
+const IG_HOST = /^(?:www\.)?instagram\.com$/i;
+
+/**
+ * Profil-URL aus Handle, `@handle` oder `https`-Adresse auf instagram.com.
+ * Leer, `javascript:` und andere Hosts ergeben keine URL.
+ */
+export function instagramProfilUrl(wert) {
+  const raw = String(wert || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const url = new URL(raw);
+      if (url.protocol !== 'https:' || !IG_HOST.test(url.hostname)) return '';
+      return url.toString();
+    } catch {
+      return '';
+    }
+  }
+  const handle = raw.replace(/^@/, '');
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(handle)) return '';
+  return `https://www.instagram.com/${handle}/`;
 }
 
 /** Video-Nummer wie im Spaltenbrowser: Position, sonst Rang nach Position und Anlage in der Kooperation. */
@@ -85,6 +108,7 @@ function eintrag(row, nr) {
     contentFormat: row.content_format || [],
     contentArt: row.content_art || null,
     creator,
+    instagramUrl: instagramProfilUrl(koop.creator?.instagram),
     creatorBild: koop.creator?.profilbild_thumb_url || koop.creator?.profilbild_url || null,
     nr,
     label,

@@ -21,6 +21,10 @@ export function bindKalenderListe(el, { onDrop, cleanups }) {
   const fromListe = (e) => Array.from(e.dataTransfer?.types || []).includes(LISTE_DRAG_TYPE);
 
   on('dragstart', (e) => {
+    if (e.target.closest?.('a[href]')) {
+      e.preventDefault();
+      return;
+    }
     const card = e.target.closest?.('[data-vb-kal-card]');
     if (!card) return;
     setDragId(e, card.dataset.vbKalCard);

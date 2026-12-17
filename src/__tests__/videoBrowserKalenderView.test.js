@@ -26,13 +26,13 @@ const RAW = {
   varianteTags: []
 };
 
-const koop = (id, produktionId, vorname) => ({
+const koop = (id, produktionId, vorname, instagram = '') => ({
   id, name: `Koop ${id}`, produktion_id: produktionId, briefing_id: null, kampagne_id: 'kamp',
-  creator: { vorname, nachname: 'Test' }, linie: null
+  creator: { vorname, nachname: 'Test', instagram }, linie: null
 });
 const POSTING = [
-  { id: 'v1', kooperation_id: 'k1', position: 1, titel: 'Hook', posting_datum: HEUTE, created_at: '1', kooperation: koop('k1', 'p1', 'Mia') },
-  { id: 'v2', kooperation_id: 'k2', position: 1, titel: 'Direkt', posting_datum: null, created_at: '2', kooperation: koop('k2', 'p1', 'Jan') },
+  { id: 'v1', kooperation_id: 'k1', position: 1, titel: 'Hook', posting_datum: HEUTE, created_at: '1', kooperation: koop('k1', 'p1', 'Mia', '@mia.roth') },
+  { id: 'v2', kooperation_id: 'k2', position: 1, titel: 'Direkt', posting_datum: null, created_at: '2', kooperation: koop('k2', 'p1', 'Jan', 'jan.voss') },
   { id: 'v9', kooperation_id: 'k9', position: 1, titel: 'Fremd', posting_datum: HEUTE, created_at: '3', kooperation: koop('k9', 'p2', 'Lea') }
 ];
 
@@ -178,6 +178,30 @@ describe('VideoBrowser Kalender', () => {
     click(ctx.pane.querySelector('[data-kk-dichte-seg-opt][data-value="kompakt"]'));
     expect(window.location.search).toContain('dichte=kompakt');
     expect(ctx.pane.querySelector('[data-cal-event="v1"] .kk-karte--kompakt')).not.toBeNull();
+  });
+
+  it('Klick auf den Creator-Namen öffnet das Profil und nicht das Video', async () => {
+    await openKalender();
+    const link = ctx.pane.querySelector('[data-cal-event="v1"] .kk-karte__creator a');
+    expect(link.getAttribute('href')).toBe('https://www.instagram.com/mia.roth/');
+    expect(link.target).toBe('_blank');
+    click(link);
+    expect(ctx.pane.querySelector('[data-vb]').dataset.vbView).toBe('kalender');
+
+    const start = dragEvent('dragstart');
+    link.dispatchEvent(start);
+    expect(start.defaultPrevented).toBe(true);
+
+    const listeLink = ctx.pane.querySelector('[data-vb-kal-card="v2"] .kk-karte__creator a');
+    expect(listeLink.getAttribute('href')).toBe('https://www.instagram.com/jan.voss/');
+    click(listeLink);
+    expect(ctx.pane.querySelector('[data-vb]').dataset.vbView).toBe('kalender');
+    const listeStart = dragEvent('dragstart');
+    listeLink.dispatchEvent(listeStart);
+    expect(listeStart.defaultPrevented).toBe(true);
+
+    click(ctx.pane.querySelector('[data-cal-event="v1"] .kk-karte__titel'));
+    expect(ctx.pane.querySelector('[data-vb]').dataset.vbView).toBe('ordner');
   });
 
   it('Klick auf eine Karte der Produktion öffnet das Video im Ordner', async () => {

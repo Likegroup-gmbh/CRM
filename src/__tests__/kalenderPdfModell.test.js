@@ -25,6 +25,16 @@ describe('Kalender-PDF: View-Model', () => {
     expect(vm.wochentage).toEqual(['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO']);
   });
 
+  it('übernimmt die Profil-URL, ohne Account bleibt sie leer', () => {
+    const rows = ROWS.map(r => (r.id === 'v1'
+      ? { ...r, kooperation: { ...r.kooperation, creator: { ...r.kooperation.creator, instagram: 'lea.berg' } } }
+      : r));
+    const vm = kalenderPdfVm(kalenderModell(rows, { produktionen: PRODUKTIONEN }), { modus: 'monat', anker: '2026-11-20' });
+    const tagEintraege = tag(vm, '2026-11-05').eintraege;
+    expect(tagEintraege[0]).toMatchObject({ creator: 'Lea', instagramUrl: 'https://www.instagram.com/lea.berg/' });
+    expect(tagEintraege[2].instagramUrl).toBe('');
+  });
+
   it('Legende: nur Produktionen mit Videos im Zeitraum, mit deren Anzahl', () => {
     const vm = kalenderPdfVm(modell(), { anker: '2026-11-01' });
     expect(vm.produktionen.map(p => [p.kurz, p.anzahl, p.farbe])).toEqual([['Telekom Herbst', 3, 0], ['AOC Winter', 1, 1]]);

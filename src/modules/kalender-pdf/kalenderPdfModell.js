@@ -4,7 +4,8 @@
 // Suche und ausgeblendete Produktionen wirken wie im Kalender (sichtbar). Alles kommt fertig
 // formatiert heraus, die Vorlage in der Function braucht keine Datumsrechnung. Die Farbe einer
 // Produktion steht als Index in PRODUKTION_FARBEN (-1: ohne Produktion), nicht als CSS-Wert.
-// `format` nennt Plattform, Typ (UGC …) und Video-Nr. aus dem Content-Format, `bild` das Profilbild des Creators.
+// `format` nennt Plattform, Typ (UGC …) und Video-Nr. aus dem Content-Format, `bild` das Profilbild des Creators,
+// `instagramUrl` den Link aufs Profil (leer ohne Account).
 
 import {
   WEEKDAY_LABELS, addDays, addMonths, buildMonth, buildWeek, formatDateLocal, formatMonthTitle,
@@ -60,6 +61,7 @@ function eintragVm(e, posterUrls) {
     id: e.id,
     titel: e.titel || '',
     creator: e.creator,
+    instagramUrl: e.instagramUrl || '',
     initial: String(e.creator || '?').trim().charAt(0).toUpperCase() || '?',
     bild: e.creatorBild || null,
     format: formatText(e),
