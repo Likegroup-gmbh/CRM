@@ -2,7 +2,7 @@
 // bestätigten Posts. Läuft ein Video auf mehreren Posts, teilen sie sich die Kosten nach Aufrufen.
 
 import { describe, expect, it } from 'vitest';
-import { CPM_STUFEN, cpmPosition, cpmStufe, istCpm, kostenJePost } from '../modules/auswertung/auswertungCpm.js';
+import { CPM_STUFEN, cpmPosition, cpmStufe, cpmStufen, istCpm, kostenJePost } from '../modules/auswertung/auswertungCpm.js';
 import { baueModell } from '../modules/auswertung/auswertungModell.js';
 import { modellDerKategorie } from '../modules/auswertung/auswertungKategorien.js';
 import { renderTabellenGruppen } from '../modules/auswertung/auswertungTabelle.js';
@@ -46,6 +46,34 @@ describe('Stufen', () => {
     expect(cpmPosition(70)).toEqual({ index: 4, anteil: 0.5 });
     expect(cpmPosition(500)).toEqual({ index: 4, anteil: 1 });
     expect(cpmPosition(undefined)).toBeNull();
+  });
+
+  it('eigene Ampel: Grenzen inklusive, Bereiche als Text, Skala endet 20 € über der letzten Grenze', () => {
+    const stufen = cpmStufen([18, 30, 70, 90]);
+    expect(stufen.map(s => s.bis)).toEqual([18, 30, 70, 90, Infinity]);
+    expect(stufen.map(s => s.bereich.replace(/\u00a0/g, ' '))).toEqual(['bis 18 €', 'über 18 bis 30 €', 'über 30 bis 70 €', 'über 70 bis 90 €', 'über 90 €']);
+    expect(cpmStufe(18, stufen).key).toBe('top');
+    expect(cpmStufe(18.01, stufen).key).toBe('guenstig');
+    expect(cpmStufe(90, stufen).key).toBe('teuer');
+    expect(cpmStufe(90.01, stufen).key).toBe('sehr-teuer');
+    expect(cpmPosition(100, stufen)).toEqual({ index: 4, anteil: 0.5 });
+    expect(cpmPosition(70, CPM_STUFEN)).toEqual({ index: 4, anteil: 0.5 });
+  });
+
+  it('ungültige Grenzen fallen auf den Standard zurück', () => {
+    expect(cpmStufen(null).map(s => s.bis)).toEqual(CPM_STUFEN.map(s => s.bis));
+    expect(cpmStufen([30, 20, 50, 60]).map(s => s.bis)).toEqual(CPM_STUFEN.map(s => s.bis));
+    expect(cpmStufen([20, 30]).map(s => s.bis)).toEqual(CPM_STUFEN.map(s => s.bis));
+  });
+
+  it('das Modell trägt die Ampel der Kampagne', () => {
+    const basis = { einheiten: [], posts: [], kostenJeVideo: {}, produktionen: [] };
+    const standard = baueModell(basis, { ebene: 'kampagne' });
+    expect(standard.cpmGrenzen).toEqual([20, 30, 50, 60]);
+    expect(standard.cpmEigen).toBe(false);
+    const eigen = baueModell({ ...basis, cpmGrenzen: [10, 25, 40, 45] }, { ebene: 'kampagne' });
+    expect(eigen.cpmEigen).toBe(true);
+    expect(eigen.cpmStufen.map(s => s.bis)).toEqual([10, 25, 40, 45, Infinity]);
   });
 });
 

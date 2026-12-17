@@ -16,8 +16,8 @@ import { oeffnePostPanel } from './auswertungPanel.js';
 import { neuerErfassenZustand, renderErfassen } from './auswertungPruefbereich.js';
 import { esc, exakt } from './auswertungFormat.js';
 import { auswertungLegendeHtml } from './auswertungKennzahlGruppen.js';
-import { renderAlleAbrufen } from './auswertungAlleAbrufen.js';
 import { bindeAuswertungPdf } from './auswertungPdf.js';
+import { stoppeAmpel } from './auswertungAmpelMotion.js';
 
 export const ANSICHTEN = ['report', 'erfassen'];
 const KATEGORIE_ATTR = 'data-auswertung-kategorie-seg';
@@ -42,7 +42,8 @@ export function neuerZustand(teil = {}) {
 /** Umschalter der Kategorien über Kacheln und Tabelle; bleibt beim Wechsel stehen, in Erfassen versteckt. */
 /**
  * Auf der Kampagnenseite (ohne Unterreiter) steht der Umschalter als Werkzeugleiste in Z4, rechts die
- * Legende der Plattformen zu den Kennzahl-Balken und „Alle Videos neu abrufen“.
+ * Legende der Plattformen zu den Kennzahl-Balken. „Alle Videos neu abrufen“ sitzt dort im Posts-Kopf
+ * rechts neben „PDF-Export“ (renderTabelle), im Produktions-Tab neben dem Ebenen-Umschalter.
  */
 function kategorieLeiste(zustand, { unterreiter: mitUnterreiter = true, team = false } = {}, modell = null) {
   const schalter = renderSegmentSwitch({
@@ -59,7 +60,6 @@ function kategorieLeiste(zustand, { unterreiter: mitUnterreiter = true, team = f
       ${schalter}
       <div class="auswertung-kategorien__rechts">
         <div class="auswertung-legende" data-auswertung-legende aria-label="Aufrufe je Plattform">${auswertungLegendeHtml(modell)}</div>
-        ${team ? renderAlleAbrufen() : ''}
       </div>
     </div>`;
 }
@@ -99,7 +99,8 @@ export function aktualisiereStand(root, modell, zustand, kontext) {
 /**
  * @param {object} modell - baueModell
  * @param {object} zustand - neuerZustand
- * @param {{ team?: boolean, zeigeKosten?: boolean, spiegeln?: boolean, unterreiter?: boolean, offenErfassen?: number }} kontext
+ * @param {{ team?: boolean, zeigeKosten?: boolean, spiegeln?: boolean, ampel?: boolean, unterreiter?: boolean,
+ *   offenErfassen?: number }} kontext - `ampel`: Knopf „Ampel anpassen“ im Kopf von Wirkung & Kosten
  */
 export function renderInhalt(modell, zustand, kontext) {
   if (zustand.ansicht === 'erfassen') return renderErfassen(modell, zustand);
@@ -109,6 +110,8 @@ export function renderInhalt(modell, zustand, kontext) {
     team: kontext.team,
     zeigeKosten: kontext.zeigeKosten,
     spiegeln: kontext.spiegeln,
+    ampel: kontext.ampel,
+    abrufen: !kontext.unterreiter,
     kategorie: zustand.kategorie,
     gruppiert: !kontext.unterreiter
   });
@@ -136,6 +139,7 @@ export function belebeAnsicht(root, modell, { vorher, posterCache }) {
 export function ersetzeInhalt(root, modell, zustand, kontext, { posterCache }) {
   const vorher = liesZaehler(root);
   const inhalt = root.querySelector('[data-auswertung-inhalt]');
+  stoppeAmpel(root);
   entferneFilterPanels();
   if (inhalt) inhalt.innerHTML = renderInhalt(modell, zustand, kontext);
   root.querySelectorAll('[data-auswertung-ansicht].tab-button').forEach((btn) => {

@@ -15,11 +15,12 @@ function platziere(el, pane, knopf, ausrichtung) {
 }
 
 /**
+ * `entferne` nimmt das Popover aus dem DOM, z. B. erst nach einer Ausblende-Animation.
  * @param {{ pane: HTMLElement, knopf: HTMLElement, klasse: string, titelId: string, html: string,
- *   ausrichtung?: 'links'|'rechts', onZu?: () => void }} opts
+ *   ausrichtung?: 'links'|'rechts', onZu?: () => void, entferne?: (el: HTMLElement) => void }} opts
  * @returns {{ el: HTMLElement, schliesse: (opts?: { fokus?: boolean }) => void }}
  */
-export function oeffneLeistenPopover({ pane, knopf, klasse, titelId, html, ausrichtung = 'links', onZu }) {
+export function oeffneLeistenPopover({ pane, knopf, klasse, titelId, html, ausrichtung = 'links', onZu, entferne = (el) => el.remove() }) {
   const el = document.createElement('div');
   el.className = `kk-popover ${klasse}`;
   el.id = `${titelId}-dialog`;
@@ -35,7 +36,7 @@ export function oeffneLeistenPopover({ pane, knopf, klasse, titelId, html, ausri
   const schliesse = ({ fokus = false } = {}) => {
     if (ac.signal.aborted) return;
     ac.abort();
-    el.remove();
+    entferne(el);
     knopf.setAttribute('aria-expanded', 'false');
     knopf.removeAttribute('aria-controls');
     if (fokus) knopf.focus();

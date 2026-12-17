@@ -2,6 +2,7 @@
 // Kampagnenseite, Sicht „Auswertung“ (Umschalter in kampagneSicht.js): derselbe Report wie im
 // Produktions-Tab auf Ebene „Gesamte Kampagne“, ohne Unterreiter. Erfasst wird pro Produktion,
 // Sprünge dorthin führen in deren Tab. Team und Kunde, wie der Produktions-Tab; der Kunde liest nur.
+// Nur hier lässt sich die Ampel des Ist-CPM anpassen (ADR 0099), sie gilt für die ganze Kampagne.
 
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { selectionToSearch } from '../video-browser/videoBrowserSelection.js';
@@ -12,6 +13,9 @@ import { belebeAnsicht, bindeAnsicht, ersetzeInhalt, neuerZustand, renderAnsicht
 import { bindeAlleAbrufen } from './auswertungAlleAbrufen.js';
 import { darfErfassen, darfKostenSehen, zeigtAuswertung } from './auswertungRolle.js';
 import { legeSpiegelungAn } from './auswertungPostsSpeichern.js';
+import { bindeAmpel } from './auswertungAmpelBinden.js';
+import { speichereAmpel } from './auswertungAmpelSpeichern.js';
+import { spieleAmpel, stoppeAmpel } from './auswertungAmpelMotion.js';
 
 /** Plus an der Zeile: Spiegelung anlegen, dann im Erfassen ihrer Produktion öffnen. */
 async function spiegele(kampagneId, modell, post, plattform, knopf) {
@@ -53,7 +57,13 @@ async function zeigeReport(kampagneId, s, pane) {
 
   let modell = baueModell(daten, { ebene: 'kampagne' });
   const zustand = neuerZustand({ ebene: 'kampagne' });
-  const kontext = { team: zeigtAuswertung(), zeigeKosten: darfKostenSehen(), spiegeln: darfErfassen(), unterreiter: false };
+  const kontext = {
+    team: zeigtAuswertung(),
+    zeigeKosten: darfKostenSehen(),
+    spiegeln: darfErfassen(),
+    ampel: darfErfassen() && darfKostenSehen(),
+    unterreiter: false
+  };
   pane.innerHTML = renderAnsicht(modell, zustand, kontext);
   const root = pane.querySelector('[data-auswertung]');
   s.loeseAnsicht = bindeAnsicht(root, {
@@ -86,8 +96,20 @@ async function zeigeReport(kampagneId, s, pane) {
       ersetzeInhalt(root, modell, zustand, kontext, { posterCache: s.posterCache });
     }
   });
+  // „Ampel anpassen“: nach dem Speichern Stufen neu rechnen und den Report an Ort und Stelle umstellen
+  const loeseAmpel = kontext.ampel ? bindeAmpel(root, {
+    grenzen: () => modell.cpmGrenzen,
+    speichere: grenzen => speichereAmpel(kampagneId, grenzen),
+    nachher: (grenzen) => {
+      vergiss(kampagneId);
+      if (token !== s.token || !root.isConnected) return;
+      daten = { ...daten, cpmGrenzen: grenzen };
+      modell = baueModell(daten, { ebene: 'kampagne' });
+      spieleAmpel(root, modell.cpmStufen, { eigen: modell.cpmEigen });
+    }
+  }) : null;
   const loeseAnsicht = s.loeseAnsicht;
-  s.loeseAnsicht = () => { loeseAnsicht(); loeseAbrufen(); };
+  s.loeseAnsicht = () => { loeseAnsicht(); loeseAbrufen(); loeseAmpel?.(); stoppeAmpel(root); };
   s.geladen = true;
 }
 

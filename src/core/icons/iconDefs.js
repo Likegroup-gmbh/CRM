@@ -298,6 +298,13 @@ export const ICON_DEFS = {
   bolt: { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />' },
   'arrows-expand': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />' },
   plus: { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />' },
+  minus: { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M20 12L4 12" />' },
+  // Paper „Icon / Ampel“: drei Punkte in festen Ampelfarben, nicht in currentColor
+  ampel: {
+    viewBox: '0 0 24 24',
+    filled: true,
+    body: '<circle cx="4" cy="12" r="3" style="fill: var(--color-success)" /><circle cx="12" cy="12" r="3" style="fill: var(--color-warning)" /><circle cx="20" cy="12" r="3" style="fill: var(--red-500)" />'
+  },
   'arrow-down-tray': { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 8.25H7.5a2.25 2.25 0 0 0-2.25 2.25v9a2.25 2.25 0 0 0 2.25 2.25h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25H15M9 12l3 3m0 0 3-3m-3 3V2.25" />' },
   // Zentrales Refresh-Icon. Aenderungen hier wirken auf alle Aliase (arrow-path, reload, sync, ...)
   refresh: { viewBox: '0 0 24 24', body: '<path stroke-linecap="round" stroke-linejoin="round" d="M20.9451 13C20.9814 12.6717 21 12.338 21 12C21 7.02944 16.9706 3 12 3C9.17273 3 6.64996 4.30367 5 6.34267M3.05493 11C3.01863 11.3283 3 11.662 3 12C3 16.9706 7.02944 21 12 21C14.8273 21 17.35 19.6963 19 17.6573" /><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H7C5.58579 7 4.87868 7 4.43934 6.56066C4 6.12132 4 5.41421 4 4V3" /><path stroke-linecap="round" stroke-linejoin="round" d="M16 17H17C18.4142 17 19.1213 17 19.5607 17.4393C20 17.8787 20 18.5858 20 20V21" />' },

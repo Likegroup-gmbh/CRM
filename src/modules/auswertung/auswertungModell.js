@@ -5,7 +5,8 @@
 
 import { berechneKennzahlen, einheitStatus, fortschritt, postsJeEinheit } from './auswertungKennzahlen.js';
 import { einheitInLinie } from './auswertungEinheiten.js';
-import { istCpm, kostenJePost } from './auswertungCpm.js';
+import { cpmStufen, istCpm, kostenJePost } from './auswertungCpm.js';
+import { istStandard, normiereGrenzen } from './auswertungAmpel.js';
 
 function ebeneLabel({ ebene, produktion, linie, linienAnzahl }) {
   if (ebene === 'kampagne') return 'Gesamte Kampagne';
@@ -16,8 +17,9 @@ function ebeneLabel({ ebene, produktion, linie, linienAnzahl }) {
 
 /**
  * `kostenAnteile` im Ergebnis: Kostenanteil je bestätigtem Post (kostenJePost), auch für Kategorien.
+ * `cpmStufen`: Stufen aus der Ampel der Kampagne (`basis.cpmGrenzen`, sonst Standard), `cpmEigen` bei eigener Ampel.
  * @param {{ einheiten: object[], posts: object[], kostenJeVideo?: Object<string, number>, produktionen: object[],
- *   zielFuer?: (posts: object[]) => number|null }} basis
+ *   cpmGrenzen?: number[]|null, zielFuer?: (posts: object[]) => number|null }} basis
  * @param {{ ebene: 'linie'|'produktion'|'kampagne', produktionId?: string|null, linieId?: string|null }} sicht
  *   `linieId` filtert nur auf Ebene Linie; ist sie unbekannt, gilt die ganze Produktion.
  */
@@ -35,6 +37,7 @@ export function baueModell(basis, { ebene, produktionId = null, linieId = null }
   const posts = (basis.posts || []).filter(p => ids.has(p.einheitId));
   const einheitenById = new Map(einheiten.map(e => [e.id, e]));
 
+  const cpmGrenzen = normiereGrenzen(basis.cpmGrenzen);
   const kostenJeVideo = basis.kostenJeVideo || {};
   const kostenAnteile = kostenJePost(posts, einheitenById, kostenJeVideo);
   const cpm = istCpm(posts, kostenAnteile);
@@ -59,6 +62,9 @@ export function baueModell(basis, { ebene, produktionId = null, linieId = null }
     einheitenById,
     kostenJeVideo,
     kostenAnteile,
+    cpmGrenzen,
+    cpmStufen: cpmStufen(cpmGrenzen),
+    cpmEigen: !istStandard(cpmGrenzen),
     posts,
     kennzahlen,
     fortschritt: fortschritt(einheiten, posts),

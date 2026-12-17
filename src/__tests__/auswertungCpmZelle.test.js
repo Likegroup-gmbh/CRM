@@ -2,7 +2,10 @@
 // „Ist-CPM · Kachel · Entwurf F“: volle Skala mit Grenzen, Stufe als Status-Tag.
 
 import { describe, expect, it } from 'vitest';
-import { cpmStatus, renderCpmKennzahl, renderCpmStatus, renderCpmZelle } from '../modules/auswertung/auswertungCpmZelle.js';
+import {
+  aktiveGrenzen, cpmStatus, kennzahlLage, punktLinks, renderCpmKennzahl, renderCpmStatus, renderCpmZelle
+} from '../modules/auswertung/auswertungCpmZelle.js';
+import { cpmStufen } from '../modules/auswertung/auswertungCpm.js';
 
 const nb = (text) => text.replace(/\u00a0/g, ' ');
 const doc = (html) => new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html').body.firstElementChild;
@@ -73,7 +76,7 @@ describe('Ist-CPM-Zelle', () => {
   });
 
   it('Status: Wort der Stufe mit dem Ton für den Gruppenkopf', () => {
-    expect([11.09, 26.78, 40.63, 55.89, 76.78].map(cpmStatus)).toEqual([
+    expect([11.09, 26.78, 40.63, 55.89, 76.78].map(w => cpmStatus(w))).toEqual([
       { text: 'Top', ton: 'erfolg' }, { text: 'Günstig', ton: 'erfolg' }, { text: 'Üblich', ton: 'warnung' },
       { text: 'Teuer', ton: 'fehler' }, { text: 'Sehr teuer', ton: 'fehler' }
     ]);
@@ -82,5 +85,42 @@ describe('Ist-CPM-Zelle', () => {
     expect(tag.textContent).toBe('Üblich');
     expect(tag.classList.contains('kennzahl-gruppe__status--warnung')).toBe(true);
     expect(renderCpmStatus(undefined)).toBe('');
+  });
+});
+
+describe('Ist-CPM mit eigener Ampel', () => {
+  const eigen = cpmStufen([10, 25, 40, 45]);
+
+  it('Zelle: Wort, Segment und Punkt folgen den Grenzen der Kampagne', () => {
+    const el = zelle(26.78, { stufen: eigen });
+    expect(el.querySelector('.auswertung-cpm__wort').textContent).toBe('Üblich');
+    expect(el.querySelector('.auswertung-cpm__segment--aktiv').classList.contains('auswertung-cpm__segment--ueblich')).toBe(true);
+    expect(nb(el.querySelector('.auswertung-cpm').getAttribute('aria-label'))).toBe('Ist-CPM 26,78 €, Üblich');
+    expect(parseFloat(el.querySelector('.auswertung-cpm__punkt').style.left)).toBeCloseTo(punktLinks(26.78, eigen), 1);
+  });
+
+  it('Kennzahl: Grenzen zeigen die eigenen Werte, Status-Tag die eigene Stufe', () => {
+    const el = doc(renderCpmKennzahl(36.41, eigen));
+    expect([...el.querySelectorAll('[data-cpm-grenze-zahl]')].map(z => z.textContent)).toEqual(['10', '25', '40', '45']);
+    expect([...el.querySelectorAll('.auswertung-cpm__grenze--aktiv')].map(g => g.dataset.cpmGrenze)).toEqual(['1', '2']);
+    expect(cpmStatus(36.41, eigen)).toEqual({ text: 'Üblich', ton: 'warnung' });
+    expect(cpmStatus(46, eigen)).toEqual({ text: 'Sehr teuer', ton: 'fehler' });
+  });
+
+  it('data-Attribute für die Bewegung: Wert, Wort, Punkt, Grenzen', () => {
+    const el = zelle(26.78);
+    expect(el.querySelector('.auswertung-cpm').dataset.cpmWert).toBe('26.78');
+    expect(el.querySelector('[data-cpm-wort] > span').textContent).toBe('Günstig');
+    expect(el.querySelector('[data-cpm-punkt]')).not.toBeNull();
+    const kennzahl = doc(renderCpmKennzahl(36.41)).querySelector('.auswertung-cpm-kennzahl');
+    expect(kennzahl.dataset.cpmWert).toBe('36.41');
+    expect(kennzahl.querySelectorAll('[data-cpm-grenze]')).toHaveLength(4);
+  });
+
+  it('Lage und aktive Grenzen als reine Rechnung', () => {
+    expect(kennzahlLage(40)).toEqual({ lage: 0.5, luecken: 4 });
+    expect(kennzahlLage(40, eigen)).toEqual({ lage: 0.6, luecken: 4 });
+    expect([...aktiveGrenzen(eigen, eigen[0])]).toEqual([0]);
+    expect([...aktiveGrenzen(eigen, eigen[4])]).toEqual([3]);
   });
 });

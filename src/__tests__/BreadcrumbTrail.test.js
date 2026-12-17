@@ -122,6 +122,30 @@ describe('nextTrail', () => {
     })).toBe(currentTrail);
   });
 
+  it('Geschwister aus dem Ordner der eigenen Liste starten ohne den alten Ordnerpfad', () => {
+    const currentTrail = [
+      { label: 'Kampagnen', url: '/kampagne?ansicht=grid' },
+      { label: 'Hautica', url: '/kampagne?ansicht=grid&unternehmen=u1' },
+      { label: 'Serum', url: '/kampagne?ansicht=grid&unternehmen=u1&marke=m1' }
+    ];
+    expect(nextTrail({
+      currentTrail,
+      currentCrumbs: [...currentTrail, { label: 'Sommer', url: '/kampagne/k1' }],
+      currentUrl: '/kampagne/k1',
+      targetRoute: '/kampagne/k2'
+    })).toEqual([]);
+  });
+
+  it('Geschwister-Produktionen behalten die Kampagne im Pfad', () => {
+    const currentTrail = produktionPage.slice(0, 2);
+    expect(nextTrail({
+      currentTrail,
+      currentCrumbs: produktionPage,
+      currentUrl: '/produktion/p1?tab=briefing',
+      targetRoute: '/produktion/p2?tab=briefing'
+    })).toBe(currentTrail);
+  });
+
   it('Detail → Bearbeiten hängt das Detail an', () => {
     const trail = nextTrail({
       currentTrail: [],

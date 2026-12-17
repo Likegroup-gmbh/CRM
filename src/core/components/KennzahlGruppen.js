@@ -13,10 +13,12 @@ import { renderCardHintHtml } from '../budget/cardHints.js';
  * @typedef {{ segmente: Segment[], legende?: Eintrag[], werte?: Eintrag[], text?: string, label?: string }} Balken
  *   legende: Punkt + hervorgehobener Wert + Text; werte: nur farbige Werte mit „·“; text: graue Zeile
  * @typedef {{ label: string, wert: string, attrs?: string, wertKlasse?: string, hint?: object|null, sub?: string,
- *   subTon?: 'warnung'|'fehler', balken?: Balken|null, zusatzHtml?: string }} Kennzahl - attrs: fertige data-Attribute am Wert;
- *   zusatzHtml: fertiges, vom Aufrufer escaptes HTML unter der Unterzeile
+ *   subTon?: 'warnung'|'fehler', balken?: Balken|null, zusatzHtml?: string, labelRechtsHtml?: string }} Kennzahl -
+ *   attrs: fertige data-Attribute am Wert; zusatzHtml: fertiges, vom Aufrufer escaptes HTML unter der Unterzeile;
+ *   labelRechtsHtml: fertiges, escaptes HTML rechts in der Label-Zeile
  * @typedef {{ key: string, titel: string, frage?: string, status?: { text: string, ton: string }|null,
- *   haupt: Kennzahl, neben?: Kennzahl[] }} Gruppe - status.ton: info, erfolg, warnung, fehler
+ *   aktionHtml?: string, haupt: Kennzahl, neben?: Kennzahl[] }} Gruppe - status.ton: info, erfolg, warnung, fehler;
+ *   aktionHtml: fertiges, escaptes HTML rechts im Kopf (z. B. ein Button)
  */
 
 const STATUS_TOENE = ['info', 'erfolg', 'warnung', 'fehler'];
@@ -67,7 +69,7 @@ function balkenHtml(balken) {
 function kennzahlHtml(k) {
   const subKlasse = k.subTon ? ` kennzahl__sub--${k.subTon}` : '';
   return `
-    <dt class="kennzahl__label"><span>${esc(k.label)}</span>${renderCardHintHtml(k.hint || null)}</dt>
+    <dt class="kennzahl__label"><span>${esc(k.label)}</span>${renderCardHintHtml(k.hint || null)}${k.labelRechtsHtml || ''}</dt>
     <dd class="kennzahl__wert${k.wertKlasse ? ` ${k.wertKlasse}` : ''}"${k.attrs ? ` ${k.attrs}` : ''}>${esc(k.wert)}</dd>
     ${k.sub ? `<dd class="kennzahl__sub${subKlasse}" title="${esc(k.sub)}">${esc(k.sub)}</dd>` : ''}
     ${k.zusatzHtml ? `<dd class="kennzahl__zusatz">${k.zusatzHtml}</dd>` : ''}`;
@@ -88,6 +90,7 @@ function gruppeHtml(g, idPrefix) {
         <h3 class="kennzahl-gruppe__titel" id="${titelId}">${esc(g.titel)}</h3>
         ${g.frage ? `<span class="kennzahl-gruppe__frage">· ${esc(g.frage)}</span>` : ''}
         ${statusHtml(g.status)}
+        ${g.aktionHtml || ''}
       </header>
       <dl class="kennzahl kennzahl--haupt">${kennzahlHtml(g.haupt)}${balkenHtml(g.haupt.balken)}</dl>
       ${neben.length ? `<dl class="kennzahl-gruppe__neben">${neben.map(k => `<div class="kennzahl">${kennzahlHtml(k)}</div>`).join('')}</dl>` : ''}
