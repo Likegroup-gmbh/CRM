@@ -632,7 +632,7 @@ h3.section-title,
 .kampagne-konzept-worksheet .table-container,
 .kampagne-konzept-worksheet .table-container.drag-scroll-enabled {
   overflow-x: auto;
-  overflow-y: visible;
+  overflow-y: auto;
   max-width: 100%;
   /* Leiste nicht ausblenden. Philip Mayer, ADR 0098. */
 }

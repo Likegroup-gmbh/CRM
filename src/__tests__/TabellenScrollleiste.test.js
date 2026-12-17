@@ -139,9 +139,11 @@ describe('Schwebende Leiste nur wenn die native nicht im Bild ist', () => {
   it('überlässt Casting und Kooperationstabelle ihrer eigenen Leiste', () => {
     document.body.innerHTML = `
       <div class="casting-body"><div class="table-container"></div></div>
+      <div class="konzept-body"><div class="table-container"></div></div>
       <div class="grid-wrapper"></div>
       <div class="table-container aussen"></div>`;
     expect(ohneEigeneLeiste(document.querySelector('.casting-body .table-container'))).toBe(true);
+    expect(ohneEigeneLeiste(document.querySelector('.konzept-body .table-container'))).toBe(true);
     expect(ohneEigeneLeiste(document.querySelector('.grid-wrapper'))).toBe(true);
     expect(ohneEigeneLeiste(document.querySelector('.table-container.aussen'))).toBe(false);
     document.body.innerHTML = '';

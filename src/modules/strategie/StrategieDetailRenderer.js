@@ -25,8 +25,13 @@ import {
   getStrategiePersona,
   renderPersonaName
 } from './strategiePersonaOptions.js';
-import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { icon } from '../../core/icons/IconSystem.js';
+import {
+  konzeptAnsicht,
+  konzeptAnsichtGefiltert,
+  konzeptTabellenLeer,
+  refreshKonzeptPrioTabs
+} from './strategiePrioTabs.js';
 import { renderTextClipEye } from './strategieTextClip.js';
 import { isVideoideeVorschlag, splitVideoideeVorschlaege } from './videoideeVorschlag.js';
 import { actionState } from '../../core/actions/actionState.js';
@@ -114,27 +119,11 @@ function domSpaltenfolge(detail) {
 }
 
 export function renderItemsTable(detail) {
-  const { vorschlaege, rest: alle } = splitVideoideeVorschlaege(detail.items);
-  const rest = detail.tableFilter ? detail.tableFilter.apply(alle) : alle;
-  if (alle.length === 0 && vorschlaege.length === 0) {
-    return `
-      <div class="table-container table-container--empty">
-        ${renderEmptyState({
-          icon: 'film',
-          title: 'Noch keine Videos hinzugefügt',
-          text: !detail.isKunde ? 'Über Hinzufügen oder Ideen vorschlagen' : ''
-        })}
-      </div>
-    `;
-  }
-  if (rest.length === 0 && vorschlaege.length === 0) {
-    return `
-      <div class="table-container table-container--empty">
-        ${renderEmptyState({ icon: 'filter', title: 'Keine Videoideen für die gewählten Filter' })}
-      </div>
-    `;
-  }
+  const ansicht = konzeptAnsicht(detail);
+  const leer = konzeptTabellenLeer(detail, ansicht);
+  if (leer) return leer;
 
+  const { rest, vorschlaege } = ansicht;
   const groupedItems = groupItemsByTeilbereich(rest);
   const customCount = detail.customColumns ? detail.customColumns.visibleCount(detail.hiddenColumns, detail.isKunde) : 0;
   const cols = visibleFixedColumns(detail);
@@ -259,7 +248,7 @@ export function renderGroupedItems(detail, groupedItems, colCount, vorschlaege =
   }
   
   const alleKategorien = anzeigeKategorien(groupedItems, definierteKategorien);
-  const gefiltert = !!detail.tableFilter?.hasActiveFilters();
+  const gefiltert = konzeptAnsichtGefiltert(detail);
 
   return vorschlagBlock + alleKategorien.map(kategorie => {
     const items = groupedItems[kategorie] || [];
@@ -916,6 +905,7 @@ export function rerenderItemsTable(detail) {
 
   absorbStrategieEdits(detail, tableContainer);
   tableContainer.outerHTML = renderItemsTable(detail);
+  refreshKonzeptPrioTabs(detail);
 
   detail._bindTableEvents();
   document.dispatchEvent(new CustomEvent('videoidee-table-rendered'));

@@ -3162,7 +3162,8 @@ width: 18em;
   position: static;
 }
 
-.casting-body {
+.casting-body,
+.konzept-body {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -3170,20 +3171,23 @@ width: 18em;
   overflow: hidden;
 }
 
-.casting-body .filter-column-layout--table {
+.casting-body .filter-column-layout--table,
+.konzept-body .filter-column-layout--table {
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
   align-items: stretch;
 }
 
-.casting-body .filter-column-layout--table .filter-column {
+.casting-body .filter-column-layout--table .filter-column,
+.konzept-body .filter-column-layout--table .filter-column {
   align-self: flex-start;
   max-height: 100%;
   top: 0;
 }
 
-.casting-body .filter-column-layout--table .filter-column-layout__main {
+.casting-body .filter-column-layout--table .filter-column-layout__main,
+.konzept-body .filter-column-layout--table .filter-column-layout__main {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -3193,6 +3197,8 @@ width: 18em;
 }
 
 .casting-body .table-container,
+.konzept-body .table-container,
+.konzept-body .table-container.drag-scroll-enabled,
 .casting-body .creator-pool-table-container,
 .casting-body .creator-pool-table-container.drag-scroll-enabled {
   flex: 1 1 auto;
@@ -3200,6 +3206,15 @@ width: 18em;
   overflow-x: auto;
   overflow-y: auto;
   max-width: 100%;
+}
+
+/* tables.css setzt overflow-y: clip auf .table-container:has(> .data-table).
+   Das ist spezifischer als .konzept-body .table-container und würde die
+   unteren Zeilen abschneiden. */
+.konzept-body .table-container:has(> .data-table),
+.konzept-body .table-container.drag-scroll-enabled:has(> .data-table) {
+  overflow-x: auto;
+  overflow-y: auto;
 }
 
 .casting-body .creator-pool-table thead th {
@@ -3221,6 +3236,62 @@ width: 18em;
 
 .casting-body .creator-pool-table tbody tr.kategorie-col-header-row > th {
   top: var(--sticky-kategorie-header-height, 37px);
+}
+
+/* Konzeptliste (standalone und Kampagnen-Tab): gleiche Schale wie das Casting.
+   Kopf und die Prio-Reiter bleiben stehen, dazwischen scrollt die Tabelle. */
+.main-wrapper:has(> .konzept-page),
+.main-wrapper:has(> .kampagne-detail-body[data-workflow="konzepte"]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.konzept-page,
+.kampagne-detail-body[data-workflow="konzepte"],
+.kampagne-detail-body[data-workflow="konzepte"] > .content-section,
+.kampagne-detail-body[data-workflow="konzepte"] .workflow-pane[data-pane="konzepte"]:not([hidden]),
+.kampagne-konzept-worksheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.konzept-page {
+  height: 100%;
+}
+
+.kampagne-detail-body[data-workflow="konzepte"] > .content-section {
+  margin-bottom: 0;
+}
+
+.konzept-sticky-head,
+.konzept-sticky-foot,
+.kampagne-detail-body[data-workflow="konzepte"] > .page-header,
+.kampagne-detail-body[data-workflow="konzepte"] > .tab-navigation,
+.kampagne-detail-body[data-workflow="konzepte"] > .kampagne-werkzeugleiste {
+  flex: 0 0 auto;
+}
+
+.konzept-sticky-head,
+.konzept-sticky-foot {
+  z-index: 40;
+  background: var(--bg-primary);
+}
+
+.konzept-sticky-head {
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.konzept-sticky-head .add-item-section--compact {
+  position: static;
+}
+
+.workflow-pane[data-pane="konzepte"] > .konzept-ideen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 /* === READ-ONLY / DISABLED FELDER FÜR KUNDEN === */

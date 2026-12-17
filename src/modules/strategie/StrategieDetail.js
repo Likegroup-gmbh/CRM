@@ -23,6 +23,13 @@ import { isVideoideeVorschlag } from './videoideeVorschlag.js';
 import { DRAWER_EXIT_MS } from '../../core/animation/drawer.js';
 import { mergeRealtimeRow as mergeProtectedText } from '../../core/table/textFieldBaseline.js';
 import { syncKonzeptTableFilter } from './strategieFilterSpalte.js';
+import { getStrategiePrio } from './strategiePrioOptions.js';
+import {
+  STANDARD_PRIO_REITER,
+  bindKonzeptPrioTabs,
+  oeffneReiterFuerNeueIdee,
+  renderKonzeptPrioTabs
+} from './strategiePrioTabs.js';
 
 const REALTIME_JOINS = ['produkt', 'casting_eintrag', 'creator'];
 
@@ -70,6 +77,7 @@ export class StrategieDetail {
     this.menuRoot = null;
     this.embedded = false;
     this.tableFilter = null;
+    this.prioTab = STANDARD_PRIO_REITER;
   }
 
   _getRoot() {
@@ -93,8 +101,9 @@ export class StrategieDetail {
     return this._roots().flatMap(root => [...root.querySelectorAll(selector)]);
   }
 
+  // Die Konzept-Schale scrollt in .table-container, nicht im Seitenrumpf.
   _getHScrollTarget(fallback) {
-    if (this.embedded) return fallback;
+    if (this.embedded || this._q('.konzept-body')) return fallback;
     return document.querySelector('.main-wrapper') || fallback;
   }
 
@@ -151,6 +160,7 @@ export class StrategieDetail {
     this.viewRoot = viewRoot || null;
     this.menuRoot = menuRoot || null;
     this.embedded = !!embedded;
+    this.prioTab = STANDARD_PRIO_REITER;
     this._applyCaps();
 
     try {
@@ -217,27 +227,28 @@ export class StrategieDetail {
       onChange: () => this.rerenderItemsTable()
     });
 
+    const fuss = `<div class="konzept-sticky-foot">${renderKonzeptPrioTabs(this)}</div>`;
+
     if (this.embedded && this.chromeRoot) {
       if (this.viewRoot) this.viewRoot.innerHTML = renderKonzeptViewTools(this);
       if (this.menuRoot) this.menuRoot.innerHTML = renderKonzeptSeitenAktionen(this) + renderKonzeptMenu(this);
       this.chromeRoot.innerHTML = this.viewRoot ? renderKonzeptActions(this) : this.renderAddItemActions();
-      rootEl.innerHTML = table;
+      rootEl.innerHTML = `<div class="konzept-body">${table}</div>${fuss}`;
       mountFilter();
       return;
     }
 
     rootEl.innerHTML = `
-      ${this.renderHeader()}
-      ${this.renderAddItemSection()}
-      ${table}
+      <div class="konzept-page">
+        <div class="konzept-sticky-head">
+          ${this.renderHeader()}
+          ${this.renderAddItemSection()}
+        </div>
+        <div class="konzept-body">${table}</div>
+        ${fuss}
+      </div>
     `;
     mountFilter();
-
-    const addSection = rootEl.querySelector('.add-item-section--compact');
-    if (addSection) {
-      const h = addSection.offsetHeight;
-      rootEl.style.setProperty('--sticky-add-section-height', h + 'px');
-    }
   }
 
   renderHeader() {
@@ -475,6 +486,7 @@ export class StrategieDetail {
     const itemCreatedHandler = async (event) => {
       if (event.detail?.strategieId === this.strategieId) {
         this.items = await strategieService.getStrategieItems(this.strategieId);
+        oeffneReiterFuerNeueIdee(this);
         this.rerenderItemsTable();
       }
     };
@@ -514,6 +526,7 @@ export class StrategieDetail {
     }
 
     this._bindTableEvents();
+    bindKonzeptPrioTabs(this);
     this.subscribeToItemUpdates();
   }
 
@@ -598,8 +611,9 @@ export class StrategieDetail {
     }
 
     const warVorschlag = !!item.ist_vorschlag;
+    const prioVorher = getStrategiePrio(item);
     mergeRealtimeRow(item, row);
-    if (warVorschlag !== !!item.ist_vorschlag) {
+    if (warVorschlag !== !!item.ist_vorschlag || prioVorher !== getStrategiePrio(item)) {
       this.rerenderItemsTable();
       this.vorschlagPanel?.render?.();
       return;
