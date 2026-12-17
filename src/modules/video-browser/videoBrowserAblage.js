@@ -7,7 +7,6 @@
 
 import { kopieren, kopierenImKlick } from '../../core/ablage/linkKopieren.js';
 import { authorizedFetch } from '../../core/auth/getAccessToken.js';
-import { kopieren, kopierenImKlick } from '../../core/ablage/linkKopieren.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { escapeHtml as esc } from '../../core/format.js';
 import { formatBytes, formatDatum, plural } from './videoBrowserLogic.js';
