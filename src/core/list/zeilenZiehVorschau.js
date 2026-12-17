@@ -100,6 +100,18 @@ function zellenVon(row) {
   return [...row.querySelectorAll('td')];
 }
 
+/**
+ * Nur Zellen mit Inline-Transform anfassen: gsap.set liest je Zelle den
+ * Computed Style und haengt abgeloeste Zellen dafuer kurz ins Dokument.
+ * Ueber alle Zellen einer grossen Tabelle dauert das Sekunden.
+ */
+function loeseZellTransforms(zellen) {
+  const betroffen = zellen.filter((zelle) => zelle.style.transform);
+  if (!betroffen.length) return;
+  gsap.killTweensOf(betroffen);
+  gsap.set(betroffen, { clearProps: 'transform' });
+}
+
 function gleiteNachbarn(rows, vorher) {
   if (prefersReducedMotion()) return;
   rows.forEach((row) => {
@@ -123,12 +135,7 @@ export function verschiebeZeile(gezogen, ziel, clientY) {
   const tabelle = gezogen.closest('table') || ziel.parentNode;
   const andere = [...tabelle.querySelectorAll('tr')].filter((row) => row !== gezogen);
   const vorher = new Map(andere.map((row) => [row, row.getBoundingClientRect().top]));
-  andere.forEach((row) => {
-    const zellen = zellenVon(row);
-    if (!zellen.length) return;
-    gsap.killTweensOf(zellen);
-    gsap.set(zellen, { clearProps: 'transform' });
-  });
+  loeseZellTransforms(andere.flatMap(zellenVon));
   ziel.parentNode.insertBefore(gezogen, anker);
   gleiteNachbarn(andere, vorher);
   return true;
@@ -162,10 +169,7 @@ export function lasseLos(row, host, { onFertig } = {}) {
 }
 
 function loeseTransforms(root) {
-  const zellen = [...root.querySelectorAll('td')];
-  if (!zellen.length) return;
-  gsap.killTweensOf(zellen);
-  gsap.set(zellen, { clearProps: 'transform' });
+  loeseZellTransforms([...root.querySelectorAll('td')]);
 }
 
 /**
