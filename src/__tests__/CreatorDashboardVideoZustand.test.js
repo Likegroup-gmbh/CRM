@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  istStory, lieferartVon, schleifeVon, sichtbareRueckmeldung, stueckAnsicht, stueckZustand,
+  anzahlDran, istStory, lieferartVon, schleifeVon, sichtbareRueckmeldung, stueckAnsicht, stueckZustand,
 } from '../../supabase/functions/creator-dashboard/videoAnsicht.ts';
 
 const datei = (over = {}) => ({
@@ -13,6 +13,15 @@ const rm = (over = {}) => ({
 const video = (over = {}) => ({
   id: 'v1', position: 2, titel: null, thema: 'Küche', video_name: 'Video 2', content_format: ['UGC'],
   content_art: null, content_deadline: null, posting_datum: null, freigabe: false, ...over,
+});
+
+describe('anzahlDran', () => {
+  it('zählt Stücke, bei denen der Creator dran ist, und Rohmaterial mit „Bitte ersetzen“', () => {
+    const stuecke = ['offen', 'sichtung', 'neu', 'ueberarbeitung', 'kunde', 'freigegeben'].map((zustand) => ({ zustand }));
+    const roh = [{ ersetzenGrund: 'Ton fehlt' }, { ersetzenGrund: null }, {}];
+    expect(anzahlDran(stuecke, roh)).toBe(4);
+    expect(anzahlDran([], [])).toBe(0);
+  });
 });
 
 describe('stueckZustand', () => {

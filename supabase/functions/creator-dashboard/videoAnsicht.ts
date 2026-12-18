@@ -49,6 +49,11 @@ export interface VideoRow {
 export const DRAN: StueckZustand[] = ['offen', 'neu', 'ueberarbeitung'];
 export const MAX_SCHLEIFE = 3;
 
+/** Zahl am Tab: Stücke, bei denen der Creator dran ist, plus Rohmaterial mit „Bitte ersetzen“. */
+export function anzahlDran(stuecke: { zustand: StueckZustand }[], roh: { ersetzenGrund?: string | null }[]): number {
+  return stuecke.filter((s) => DRAN.includes(s.zustand)).length + roh.filter((d) => !!d.ersetzenGrund).length;
+}
+
 export function lieferartVon(lieferungArt: string | null | undefined): Lieferart {
   if (lieferungArt === 'raw_cut') return 'raw_cut';
   if (lieferungArt === 'rohmaterial') return 'rohmaterial';

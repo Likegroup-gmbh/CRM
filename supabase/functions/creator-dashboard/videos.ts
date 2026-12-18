@@ -6,7 +6,7 @@ import type { Admin, DashboardKontext, ZugangRow } from './daten.ts';
 import { nichtSichtbar, sichtbareKooperation, vertragDerKooperation } from './zugriff.ts';
 import type { KoopRow } from './zugriff.ts';
 import type { VertragRow } from './vertragAnsicht.ts';
-import { DRAN, lieferartVon, rohAnsicht, stueckAnsicht } from './videoAnsicht.ts';
+import { anzahlDran, lieferartVon, rohAnsicht, stueckAnsicht } from './videoAnsicht.ts';
 import type { Datei, DateiArt, Rueckmeldung, VideoRow } from './videoAnsicht.ts';
 
 const VIDEO_SPALTEN = 'id, position, titel, thema, video_name, content_format, content_art, content_deadline, posting_datum, freigabe';
@@ -91,11 +91,11 @@ export function videoAnsicht(daten: VideoDaten, koop: KoopRow, vertrag: VertragR
   };
 }
 
-/** Zahl am Tab: Content-Stücke, bei denen der Creator dran ist. */
 export async function videosDran(admin: Admin, koop: KoopRow, vertrag: VertragRow | null): Promise<number | null> {
   const daten = await ladeVideoDaten(admin, koop.id);
   if (!daten.videos.length) return null;
-  return videoAnsicht(daten, koop, vertrag).stuecke.filter((s) => DRAN.includes(s.zustand)).length;
+  const ansicht = videoAnsicht(daten, koop, vertrag);
+  return anzahlDran(ansicht.stuecke, ansicht.rohmaterial);
 }
 
 export async function videos(ctx: DashboardKontext, zugang: ZugangRow): Promise<Response> {
