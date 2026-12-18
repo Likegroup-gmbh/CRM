@@ -23,7 +23,17 @@ async function dateiLink({ supabase, ablage }, z, body) {
   const links = await createLesen({ supabase, ablage }).dokumentLinks([{ typ: def.typ, row, key: 'datei' }]);
   const url = links.get('datei')?.url;
   if (!url) throw new AblageFehler(404, 'Datei nicht gefunden');
+  if (body.datei === 'vertrag') await ersterDownload(supabase, id);
   return { url };
 }
 
-module.exports = { dateiLink, DATEIEN };
+/** Erster Download im Dashboard schaltet den Schritt "Herunterladen" auf erledigt. */
+async function ersterDownload(supabase, vertragId) {
+  const { error } = await supabase.from('vertraege')
+    .update({ dashboard_heruntergeladen_am: new Date().toISOString() })
+    .eq('id', vertragId)
+    .is('dashboard_heruntergeladen_am', null);
+  if (error) throw error;
+}
+
+module.exports = { dateiLink, ersterDownload, DATEIEN };

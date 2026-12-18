@@ -99,6 +99,10 @@ function aufgabeHtml(vertrag) {
       </div>
       ${vertrag.zustand === 'erneut' ? rueckmeldungHtml(vertrag.rueckmeldung) : ''}
       ${schritteHtml(t.schritte)}
+      ${t.herunterladen ? `
+        <button type="button" class="mdc-btn mdc-btn--primary cdash-aufgabe__knopf" data-datei="vertrag">
+          ${icon('arrow-down-tray', { size: 14 })}<span>Vertrag herunterladen</span>
+        </button>` : ''}
       ${unten}
       <p class="cdash-hinweis-fehler" data-datei-fehler hidden></p>
     </div>`;

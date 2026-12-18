@@ -41,6 +41,10 @@
   padding: var(--space-xl) var(--space-lg) var(--space-xxl) var(--space-xl);
 }
 
+.cdash-aufgabe__knopf {
+  align-self: flex-start;
+}
+
 .cdash-split__seite {
   min-width: 0;
   padding: var(--space-xl) var(--space-lg);

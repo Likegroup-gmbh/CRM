@@ -5,6 +5,14 @@
 import { datumKurz, lieferartLabel } from './dashboardUebersicht.js';
 
 const ZUSTAENDE = {
+  herunterladen: {
+    pille: { text: 'Du bist dran', ton: 'warnung' },
+    titel: 'Lade deinen Vertrag herunter',
+    text: 'Lade den Vertrag herunter und unterschreib ihn digital oder ausgedruckt. Danach lädst du ihn hier als PDF hoch und wir prüfen die Unterschrift.',
+    schritte: ['aktiv', 'offen', 'offen'],
+    herunterladen: true,
+    upload: { titel: 'Unterschriebenes PDF hierher ziehen', knopf: 'PDF auswählen' }
+  },
   unterschreiben: {
     pille: { text: 'Du bist dran', ton: 'warnung' },
     titel: 'Lade den unterschriebenen Vertrag hoch',
@@ -38,7 +46,7 @@ const ZUSTAENDE = {
 export const SCHRITTE = ['Herunterladen', 'Unterschreiben', 'Hochladen'];
 
 export function vertragZustandTexte(zustand) {
-  return ZUSTAENDE[zustand] || ZUSTAENDE.unterschreiben;
+  return ZUSTAENDE[zustand] || ZUSTAENDE.herunterladen;
 }
 
 /** "08.12.2026 um 14:20 Uhr" */

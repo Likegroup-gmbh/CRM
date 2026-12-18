@@ -10,7 +10,7 @@ const { AblageFehler } = require('../ablage/http');
 
 const TYP = 'vertrag_eingereicht';
 const MAX_BYTES = 20 * 1024 * 1024;
-const OFFEN = new Set(['unterschreiben', 'erneut']);
+const OFFEN = new Set(['herunterladen', 'unterschreiben', 'erneut']);
 const OFFENE_STATUS = ['erstellt', 'gesendet', 'verzoegert'];
 
 function nichtOffen() {

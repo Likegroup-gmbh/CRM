@@ -29,6 +29,7 @@ export interface VertragRow {
   updated_at: string | null;
   zurueckgewiesen_am: string | null;
   zurueckgewiesen_grund: string | null;
+  dashboard_heruntergeladen_am: string | null;
 }
 
 export const VERTRAG_SPALTEN = [
@@ -37,10 +38,10 @@ export const VERTRAG_SPALTEN = [
   'rohmaterial_enthalten', 'untertitel', 'lieferung_art', 'korrekturschleifen', 'zahlungsziel',
   'content_deadline', 'ehg_felder', 'datei_url', 'eingereicht_path', 'eingereicht_am',
   'dropbox_file_path', 'unterschriebener_vertrag_path', 'bestaetigt_am',
-  'zurueckgewiesen_am', 'zurueckgewiesen_grund',
+  'zurueckgewiesen_am', 'zurueckgewiesen_grund', 'dashboard_heruntergeladen_am',
 ].join(', ');
 
-export type VertragZustand = 'unterschreiben' | 'erneut' | 'pruefung' | 'unterschrieben';
+export type VertragZustand = 'herunterladen' | 'unterschreiben' | 'erneut' | 'pruefung' | 'unterschrieben';
 
 const RANG: Record<string, number> = { unterschrieben: 4, zur_pruefung: 3, verzoegert: 2, gesendet: 2, erstellt: 1 };
 
@@ -55,10 +56,11 @@ export function waehleVertrag(liste: VertragRow[]): VertragRow | null {
 export function vertragZustand(v: VertragRow): VertragZustand {
   if (v.status === 'unterschrieben') return 'unterschrieben';
   if (v.status === 'zur_pruefung') return 'pruefung';
-  return v.zurueckgewiesen_grund ? 'erneut' : 'unterschreiben';
+  if (v.zurueckgewiesen_grund) return 'erneut';
+  return v.dashboard_heruntergeladen_am ? 'unterschreiben' : 'herunterladen';
 }
 
-export const vertragOffen = (z: VertragZustand | null) => z === 'unterschreiben' || z === 'erneut';
+export const vertragOffen = (z: VertragZustand | null) => z === 'herunterladen' || z === 'unterschreiben' || z === 'erneut';
 
 const dateiname = (pfad: string | null) => (pfad ? String(pfad).split('/').pop() || null : null);
 

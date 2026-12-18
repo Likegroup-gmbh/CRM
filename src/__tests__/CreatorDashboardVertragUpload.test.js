@@ -11,6 +11,7 @@ import { VERTRAG_STATUS_VALUES, vertragStatusLabel, statusOnFinalize } from '../
 const require = createRequire(import.meta.url);
 const { createDashboardUpload } = require('../../netlify/functions/_shared/dashboard/upload.js');
 const zielVertrag = require('../../netlify/functions/_shared/dashboard/zielVertrag.js');
+const { ersterDownload } = require('../../netlify/functions/_shared/dashboard/datei.js');
 
 const UP = '00000000-0000-4000-8000-000000000001';
 const zugriff = (extra = {}) => ({
@@ -60,6 +61,22 @@ describe('Ziel Vertrag', () => {
     await expect(zielVertrag.fertig({ supabase, z: zugriff(), up: { kontext: { bezug_id: 'v1' } }, commit, jetzt }))
       .rejects.toMatchObject({ code: 'nicht_offen' });
     expect(supabase.db.vertraege[0].eingereicht_item_id).toBeUndefined();
+  });
+
+  it('merkt sich nur den ersten Download im Dashboard', async () => {
+    const supabase = createFakeSupabase({
+      tabellen: { vertraege: [{ id: 'v1', dashboard_heruntergeladen_am: null }, { id: 'v2', dashboard_heruntergeladen_am: '2026-12-01T08:00:00Z' }] }
+    });
+    await ersterDownload(supabase, 'v1');
+    await ersterDownload(supabase, 'v2');
+    expect(supabase.db.vertraege[0].dashboard_heruntergeladen_am).toEqual(expect.any(String));
+    expect(supabase.db.vertraege[1].dashboard_heruntergeladen_am).toBe('2026-12-01T08:00:00Z');
+  });
+
+  it('nimmt den Upload auch vor dem Download an', async () => {
+    const upload = createDashboardUpload({ supabase: createFakeSupabase({ tabellen: {} }), ablage: { sp: { driveId: 'd1' } } });
+    const body = { ziel: 'vertrag', fileName: 'v.docx', fileSize: 100 };
+    await expect(upload.start(body, zugriff({ vertrag: { id: 'v1', zustand: 'herunterladen' } }))).rejects.toMatchObject({ code: 'bad_type' });
   });
 
   it('weist einen Upload für einen anderen Vertrag ab', async () => {

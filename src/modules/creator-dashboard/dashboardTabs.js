@@ -20,7 +20,11 @@ async function vertrag(app, rahmen, koop, onZurueck) {
   if (!daten) return undefined;
   renderVertrag(rahmen, koop, daten.vertrag, {
     onZurueck,
-    onDatei: async (datei) => app.nachDateiAktion(await dateiOeffnen(app.basis(koop.id), datei)),
+    onDatei: async (datei) => {
+      const antwort = app.nachDateiAktion(await dateiOeffnen(app.basis(koop.id), datei));
+      if (antwort.ok && datei === 'vertrag' && daten.vertrag?.zustand === 'herunterladen') app.neuLaden();
+      return antwort;
+    },
     onHochladen: async (file, onProgress) => {
       const antwort = app.nachDateiAktion(await dateiHochladen(app.basis(koop.id), { ziel: 'vertrag', file, onProgress }));
       if (antwort.ok) app.neuLaden();

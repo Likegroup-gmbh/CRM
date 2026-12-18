@@ -17,7 +17,7 @@ const vertrag = (extra = {}) => ({
   rohmaterial_enthalten: true, untertitel: false, lieferung_art: 'raw_cut', korrekturschleifen: 1,
   zahlungsziel: '30_tage', content_deadline: '2026-12-20', ehg_felder: null, datei_url: 'https://x/v.pdf',
   eingereicht_path: null, eingereicht_am: null, dropbox_file_path: null, unterschriebener_vertrag_path: null,
-  bestaetigt_am: null, zurueckgewiesen_am: null, zurueckgewiesen_grund: null,
+  bestaetigt_am: null, zurueckgewiesen_am: null, zurueckgewiesen_grund: null, dashboard_heruntergeladen_am: null,
   ...extra
 });
 
@@ -42,14 +42,16 @@ describe('waehleVertrag', () => {
 
 describe('vertragZustand', () => {
   it('leitet den Zustand aus Status und Rückmeldung ab', () => {
-    expect(vertragZustand(vertrag())).toBe('unterschreiben');
+    expect(vertragZustand(vertrag())).toBe('herunterladen');
+    expect(vertragZustand(vertrag({ dashboard_heruntergeladen_am: '2026-12-08T09:00:00Z' }))).toBe('unterschreiben');
     expect(vertragZustand(vertrag({ zurueckgewiesen_grund: 'Seite 3 fehlt' }))).toBe('erneut');
     expect(vertragZustand(vertrag({ status: 'zur_pruefung' }))).toBe('pruefung');
     expect(vertragZustand(vertrag({ status: 'unterschrieben' }))).toBe('unterschrieben');
   });
 
-  it('ist nur beim Unterschreiben und erneut Hochladen offen', () => {
-    expect(['unterschreiben', 'erneut', 'pruefung', 'unterschrieben'].map(vertragOffen)).toEqual([true, true, false, false]);
+  it('ist nur beim Herunterladen, Unterschreiben und erneut Hochladen offen', () => {
+    expect(['herunterladen', 'unterschreiben', 'erneut', 'pruefung', 'unterschrieben'].map(vertragOffen))
+      .toEqual([true, true, true, false, false]);
   });
 });
 
@@ -94,6 +96,15 @@ describe('Tab Vertrag im Dashboard', () => {
     expect(vertragZustandTexte('pruefung').titel).toBe('Wir prüfen deine Unterschrift');
     expect(vertragZustandTexte('erneut').upload.knopf).toBe('Erneut hochladen');
     expect(vertragZustandTexte('unterschrieben').upload).toBeNull();
+  });
+
+  it('zeigt vor dem Download den Knopf, Schritt 1 aktiv und den Upload darunter', () => {
+    const t = vertragZustandTexte('herunterladen');
+    expect(t.titel).toBe('Lade deinen Vertrag herunter');
+    expect(t.schritte).toEqual(['aktiv', 'offen', 'offen']);
+    expect(t.herunterladen).toBe(true);
+    expect(t.upload.knopf).toBe('PDF auswählen');
+    expect(vertragZustandTexte('unterschreiben').herunterladen).toBeUndefined();
   });
 
   it('schreibt die Unterzeile der Datei-Karte', () => {
