@@ -68,6 +68,10 @@ import '../assets/styles/share.css';
 import '../assets/styles/share-recipient.css';
 import '../assets/styles/link-zugang.css';
 import '../assets/styles/einladung.css';
+import '../assets/styles/creator-dashboard.css';
+import '../assets/styles/creator-dashboard-seiten.css';
+import '../assets/styles/creator-dashboard-briefing.css';
+import '../assets/styles/creator-dashboard-crm.css';
 import '../assets/styles/stakeholder.css';
 import '../assets/styles/admin.css';
 import '../assets/styles/pdf-vorlagen.css';
@@ -528,6 +532,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (einladungMatch) {
     const { initEinladung } = await import('./modules/einladung/EinladungApp.js');
     await initEinladung(einladungMatch[1]);
+    return; // Kein normaler Auth-Flow
+  }
+
+  // Creator-Dashboard (/c/:token): Link + Code ohne Konto - VOR dem Auth-Gate
+  const dashboardMatch = window.location.pathname.match(/^\/c\/([0-9a-f]{48})$/i);
+  if (dashboardMatch) {
+    const { initCreatorDashboard } = await import('./modules/creator-dashboard/CreatorDashboardApp.js');
+    await initCreatorDashboard(dashboardMatch[1]);
     return; // Kein normaler Auth-Flow
   }
 

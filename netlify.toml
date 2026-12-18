@@ -198,6 +198,13 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
     Referrer-Policy = "no-referrer"
+
+# Creator-Dashboard (/c/:token): Token steckt im Pfad, kein Referer an Produktseiten
+[[headers]]
+  for = "/c/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
+    Referrer-Policy = "no-referrer"
     Cache-Control = "no-store"
 
 # Medienablage-Admin: Stand zaehlt ueber alle Asset-Tabellen, "Bestand umziehen" reiht ein

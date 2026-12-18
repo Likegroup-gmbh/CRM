@@ -30,6 +30,8 @@ export { creatorAnfrageMail } from './templates/creatorAnfrage.ts';
 export type { CreatorAnfrageMail } from './templates/creatorAnfrage.ts';
 export { anfrageAntwortHinweisMail } from './templates/anfrageAntwortHinweis.ts';
 export type { AnfrageAntwortHinweisMail } from './templates/anfrageAntwortHinweis.ts';
+export { dashboardZugangMail } from './templates/dashboardZugang.ts';
+export type { DashboardZugangMail } from './templates/dashboardZugang.ts';
 export { authMail } from './templates/auth.ts';
 export type { AuthArt } from './templates/auth.ts';
 export type { MailErgebnis } from './templates/typen.ts';

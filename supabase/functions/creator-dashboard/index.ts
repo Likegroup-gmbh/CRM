@@ -1,0 +1,84 @@
+/**
+ * creator-dashboard — Dashboard-Zugang per Link + Code ohne Konto (ADR 0105). Nur Router.
+ *
+ * Staff-JWT:
+ *  - freischalten.ts: status, freischalten (legt bei Bedarf den Zugang an, optional Mail), sperren
+ * Öffentlich:
+ *  - oeffentlich.ts: resolve (Kopfdaten), verify (token + code [+ name] → Sitzung, 30 Tage, rate-limitiert)
+ *  - lesen.ts:       uebersicht, kooperation (mit Sitzung)
+ *
+ * Das Dashboard liest nie direkt aus Tabellen. Alles läuft hier mit Service Role,
+ * nach Code- und Sitzungsprüfung, und nur für Creator, die der Zugang sieht.
+ *
+ * Ops: JWT_SECRET (oder SUPABASE_JWT_SECRET / GUEST_JWT_SECRET) muss als Secret gesetzt sein.
+ * Optional: RESEND_API_KEY, SHARE_FROM_EMAIL, APP_BASE_URL.
+ */
+
+import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { corsHeaders, jsonRes } from '../_shared/zugang/http.ts';
+import { jwtSecret, requireStaff } from '../_shared/zugang/staff.ts';
+import { ladeZugang } from './daten.ts';
+import type { DashboardKontext } from './daten.ts';
+import { kooperationAktion } from './freischalten.ts';
+import { resolveZugang, verifyZugang } from './oeffentlich.ts';
+import { kooperation, uebersicht } from './lesen.ts';
+import { pruefeSitzung } from './sitzung.ts';
+
+const STAFF_AKTIONEN = ['status', 'freischalten', 'sperren'];
+
+async function staffAktion(ctx: DashboardKontext): Promise<Response> {
+  const { headers, secret } = ctx;
+  if (!secret) return jsonRes({ error: 'JWT_SECRET fehlt als Secret.' }, 500, headers);
+  const auth = await requireStaff(ctx.admin, ctx.req, 'Nur Mitarbeiter können Kooperationen freischalten.');
+  if ('error' in auth) return jsonRes({ error: auth.error }, auth.status, headers);
+  return kooperationAktion({ ...ctx, secret, staff: auth.staff });
+}
+
+async function oeffentlicheAktion(ctx: DashboardKontext): Promise<Response> {
+  const { admin, headers, secret, action } = ctx;
+  const zugang = await ladeZugang(admin, String(ctx.body.token ?? '').trim());
+  if (!zugang) return jsonRes({ valid: false, error: 'Dieser Link ist ungültig.', ungueltig: true }, 404, headers);
+  if (zugang.revoked_at) {
+    return jsonRes({ valid: false, error: 'Dieser Zugang wurde widerrufen.', widerrufen: true }, 403, headers);
+  }
+
+  if (action === 'resolve') return resolveZugang(ctx, zugang);
+  if (!secret) return jsonRes({ error: 'Das Dashboard ist nicht konfiguriert: JWT_SECRET fehlt.' }, 500, headers);
+  if (action === 'verify') return verifyZugang(ctx, zugang, secret);
+
+  const sitzung = await pruefeSitzung(String(ctx.body.sitzung ?? ''), zugang.id, secret);
+  if (!sitzung) {
+    return jsonRes({ error: 'Die Sitzung ist abgelaufen. Bitte den Code erneut eingeben.', sitzungAbgelaufen: true }, 401, headers);
+  }
+  if (action === 'uebersicht') return uebersicht(ctx, zugang, sitzung.name);
+  if (action === 'kooperation') return kooperation(ctx, zugang);
+  return jsonRes({ error: 'Unbekannte Action.' }, 400, headers);
+}
+
+serve(async (req: Request) => {
+  const headers = corsHeaders(req);
+  if (req.method === 'OPTIONS') return new Response('ok', { status: 200, headers });
+  if (req.method !== 'POST') return jsonRes({ error: 'Method Not Allowed' }, 405, headers);
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return jsonRes({ error: 'Ungültiger JSON-Body.' }, 400, headers);
+  }
+
+  const ctx: DashboardKontext = {
+    req,
+    body,
+    admin: createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+      auth: { persistSession: false },
+    }),
+    headers,
+    action: String(body.action ?? ''),
+    secret: jwtSecret(),
+    origin: Deno.env.get('APP_BASE_URL') || req.headers.get('origin') || '',
+  };
+
+  return STAFF_AKTIONEN.includes(ctx.action) ? staffAktion(ctx) : oeffentlicheAktion(ctx);
+});

@@ -1,0 +1,215 @@
+/* --- Creator-Dashboard: Kooperation · Briefing (Eckdaten, Abschnitte, Inhaltsverzeichnis) ---
+   Label-Spalte 300 px in allen Abschnitten, damit die Werte auf einer Linie stehen. */
+
+.cdash-eckdaten {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: var(--border-xs) solid var(--border-primary);
+}
+
+.cdash-eckdaten__zelle {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cdash-eckdaten__zelle + .cdash-eckdaten__zelle {
+  border-left: var(--border-xs) solid var(--border-primary);
+}
+
+.cdash-eckdaten__label,
+.cdash-eckdaten__wert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0 var(--space-sm);
+}
+
+.cdash-eckdaten__label {
+  height: 40px;
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.cdash-eckdaten__wert {
+  min-height: 48px;
+  padding-block: var(--space-sm);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.cdash-eckdaten__zelle:first-child > * {
+  padding-left: var(--space-lg);
+}
+
+.cdash-sektion__kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  width: 100%;
+  padding: var(--space-md) var(--space-lg);
+  border: none;
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  background: var(--gray-50);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.cdash-sektion__kopf {
+  cursor: pointer;
+}
+
+.cdash-sektion__titel {
+  display: block;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.cdash-sektion__untertitel {
+  display: block;
+  margin-top: var(--space-xxxs);
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.cdash-sektion__pfeil {
+  flex-shrink: 0;
+  color: var(--gray-500);
+  transition: transform 0.15s ease;
+}
+
+.cdash-sektion.is-zu .cdash-sektion__pfeil {
+  transform: rotate(-90deg);
+}
+
+.cdash-sektion.is-zu .cdash-sektion__inhalt {
+  display: none;
+}
+
+.cdash-sektion {
+  scroll-margin-top: 72px;
+}
+
+.cdash-wichtig {
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  font-size: var(--text-sm);
+}
+
+.cdash-wichtig__einleitung {
+  margin: 0 0 var(--space-sm);
+  color: var(--gray-600);
+}
+
+.cdash-wichtig__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  max-width: 640px;
+  margin: 0;
+  padding-left: var(--space-lg);
+  line-height: 1.5;
+}
+
+.cdash-zeile {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  font-size: var(--text-sm);
+}
+
+.cdash-zeile__label {
+  padding: var(--space-sm) var(--space-lg);
+  border-right: var(--border-xs) solid var(--border-primary);
+  color: var(--gray-500);
+}
+
+.cdash-zeile__wert {
+  max-width: 760px;
+  padding: var(--space-sm) var(--space-lg);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.cdash-produkt__kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  white-space: normal;
+}
+
+.cdash-produkt__name {
+  display: block;
+  font-weight: 500;
+}
+
+.cdash-produkt__url {
+  display: block;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.cdash-toc {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  max-width: 232px;
+  margin: 172px var(--space-lg) 0;
+}
+
+.cdash-toc__titel {
+  margin: 0 0 var(--space-sm);
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cdash-toc__link {
+  padding: 6px 0 6px 13px;
+  border-left: var(--border-xs) solid var(--border-primary);
+  color: var(--gray-600);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.cdash-toc__link.is-aktiv {
+  padding-left: 12px;
+  border-left: 2px solid var(--gray-900);
+  color: var(--gray-900);
+  font-weight: 500;
+}
+
+@media (max-width: 720px) {
+  .cdash-eckdaten {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cdash-eckdaten__zelle:nth-child(3) {
+    border-left: none;
+  }
+
+  .cdash-eckdaten__zelle:nth-child(-n + 2) {
+    border-bottom: var(--border-xs) solid var(--border-primary);
+  }
+
+  .cdash-eckdaten__zelle > * {
+    padding-left: var(--space-lg);
+  }
+
+  .cdash-zeile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cdash-zeile__label {
+    padding-bottom: 0;
+    border-right: none;
+  }
+}

@@ -228,6 +228,11 @@ export class VideoTableDataLoader {
           .then(m => m.loadCreatorUploadStatus(t.kampagneId))
           .catch(err => console.warn('[creator-upload] Status-Preload:', err))
       );
+      parallelTasks.push(
+        import('../creator-dashboard/crm/dashboardFreigaben.js')
+          .then(m => m.ladeDashboardFreigaben(t.kampagneId, koopIds))
+          .catch(err => console.warn('[creator-dashboard] Freigaben-Preload:', err))
+      );
     }
     if (koopIds.length > 0) {
       parallelTasks.push(this.loadBilder(koopIds));
