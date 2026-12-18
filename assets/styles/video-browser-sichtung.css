@@ -2,6 +2,7 @@
    Knöpfe in der Liste und die Drawer Zurück an Creator / Rückmeldung an Creator. */
 
 .vb-ueb-aktionen { align-items: center; }
+.vb-ueb-aktionen > .mdc-btn { white-space: nowrap; }
 .vb-ueb-aktionen > .mdc-btn + .mdc-btn { margin-left: var(--space-xxs); }
 .vb-ueb-aktionen > .mdc-btn[aria-busy="true"] { opacity: .5; cursor: progress; }
 

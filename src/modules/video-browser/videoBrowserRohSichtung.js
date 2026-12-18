@@ -2,6 +2,7 @@
 // Rohmaterial aus dem Creator-Dashboard im Ordner (Paper 09 · Rohmaterial markieren): im Detail einer
 // Datei Status, Originalname, "Annehmen" (solange in Sichtung) und "Zum Ersetzen markieren" mit
 // Pflichtgrund. Der Creator sieht die markierte Datei mit "Bitte ersetzen" und lädt sie neu hoch.
+// Raw Cuts stehen nicht in der Rohmaterial-Liste des Dashboards; sie laufen über Zurück an Creator.
 
 import { icon } from '../../core/icons/IconSystem.js';
 import { escapeHtml as esc } from '../../core/format.js';
@@ -28,7 +29,7 @@ export function rohSichtungHtml(ctx) {
   const annehmen = a.sichtung === 'in_sichtung'
     ? `<button type="button" class="mdc-btn mdc-btn--create mdc-btn--sm" data-vb-roh-annehmen="${esc(item.id)}">${icon('check-circle', { size: 16 })}<span>Annehmen</span></button>`
     : '';
-  const markieren = a.ersetzen_grund
+  const markieren = a.ersetzen_grund || a.raw_cut
     ? ''
     : `<button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm" data-vb-roh-ersetzen="${esc(item.id)}">Zum Ersetzen markieren</button>`;
   return `

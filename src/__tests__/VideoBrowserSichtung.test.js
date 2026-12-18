@@ -154,6 +154,9 @@ describe('Rohmaterial im Ordner', () => {
     expect(markiert).not.toContain('data-vb-roh-annehmen');
     expect(markiert).not.toContain('data-vb-roh-ersetzen');
     expect(markiert).toContain('Unscharf ab Sekunde 12');
+    const rawCut = rohSichtungHtml(ctx({ sichtung: 'in_sichtung', raw_cut: true }));
+    expect(rawCut).toContain('data-vb-roh-annehmen="r1"');
+    expect(rawCut).not.toContain('data-vb-roh-ersetzen');
     expect(rohSichtungHtml(ctx({ sichtung: null }))).toBe('');
     expect(rohSichtungHtml(ctx({ sichtung: 'in_sichtung' }, { team: false }))).toBe('');
   });
