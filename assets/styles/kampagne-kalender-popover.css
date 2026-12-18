@@ -233,6 +233,7 @@
 
 /* --- PDF-Export: was ins PDF kommt, Hinweis, Dateiname und „PDF erstellen“ --- */
 
+/* Zeilen wie DropdownZeile in Paper: 36 px hoch, 4 px oben und unten, damit Felder nicht aneinanderstoßen */
 .kk-pdf__werte {
   margin: 0;
   padding: var(--space-xs) var(--space-md);
@@ -243,7 +244,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  min-height: 28px;
+  min-height: 36px;
+  padding-block: var(--space-xxs);
+  box-sizing: border-box;
 }
 
 .kk-pdf__zeile dt {
