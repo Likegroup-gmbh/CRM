@@ -215,6 +215,8 @@
 }
 
 .cdash-raster__mitte {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding-bottom: var(--space-xxxl);
   border-right: var(--border-xs) solid var(--border-primary);

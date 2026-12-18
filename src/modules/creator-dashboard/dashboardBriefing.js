@@ -14,7 +14,7 @@ function eckdatenHtml(eckdaten) {
       ${eckdaten.map(e => `
         <div class="cdash-eckdaten__zelle">
           <span class="cdash-eckdaten__label">${icon(e.iconKey, { size: 14 })}${escapeHtml(e.label)}</span>
-          <span class="cdash-eckdaten__wert">${e.wert ? escapeHtml(e.wert) : '<span class="cdash-leer">–</span>'}</span>
+          <span class="cdash-eckdaten__wert">${e.wert ? `<span class="cdash-eckdaten__text" title="${escapeHtml(e.wert)}">${escapeHtml(e.wert)}</span>` : '<span class="cdash-leer">–</span>'}</span>
         </div>`).join('')}
     </div>`;
 }

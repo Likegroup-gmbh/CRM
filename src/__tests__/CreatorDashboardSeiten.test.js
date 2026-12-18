@@ -4,6 +4,7 @@ import { ladeSitzung, loescheSitzung, speichereSitzung } from '../modules/creato
 import { lieferartLabel, renderUebersicht, teileKooperationen } from '../modules/creator-dashboard/dashboardUebersicht.js';
 import { alsPunkte, dashboardBriefing } from '../modules/creator-dashboard/dashboardBriefingModell.js';
 import { initialen } from '../modules/creator-dashboard/dashboardRahmen.js';
+import { renderEinstieg } from '../modules/creator-dashboard/dashboardEinstieg.js';
 
 const TOKEN = 'a'.repeat(48);
 
@@ -23,6 +24,28 @@ describe('Sitzung im Browser', () => {
     speichereSitzung(TOKEN, { sitzung: 's1', name: 'Lea', ablaufSekunden: 60 });
     loescheSitzung(TOKEN);
     expect(ladeSitzung(TOKEN)).toBeNull();
+  });
+});
+
+describe('Einstieg', () => {
+  it('verteilt einen per Autofill eingesetzten Code auf alle Felder', () => {
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    renderEinstieg(el, TOKEN, { art: 'creator', name: 'Lea' }, () => {}, () => {});
+    const [erstes] = el.querySelectorAll('.otp-input');
+    erstes.value = '482917';
+    erstes.dispatchEvent(new Event('input', { bubbles: true }));
+    expect([...el.querySelectorAll('.otp-input')].map(i => i.value).join('')).toBe('482917');
+    el.remove();
+  });
+
+  it('fragt nur Managements nach dem Namen', () => {
+    const el = document.createElement('div');
+    renderEinstieg(el, TOKEN, { art: 'creator', name: 'Lea' }, () => {}, () => {});
+    expect(el.querySelector('#cdash-name')).toBeNull();
+    renderEinstieg(el, TOKEN, { art: 'management', name: 'heyhey.' }, () => {}, () => {});
+    expect(el.querySelector('#cdash-name')).not.toBeNull();
+    expect(el.textContent).toContain('Du öffnest das Dashboard von heyhey.');
   });
 });
 

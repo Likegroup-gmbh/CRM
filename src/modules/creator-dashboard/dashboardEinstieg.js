@@ -36,7 +36,7 @@ export function renderEinstieg(ziel, token, zugang, onErfolg, onGesperrt) {
       <span class="cdash-einstieg__label">Zugangscode</span>
       <div class="otp-inputs cdash-einstieg__code" data-otp>
         ${Array.from({ length: 6 }, (_, i) => `
-          <input type="text" class="otp-input" maxlength="1" inputmode="numeric" aria-label="Ziffer ${i + 1}"
+          <input type="text" class="otp-input" inputmode="numeric" aria-label="Ziffer ${i + 1}"
                  autocomplete="${i === 0 ? 'one-time-code' : 'off'}">`).join('')}
       </div>
       <div class="auth-alert auth-alert--error cdash-einstieg__fehler" data-fehler hidden></div>
@@ -111,12 +111,12 @@ export function renderEinstieg(ziel, token, zugang, onErfolg, onGesperrt) {
 
   otp.forEach((input, index) => {
     input.addEventListener('input', (e) => {
-      const wert = e.target.value;
-      if (wert !== '' && !/^\d$/.test(wert)) {
-        e.target.value = '';
-        return;
-      }
-      if (wert && index < otp.length - 1) otp[index + 1].focus();
+      // Autofill (iOS "one-time-code") und schnelles Tippen legen mehrere Ziffern in ein Feld
+      const ziffern = e.target.value.replace(/\D/g, '');
+      e.target.value = ziffern.slice(0, 1);
+      for (let i = 1; i < ziffern.length && index + i < otp.length; i += 1) otp[index + i].value = ziffern[i];
+      const weiter = Math.min(index + ziffern.length, otp.length - 1);
+      if (ziffern && weiter !== index) otp[weiter].focus();
       stil();
       if (code().length === 6 && nameOk()) setTimeout(pruefen, 150);
     });

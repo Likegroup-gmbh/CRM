@@ -6,9 +6,9 @@
 .cdash-einstieg {
   display: flex;
   flex-direction: column;
-  width: min(360px, 100%);
-  margin: 0 auto;
-  padding: var(--space-xxxl) var(--space-md);
+  width: min(400px, calc(100% - 2 * var(--space-md)));
+  margin: auto;
+  padding: var(--space-xxxl) 0;
 }
 
 .cdash-einstieg__titel {

@@ -40,6 +40,15 @@
   font-weight: 500;
 }
 
+/* Alte Briefings haben die Videolänge als langen Freitext; ganz steht er im Abschnitt Rahmen */
+.cdash-eckdaten__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
 .cdash-eckdaten__zelle:first-child > * {
   padding-left: var(--space-lg);
 }
@@ -143,6 +152,15 @@ button.cdash-sektion__kopf {
   white-space: normal;
 }
 
+.cdash-produkt__kopf > span {
+  min-width: 0;
+}
+
+.cdash-produkt__kopf .mdc-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .cdash-produkt__name {
   display: block;
   font-weight: 500;
@@ -150,6 +168,7 @@ button.cdash-sektion__kopf {
 
 .cdash-produkt__url {
   display: block;
+  overflow-wrap: anywhere;
   color: var(--gray-500);
   font-size: var(--text-xs);
 }
