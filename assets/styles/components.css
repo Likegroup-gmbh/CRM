@@ -5251,6 +5251,7 @@ tr:has(+ .category-header-row) > td {
   border: 1px solid var(--success-300);
 }
 
+.status-zur_pruefung,
 .status-verzoegert {
   background: var(--warning-100);
   color: var(--warning-700);

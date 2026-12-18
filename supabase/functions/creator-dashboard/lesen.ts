@@ -1,27 +1,18 @@
-// Lesende Aktionen mit Sitzung: uebersicht (Kooperationen eines Creators) und kooperation (Briefing).
-// Liest mit Service Role, deshalb prüft jede Aktion zuerst, ob der Zugang den Creator sieht.
+// Lesende Aktionen mit Sitzung: uebersicht (Kooperationen eines Creators), kooperation (Kopf, Tabs,
+// Briefing) und vertrag (Tab Vertrag). Liest mit Service Role, deshalb prüft jede Aktion zuerst,
+// ob der Zugang den Creator und die Kooperation sieht.
 
-import { istUuid, jsonRes } from '../_shared/zugang/http.ts';
+import { jsonRes } from '../_shared/zugang/http.ts';
 import { creatorDesZugangs, sichtbareKooperationIds } from './daten.ts';
 import type { Admin, CreatorKurz, DashboardKontext, ZugangRow } from './daten.ts';
 import { DASHBOARD_BRIEFING_SPALTEN, DASHBOARD_PRODUKT_SPALTEN } from './briefingSpalten.ts';
-
-interface KoopRow {
-  id: string;
-  name: string | null;
-  creator_id: string;
-  briefing_id: string | null;
-  content_deadline: string | null;
-  videoanzahl: number | null;
-  unternehmen: { firmenname: string | null } | null;
-  briefing: { aktivierung_name: string | null } | null;
-}
+import { KOOP_SPALTEN, nichtSichtbar, sichtbareKooperation, vertragDerKooperation } from './zugriff.ts';
+import type { KoopRow } from './zugriff.ts';
+import { kooperationsTabs } from './tabs.ts';
+import { vertragAnsicht } from './vertragAnsicht.ts';
 
 /** Firma und Marke für Logo und Name im Briefing-PDF. */
 const BRIEFING_KOPF_SPALTEN = 'unternehmen:unternehmen_id(firmenname, logo_url), marke:marke_id(markenname, logo_url)';
-
-const KOOP_SPALTEN = 'id, name, creator_id, briefing_id, content_deadline, videoanzahl, '
-  + 'unternehmen:unternehmen_id(firmenname), briefing:briefing_id(aktivierung_name)';
 
 /** Der Vertrag, der die Kooperation deckt (ohne abgelehnte), mit Lieferart und Content-Abgabe. */
 async function vertraegeJeKooperation(admin: Admin, koopIds: string[]) {
@@ -109,19 +100,12 @@ async function ladeProdukte(admin: Admin, briefingId: string) {
 
 export async function kooperation(ctx: DashboardKontext, zugang: ZugangRow): Promise<Response> {
   const { admin, headers, body } = ctx;
-  const koopId = String(body.kooperationId ?? '');
-  if (!istUuid(koopId)) return jsonRes({ error: 'Ungültige Kooperation.' }, 400, headers);
+  const treffer = await sichtbareKooperation(admin, zugang, String(body.kooperationId ?? ''));
+  if (!treffer) return nichtSichtbar(headers);
+  const { koop, person } = treffer;
+  const koopId = koop.id;
 
-  const { data: koopRow } = await admin.from('kooperationen').select(KOOP_SPALTEN).eq('id', koopId).maybeSingle();
-  const koop = koopRow as unknown as KoopRow | null;
-  const creator = await creatorDesZugangs(admin, zugang);
-  const person = koop ? creator.find((c) => c.id === koop.creator_id) : null;
-  const sichtbar = person ? (await sichtbareKooperationIds(admin, person.id)).includes(koopId) : false;
-  if (!koop || !person || !sichtbar) {
-    return jsonRes({ error: 'Diese Kooperation ist nicht (mehr) freigeschaltet.', nichtSichtbar: true }, 404, headers);
-  }
-
-  const [vertraege, briefingRes, videos] = await Promise.all([
+  const [vertraege, briefingRes, videos, vertragRow] = await Promise.all([
     vertraegeJeKooperation(admin, [koopId]),
     koop.briefing_id
       ? admin
@@ -131,6 +115,7 @@ export async function kooperation(ctx: DashboardKontext, zugang: ZugangRow): Pro
         .maybeSingle()
       : Promise.resolve({ data: null }),
     admin.from('kooperation_videos').select('id', { count: 'exact', head: true }).eq('kooperation_id', koopId),
+    vertragDerKooperation(admin, koopId),
   ]);
   const briefing = briefingRes.data as Record<string, unknown> | null;
   const v = vertraege.get(koopId);
@@ -142,8 +127,17 @@ export async function kooperation(ctx: DashboardKontext, zugang: ZugangRow): Pro
     creatorName: person.name,
     contentAbgabe: v?.content_deadline || koop.content_deadline || (briefing?.content_deadline as string | null) || null,
     videoanzahl: videos.count ?? koop.videoanzahl ?? null,
+    tabs: await kooperationsTabs(admin, koop, vertragRow),
     briefing: briefing && briefing.is_draft !== true
       ? { ...briefing, produkte: koop.briefing_id ? await ladeProdukte(admin, koop.briefing_id) : [] }
       : null,
   }, 200, headers);
+}
+
+/** Tab Vertrag: Zustand, Datei, Rückmeldung, gebuchter Content und Konditionen. */
+export async function vertrag(ctx: DashboardKontext, zugang: ZugangRow): Promise<Response> {
+  const treffer = await sichtbareKooperation(ctx.admin, zugang, String(ctx.body.kooperationId ?? ''));
+  if (!treffer) return nichtSichtbar(ctx.headers);
+  const v = await vertragDerKooperation(ctx.admin, treffer.koop.id);
+  return jsonRes({ vertrag: v ? vertragAnsicht(v) : null }, 200, ctx.headers);
 }

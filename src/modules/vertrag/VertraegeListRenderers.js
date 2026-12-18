@@ -11,6 +11,7 @@ import {
   getVertragStatus,
   vertragStatusLabel,
 } from './vertragStatus.js';
+import { pruefAktionenHtml } from './vertragPruefungMenue.js';
 
 const escapeHtml = (text) => {
   if (!text) return '';
@@ -306,6 +307,7 @@ export function renderVertragActions(vertrag, isAdmin, canEdit, canDelete = isAd
     `;
   } else {
     actions = `
+      ${pruefAktionenHtml(vertrag, canEdit)}
       <a href="#" class="action-item" data-action="view" data-id="${vertrag.id}">
         ${window.ActionsDropdown?.getHeroIcon('view') || ''}
         Details anzeigen

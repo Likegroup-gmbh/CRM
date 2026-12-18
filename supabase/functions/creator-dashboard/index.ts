@@ -5,7 +5,8 @@
  *  - freischalten.ts: status, freischalten (legt bei Bedarf den Zugang an, optional Mail), sperren
  * Öffentlich:
  *  - oeffentlich.ts: resolve (Kopfdaten), verify (token + code [+ name] → Sitzung, 30 Tage, rate-limitiert)
- *  - lesen.ts:       uebersicht, kooperation (mit Sitzung)
+ *  - lesen.ts:       uebersicht, kooperation (Kopf, Tabs, Briefing), vertrag (mit Sitzung)
+ *  - zugriff.ts:     zugriff (für Netlify-Upload und -Download: geprüfte Kooperation, Vertrag)
  *
  * Das Dashboard liest nie direkt aus Tabellen. Alles läuft hier mit Service Role,
  * nach Code- und Sitzungsprüfung, und nur für Creator, die der Zugang sieht.
@@ -22,8 +23,9 @@ import { ladeZugang } from './daten.ts';
 import type { DashboardKontext } from './daten.ts';
 import { kooperationAktion } from './freischalten.ts';
 import { resolveZugang, verifyZugang } from './oeffentlich.ts';
-import { kooperation, uebersicht } from './lesen.ts';
+import { kooperation, uebersicht, vertrag } from './lesen.ts';
 import { pruefeSitzung } from './sitzung.ts';
+import { zugriff } from './zugriff.ts';
 
 const STAFF_AKTIONEN = ['status', 'freischalten', 'sperren'];
 
@@ -53,6 +55,8 @@ async function oeffentlicheAktion(ctx: DashboardKontext): Promise<Response> {
   }
   if (action === 'uebersicht') return uebersicht(ctx, zugang, sitzung.name);
   if (action === 'kooperation') return kooperation(ctx, zugang);
+  if (action === 'vertrag') return vertrag(ctx, zugang);
+  if (action === 'zugriff') return zugriff(ctx, zugang, sitzung.name);
   return jsonRes({ error: 'Unbekannte Action.' }, 400, headers);
 }
 

@@ -5,14 +5,15 @@
 //  1. Token über die Edge Function `creator-dashboard` auflösen (resolve)
 //  2. Sitzung auf diesem Gerät vorhanden? → Übersicht, sonst Einstieg mit Code (verify)
 //  3. Übersicht (?creator=<id> wählt bei Managements den Creator)
-//  4. Kooperation (?k=<id>) mit dem Tab Briefing
+//  4. Kooperation (?k=<id>&tab=<key>) mit den Tabs, die es für sie gibt (dashboardTabs.js)
 // Abgelaufene Sitzung → zurück zum Einstieg. Widerrufen oder ungültig → Hinweisseite.
 
 import { dashboardAufruf, ladeSitzung, loescheSitzung } from './dashboardApi.js';
 import { renderRahmen, zustandHtml } from './dashboardRahmen.js';
 import { renderEinstieg } from './dashboardEinstieg.js';
 import { renderUebersicht } from './dashboardUebersicht.js';
-import { renderBriefing } from './dashboardBriefing.js';
+import { gueltigerTab, kooperationsNav } from './dashboardKooperationKopf.js';
+import { TAB_SEITEN } from './dashboardTabs.js';
 
 function setzeMeta(name, content) {
   let meta = document.querySelector(`meta[name="${name}"]`);
@@ -54,13 +55,14 @@ function gesperrtSeite(root, antwort) {
 
 function leseOrt() {
   const p = new URLSearchParams(window.location.search);
-  return { koopId: p.get('k'), creatorId: p.get('creator') };
+  return { koopId: p.get('k'), creatorId: p.get('creator'), tab: p.get('tab') };
 }
 
-function setzeOrt(token, { koopId = null, creatorId = null } = {}, ersetzen = false) {
+function setzeOrt(token, { koopId = null, creatorId = null, tab = null } = {}, ersetzen = false) {
   const p = new URLSearchParams();
   if (creatorId) p.set('creator', creatorId);
   if (koopId) p.set('k', koopId);
+  if (koopId && tab && tab !== 'briefing') p.set('tab', tab);
   const url = `/c/${token}${p.toString() ? `?${p}` : ''}`;
   history[ersetzen ? 'replaceState' : 'pushState']({}, '', url);
 }
@@ -191,16 +193,54 @@ class DashboardSitzung {
     });
   }
 
+  /** Sitzung und Kooperation für die Netlify-Functions (Upload, Download). */
+  basis(kooperationId) {
+    return { token: this.token, sitzung: this.sitzung.sitzung, kooperationId };
+  }
+
+  /** Antwort einer Datei-Aktion: abgelaufene Sitzung oder gesperrter Zugang wie bei der Edge Function. */
+  nachDateiAktion(antwort) {
+    if (antwort.ok) return antwort;
+    if (antwort.code === 'sitzung_abgelaufen') {
+      loescheSitzung(this.token);
+      this.einstieg();
+    } else if (antwort.code === 'widerrufen' || antwort.code === 'ungueltig') {
+      loescheSitzung(this.token);
+      gesperrtSeite(this.root, { [antwort.code]: true });
+    } else if (antwort.code === 'nicht_sichtbar') {
+      setzeOrt(this.token, { creatorId: leseOrt().creatorId }, true);
+      this.zeige();
+    }
+    return antwort;
+  }
+
+  /** Nach einer Änderung (Upload): Kopf und Zähler neu laden, Tab bleibt. */
+  neuLaden() {
+    this.koop = null;
+    this.zeige();
+  }
+
   async zeigeKooperation(koopId) {
-    const koop = await this.aufruf('kooperation', { kooperationId: koopId });
-    if (!koop) return;
-    const rahmen = this.rahmen('<span class="cdash-nav__tab is-aktiv">Briefing</span>');
-    this.aufraeumen = renderBriefing(rahmen, koop, {
-      onZurueck: () => {
-        setzeOrt(this.token, { creatorId: leseOrt().creatorId });
-        this.zeige();
-      }
-    });
+    const { tab, creatorId } = leseOrt();
+    if (this.koop?.id !== koopId) {
+      const koop = await this.aufruf('kooperation', { kooperationId: koopId });
+      if (!koop) return;
+      this.koop = koop;
+    }
+    const koop = this.koop;
+    const aktiv = gueltigerTab(koop.tabs, tab);
+    const rahmen = this.rahmen(kooperationsNav(koop.tabs, aktiv));
+    rahmen.nav.querySelectorAll('[data-tab]').forEach((knopf) => knopf.addEventListener('click', () => {
+      setzeOrt(this.token, { creatorId, koopId, tab: knopf.dataset.tab });
+      this.zeige();
+    }));
+    const onZurueck = () => {
+      this.koop = null;
+      setzeOrt(this.token, { creatorId });
+      this.zeige();
+    };
     window.scrollTo(0, 0);
+    const aufraeumen = await TAB_SEITEN[aktiv](this, rahmen, koop, onZurueck);
+    if (typeof aufraeumen === 'function') this.aufraeumen = aufraeumen;
   }
 }

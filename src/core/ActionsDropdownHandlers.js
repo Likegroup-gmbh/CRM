@@ -27,6 +27,7 @@ export const GLOBAL_ACTIONS = new Set([
   'add-signed', 'edit-signed', 'replace-signed', 'remove-signed',
   'generate-pdf',
   'vertrag-kooperationen',
+  'vertrag-bestaetigen', 'vertrag-eingereicht-ansehen', 'vertrag-zurueckweisen',
   'vertrag-als-vorlage',
   'vertrag-verknuepfen',
   'linie-verschieben',
@@ -201,8 +202,11 @@ export async function handleAction(dropdown, action, entityId, entityType, actio
       break;
 
     case 'vertrag-kooperationen':
+    case 'vertrag-bestaetigen':
+    case 'vertrag-eingereicht-ansehen':
+    case 'vertrag-zurueckweisen':
       if (entityType === 'vertraege') {
-        dispatchVertragListAction('vertrag-kooperationen', entityId);
+        dispatchVertragListAction(action, entityId);
       }
       break;
 

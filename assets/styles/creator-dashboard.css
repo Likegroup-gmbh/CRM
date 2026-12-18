@@ -82,9 +82,20 @@
   gap: var(--space-xs);
   height: 28px;
   padding: 0 var(--space-sm);
+  border: none;
   border-radius: var(--radius-md);
+  background: transparent;
   color: var(--gray-600);
+  font: inherit;
   font-size: var(--text-sm);
+}
+
+button.cdash-nav__tab {
+  cursor: pointer;
+}
+
+button.cdash-nav__tab:not(.is-aktiv):hover {
+  color: var(--gray-900);
 }
 
 .cdash-nav__tab.is-aktiv {

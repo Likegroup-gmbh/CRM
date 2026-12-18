@@ -8,7 +8,7 @@
 const dokument = require('./dokument');
 const { istNichtGefunden } = require('./graph');
 
-const VERTRAG_TYPEN = ['vertrag', 'vertrag_unterschrieben'];
+const VERTRAG_TYPEN = ['vertrag', 'vertrag_unterschrieben', 'vertrag_eingereicht'];
 // Dateien direkt in diesen Dokument-Ordnern fuehrt das CRM; in freien Unterordnern SharePoint (ADR 0068)
 const VERTRAG_EBENEN = new Set(['kampagne', 'produktion']);
 const ALLE = 10000;

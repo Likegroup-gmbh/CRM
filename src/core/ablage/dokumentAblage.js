@@ -22,6 +22,10 @@ export const DOKUMENT = {
     spalten: { url: 'dropbox_file_url', pfad: 'dropbox_file_path', ablage: 'signiert_ablage', drive: 'signiert_drive_id', item: 'signiert_item_id' },
     alt: { url: 'unterschriebener_vertrag_url', pfad: 'unterschriebener_vertrag_path' },
   },
+  vertrag_eingereicht: {
+    tabelle: 'vertraege', art: 'feld', bucket: 'unterschriebene-vertraege',
+    spalten: { url: 'eingereicht_url', pfad: 'eingereicht_path', ablage: 'eingereicht_ablage', drive: 'eingereicht_drive_id', item: 'eingereicht_item_id' },
+  },
   rechnung: {
     tabelle: 'rechnung_pdfs', art: 'zeile', bezugSpalte: 'rechnung_id', bucket: 'rechnungen',
     spalten: ZEILEN_SPALTEN('file_url', 'file_path', 'file_name', 'size'),
@@ -198,7 +202,7 @@ export async function dokumentDateienLoeschen(typ, row) {
 
 /** Erzeugtes und unterschriebenes PDF eines Vertrags entfernen, vor dem Löschen der Zeile. */
 export async function vertragDateienLoeschen(vertragId) {
-  for (const typ of ['vertrag', 'vertrag_unterschrieben']) {
+  for (const typ of ['vertrag', 'vertrag_unterschrieben', 'vertrag_eingereicht']) {
     let row = null;
     try {
       row = await dokumentZeileLaden(typ, vertragId);

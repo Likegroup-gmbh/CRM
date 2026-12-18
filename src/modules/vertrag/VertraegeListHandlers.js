@@ -199,6 +199,13 @@ export async function handleVertragListAction(list, action, id) {
       }
       await removeSignedContract(list, id);
       break;
+    case 'vertrag-bestaetigen':
+    case 'vertrag-eingereicht-ansehen':
+    case 'vertrag-zurueckweisen': {
+      const { handleVertragPruefung } = await import('./vertragPruefung.js');
+      await handleVertragPruefung(list, action, id);
+      break;
+    }
   }
 }
 

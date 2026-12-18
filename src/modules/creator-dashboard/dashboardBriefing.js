@@ -7,6 +7,7 @@ import { escapeHtml } from '../../core/format.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { dashboardBriefing } from './dashboardBriefingModell.js';
 import { zustandHtml } from './dashboardRahmen.js';
+import { kooperationsKopfHtml } from './dashboardKooperationKopf.js';
 
 function eckdatenHtml(eckdaten) {
   return `
@@ -158,7 +159,6 @@ async function ladePdf(knopf, detail) {
 export function renderBriefing(rahmen, koop, { onZurueck }) {
   const { inhalt: ziel, links } = rahmen;
   const modell = dashboardBriefing(koop);
-  const kicker = [koop.unternehmen, koop.creatorName].filter(Boolean).join(' · ');
   const abschnitte = [modell.wichtig, ...modell.sektionen].filter(Boolean);
 
   const koerper = koop.briefing
@@ -169,17 +169,12 @@ export function renderBriefing(rahmen, koop, { onZurueck }) {
       text: 'Sobald das LikeGroup-Team das Briefing freigibt, findest du es hier.'
     });
 
+  const pdfKnopf = koop.briefing ? `<button type="button" class="mdc-btn mdc-btn--create mdc-btn--sm" data-pdf>
+    ${icon('arrow-down-tray', { size: 14 })}<span>Briefing als PDF</span></button>` : '';
+
   ziel.innerHTML = `
     <article class="cdash-seite cdash-briefing">
-      <div class="cdash-seite__kopf">
-        <button type="button" class="cdash-zurueck" data-zurueck>${icon('chevron-left', { size: 14 })}Alle Kooperationen</button>
-        ${kicker ? `<p class="cdash-seite__kicker">${escapeHtml(kicker)}</p>` : ''}
-        <div class="cdash-seite__titelzeile">
-          <h1 class="cdash-seite__titel">${escapeHtml(koop.titel)}</h1>
-          ${koop.briefing ? `<button type="button" class="mdc-btn mdc-btn--create mdc-btn--sm" data-pdf>
-            ${icon('arrow-down-tray', { size: 14 })}<span>Briefing als PDF</span></button>` : ''}
-        </div>
-      </div>
+      ${kooperationsKopfHtml(koop, { aktion: pdfKnopf })}
       ${eckdatenHtml(modell.eckdaten)}
       ${koerper}
     </article>`;
