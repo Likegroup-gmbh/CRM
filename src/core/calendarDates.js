@@ -104,6 +104,40 @@ export function buildMonth(anchor, events, today = new Date()) {
   return weeks;
 }
 
+/** Letzter Tag des Monats von `date`. */
+export function getMonthEnd(date) {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0);
+}
+
+/**
+ * Wochen (ab Montag) über die ganzen Monate von `von` bis `bis`, ohne Lücke. Nur Tage in [von, bis]
+ * gelten als im Zeitraum (`isCurrentMonth`) und tragen Events. `[]`, wenn ein Datum fehlt oder `bis` vor `von` liegt.
+ */
+export function buildZeitraum(von, bis, events, today = new Date()) {
+  const start = parseDateOnly(von);
+  const ende = parseDateOnly(bis);
+  if (!start || !ende || ende < start) return [];
+  const byDay = groupByDay(events);
+  const vonIso = formatDateLocal(start);
+  const bisIso = formatDateLocal(ende);
+  const letzter = getMonthEnd(ende);
+  const todayIso = formatDateLocal(today);
+  const weeks = [];
+  for (let cursor = getWeekStart(getMonthStart(start)); cursor <= letzter; cursor = addDays(cursor, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(cursor, i);
+      const iso = formatDateLocal(date);
+      return dayCell(date, byDay, todayIso, iso >= vonIso && iso <= bisIso);
+    }));
+  }
+  return weeks;
+}
+
+/** "15.12.2026" */
+export function formatDateDe(date) {
+  return parseDateOnly(date)?.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) || '';
+}
+
 /** "MO 16" für den Kopf einer Tagesspalte. */
 export function dayLabel(date) {
   return `${DAY_NAMES[date.getDay()]} ${String(date.getDate()).padStart(2, '0')}`;

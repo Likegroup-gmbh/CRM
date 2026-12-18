@@ -21,6 +21,7 @@ import { ladeKampagnenKalender } from './kampagneKalenderDaten.js';
 import { kalenderModell, sichtbar, zaehlerText } from './kampagneKalenderModell.js';
 import { DICHTE_ATTR, DICHTEN, SUCHE_ID, kalenderPaneHtml, karteHtml, listeHtml } from './kampagneKalenderRender.js';
 import { installKalenderPdf } from './kampagneKalenderPdf.js';
+import { installKalenderPdfZeitraum } from './kampagneKalenderPdfZeitraum.js';
 import { installKalenderProduktionen } from './kampagneKalenderProduktionen.js';
 import { installKalenderWeitere } from './kampagneKalenderWeitere.js';
 
@@ -300,6 +301,7 @@ class KampagneKalender {
 installKalenderWeitere(KampagneKalender.prototype);
 installKalenderProduktionen(KampagneKalender.prototype);
 installKalenderPdf(KampagneKalender.prototype);
+installKalenderPdfZeitraum(KampagneKalender.prototype);
 
 /**
  * Ohne `produktionen` lädt der Kalender sie selbst. `rechtsEl` steht rechts in der Leiste hinter dem Zähler,

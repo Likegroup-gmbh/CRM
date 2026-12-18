@@ -1,12 +1,13 @@
 // kampagneKalenderPdf.js
 // „PDF-Export“ der Kalender-Leiste (Kampagnenseite und Videos-Tab, Paper „Kampagne · 00 Übersicht · Kalender ·
 // PDF-Export offen“): der Knopf öffnet ein Popover mit dem, was ins PDF kommt (Zeitraum, Produktionen, Suche,
-// Videos im Zeitraum, Dateiname). „PDF erstellen“ druckt den Zeitraum so, wie er gerade zu sehen ist (Monat
-// oder Woche, Mit Vorschau oder Nur Text, Suche, ausgeblendete Produktionen, Umfang), über dieselbe Strecke
-// wie PDF-Vorlagen (kalenderPdfExport.js). Solange der Job läuft, ist der Knopf gesperrt.
+// Videos im Zeitraum, Dateiname). Der Zeitraum ist wählbar (kampagneKalenderPdfZeitraum.js): wie angezeigt,
+// ganze Kampagne oder eigener Zeitraum. „PDF erstellen“ druckt ihn mit dem, was gerade zu sehen ist (Mit
+// Vorschau oder Nur Text, Suche, ausgeblendete Produktionen, Umfang), über dieselbe Strecke wie PDF-Vorlagen
+// (kalenderPdfExport.js). Solange der Job läuft, ist der Knopf gesperrt.
 
 import { exportiereKalenderPdf, kalenderDateiname, kalenderKopf } from '../kalender-pdf/kalenderPdfExport.js';
-import { imZeitraum, zeitraumTitel } from '../kalender-pdf/kalenderPdfModell.js';
+import { zeitraumTitel } from '../kalender-pdf/kalenderPdfModell.js';
 import { ladeKalenderKopf } from '../kalender-pdf/kalenderPdfQuelle.js';
 import { escapeHtml as esc } from '../../core/format.js';
 import { icon } from '../../core/icons/IconSystem.js';
@@ -37,8 +38,7 @@ function produktionenWert(produktionen, ausgeblendet) {
 const zeileHtml = (label, wert, attr = '') => `
   <div class="kk-pdf__zeile"><dt>${label}</dt><dd${attr}>${esc(wert)}</dd></div>`;
 
-function popoverHtml(ansicht, modell) {
-  const zeitraum = `${zeitraumTitel(ansicht.modus, ansicht.anker)} · ${ansicht.modus === 'woche' ? 'Woche' : 'Monat'}`;
+function popoverHtml(ansicht, modell, zeitraumHtml) {
   return `
     <div class="kk-popover__kopf">
       <div class="kk-popover__titelblock">
@@ -47,10 +47,10 @@ function popoverHtml(ansicht, modell) {
       </div>
     </div>
     <dl class="kk-pdf__werte">
-      ${zeileHtml('Zeitraum', zeitraum)}
+      ${zeitraumHtml}
       ${zeileHtml('Produktionen', produktionenWert(modell.produktionen, ansicht.ausgeblendet))}
       ${zeileHtml('Suche', ansicht.suche ? `„${ansicht.suche}“` : '–')}
-      ${zeileHtml('Videos im PDF', `${imZeitraum(modell, ansicht).length} geplant`)}
+      ${zeileHtml('Videos im PDF', '', ' data-kk-pdf-videos')}
     </dl>
     <p class="kk-pdf__hinweis">${icon('information-circle')}<span>${esc(HINWEIS)}</span></p>
     <div class="kk-popover__fuss">
@@ -94,32 +94,43 @@ export function installKalenderPdf(proto) {
         knopf: this.pdfBtn,
         klasse: 'kk-popover--pdf',
         titelId: TITEL_ID,
-        html: popoverHtml(ansicht, this.modell),
+        html: popoverHtml(ansicht, this.modell, this._pdfZeitraumHtml(ansicht)),
         ausrichtung: 'rechts',
-        onZu: () => { this.pdfPop = null; }
+        onZu: () => {
+          this.pdfPop = null;
+          loeseZeitraum();
+        }
       });
       const { el } = this.pdfPop;
       el.querySelector('[data-kk-pdf-erstellen]').addEventListener('click', () => {
+        const gewaehlt = this._pdfGewaehlt(ansicht);
+        if (!gewaehlt) return;
         this._schliessePdf();
-        void this.exportierePdf();
+        void this.exportierePdf(gewaehlt);
       });
-      this._zeigeDateiname(el, ansicht);
+      const loeseZeitraum = this._bindePdfZeitraum(el, ansicht);
     },
 
     _schliessePdf() {
       this.pdfPop?.schliesse();
     },
 
+    /** Dateiname zur gewählten Ansicht; ohne gültigen Zeitraum bleibt das Feld leer. */
     async _zeigeDateiname(el, ansicht) {
       const feld = el.querySelector('[data-kk-pdf-datei]');
+      const stand = (this._pdfDateiStand = (this._pdfDateiStand || 0) + 1);
       try {
+        if (!ansicht) throw new Error('kein Zeitraum');
         const { kampagne } = await this._pdfKampagne();
+        if (stand !== this._pdfDateiStand) return;
         const { titel } = kalenderKopf(this._pdfUmfang(kampagne, this.scope?.()));
-        const name = kalenderDateiname({ titel, zeitraum: zeitraumTitel(ansicht.modus, ansicht.anker) });
+        const name = kalenderDateiname({ titel, zeitraum: zeitraumTitel(ansicht.modus, ansicht.anker, ansicht) });
         feld.textContent = name;
         feld.title = name;
       } catch {
+        if (stand !== this._pdfDateiStand) return;
         feld.textContent = '';
+        feld.title = '';
       }
     },
 
@@ -147,11 +158,11 @@ export function installKalenderPdf(proto) {
       return { kampagne, produktion, linie: scope.linieName || '' };
     },
 
-    async exportierePdf() {
+    /** @param {object} [ansicht] - Wahl aus dem Popover, sonst das, was der Kalender zeigt */
+    async exportierePdf(ansicht = this._pdfAnsicht()) {
       if (this.pdfLaeuft || !this.grid || this.rows === null) return;
       const modell = this.modell;
       const scope = this.scope?.();
-      const ansicht = this._pdfAnsicht();
       this.pdfLaeuft = true;
       this._pdfButton(true);
       try {
