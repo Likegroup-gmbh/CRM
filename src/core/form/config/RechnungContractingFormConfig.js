@@ -2,6 +2,8 @@
 // Reduziertes Feldset: kein Position-Select, keine Kooperation, Kampagne, Skonto, Zusatzkosten, Video
 // Rechnung geht direkt auf den Contract (Auftrag). Unternehmen wird aus dem Contract abgeleitet.
 
+import { BELEG_MAX_BYTES } from './rechnungBelegGrenze.js';
+
 export const rechnungContractingConfig = {
   title: 'Neue Contracting-Rechnung anlegen',
   fields: [
@@ -37,6 +39,6 @@ export const rechnungContractingConfig = {
     { name: 'bezahlt_am', label: 'Bezahlt am', type: 'date', required: false },
     { name: 'land', label: 'Land', type: 'text', required: false, placeholder: 'z.B. Deutschland' },
     { name: 'pdf_file', label: 'Rechnungs-PDFs', type: 'custom', customType: 'uploader', accept: 'application/pdf', multiple: true, required: false, maxFileSize: 10 * 1024 * 1024 },
-    { name: 'belege_files', label: 'Belege (mehrere Dateien)', type: 'custom', customType: 'uploader', accept: 'application/pdf,image/*', multiple: true, required: false, maxFileSize: 10 * 1024 * 1024 }
+    { name: 'belege_files', label: 'Belege (mehrere Dateien)', type: 'custom', customType: 'uploader', accept: 'application/pdf,image/*', multiple: true, required: false, maxFileSize: BELEG_MAX_BYTES }
   ]
 };
