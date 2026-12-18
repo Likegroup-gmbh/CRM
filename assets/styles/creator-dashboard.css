@@ -236,6 +236,7 @@ button.cdash-nav__tab:not(.is-aktiv):hover {
 
 .cdash-raster__links {
   min-width: 0;
+  container-type: inline-size;
 }
 
 .cdash-fuss {

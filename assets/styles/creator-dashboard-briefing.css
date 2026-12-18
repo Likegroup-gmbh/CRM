@@ -179,7 +179,15 @@ button.cdash-sektion__kopf {
   display: flex;
   flex-direction: column;
   max-width: 232px;
-  margin: 172px var(--space-lg) 0;
+  margin: 172px clamp(var(--space-sm), 10cqi, var(--space-lg)) 0;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+@container (max-width: 140px) {
+  .cdash-toc {
+    display: none;
+  }
 }
 
 .cdash-toc__titel {
