@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   filterListe,
+  instagramProfilUrl,
   mitPostingDatum,
   videoEintraege
 } from '../modules/video-browser/videoBrowserKalenderData.js';
@@ -35,6 +36,20 @@ const ROWS = [
 
 const ids = (list) => list.map(e => e.id).sort();
 
+describe('Instagram-Profil', () => {
+  it('baut die URL aus dem Handle und übernimmt nur https auf instagram.com', () => {
+    expect(instagramProfilUrl('lea.roth')).toBe('https://www.instagram.com/lea.roth/');
+    expect(instagramProfilUrl('@lea.roth')).toBe('https://www.instagram.com/lea.roth/');
+    expect(instagramProfilUrl('https://instagram.com/lea.roth/')).toBe('https://instagram.com/lea.roth/');
+    expect(instagramProfilUrl('https://www.instagram.com/lea.roth/?hl=de')).toBe('https://www.instagram.com/lea.roth/?hl=de');
+    expect(instagramProfilUrl('')).toBe('');
+    expect(instagramProfilUrl('javascript:alert(1)')).toBe('');
+    expect(instagramProfilUrl('http://instagram.com/lea')).toBe('');
+    expect(instagramProfilUrl('https://evil.test/lea')).toBe('');
+    expect(instagramProfilUrl('instagram.com/lea')).toBe('');
+  });
+});
+
 describe('Kalender: Einträge im Umfang', () => {
   it('zeigt bei Gesamte Kampagne alle Produktionen', () => {
     expect(ids(videoEintraege(ROWS, { umfang: 'kampagne', produktionId: 'p1', linieId: 'l1' })))
@@ -68,6 +83,17 @@ describe('Kalender: Einträge im Umfang', () => {
     expect(ids(filterListe(alle, 'winter'))).toEqual(['v3', 'v4']);
     expect(filterListe(alle, '')).toHaveLength(6);
     expect(filterListe(alle, 'gibtsnicht')).toEqual([]);
+  });
+
+  it('hängt die Profil-URL an den Eintrag, der sichtbare Name bleibt der Name', () => {
+    const rows = ROWS.map(r => (r.id === 'v1'
+      ? { ...r, kooperation: { ...r.kooperation, creator: { ...r.kooperation.creator, instagram: '@lea.berg' } } }
+      : r));
+    const lea = videoEintraege(rows).find(e => e.id === 'v1');
+    expect(lea.creator).toBe('Lea Berg');
+    expect(lea.instagramUrl).toBe('https://www.instagram.com/lea.berg/');
+    expect(lea.suche).not.toContain('instagram');
+    expect(videoEintraege(ROWS).find(e => e.id === 'v4').instagramUrl).toBe('');
   });
 
   it('setzt und entfernt das Posting-Datum eines Videos, ohne die anderen anzufassen', () => {

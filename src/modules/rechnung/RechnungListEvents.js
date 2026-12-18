@@ -4,6 +4,7 @@
 import { rechnungNotizModal } from './RechnungNotizModal.js';
 import { bindEmptyStateActions } from '../../core/components/EmptyState.js';
 import { speichereBezahltToggle } from './RechnungBezahltToggle.js';
+import { bindRechnungNameKopieren } from './rechnungNameKopieren.js';
 
 /**
  * Bind all delegated events for RechnungList.
@@ -66,6 +67,8 @@ export function bindRechnungListEvents(list, signal) {
       if (btn) btn.remove();
     }
   }, { signal });
+
+  bindRechnungNameKopieren(document, signal);
 
   // Bezahlt-Toggle
   document.addEventListener('change', (e) => {
@@ -217,7 +220,8 @@ function bindDragToScroll(list, signal) {
   const onDown = (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' ||
         e.target.closest('a') || e.target.closest('button') ||
-        e.target.closest('.actions-dropdown-container')) return;
+        e.target.closest('.actions-dropdown-container') ||
+        e.target.closest('.rechnung-nr-zelle')) return;
     isDragging = true;
     startX = e.pageX - container.offsetLeft;
     scrollLeft = container.scrollLeft;

@@ -1,4 +1,5 @@
 import { icon } from '../icons/IconSystem.js';
+import { zeitraumKlassen } from './customDatePickerZeitraum.js';
 // CustomDatePicker.js
 // Wiederverwendbarer Datepicker mit eigener Popover-UI (ohne natives input[type="date"] Popup)
 
@@ -669,6 +670,7 @@ export class CustomDatePicker {
         if (day.iso === todayValue) classes.push('is-today');
         if (day.iso === focusedValue) classes.push('is-focused');
         if (disabled) classes.push('is-disabled');
+        classes.push(...zeitraumKlassen(picker, day.iso));
 
         return `
           <button type="button" class="${classes.join(' ')}" data-date="${day.iso}" tabindex="-1"${disabled ? ' disabled' : ''}>

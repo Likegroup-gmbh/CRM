@@ -34,6 +34,28 @@ describe('Kalender-PDF: Namen werden nie abgeschnitten', () => {
     expect(regel('.kp-karte__produktion span:last-child')).toContain('overflow-wrap: anywhere');
   });
 
+  it('der Creator-Name verlinkt das Profil, ohne Account bleibt er Text', () => {
+    const url = 'https://www.instagram.com/lea.berg/';
+    const mit = eintrag(1, { creator: 'Lea Berg', instagramUrl: url });
+    const ohne = eintrag(2, { creator: 'Max Adler' });
+    const komp = dom(renderKalenderPdf(wochenVm(1, { dichte: 'kompakt', wochen: wochenMit([mit, ohne]) })));
+    const links = [...komp.querySelectorAll('.kp-eintrag__creator a')];
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe('Lea Berg');
+    expect(links[0].getAttribute('href')).toBe(url);
+    expect(komp.querySelectorAll('.kp-eintrag__creator')[1].querySelector('a')).toBeNull();
+
+    const karte = dom(renderKalenderPdf(wochenVm(1, { wochen: wochenMit([mit]) })));
+    expect(karte.querySelector('.kp-karte__creator a').getAttribute('href')).toBe(url);
+  });
+
+  it('ein Anführungszeichen in der Adresse bricht nicht aus href aus', () => {
+    const boese = 'https://www.instagram.com/a" onmouseover="alert(1)';
+    const html = renderKalenderPdf(wochenVm(1, { dichte: 'kompakt', wochen: wochenMit([eintrag(1, { instagramUrl: boese })]) }));
+    expect(html).toContain('href="https://www.instagram.com/a&quot; onmouseover=&quot;alert(1)"');
+    expect(html).not.toContain('onmouseover="alert');
+  });
+
   it('der volle Name steht im HTML, auch bei langen Namen', () => {
     const doc = dom(renderKalenderPdf(wochenVm(1, { dichte: 'kompakt', wochen: wochenMit([eintrag(1, MIT_TYP)]) })));
     expect(doc.querySelector('.kp-eintrag__creator').textContent).toBe('Maximilian von Eschenbach-Rothenburg');

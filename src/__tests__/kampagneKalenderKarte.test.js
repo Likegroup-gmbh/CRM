@@ -36,6 +36,17 @@ describe('Kampagnen-Kalender: Karte', () => {
     expect(text(karte('v3'), '.kk-karte__format')).toBe('Unboxing');
   });
 
+  it('der Name verlinkt das Instagram-Profil, ohne Account bleibt er Text', () => {
+    const el = document.createElement('div');
+    el.innerHTML = karteHtml({ ...eintrag('v1'), instagramUrl: 'https://www.instagram.com/lea/' }, 'kompakt');
+    const link = el.querySelector('.kk-karte__creator a');
+    expect(link.textContent).toBe('Lea');
+    expect(link.getAttribute('href')).toBe('https://www.instagram.com/lea/');
+    expect(link.target).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(karte('v1').querySelector('a')).toBeNull();
+  });
+
   it('der volle Name steht im Markup, nichts wird gekürzt', () => {
     const lang = { ...eintrag('v1'), creator: 'Maximilian von Eschenbach-Rothenburg' };
     const el = document.createElement('div');

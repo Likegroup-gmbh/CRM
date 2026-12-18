@@ -103,8 +103,8 @@ describe('Kalender: Button PDF-Export', () => {
     const pop = popover();
     expect(pop.getAttribute('role')).toBe('dialog');
     expect(knopf().getAttribute('aria-expanded')).toBe('true');
-    const werte = Object.fromEntries([...pop.querySelectorAll('.kk-pdf__zeile')]
-      .map(z => [z.querySelector('dt').textContent, z.querySelector('dd').textContent]));
+    const werte = Object.fromEntries([...pop.querySelectorAll('.kk-pdf__zeile:not([hidden])')]
+      .map(z => [z.querySelector('dt').textContent, (z.querySelector('.table-select__label') || z.querySelector('dd')).textContent]));
     expect(werte).toEqual({
       Zeitraum: 'November 2026 · Monat',
       Produktionen: '2 von 3 sichtbar',

@@ -21,6 +21,7 @@ import { ladeKampagnenKalender } from './kampagneKalenderDaten.js';
 import { kalenderModell, sichtbar, zaehlerText } from './kampagneKalenderModell.js';
 import { DICHTE_ATTR, DICHTEN, SUCHE_ID, kalenderPaneHtml, karteHtml, listeHtml } from './kampagneKalenderRender.js';
 import { installKalenderPdf } from './kampagneKalenderPdf.js';
+import { installKalenderPdfZeitraum } from './kampagneKalenderPdfZeitraum.js';
 import { installKalenderProduktionen } from './kampagneKalenderProduktionen.js';
 import { installKalenderWeitere } from './kampagneKalenderWeitere.js';
 
@@ -185,6 +186,7 @@ class KampagneKalender {
     if (liste) {
       bindKalenderListe(liste, { onDrop: id => this.verschiebe(id, null), cleanups: this.cleanups });
       liste.addEventListener('click', (e) => {
+        if (e.target.closest('a[href]')) return;
         const card = e.target.closest('[data-vb-kal-card]');
         if (card) this.oeffne(card.dataset.vbKalCard);
       }, { signal: abort.signal });
@@ -299,6 +301,7 @@ class KampagneKalender {
 installKalenderWeitere(KampagneKalender.prototype);
 installKalenderProduktionen(KampagneKalender.prototype);
 installKalenderPdf(KampagneKalender.prototype);
+installKalenderPdfZeitraum(KampagneKalender.prototype);
 
 /**
  * Ohne `produktionen` lädt der Kalender sie selbst. `rechtsEl` steht rechts in der Leiste hinter dem Zähler,

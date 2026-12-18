@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { CustomDatePicker } from '../core/components/CustomDatePicker.js';
+import { setzeZeitraum, zeitraumKlassen } from '../core/components/customDatePickerZeitraum.js';
 
 const MAX = '2026-11-12';
 
@@ -151,6 +152,40 @@ describe('CustomDatePicker text variant', () => {
     expect(ctx.popover.querySelector('[data-date="2026-11-12"]').disabled).toBe(false);
     expect(ctx.popover.querySelector('[data-date="2026-11-13"]').disabled).toBe(true);
     expect(ctx.popover.querySelector('.custom-date-picker__nav--next').disabled).toBe(true);
+  });
+});
+
+describe('CustomDatePicker Zeitraum', () => {
+  afterEach(() => {
+    CustomDatePicker.closeActivePicker();
+    document.body.innerHTML = '';
+  });
+
+  it('markiert Start und Ende in beiden Feldern, die Tage dazwischen grau', () => {
+    const root = document.createElement('div');
+    root.innerHTML = ['von', 'bis'].map((id, i) => CustomDatePicker.render({
+      inputId: id, field: id, variant: 'text', value: i ? '2026-12-20' : '2026-12-15'
+    })).join('');
+    document.body.appendChild(root);
+    const cleanup = CustomDatePicker.bind(root);
+    const von = root.querySelector('#von');
+    const bis = root.querySelector('#bis');
+    setzeZeitraum(von, bis);
+
+    const pickerBis = bis.closest('[data-custom-datepicker]');
+    pickerBis.querySelector('.custom-date-picker__trigger').click();
+    const tagKlasse = (iso) => pickerBis.querySelector(`[data-date="${iso}"]`).classList;
+    expect(tagKlasse('2026-12-15').contains('is-range-edge')).toBe(true);
+    expect(tagKlasse('2026-12-17').contains('is-in-range')).toBe(true);
+    expect(tagKlasse('2026-12-20').contains('is-range-edge')).toBe(true);
+    expect(tagKlasse('2026-12-21').contains('is-in-range')).toBe(false);
+    expect(zeitraumKlassen(von.closest('[data-custom-datepicker]'), '2026-12-16')).toEqual(['is-in-range']);
+
+    CustomDatePicker.setValue(bis, '');
+    setzeZeitraum(von, bis);
+    expect(zeitraumKlassen(pickerBis, '2026-12-17')).toEqual([]);
+    expect(zeitraumKlassen(pickerBis, '2026-12-15')).toEqual(['is-range-edge']);
+    cleanup();
   });
 });
 

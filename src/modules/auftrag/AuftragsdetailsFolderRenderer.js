@@ -8,6 +8,7 @@ import { icon } from '../../core/icons/IconSystem.js';
 import { fillFoldersGrid } from '../../core/components/GridFiller.js';
 import { NUR_UNTERNEHMEN_LABEL } from './AuftragsdetailsFolders.js';
 import { renderFolderAvatar } from '../../core/format/folderAvatar.js';
+import { renderRechnungsAmpelKopf } from './rechnungsAmpelZelle.js';
 
 export function viewToggleHtml(listViewMode) {
   return ViewModeToggle.render([
@@ -49,10 +50,26 @@ export function tableActionsHtml(list) {
   `;
 }
 
-// Flache Tabelle samt Pagination (Liste und Items-Ebene)
-export function tableHtml(list) {
+// Interne Nutzer bekommen die Rechnungsampel dazu. Kunden bleiben bei 8 Spalten.
+export function tableColspan(list) {
   const canBulkDelete = window.canBulkDelete();
-  const colspan = list.isKunde ? '8' : canBulkDelete ? '11' : '10';
+  return list.isKunde ? '8' : canBulkDelete ? '12' : '11';
+}
+
+/** Sortierung | Filter der Filterspalte; Kunden haben keine. */
+export function filterToggleHtml(list) {
+  return list.tableFilter ? list.tableFilter.renderToggle() : '';
+}
+
+// Flache Tabelle samt Pagination (Liste und Items-Ebene), links die Filterspalte
+export function tableHtml(list) {
+  const html = tableInnerHtml(list);
+  return list.tableFilter ? list.tableFilter.renderLayout(html) : html;
+}
+
+function tableInnerHtml(list) {
+  const canBulkDelete = window.canBulkDelete();
+  const colspan = tableColspan(list);
   return `
     <div class="table-container auftragsdetails-table-container">
       <table class="data-table data-table--nowrap data-table--auftragsdetails">
@@ -66,6 +83,7 @@ export function tableHtml(list) {
             <th class="col-ad-marke">Marke</th>
             <th>${list.isKunde ? 'PO extern' : 'PO intern'}</th>
             <th>Status</th>
+            ${!list.isKunde ? `<th class="col-ad-rechnungen">${renderRechnungsAmpelKopf()}</th>` : ''}
             <th>Start</th>
             <th>Ende</th>
             <th>Erstellt am</th>
@@ -202,6 +220,7 @@ export function renderItemsView(list) {
         <div class="filter-bar">
           <div class="filter-left">
             ${backButtonHtml('btn-back-to-brands')}
+            ${filterToggleHtml(list)}
           </div>
         </div>
         ${tableActionsHtml(list)}

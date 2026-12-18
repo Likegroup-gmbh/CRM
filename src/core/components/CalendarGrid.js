@@ -241,6 +241,7 @@ export class CalendarGrid {
       this._openDayDrawer(more.dataset.calMore, more);
       return;
     }
+    if (e.target.closest?.('a[href]')) return;
     const ev = e.target.closest('[data-cal-event]');
     if (ev && this.opts.onSelect) this.opts.onSelect(ev.dataset.calEvent);
   }

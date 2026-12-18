@@ -11,6 +11,7 @@ import { animateNumber } from '../../core/animation/animateNumber.js';
 import { ALL_TAB, formatMonthEmptyText } from '../auftrag/logic/InvoiceMonthFilter.js';
 import { renderBezahltToggle } from './RechnungBezahltToggle.js';
 import { renderVertragCell } from './RechnungVertragColumn.js';
+import { renderRechnungName } from './rechnungNameKopieren.js';
 import { summarizeRechnungRows } from './invoiceCardTotals.js';
 import { SKONTO_STATUS_TAB, rechnungMatchesStatusTab } from './rechnungStatus.js';
 import {
@@ -249,7 +250,7 @@ export async function updateTableRows(rechnungen, { isAdmin, statusOptions, acti
     tbody.innerHTML = rechnungen.map(r => `
       <tr data-id="${r.id}" class="${getRechnungRowClass(r, today)}">
         ${isAdmin ? `<td class="col-checkbox"><input type="checkbox" class="rechnung-check" data-id="${r.id}"></td>` : ''}
-        <td class="col-name"><span class="col-name-inner">${r.rechnung_nr || '-'}${renderNotizIndicator(r.id, activeStatusTab, notizMap)}</span></td>
+        <td class="col-name"><span class="col-name-inner">${renderRechnungName(r)}${renderNotizIndicator(r.id, activeStatusTab, notizMap)}</span></td>
         <td class="col-auftrag">${r.auftrag_id ? renderVerknuepfungPill({ kind: r.rechnungstyp === 'contracting' ? 'contract' : 'auftragsdetails', label: r.auftrag?.auftragsname || '-', attrs: `data-table="${r.rechnungstyp === 'contracting' ? 'contracts' : 'auftragsdetails'}" data-id="${r.rechnungstyp === 'contracting' ? r.auftrag_id : (r.auftrag?.auftrag_details?.[0]?.id || r.auftrag_id)}"` }) : '-'}</td>
         <td class="col-kooperation">${renderRechnungKooperation(r)}</td>
         <td class="col-po">${r.po_nummer || '-'}</td>

@@ -329,11 +329,8 @@ export class RechnungDetail {
         submitData.vertrag_id = vertragCheck.vertragId;
       }
 
-      // Rechnungs-Name dynamisch generieren aus Kooperationsname
-      const koopLabel = form.querySelector('select[name="kooperation_id"]')?.parentNode
-        .querySelector('.searchable-select-input')?.value || '';
-      submitData.rechnung_nr = koopLabel || `Rechnung-${Date.now()}`;
-      console.log('📋 Generierter Rechnungsname:', submitData.rechnung_nr);
+      // Rechnungsname ist ein Zeitstempel; die Datenbank zählt ihn bei Kollision hoch
+      submitData.rechnung_nr = `Rechnung-${Date.now()}`;
 
       console.log('📋 Submit-Daten vor Übertragung:', submitData);
       console.log('🔍 auftrag_id Wert:', submitData.auftrag_id, typeof submitData.auftrag_id);

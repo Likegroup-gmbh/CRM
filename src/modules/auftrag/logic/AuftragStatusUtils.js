@@ -13,6 +13,17 @@ const AMPEL_MAP = {
 
 const AMPEL_UNBEKANNT = { color: '#9ca3af', cssClass: 'unbekannt' };
 
+/** Status, wie die Ampel ihn liest: leer gilt als Beauftragt. */
+export function auftragStatusWert(status) {
+  return status || 'Beauftragt';
+}
+
+/** Anzeigename des Status, z. B. „Aktiv“ für Beauftragt. */
+export function auftragStatusLabel(status) {
+  const wert = auftragStatusWert(status);
+  return AMPEL_MAP[wert]?.label || String(wert);
+}
+
 /**
  * Leerer Status gilt als Beauftragt (Aktiv). Ein unbekannter Status zeigt seinen
  * Rohwert in Grau, damit er nicht als Aktiv durchgeht.
