@@ -6,6 +6,7 @@ import { creatorDesZugangs, sichtbareKooperationIds } from './daten.ts';
 import type { Admin, CreatorKurz, DashboardKontext, ZugangRow } from './daten.ts';
 import { VERTRAG_SPALTEN, vertragZustand, waehleVertrag } from './vertragAnsicht.ts';
 import type { VertragRow } from './vertragAnsicht.ts';
+import { lieferartVon } from './videoAnsicht.ts';
 
 export interface KoopRow {
   id: string;
@@ -53,7 +54,8 @@ export async function vertragDerKooperation(admin: Admin, koopId: string): Promi
 
 /**
  * Für Netlify (Upload, Download): geprüfter Kontext ohne Inhalte.
- * Antwort: { kooperationId, creatorId, kampagneId, name, vertrag: { id, zustand } | null }
+ * Antwort: { kooperationId, creatorId, kampagneId, zugangId, name, creatorName, lieferart, rohmaterial,
+ *           vertrag: { id, zustand } | null }
  */
 export async function zugriff(ctx: DashboardKontext, zugang: ZugangRow, name: string): Promise<Response> {
   const treffer = await sichtbareKooperation(ctx.admin, zugang, String(ctx.body.kooperationId ?? ''));
@@ -65,6 +67,9 @@ export async function zugriff(ctx: DashboardKontext, zugang: ZugangRow, name: st
     kampagneId: treffer.koop.kampagne_id,
     zugangId: zugang.id,
     name,
+    creatorName: treffer.person.name,
+    lieferart: lieferartVon(vertrag?.lieferung_art),
+    rohmaterial: vertrag?.lieferung_art === 'rohmaterial' || vertrag?.rohmaterial_enthalten === true,
     vertrag: vertrag ? { id: vertrag.id, zustand: vertragZustand(vertrag) } : null,
   }, 200, ctx.headers);
 }

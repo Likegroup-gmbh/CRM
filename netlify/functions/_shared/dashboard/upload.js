@@ -8,8 +8,18 @@ const { istUuid } = require('../ablage/konfig');
 const { AblageFehler } = require('../ablage/http');
 const { createSchreiben } = require('../ablage/schreiben');
 const zielVertrag = require('./zielVertrag');
+const zielMedien = require('./zielMedien');
+const zielErsetzen = require('./zielErsetzen');
 
-const ZIELE = { vertrag: zielVertrag };
+const ZIELE = {
+  vertrag: zielVertrag,
+  video: zielMedien,
+  rawcut: zielMedien,
+  bilder: zielMedien,
+  story: zielMedien,
+  rohmaterial: zielMedien,
+  ersetzen: zielErsetzen,
+};
 
 function nichtKonfiguriert() {
   return new AblageFehler(503, 'Der Upload ist gerade nicht verfügbar. Bitte versuche es später erneut.', 'nicht_konfiguriert');

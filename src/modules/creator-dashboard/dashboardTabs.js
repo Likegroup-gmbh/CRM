@@ -4,6 +4,7 @@
 
 import { renderBriefing } from './dashboardBriefing.js';
 import { renderVertrag } from './dashboardVertrag.js';
+import { renderVideos } from './dashboardVideos.js';
 import { dateiHochladen, dateiOeffnen } from './dashboardDateien.js';
 
 const laden = (rahmen) => {
@@ -34,4 +35,18 @@ async function vertrag(app, rahmen, koop, onZurueck) {
   return undefined;
 }
 
-export const TAB_SEITEN = { briefing, vertrag };
+async function videos(app, rahmen, koop, onZurueck) {
+  laden(rahmen);
+  const daten = await app.aufruf('videos', { kooperationId: koop.id });
+  if (!daten) return undefined;
+  renderVideos(rahmen, koop, daten, {
+    onZurueck,
+    hochladen: async (ziel, file, extra, onProgress) => app.nachDateiAktion(
+      await dateiHochladen(app.basis(koop.id), { ziel, file, extra, onProgress })
+    ),
+    onFertig: () => app.neuLaden(),
+  });
+  return undefined;
+}
+
+export const TAB_SEITEN = { briefing, vertrag, videos };

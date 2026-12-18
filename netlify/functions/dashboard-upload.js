@@ -1,6 +1,7 @@
 // dashboard-upload.js
 // Creator-Dashboard: Upload in SharePoint ohne Konto. Sitzung prueft die Edge Function (zugriff).
-// Body: { token, sitzung, kooperationId, schritt: 'start'|'fertig'|'verwerfen', ziel, fileName, fileSize, uploadId, itemId }
+// Body: { token, sitzung, kooperationId, schritt: 'start'|'fertig'|'verwerfen', ziel, fileName, fileSize, uploadId, itemId,
+//         videoId (Tab Videos), bezeichnung (Rohmaterial), assetId (ersetzen) }
 
 const { ablageHandler, AblageFehler } = require('./_shared/ablage/http');
 const { dashboardZugriff } = require('./_shared/dashboard/zugriff');

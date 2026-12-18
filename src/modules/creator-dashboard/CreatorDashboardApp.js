@@ -214,10 +214,11 @@ class DashboardSitzung {
     return antwort;
   }
 
-  /** Nach einer Änderung (Upload): Kopf und Zähler neu laden, Tab bleibt. */
+  /** Nach einer Änderung (Upload): Kopf und Zähler neu laden, Tab und Scrollposition bleiben. */
   neuLaden() {
     this.koop = null;
-    this.zeige();
+    const y = window.scrollY;
+    this.zeige().then(() => window.scrollTo(0, y));
   }
 
   async zeigeKooperation(koopId) {

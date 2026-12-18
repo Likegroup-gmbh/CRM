@@ -20,7 +20,8 @@ function fehlerCode(data) {
 
 /**
  * @param {{ token, sitzung, kooperationId }} body
- * @returns {Promise<{ kooperationId, creatorId, kampagneId, zugangId, name, vertrag: { id, zustand } | null }>}
+ * @returns {Promise<{ kooperationId, creatorId, kampagneId, zugangId, name, creatorName, lieferart, rohmaterial,
+ *                    vertrag: { id, zustand } | null }>}
  */
 async function dashboardZugriff(body, { fetchImpl = (...a) => fetch(...a), env = process.env } = {}) {
   const url = edgeUrl(env);

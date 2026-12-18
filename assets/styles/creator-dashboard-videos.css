@@ -1,0 +1,346 @@
+/* Creator-Dashboard · Videos (Paper 05 · Videos): Content-Stücke als breite Tabelle mit
+   Querscrollen, Upload in der Zelle, Bereich Rohmaterial mit Feldern, Ablage und Liste. */
+
+.cdash-videos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxl);
+  padding: var(--space-xl) var(--space-lg) var(--space-xxl);
+}
+
+.cdash-abschnitt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.cdash-abschnitt__kopf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+}
+
+.cdash-abschnitt__titel {
+  margin: 0;
+  color: var(--gray-900);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.cdash-abschnitt__text {
+  margin: 0;
+  color: var(--gray-600);
+  font-size: var(--text-sm);
+  line-height: 21px;
+}
+
+/* Tag (Status) */
+
+.cdash-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xxs) var(--space-xs);
+  border-radius: var(--radius-xxl);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.cdash-tag.is-neutral { background: var(--gray-100); color: var(--gray-500); }
+.cdash-tag.is-info { background: var(--blue-100); color: var(--blue-600); }
+.cdash-tag.is-warnung { background: var(--warning-bg); color: var(--warning); }
+.cdash-tag.is-fehler { background: var(--danger-bg); color: var(--danger); }
+.cdash-tag.is-erfolg { background: var(--success-bg); color: var(--color-success-dark); }
+
+/* Tabelle */
+
+.cdash-vtab {
+  overflow-x: auto;
+  border: var(--border-xs) solid var(--border-primary);
+  border-bottom: none;
+}
+
+.cdash-vtab__tabelle {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.cdash-vtab__kopf,
+.cdash-vtab__zelle {
+  padding: var(--space-sm) var(--space-sm) var(--space-xs);
+  border-right: var(--border-xs) solid var(--border-primary);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  text-align: left;
+  vertical-align: top;
+}
+
+.cdash-vtab__kopf {
+  height: 40px;
+  padding-block: 0;
+  background: var(--gray-50);
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.cdash-vtab__kopf:first-child,
+.cdash-vtab__zelle:first-child { padding-left: var(--space-lg); }
+
+.cdash-vtab__kopf:last-child,
+.cdash-vtab__zelle:last-child {
+  padding-right: var(--space-lg);
+  border-right: none;
+}
+
+.cdash-vtab__zelle {
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  line-height: 21px;
+}
+
+/* Content-Stücke: Spaltenbreiten wie in Paper, Posting-Datum direkt nach der Content-Abgabe */
+.cdash-vtab__tabelle.is-breit {
+  width: max-content;
+  min-width: 100%;
+}
+
+.cdash-vtab .is-stueck { width: 280px; }
+.cdash-vtab .is-status { width: 200px; }
+.cdash-vtab .is-rueckmeldung { width: 400px; }
+.cdash-vtab .is-datum { width: 140px; }
+.cdash-vtab .is-haupt { width: 220px; }
+.cdash-vtab .is-bilder { width: 168px; }
+.cdash-vtab .is-stories { width: 180px; }
+
+.cdash-vtab__kicker,
+.cdash-vtab__unterzeile {
+  display: block;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.cdash-vtab__titel,
+.cdash-vtab__name {
+  display: block;
+  margin-top: var(--space-xxs);
+  color: var(--gray-900);
+  font-weight: 500;
+}
+
+.cdash-vtab__name {
+  overflow: hidden;
+  margin-top: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cdash-vtab__text {
+  display: block;
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.cdash-vtab__datei {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+
+.cdash-vtab__strich { color: var(--gray-400); }
+
+/* Upload in der Zelle */
+
+.cdash-vzelle__lauf {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.cdash-vzelle__name {
+  overflow: hidden;
+  max-width: 100%;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cdash-vzelle__balken {
+  display: block;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--gray-200);
+}
+
+.cdash-vzelle__balken[hidden] { display: none; }
+
+.cdash-vzelle__balken > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gray-900);
+  transition: width 0.2s;
+}
+
+.cdash-vzelle__stand {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.cdash-vzelle__fehler {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-xxs);
+  color: var(--danger);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.cdash-vzelle__fehler[hidden] { display: none; }
+.cdash-vzelle__fehler svg { flex-shrink: 0; margin-top: 2px; }
+
+/* Rohmaterial */
+
+.cdash-roh__upload {
+  display: flex;
+  gap: var(--space-lg);
+}
+
+.cdash-roh__felder {
+  display: flex;
+  flex: 0 0 360px;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.cdash-roh__feld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.cdash-roh__label {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.cdash-roh__eingabe {
+  height: 28px;
+  padding: 0 var(--space-xs);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  color: var(--gray-900);
+  font: inherit;
+  font-size: var(--text-xs);
+}
+
+.cdash-roh__eingabe::placeholder { color: var(--gray-400); }
+
+.cdash-roh__name {
+  margin: 0;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.cdash-roh__name > span {
+  color: var(--gray-900);
+  font-weight: 500;
+}
+
+.cdash-roh__ablage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  min-width: 0;
+  padding: 20px;
+  border: 1px dashed var(--gray-300);
+  border-radius: var(--radius-xl);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.cdash-roh__ablage.is-ziel {
+  border-color: var(--gray-500);
+  background: var(--gray-50);
+}
+
+.cdash-roh__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+
+.cdash-roh__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cdash-roh__listenkopf {
+  margin: 0;
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.cdash-roh__listenkopf > span {
+  margin-left: var(--space-xs);
+  color: var(--gray-500);
+  font-weight: 400;
+}
+
+.cdash-rtab .is-datei { width: auto; }
+.cdash-rtab .is-stueck { width: 200px; }
+.cdash-rtab .is-groesse { width: 80px; }
+.cdash-rtab .is-datum { width: 108px; }
+.cdash-rtab .is-status { width: 148px; }
+.cdash-rtab .is-rueckmeldung { width: 180px; }
+.cdash-rtab .is-aktion { width: 112px; }
+
+.cdash-rtab .cdash-vtab__zelle { vertical-align: middle; padding-block: var(--space-sm); }
+.cdash-rtab .is-datei .cdash-vtab__titel { margin-top: 0; }
+.cdash-rtab .is-datei .cdash-vzelle__balken,
+.cdash-rtab .is-datei .cdash-vzelle__fehler { margin-top: var(--space-xs); }
+
+.cdash-rtab__leer {
+  padding: var(--space-xl) var(--space-lg);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  color: var(--gray-500);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.cdash-rtab__leer svg {
+  display: block;
+  margin: 0 auto var(--space-xs);
+  color: var(--gray-400);
+}
+
+@media (max-width: 960px) {
+  .cdash-roh__upload { flex-direction: column; }
+  .cdash-roh__felder { flex-basis: auto; }
+  .cdash-rtab .cdash-vtab__tabelle { min-width: 1000px; }
+}

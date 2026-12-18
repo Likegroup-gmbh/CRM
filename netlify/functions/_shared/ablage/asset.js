@@ -162,8 +162,10 @@ async function aktuellSetzen(supabase, typ, row) {
 }
 
 async function flagsFuer(supabase, tabelle, fk, id) {
-  const { data } = await supabase.from(tabelle).select('id, version_number, is_final').eq(fk, id);
-  const loop = (data || []).filter((a) => !a.is_final);
+  const { data } = await supabase.from(tabelle).select('id, version_number, is_final, sichtung').eq(fk, id);
+  const offen = (data || []).filter((a) => !a.is_final && a.sichtung === 'in_sichtung').map((a) => a.id);
+  if (offen.length) await supabase.from(tabelle).update({ is_current: false }).in('id', offen);
+  const loop = (data || []).filter((a) => !a.is_final && a.sichtung !== 'in_sichtung');
   if (!loop.length) return;
   const max = Math.max(...loop.map((a) => a.version_number || 1));
   const alt = loop.filter((a) => (a.version_number || 1) !== max).map((a) => a.id);

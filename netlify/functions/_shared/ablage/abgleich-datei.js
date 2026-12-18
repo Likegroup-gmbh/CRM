@@ -107,10 +107,12 @@ function createDateiAbgleich(c) {
     // niemand "Video C" lesen muss. Bestehende Zeilen behalten ihren (evtl. umbenannten) Titel.
     const neueZeile = !asset || asset.typ !== d.typ;
     const titel = neueZeile && (d.typ === 'video' || d.typ === 'still') ? titelAusDateiname(item.name) : null;
+    // Dashboard-Upload ohne Commit (Tab zu): die Datei bleibt trotzdem in Sichtung (asset_extra)
     const werte = {
       ...dateiSpalten(item, { driveId, pfad: pfad ?? asset?.row?.file_path ?? null }),
       ...fachSpalten(d.typ, ctx),
       ...(titel ? { titel } : {}),
+      ...(neueZeile && d.ziel?.asset_extra ? d.ziel.asset_extra : {}),
     };
     const { row, neu } = await upsert(supabase, d.typ, werte, { uploadedBy: await benutzerZu(e.geaendert_von), jetzt: iso() });
     if (d.typ === 'spalte' && neu) await spalteWertSetzen(ctx, item.parentReference?.id);
