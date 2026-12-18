@@ -53,10 +53,8 @@ export async function handleContractingCreateSubmit(form) {
   submitData.created_by_id = window.currentUser?.id || null;
   submitData.ksk_pflichtig = submitData.ksk_pflichtig === 'on' || submitData.ksk_pflichtig === true || submitData.ksk_pflichtig === 'true';
 
-  // Rechnungs-Nr aus Contract-Label oder Fallback
-  const contractSelect = form.querySelector('select[name="auftrag_id"]');
-  const contractLabel = contractSelect?.parentNode?.querySelector('.searchable-select-input')?.value || '';
-  submitData.rechnung_nr = contractLabel ? `CTR-${contractLabel.substring(0, 50)}` : `CTR-${Date.now()}`;
+  // Rechnungsname ist ein Zeitstempel; die Datenbank zählt ihn bei Kollision hoch
+  submitData.rechnung_nr = `CTR-${Date.now()}`;
 
   // Budget-Check: Gesamtsumme darf Contract-Budget nicht ueberschreiten
   const contractBudget = parseFloat(form.dataset.contractBudget) || 0;

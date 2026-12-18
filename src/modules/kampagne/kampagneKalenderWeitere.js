@@ -44,10 +44,15 @@ export function installKalenderWeitere(proto) {
       const { signal } = ac;
       el.addEventListener('click', (e) => {
         if (e.target.closest('[data-kk-pop-zu]')) { this._schliesseWeitere(); return; }
+        if (e.target.closest('a[href]')) return;
         const card = e.target.closest('[data-kk-pop-card]');
         if (card) this.oeffne(card.dataset.kkPopCard);
       }, { signal });
       el.addEventListener('dragstart', (e) => {
+        if (e.target.closest?.('a[href]')) {
+          e.preventDefault();
+          return;
+        }
         const card = e.target.closest?.('[data-kk-pop-card][draggable="true"]');
         if (!card) return;
         setDragId(e, card.dataset.kkPopCard);

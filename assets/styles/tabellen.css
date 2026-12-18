@@ -3602,6 +3602,17 @@ width: 18em;
 .custom-col-input {
   font-size: var(--text-xs);
   width: 100%;
+/* width 1% + nowrap: Spalte so schmal wie die Beschriftung.
+   overflow visible: ein festes width plus overflow hidden am Sticky-Kopf
+   hat den rechten Rand dieser Spalte abgeschnitten. */
+.data-table th.col-ad-rechnungen,
+.data-table td.col-ad-rechnungen {
+  width: 1%;
+  white-space: nowrap;
+  text-align: center;
+  overflow: visible;
+}
+
 }
 
 /* Text-Spalte: weicher Umbruch und gesetzte Zeilenumbrueche. Die Hoehe folgt

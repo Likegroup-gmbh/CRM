@@ -42,6 +42,10 @@ export function installCalendarDnd(proto) {
     },
 
     _onDragStart(e) {
+      if (e.target.closest?.('a[href]')) {
+        e.preventDefault();
+        return;
+      }
       const el = e.target.closest?.(EVENT_SEL);
       if (!el || !this.opts.onMove) return;
       setDragId(e, el.dataset.calEvent);

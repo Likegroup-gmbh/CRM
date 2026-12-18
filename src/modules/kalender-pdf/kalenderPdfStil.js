@@ -181,6 +181,8 @@ export const KALENDER_PDF_CSS = `${PDF_RAHMEN_CSS}
 .kp-eintrag__titel { ${umbruch} font-weight: 600; }
 .kp-eintrag__titel.is-leer { font-weight: 400; color: var(--leise); }
 .kp-eintrag__creator { ${umbruch} font-weight: 500; color: #404040; }
+.kp-eintrag__creator a,
+.kp-karte__creator a { color: inherit; text-decoration: underline; }
 .kp-eintrag__format { ${umbruch} color: var(--leise); }
 .kp-eintrag__produktion { font-weight: 600; color: var(--kp-text); }
 

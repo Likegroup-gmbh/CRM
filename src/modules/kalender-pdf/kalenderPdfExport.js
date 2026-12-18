@@ -19,7 +19,7 @@ export function kalenderKopf({ kampagne = null, produktion = null, linie = '' } 
   return { titel, untertitel: kampagnenname };
 }
 
-/** Poster zeigt die Vorlage nur in der Woche als Karten (kalenderPdfVm.dichte). */
+/** Poster zeigt die Vorlage nur in der Woche als Karten (kalenderPdfVm.dichte), nie im freien Zeitraum. */
 export const mitPostern = ({ modus, dichte }) => modus === 'woche' && dichte !== 'kompakt';
 
 /**

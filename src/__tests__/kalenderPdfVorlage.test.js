@@ -74,6 +74,26 @@ describe('Kalender-PDF: Vorlage', () => {
     expect(new Set(titel).size).toBe(42 * 6);
   });
 
+  it('Zeitraum: ein Raster über alle Monate, jede Seite nennt ihre Monate, der Erste steht als „1. Dez.“', () => {
+    const vm = kalenderPdfVm({ eintraege: [], produktionen: [] }, { modus: 'zeitraum', von: '2026-11-10', bis: '2027-01-20' });
+    vm.wochen.forEach(w => w.forEach((t) => {
+      if (t.imZeitraum) t.eintraege = Array.from({ length: 4 }, (_, k) => eintrag(`${t.iso}-${k}`));
+    }));
+    const doc = dom(renderKalenderPdf(vm));
+    const seiten = [...doc.querySelectorAll('.rp-seite')];
+    expect(seiten.length).toBeGreaterThan(3);
+    const titel = seiten.map(s => s.querySelector('.kp-titel').textContent);
+    expect(titel[0]).toMatch(/^November 2026/);
+    expect(titel.at(-1)).toMatch(/Januar 2027\.$/);
+    expect(titel.some(t => t.includes('Dezember 2026'))).toBe(true);
+    expect(seiten[0].querySelector('.rp-label').textContent).toBe('Kalender · 10.11.2026 bis 20.01.2027');
+    expect(seiten.slice(1).some(s => s.querySelector('.rp-label').textContent.endsWith('· Fortsetzung'))).toBe(true);
+    const koepfe = [...doc.querySelectorAll('.kp-tag__kopf > span:first-child')].map(el => el.textContent);
+    expect(koepfe).toContain('1. Dez.');
+    expect(koepfe).toContain('1. Jan.');
+    expect(doc.querySelectorAll('.kp-raster .kp-eintrag')).toHaveLength(72 * 4);
+  });
+
   it('kompakt in der Woche: Einträge mit Titel, Creator und Plattform · Typ, statt Karten', () => {
     const doc = dom(renderKalenderPdf(wochenVm(10, { dichte: 'kompakt' })));
     expect(doc.querySelectorAll('.kp-eintrag')).toHaveLength(10);

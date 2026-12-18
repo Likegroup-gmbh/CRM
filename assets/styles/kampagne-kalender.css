@@ -231,6 +231,13 @@
   color: var(--gray-700);
 }
 
+.kk-karte__creator a {
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .kk-karte__format {
   display: flex;
   align-items: flex-start;

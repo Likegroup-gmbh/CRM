@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AuftragsdetailsList } from '../modules/auftrag/AuftragsdetailsList.js';
+import { createAuftragsdetailsTableFilter } from '../modules/auftrag/auftragsdetailsFilterSpalte.js';
 
 function createAuftragDetailsQueryResult(data, count = data.length) {
   const query = {
@@ -27,35 +28,23 @@ describe('AuftragsdetailsList', () => {
     });
   });
 
-  it('liefert bei Suchbegriff konsistente count+Pagination clientseitig', async () => {
+  it('sucht über alle Zeilen und blättert im Browser', async () => {
+    window.currentUser = { rolle: 'kunde' };
     const list = new AuftragsdetailsList();
+    list.listViewMode = 'list';
     list.searchQuery = 'alpha';
-
-    const data = [
-      { id: '1', auftrag: { auftragsname: 'Alpha 1', unternehmen: { firmenname: 'U1' }, marke: { markenname: 'M1' }, po: 'PO-1' } },
-      { id: '2', auftrag: { auftragsname: 'Beta', unternehmen: { firmenname: 'U2' }, marke: { markenname: 'M2' }, po: 'PO-2' } },
-      { id: '3', auftrag: { auftragsname: 'Alpha 2', unternehmen: { firmenname: 'U3' }, marke: { markenname: 'M3' }, po: 'PO-3' } }
+    list.pagination.itemsPerPage = 1;
+    list._allDetails = [
+      { id: '1', auftrag: { auftragsname: 'Alpha 1', po: 'PO-1' } },
+      { id: '2', auftrag: { auftragsname: 'Beta', po: 'PO-2' } },
+      { id: '3', auftrag: { auftragsname: 'Alpha 2', po: 'PO-3' } }
     ];
+    await list.render();
 
-    const query = createAuftragDetailsQueryResult(data, data.length);
-    window.supabase = {
-      from: vi.fn((table) => {
-        if (table === 'auftrag_details') return query;
-        throw new Error(`Unexpected table ${table}`);
-      })
-    };
+    await list.updateItemsPage();
 
-    const result = await list.loadDetailsWithPagination({}, 1, 1);
-
-    // Zwei Treffer insgesamt, aber wegen limit=1 nur ein Datensatz auf Seite 1
-    expect(result.count).toBe(2);
-    expect(result.data).toHaveLength(1);
-    expect(result.data[0].id).toBe('1');
-
-    // Bei aktivem Search-Flow darf kein serverseitiges range greifen
-    expect(query.range).not.toHaveBeenCalled();
-    expect(query.select.mock.calls[0][0]).not.toContain('titel');
-    expect(query.select.mock.calls[0][0]).not.toContain('notiz');
+    expect(list.pagination.totalCount).toBe(2);
+    expect([...window.content.querySelectorAll('tbody tr')].map((tr) => tr.dataset.id)).toEqual(['1']);
   });
 
   it('rendert Auftrag als erste Inhaltsspalte und entfernt Titel', async () => {
@@ -64,7 +53,11 @@ describe('AuftragsdetailsList', () => {
     await list.render();
 
     const headers = [...window.content.querySelectorAll('thead th')]
-      .map((header) => header.textContent.trim())
+      .map((header) => {
+        const kopie = header.cloneNode(true);
+        kopie.querySelectorAll('.card-hint').forEach((hint) => hint.remove());
+        return kopie.textContent.trim();
+      })
       .filter(Boolean);
 
     expect(headers).toEqual([
@@ -73,6 +66,7 @@ describe('AuftragsdetailsList', () => {
       'Marke',
       'PO intern',
       'Status',
+      'Rechnungen gestellt',
       'Start',
       'Ende',
       'Erstellt am',
@@ -80,6 +74,67 @@ describe('AuftragsdetailsList', () => {
       'Aktionen'
     ]);
     expect(headers).not.toContain('Titel');
+    const kopf = window.content.querySelector('th.col-ad-rechnungen');
+    expect(kopf.querySelector('.card-hint')).not.toBeNull();
+    expect(kopf.querySelectorAll('.card-hint-tooltip .kennzahl-legende li')).toHaveLength(4);
+  });
+
+  it('blendet die Rechnungsampel für Kunden aus', async () => {
+    window.currentUser = { rolle: 'kunde' };
+    const list = new AuftragsdetailsList();
+
+    await list.render();
+
+    const headers = [...window.content.querySelectorAll('thead th')]
+      .map((header) => header.textContent.trim())
+      .filter(Boolean);
+
+    expect(headers).not.toContain('Rechnungen gestellt');
+    expect(headers).toContain('PO extern');
+    expect(window.content.querySelector('tbody td').getAttribute('colspan')).toBe('8');
+  });
+
+  it('setzt in der Zeile die Farbe aus den geladenen Rechnungen', async () => {
+    const list = new AuftragsdetailsList();
+    await list.render();
+
+    const tabellen = {
+      kampagne: [{ id: 'ka1', auftrag_id: 'a1' }],
+      kooperationen: [{ id: 'k1', kampagne_id: 'ka1', einkaufspreis_netto: 1000 }],
+      rechnung: [],
+    };
+    window.supabase = {
+      from(table) {
+        const alle = tabellen[table] || [];
+        const query = {
+          zeilen: alle,
+          select: () => query,
+          order: () => query,
+          in: (spalte, ids) => {
+            query.zeilen = alle.filter((row) => ids.includes(row[spalte]));
+            return query;
+          },
+          range: (von, bis) => Promise.resolve({
+            data: query.zeilen.slice(von, bis + 1),
+            error: null,
+            count: query.zeilen.length,
+          }),
+        };
+        return query;
+      },
+    };
+
+    list.listViewMode = 'list';
+    list._allDetails = [{
+      id: 'd1',
+      auftrag_id: 'a1',
+      auftrag: { auftragsname: 'Ninja Spot', status: 'Beauftragt' },
+    }];
+    await list.updateItemsPage();
+
+    const punkt = window.content.querySelector('.col-ad-rechnungen .rechnungs-ampel');
+    expect(punkt.getAttribute('title')).toBe('1 Kooperation, noch keine Rechnung');
+    expect(punkt.querySelector('.auftrag-ampel__dot').getAttribute('style')).toContain('var(--error-500)');
   });
 
   it('zeigt im Grid Unternehmen-Karten mit Anzahl und Ansicht-Toggle', async () => {
@@ -135,7 +190,7 @@ describe('AuftragsdetailsList', () => {
     expect(window.content.querySelector('table.data-table')).not.toBeNull();
   });
 
-  it('lädt im Grid-Modus alle Zeilen ohne Suche und in Batches', async () => {
+  it('lädt alle Zeilen in Batches, die Suche greift erst im Browser', async () => {
     const list = new AuftragsdetailsList();
     list.searchQuery = 'alpha';
     const query = createAuftragDetailsQueryResult([
@@ -143,9 +198,24 @@ describe('AuftragsdetailsList', () => {
     ]);
     window.supabase = { from: vi.fn(() => query) };
 
-    const result = await list.loadDetailsWithPagination({}, 1, 1000, { all: true });
+    const rows = await list.loadAllDetails();
 
-    expect(result.data).toHaveLength(1);
+    expect(rows).toHaveLength(1);
     expect(query.range).toHaveBeenCalledWith(0, 999);
+    expect(query.select.mock.calls[0][0]).not.toContain('titel');
+  });
+
+  it('zeigt für interne Nutzer den Filter-Button und die Filterspalte, für Kunden nicht', async () => {
+    const list = new AuftragsdetailsList();
+    list.tableFilter = createAuftragsdetailsTableFilter(list);
+    await list.render();
+    expect(window.content.querySelector('#ad-filter-toggle')).not.toBeNull();
+    expect(window.content.querySelector('[data-filter-layout="ad"] .filter-column')).not.toBeNull();
+    expect(window.content.querySelector('#filter-dropdown-container')).toBeNull();
+
+    window.currentUser = { rolle: 'kunde' };
+    const kunde = new AuftragsdetailsList();
+    await kunde.render();
+    expect(window.content.querySelector('#ad-filter-toggle')).toBeNull();
   });
 });

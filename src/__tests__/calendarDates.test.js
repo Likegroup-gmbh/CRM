@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   buildMonth,
   buildWeek,
+  buildZeitraum,
   dayLabel,
+  formatDateDe,
   formatDateLocal,
   getWeekStart,
   isInPeriod,
@@ -73,5 +75,29 @@ describe('calendarDates', () => {
 
   it('beschriftet Tagesspalten mit Wochentag und Tag', () => {
     expect(dayLabel(new Date(2026, 10, 1))).toBe('SO 01');
+  });
+
+  it('Zeitraum: durchgehende Wochen über ganze Monate, Events nur in [von, bis]', () => {
+    const events = [
+      { id: 'davor', date: '2026-12-10' },
+      { id: 'start', date: '2026-12-15' },
+      { id: 'ende', date: '2027-02-07' },
+      { id: 'danach', date: '2027-02-20' }
+    ];
+    const weeks = buildZeitraum('2026-12-15', '2027-02-07', events, new Date(2026, 11, 18));
+    expect(weeks[0][0].iso).toBe('2026-11-30');
+    expect(weeks.at(-1)[6].iso).toBe('2027-02-28');
+    expect(weeks).toHaveLength(13);
+    const tage = weeks.flat();
+    expect(tage.find(t => t.iso === '2026-12-10')).toMatchObject({ isCurrentMonth: false, events: [] });
+    expect(tage.find(t => t.iso === '2026-12-15').events.map(e => e.id)).toEqual(['start']);
+    expect(tage.find(t => t.iso === '2027-02-07')).toMatchObject({ isCurrentMonth: true });
+    expect(tage.find(t => t.iso === '2027-02-20').events).toEqual([]);
+    expect(buildZeitraum('2027-02-07', '2026-12-15', events)).toEqual([]);
+  });
+
+  it('formatiert ein Datum als TT.MM.JJJJ', () => {
+    expect(formatDateDe('2027-02-07')).toBe('07.02.2027');
+    expect(formatDateDe('')).toBe('');
   });
 });

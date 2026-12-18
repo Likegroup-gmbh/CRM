@@ -20,6 +20,11 @@ const titelOder = (e, klasse) => (e.titel
 
 const produktionHtml = (e, klasse) => `<span class="${klasse}">${esc(e.produktion)}</span>`;
 
+/** Name als Link aufs Instagram-Profil. Ohne Account bleibt er Text. */
+const creatorHtml = (e) => (e.instagramUrl
+  ? `<a href="${esc(e.instagramUrl)}">${esc(e.creator)}</a>`
+  : esc(e.creator));
+
 // Zeichen, die aus url('…') ausbrechen könnten, als %XX
 const cssUrl = (url) => url.replace(/['"()\\\s]/g, c => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
 
@@ -42,7 +47,7 @@ export function eintragHtml(e, { mitProduktion }) {
   const extra = mitProduktion
     ? `${produktionHtml(e, 'kp-eintrag__produktion')}${format ? `\u00a0· ${esc(format)}` : ''}`
     : esc(format);
-  return `<div class="kp-eintrag" style="${farbStil(e.farbe)}">${avatarHtml(e)}<span class="kp-eintrag__text">${titelOder(e, 'kp-eintrag__titel')}<span class="kp-eintrag__creator">${esc(e.creator)}</span><span class="kp-eintrag__format">${extra}</span></span></div>`;
+  return `<div class="kp-eintrag" style="${farbStil(e.farbe)}">${avatarHtml(e)}<span class="kp-eintrag__text">${titelOder(e, 'kp-eintrag__titel')}<span class="kp-eintrag__creator">${creatorHtml(e)}</span><span class="kp-eintrag__format">${extra}</span></span></div>`;
 }
 
 export function karteHtml(e) {
@@ -55,7 +60,7 @@ export function karteHtml(e) {
             </div>
             <div class="kp-karte__text">
               ${titelOder(e, 'kp-karte__titel')}
-              <div class="kp-karte__creator">${esc(e.creator)}</div>
+              <div class="kp-karte__creator">${creatorHtml(e)}</div>
               <div class="kp-karte__format">${esc(punkte(e.format))}</div>
               <div class="kp-karte__produktion"><span class="kp-dot"></span><span>${esc(e.produktion)}</span></div>
             </div>
