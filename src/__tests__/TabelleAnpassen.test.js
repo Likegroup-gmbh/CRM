@@ -58,7 +58,7 @@ describe('Spalten-Menü Konzept', () => {
     };
   }
 
-  it('stellt Creator fest oben, lässt den Rest ziehen und führt Transkript als ausblendbare Spalte', async () => {
+  it('stellt Creator fest oben, lässt den Rest ziehen und führt Bild als ausblendbare Spalte', async () => {
     const detail = konzept();
     erstelleKonzeptSpaltenMenue(detail).oeffne(ausloeser());
 
@@ -66,7 +66,7 @@ describe('Spalten-Menü Konzept', () => {
     expect(ids[0]).toBe('col-creator');
     expect(zeile('col-creator').querySelector('[data-spalte-griff]')).toBeNull();
     expect(ids).toContain('custom:abc');
-    expect(ids).toContain('col-transkript');
+    expect(ids).toContain('col-bild');
     expect(ids).not.toContain('col-auswahl');
     expect(zeile('custom:abc').querySelector('[data-spalte-bearbeiten]')).toBeNull();
 
@@ -88,12 +88,11 @@ describe('Spalten-Menü Konzept', () => {
   });
 
   it('liest die Sichtbarkeit fester Spalten aus fixed:-Einträgen', () => {
-    erstelleKonzeptSpaltenMenue(konzept({ hidden: ['fixed:produkt', 'show:fixed:transkript', 'custom:abc'] })).oeffne(ausloeser());
+    erstelleKonzeptSpaltenMenue(konzept({ hidden: ['fixed:produkt', 'show:fixed:status', 'custom:abc'] })).oeffne(ausloeser());
     expect(checkbox('col-produkt').checked).toBe(false);
     expect(checkbox('custom:abc').checked).toBe(false);
-    expect(checkbox('col-transkript').checked).toBe(true);
-    expect(checkbox('col-caption').checked).toBe(false);
-    expect(checkbox('col-prio').checked).toBe(true);
+    expect(checkbox('col-status').checked).toBe(true);
+    expect(checkbox('col-prio').checked).toBe(false);
   });
 });
 

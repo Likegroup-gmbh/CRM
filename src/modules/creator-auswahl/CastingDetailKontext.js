@@ -15,6 +15,7 @@ export function getZeilenKontext() {
     searchQuery: this.searchQuery,
     dragDisabled: !(this.tableFilter?.isManualSort() ?? true),
     bewerbungen: this.bewerbungen || [],
+    anfrageStand: this.anfrageStand || {},
     liste: this.liste,
     isKunde: this.isKunde,
     canCreate: can('create'),

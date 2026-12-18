@@ -19,6 +19,7 @@ import {
 import { deriveAblaufschritt, freigabeVersion, loopFolderStatus, neueSchleifeNachFinal, statusOf } from './videoBrowserStatus.js';
 import { rohOrdnerBaum, rohUmordenbar, rohVerschiebbar } from './videoBrowserRohOrdner.js';
 import { commentsForAsset, hatKundenfeedback } from './videoBrowserCommentData.js';
+import { rohSichtungStatus } from './videoBrowserRohSichtung.js';
 
 export function sortBy(list, ...keys) {
   return [...list].sort((a, b) => {
@@ -42,7 +43,7 @@ function storyHelpers(storyInfo) {
 }
 
 /** Rohmaterial der Kooperation; Dateien tragen ihren Unterordner (`ordner`, relativ zu Rohmaterial/). */
-function rohmaterialFolder(rowId, rohmaterial, rohOrdner) {
+function rohmaterialFolder(rowId, rohmaterial, rohOrdner, team) {
   const files = sortBy(rohmaterial, 'created_at').reverse();
   const baum = rohOrdnerBaum(rohOrdner, files);
   return {
@@ -62,7 +63,7 @@ function rohmaterialFolder(rowId, rohmaterial, rohOrdner) {
       type: 'roh',
       group: 'Dateien',
       name: f.titel || f.file_name || 'Datei',
-      meta: [formatBytes(f.file_size), formatDatum(f.created_at)].filter(Boolean).join(' · '),
+      meta: [team ? rohSichtungStatus(f)?.label : null, formatBytes(f.file_size), formatDatum(f.created_at)].filter(Boolean).join(' · '),
       ratio: '9:16',
       ordner: baum.ordnerVon(f),
       umordenbar: rohUmordenbar(f),
@@ -270,7 +271,7 @@ export function buildRow({
   const kundeAmZug = !hatFinal || nachFinal;
 
   const folders = [];
-  if (team) folders.push(rohmaterialFolder(id, rohmaterial, rohOrdner));
+  if (team) folders.push(rohmaterialFolder(id, rohmaterial, rohOrdner, team));
 
   for (const version of versionen) {
     folders.push(loopFolder({

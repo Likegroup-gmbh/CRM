@@ -45,11 +45,10 @@ describe('Sourcing – Spaltenreihenfolge', () => {
     expect(kopf.slice(ab, ab + 2)).toEqual(['cp-col-name', 'cp-col-plattform']);
   });
 
-  it('zieht den CPM-Block nach vorn: Plattform bis Link-CTR, danach Einladung', () => {
+  it('zieht den CPM-Block nach vorn: Plattform bis Link-CTR', () => {
     const block = [
       'cp-col-plattform', 'cp-col-follower', 'cp-col-engagement', 'cp-col-views-12',
-      'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-link-klicks', 'cp-col-link-ctr',
-      'cp-col-einladung'
+      'cp-col-preis-stueck', 'cp-col-prognose-cpm-12', 'cp-col-link-klicks', 'cp-col-link-ctr'
     ];
     // Die abgeschalteten Spalten (Link, 30er, ...) bleiben im Markup, sind aber unsichtbar
     const sichtbar = (spalten) => spalten.filter(c => !DEAKTIVIERTE_SPALTEN.includes(c));
@@ -62,10 +61,10 @@ describe('Sourcing – Spaltenreihenfolge', () => {
     }
   });
 
-  it('ordnet Gesamtpreis, Kurzbeschreibung, Kundenfeedback, Rückmeldung Kunde, Status, Location und Mail in dieser Folge an', () => {
+  it('ordnet Gesamtpreis, Warum passend?, Creator-Angebot, Kundenentscheidung, Buchungsstatus, Rückmeldung Kunde, Location und Mail in dieser Folge an', () => {
     const block = [
-      'cp-col-pricing', 'cp-col-notiz', 'cp-col-kunden-feedback', 'cp-col-feedback',
-      'cp-col-status', 'cp-col-location', 'cp-col-mail'
+      'cp-col-pricing', 'cp-col-notiz', 'cp-col-angebot-intern', 'cp-col-kunden-feedback',
+      'cp-col-status', 'cp-col-feedback', 'cp-col-location', 'cp-col-mail'
     ];
     const spalten = reihenfolge(rowDoc().querySelectorAll('tr > td'));
     const kopf = reihenfolge(tableDoc([{ id: 'i1' }]).querySelectorAll('thead th'));
@@ -298,6 +297,8 @@ describe('Sourcing – deaktivierte Spalten (EK/VK)', () => {
     // Dokumentiert den Schalter: die Konstante ist die einzige Stelle.
     // Link bis Gesamtpreis sind von den Formatzeilen abgeloest.
     expect(DEAKTIVIERTE_SPALTEN).toEqual([
+      // Einladung: ausgeblendet, nicht mehr im Spalten-Menü (CastingAngebotIntern.test.js)
+      'cp-col-einladung',
       'cp-col-ek', 'cp-col-vk',
       'cp-col-link', 'cp-col-cpm-12', 'cp-col-cpm-30',
       'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing',

@@ -4,7 +4,7 @@
 // Lokaler Stand wird erst nach dem Schreiben angepasst.
 
 import { strategieService } from './StrategieService.js';
-import { reorderStrategieItemsByKategorien } from './StrategieDetailRenderer.js';
+import { OHNE_KATEGORIE, reorderStrategieItemsByKategorien } from './strategieGruppen.js';
 
 const normalisiert = (name) => String(name || '').trim().toLowerCase();
 
@@ -13,6 +13,7 @@ export function pruefeStrategieKategorie(name, vorhandene, { ausser = null } = {
   const wert = String(name || '').trim();
   if (!wert) return 'Bitte Kategorie-Name eingeben';
   if (wert.includes(',')) return 'Kommas sind im Kategorienamen nicht erlaubt';
+  if (normalisiert(wert) === normalisiert(OHNE_KATEGORIE)) return `"${wert}" ist ein reservierter Name`;
   const doppelt = vorhandene.some(k => normalisiert(k) === normalisiert(wert) && normalisiert(k) !== normalisiert(ausser));
   return doppelt ? 'Diese Kategorie existiert bereits' : null;
 }

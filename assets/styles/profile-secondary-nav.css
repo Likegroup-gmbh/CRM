@@ -24,6 +24,30 @@
   overflow-y: auto;
 }
 
+/* Tab-Kopf rechts: gleiche Höhe und Linie wie "Navigation" links, damit die Linie
+   durchgeht. Die Tabelle schliesst direkt an (ihre Oberkante ist diese Linie). */
+.profile-detail-layout--secondary-nav .tab-pane > .tab-section-header {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--space-xxl);
+  margin: 0;
+  padding: 0 var(--space-md);
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.profile-detail-layout--secondary-nav .tab-pane > .tab-section-header h3 {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Instagram: Inhalt unter dem Kopf mit gleichem Einzug wie die Tabellenzellen */
+.profile-detail-layout--secondary-nav .tab-pane > .ig-section {
+  margin-top: 0;
+  padding: var(--space-md);
+}
+
 .secondary-nav {
   width: 100%;
 }

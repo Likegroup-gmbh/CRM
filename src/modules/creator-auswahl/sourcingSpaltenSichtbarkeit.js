@@ -144,7 +144,7 @@ export function mitPlattformenDerEintraege(hiddenColumns, items) {
 export const STANDARD_VERSTECKT_BEIM_LESEN = new Set();
 
 /** Spalten mit internen Daten, die Kunden und Gaeste nie sehen duerfen */
-const NUR_INTERN = ['cp-col-vk', 'cp-col-mail', 'cp-col-preis-stueck', 'cp-col-einladung'];
+const NUR_INTERN = ['cp-col-vk', 'cp-col-mail', 'cp-col-preis-stueck', 'cp-col-einladung', 'cp-col-angebot-intern'];
 
 export function isColumnVisibleForCustomer(columnClass, isKunde, hiddenColumns) {
   if (DEAKTIVIERTE_SPALTEN.includes(columnClass) || ENTFERNTE_SPALTEN.includes(columnClass)) {

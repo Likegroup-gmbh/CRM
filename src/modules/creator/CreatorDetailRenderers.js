@@ -29,6 +29,7 @@ CreatorDetail.prototype.renderFirmenContent = function() {
 
     if (!items.length) {
       return renderEmptyState({
+        sectionTitle: 'Firmen',
         icon: 'building',
         title: 'Keine Firma zugeordnet',
         text: 'Diesem Creator ist noch keine Firma zugeordnet.',
@@ -93,6 +94,7 @@ CreatorDetail.prototype.renderListenContent = function() {
     const safe = (str) => window.validatorSystem?.sanitizeHtml?.(str || '') ?? '';
     if (this.lists.length === 0) {
       return renderEmptyState({
+        sectionTitle: 'Masterlisten',
         icon: 'list',
         title: 'Keine Masterlisten',
         text: 'Dieser Creator steht noch auf keiner Masterliste.'
@@ -117,9 +119,22 @@ CreatorDetail.prototype.renderListenContent = function() {
     `;
 };
 
+const renderKooperationLink = (k) => `
+  <a href="/kooperation/${k.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/kooperation/${k.id}')">
+    ${window.validatorSystem.sanitizeHtml(k.name || 'Kooperation')}
+  </a>`;
+
+const renderKampagnePill = (kampagne) => kampagne?.id ? renderVerknuepfungPill({
+  kind: 'kampagne',
+  labelHtml: window.validatorSystem.sanitizeHtml(KampagneUtils.getDisplayName(kampagne)),
+  href: `/kampagne/${kampagne.id}`,
+  attrs: `onclick="event.preventDefault(); window.navigateTo('/kampagne/${kampagne.id}')"`
+}) : '-';
+
 CreatorDetail.prototype.renderKooperationenContent = function() {
     if (this.kooperationen.length === 0) {
       return renderEmptyState({
+        sectionTitle: 'Kooperationen',
         icon: 'handshake',
         title: 'Keine Kooperationen vorhanden',
         text: 'Für diesen Creator wurden noch keine Kooperationen erstellt.'
@@ -128,17 +143,8 @@ CreatorDetail.prototype.renderKooperationenContent = function() {
 
     const rows = this.kooperationen.map(k => `
       <tr>
-        <td>
-          <a href="/kooperation/${k.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/kooperation/${k.id}')">
-            ${window.validatorSystem.sanitizeHtml(k.name || 'Kooperation')}
-          </a>
-        </td>
-        <td>${k.kampagne?.id ? renderVerknuepfungPill({
-          kind: 'kampagne',
-          labelHtml: window.validatorSystem.sanitizeHtml(KampagneUtils.getDisplayName(k.kampagne)),
-          href: `/kampagne/${k.kampagne.id}`,
-          attrs: `onclick="event.preventDefault(); window.navigateTo('/kampagne/${k.kampagne.id}')"`
-        }) : '-'}</td>
+        <td>${renderKooperationLink(k)}</td>
+        <td>${renderKampagnePill(k.kampagne)}</td>
         <td><span class="status-badge status-${(k.status || 'unknown').toLowerCase().replace(/\s+/g, '-')}">${k.status || '-'}</span></td>
         <td>${k.videoanzahl || 0}</td>
         <td>${k.einkaufspreis_gesamt ? this.formatCurrency(k.einkaufspreis_gesamt) : '-'}</td>
@@ -166,51 +172,10 @@ CreatorDetail.prototype.renderKooperationenContent = function() {
     `;
 };
 
-CreatorDetail.prototype.renderRechnungenContent = function() {
-    if (!this.rechnungen || this.rechnungen.length === 0) {
-      return renderEmptyState({
-        icon: 'invoice',
-        title: 'Keine Rechnungen vorhanden',
-        text: 'Für diesen Creator wurden noch keine Rechnungen erfasst.'
-      });
-    }
-
-    const rows = this.rechnungen.map(r => `
-      <tr>
-        <td><a href="/rechnung/${r.id}" class="table-link" onclick="event.preventDefault(); window.navigateTo('/rechnung/${r.id}')">${window.validatorSystem.sanitizeHtml(r.rechnung_nr || '—')}</a></td>
-        <td>${r.status || '-'}</td>
-        <td>${this.formatCurrency(r.netto_gesamt)}</td>
-        <td>${this.formatCurrency(r.bruttobetrag)}</td>
-        <td>${this.formatDate(r.gestellt_am)}</td>
-        <td>${this.formatDate(r.bezahlt_am)}</td>
-        <td>${renderPdfLinks(r.rechnung_pdfs, r.pdf_url)}</td>
-      </tr>
-    `).join('');
-
-    return `
-      ${renderSectionHeader({ title: 'Rechnungen' })}
-      <div class="data-table-container">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Rechnungs-Nr</th>
-              <th>Status</th>
-              <th>Netto gesamt</th>
-              <th>Brutto</th>
-              <th>Gestellt</th>
-              <th>Bezahlt</th>
-              <th>Beleg</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-    `;
-};
-
 CreatorDetail.prototype.renderVertraegeContent = function() {
     if (!this.vertraege || this.vertraege.length === 0) {
       return renderEmptyState({
+        sectionTitle: 'Verträge',
         icon: 'document',
         title: 'Keine Verträge vorhanden',
         text: 'Für diesen Creator wurden noch keine Verträge erfasst.'
@@ -262,6 +227,7 @@ CreatorDetail.prototype.renderUnternehmenContent = function() {
     const items = this.unternehmen || [];
     if (!items.length) {
       return renderEmptyState({
+        sectionTitle: 'Unternehmen',
         icon: 'building',
         title: 'Keine Unternehmen vorhanden',
         text: 'Dieser Creator ist noch mit keinem Unternehmen verknüpft.'
@@ -320,6 +286,7 @@ CreatorDetail.prototype.renderManagementContent = function() {
 
     if (!items.length) {
       return renderEmptyState({
+        sectionTitle: 'Management',
         icon: 'management',
         title: 'Kein Management zugeordnet',
         text: 'Diesem Creator ist noch kein Management zugeordnet.',

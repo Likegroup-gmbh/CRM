@@ -243,9 +243,15 @@ describe('dateiEinordnen: Uploads aus dem CRM', () => {
       aktion: 'asset', typ: 'video', umziehen: false, quelle: 'upload',
       ziel: {
         kooperation_id: KO, kooperation_video_id: V, story_id: null, version_number: 1, is_final: false, variant_name: 'A',
-        custom_column_id: null, entity_id: null,
+        custom_column_id: null, entity_id: null, asset_extra: null,
       },
     });
+  });
+
+  it('Dashboard-Upload ohne Commit: die Zeile bleibt in Sichtung', () => {
+    const up = upload(11);
+    up.kontext.asset_extra = { sichtung: 'in_sichtung' };
+    expect(datei(R.schleife, { upload: up, jetztMs }).ziel.asset_extra).toEqual({ sichtung: 'in_sichtung' });
   });
 
   it('Commit zaehlt ab abgeschlossen_at', () => {

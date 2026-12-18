@@ -154,8 +154,22 @@
 .kooperation-video-grid .skript-zelle > .verknuepfung-pill { flex: 0 1 auto; }
 .kooperation-video-grid .konzept-zelle > .koop-schalter,
 .kooperation-video-grid .skript-zelle > .koop-schalter { flex: none; }
-.kooperation-video-grid .skript-zelle--leer { flex-wrap: wrap; }
-.kooperation-video-grid .col-idee-strategie .video-field-wrapper > .verknuepfung-pill { margin: var(--space-sm) var(--space-md); }
+.kooperation-video-grid .skript-zelle--leer,
+.kooperation-video-grid .konzept-zelle--leer { flex-wrap: wrap; }
+/* Alles linksbuendig: verknuepfter Name in fester Breite, der Schalter folgt rechts daneben
+   und liegt so in jeder Zeile auf einer Linie. Gleiches gilt fuer die leeren Zustaende
+   (Verknuepfen, Anlegen, Hinweis). Der Wrapper ist eine Spalte: align-items steuert die
+   Horizontale, justify-content (Mitte aus video-stack-cell--center) bleibt vertikal mittig. */
+.kooperation-video-grid td.col-idee-strategie .video-field-wrapper,
+.kooperation-video-grid td.col-skript .video-field-wrapper {
+  align-items: flex-start;
+  text-align: left;
+}
+.kooperation-video-grid .konzept-zelle > .verknuepfung-pill:not(.verknuepfung-pill--verknuepfen),
+.kooperation-video-grid .skript-zelle > .verknuepfung-pill:not(.verknuepfung-pill--verknuepfen) {
+  flex: 0 1 14rem;
+  width: 14rem;
+}
 .kooperation-video-grid .skript-zelle [data-gesperrt] {
   opacity: 0.5;
   cursor: not-allowed;
@@ -193,3 +207,67 @@
   font-size: var(--text-xs);
   color: var(--text-tertiary);
 }
+
+/* Link-Zelle (videoTableLinkFeld.js): Das Feld bleibt Feld, rechts sitzt ein
+   fester Oeffnen-Button. Hover graut die Zelle, Fokus legt einen 2px-Ring innen
+   um die ganze Zelle. Der Button-Platz ist auch ohne Link reserviert. */
+.kooperation-video-grid .link-feld {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding-right: var(--space-sm);
+  box-sizing: border-box;
+  background: inherit;
+  transition: background-color 0.15s ease;
+}
+.kooperation-video-grid .link-feld:hover { background: var(--gray-50); }
+.kooperation-video-grid .link-feld:focus-within {
+  background: var(--white);
+  box-shadow: inset 0 0 0 2px var(--gray-900);
+}
+.kooperation-video-grid .link-feld__input,
+.kooperation-video-grid .link-feld__input:hover,
+.kooperation-video-grid .link-feld__input:focus {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  text-overflow: ellipsis;
+}
+.kooperation-video-grid .link-feld__open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  box-sizing: border-box;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  color: var(--gray-900);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.kooperation-video-grid .link-feld__open:hover { background: var(--gray-100); }
+.kooperation-video-grid .link-feld__open svg { width: var(--space-md); height: var(--space-md); }
+.kooperation-video-grid .link-feld__open.is-leer { visibility: hidden; pointer-events: none; }
+
+/* Kunde: Link als Text, kein Eingabefeld */
+.kooperation-video-grid .link-feld--lesen { padding-left: var(--space-md); }
+.kooperation-video-grid .link-feld__text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gray-900);
+}
+.kooperation-video-grid a.link-feld__text { text-decoration: underline; }

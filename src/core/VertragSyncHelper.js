@@ -48,7 +48,8 @@ function escapeHtml(text) {
 }
 
 const STATUS_RANK = {
-  unterschrieben: 6,
+  unterschrieben: 7,
+  zur_pruefung: 6,
   gesendet: 5,
   erstellt: 4,
   verzoegert: 3,
@@ -61,6 +62,7 @@ const VERTRAG_OPTIONS = Object.freeze([
   { value: 'entwurf', label: vertragStatusLabel('entwurf'), color: 'var(--warning)' },
   { value: 'erstellt', label: vertragStatusLabel('erstellt'), color: 'var(--info)' },
   { value: 'gesendet', label: vertragStatusLabel('gesendet'), color: 'var(--primary-500)' },
+  { value: 'zur_pruefung', label: vertragStatusLabel('zur_pruefung'), color: 'var(--warning)' },
   { value: 'verzoegert', label: vertragStatusLabel('verzoegert'), color: 'var(--warning-700)' },
   { value: 'abgelehnt', label: vertragStatusLabel('abgelehnt'), color: 'var(--danger)' },
   { value: 'unterschrieben', label: vertragStatusLabel('unterschrieben'), color: 'var(--color-success)' }

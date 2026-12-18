@@ -20,6 +20,7 @@ export const VERTRAG_FILTERS = [
       { value: 'entwurf', label: 'Entwurf' },
       { value: 'erstellt', label: 'Erstellt' },
       { value: 'gesendet', label: 'Gesendet' },
+      { value: 'zur_pruefung', label: 'Zur Prüfung' },
       { value: 'unterschrieben', label: 'Unterschrieben' },
       { value: 'verzoegert', label: 'Verzögert' },
       { value: 'abgelehnt', label: 'Abgelehnt' }

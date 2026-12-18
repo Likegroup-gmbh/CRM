@@ -31,7 +31,7 @@ Seit ADR 0065 und 0068 entschied eine Weiche je Unternehmen (`ablage_ziel`, `dok
 ## Verworfen
 
 - **Dropbox lesend behalten** (Temp-Links, Proxy, Thumbnails). Das hieße weiter Token-Pflege, ein Konto als Pflicht und zwei Lesewege in Player, Download und Poster, nur damit der Altbestand im CRM abspielt. Altbestand als Link reicht, bis Dropbox gekündigt wird.
-- **Bestand der Upload-Spalten umziehen** (671 Dateien). Die Dateien werden kaum noch geöffnet, ein Umzug bräuchte den gerade entfernten Läufer. Sie bleiben Links.
+- **Bestand der Upload-Spalten umziehen** (671 Dateien). Die Dateien werden kaum noch geöffnet, ein Umzug bräuchte den gerade entfernten Läufer. Sie bleiben Links. Abgelöst durch ADR 0085: Ein Einmal-Skript zieht den Altbestand um, Dropbox-Links laden ohne Token.
 - **Eigene Kette für Listen-Uploads** (`listenspalte`, `Masterlisten/<Liste>/<Spalte>/<Eintrag>/`). Etwa ein Drittel des Aufwands von `spalte` für bisher 2 Dateien. Die eigenen Spalten der Listen bleiben, nur der Upload-Typ fällt weg.
 - **Weiche als Rückfall stehen lassen.** Ein Schalter, den niemand mehr umlegt, hält trotzdem jeden Dropbox-Zweig am Leben.
 

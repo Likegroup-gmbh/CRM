@@ -458,7 +458,7 @@ describe('Creator-Upload mit deferCommit', () => {
     expect(s).toMatchObject({ ziel: 'sharepoint', versionNumber: 1, chunkBytes: 10 * 1024 * 1024 });
     const [, , name, opts] = t.sp.calls.find(([op]) => op === 'uploadSession');
     expect(opts.deferCommit).toBe(true);
-    expect(name).toBe('lisa_m_firma_sommer_1_v1.mov');
+    expect(name).toBe('mein clip.mov');
 
     await expect(c.complete({ token: ROH_TOKEN, jobId: s.jobId })).rejects.toMatchObject({ code: 'unvollstaendig' });
     expect(t.supabase.db.creator_upload_job[0].status).toBe('pending');

@@ -5,6 +5,7 @@ import { CreatorDetail } from './CreatorDetailCore.js';
 import './CreatorDetailDataLoader.js';
 import './CreatorDetailRenderers.js';
 import './CreatorDetailKampagnen.js';
+import './CreatorDetailRechnungen.js';
 import './CreatorDetailInstagram.js';
 import './CreatorDetailAdresse.js';
 import './CreatorDetailEvents.js';

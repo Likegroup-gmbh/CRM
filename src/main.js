@@ -69,6 +69,12 @@ import '../assets/styles/share.css';
 import '../assets/styles/share-recipient.css';
 import '../assets/styles/link-zugang.css';
 import '../assets/styles/einladung.css';
+import '../assets/styles/creator-dashboard.css';
+import '../assets/styles/creator-dashboard-seiten.css';
+import '../assets/styles/creator-dashboard-briefing.css';
+import '../assets/styles/creator-dashboard-vertrag.css';
+import '../assets/styles/creator-dashboard-videos.css';
+import '../assets/styles/creator-dashboard-crm.css';
 import '../assets/styles/stakeholder.css';
 import '../assets/styles/admin.css';
 import '../assets/styles/pdf-vorlagen.css';
@@ -84,6 +90,9 @@ import '../assets/styles/produkt-doc.css';
 import '../assets/styles/video-browser.css';
 import '../assets/styles/video-browser-kommentare.css';
 import '../assets/styles/video-browser-kalender.css';
+import '../assets/styles/video-browser-uebersicht.css';
+import '../assets/styles/video-browser-sichtung.css';
+import '../assets/styles/kooperation-sharepoint-link.css';
 import '../assets/styles/video-browser-vollansicht.css';
 import '../assets/styles/video-browser-vollansicht-details.css';
 import '../assets/styles/video-browser-ausstehend.css';
@@ -91,6 +100,7 @@ import '../assets/styles/video-browser-showcase-gruppen.css';
 import '../assets/styles/video-browser-suche.css';
 import '../assets/styles/auswertung.css';
 import '../assets/styles/auswertung-cpm.css';
+import '../assets/styles/auswertung-ampel.css';
 import '../assets/styles/auswertung-spiegelung.css';
 import '../assets/styles/auswertung-pdf.css';
 import '../assets/styles/auswertung-abrufen.css';
@@ -106,6 +116,7 @@ import '../assets/styles/auftrag-kalender.css';
 import '../assets/styles/regelwerk-dokument.css';
 import '../assets/styles/briefing-doc.css';
 import '../assets/styles/anschreiben.css';
+import '../assets/styles/creator-anfrage.css';
 import '../assets/styles/casting-formate.css';
 import '../assets/styles/tabellen-seitenrand.css';
 import '../assets/styles/kampagne-seitenrand.css';
@@ -116,6 +127,8 @@ import '../assets/styles/kennzahl-gruppen.css';
 import '../assets/styles/rechnungen-tab.css';
 import '../assets/styles/kampagne-uebersicht.css';
 import '../assets/styles/tabellen-kategorie-zeile.css';
+import '../assets/styles/konzept-tabelle.css';
+import '../assets/styles/konzept-tabelle-teile.css';
 import '../assets/styles/upload-drawer.css';
 import '../assets/styles/upload-drawer-zeilen.css';
 import '../assets/styles/upload-drawer-raster.css';
@@ -523,6 +536,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (einladungMatch) {
     const { initEinladung } = await import('./modules/einladung/EinladungApp.js');
     await initEinladung(einladungMatch[1]);
+    return; // Kein normaler Auth-Flow
+  }
+
+  // Creator-Dashboard (/c/:token): Link + Code ohne Konto - VOR dem Auth-Gate
+  const dashboardMatch = window.location.pathname.match(/^\/c\/([0-9a-f]{48})$/i);
+  if (dashboardMatch) {
+    const { initCreatorDashboard } = await import('./modules/creator-dashboard/CreatorDashboardApp.js');
+    await initCreatorDashboard(dashboardMatch[1]);
     return; // Kein normaler Auth-Flow
   }
 

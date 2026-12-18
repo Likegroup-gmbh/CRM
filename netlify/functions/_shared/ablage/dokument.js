@@ -31,6 +31,11 @@ const DOKUMENT = {
     // Altbestand vor Dropbox: Supabase-Storage
     alt: { url: 'unterschriebener_vertrag_url', pfad: 'unterschriebener_vertrag_path' },
   },
+  // Im Creator-Dashboard hochgeladen, wartet auf die Prüfung (zählt nicht als unterschrieben)
+  vertrag_eingereicht: {
+    tabelle: 'vertraege', art: 'feld', bezug: 'vertrag', bereich: 'vertraege', bucket: 'unterschriebene-vertraege',
+    spalten: { url: 'eingereicht_url', pfad: 'eingereicht_path', ablage: 'eingereicht_ablage', drive: 'eingereicht_drive_id', item: 'eingereicht_item_id' },
+  },
   rechnung: {
     tabelle: 'rechnung_pdfs', art: 'zeile', bezug: 'rechnung', bezugSpalte: 'rechnung_id', bereich: 'rechnungen', bucket: 'rechnungen',
     spalten: ZEILEN_SPALTEN('file_url', 'file_path', 'file_name', 'size'),

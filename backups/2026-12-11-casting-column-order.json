@@ -1,0 +1,125 @@
+{
+  "tabelle": "public.creator_auswahl",
+  "spalte": "column_order",
+  "stand": "2026-12-11",
+  "rows": [
+    {
+      "column_order": [
+        "cp-col-plattform",
+        "cp-col-follower",
+        "cp-col-engagement",
+        "cp-col-status",
+        "cp-col-kunden-feedback",
+        "custom:d53aa2fb-1bf1-49f7-b95f-fa9295f8947b",
+        "cp-col-views-12",
+        "cp-col-preis-stueck",
+        "cp-col-prognose-cpm-12",
+        "cp-col-link-klicks",
+        "cp-col-link-ctr",
+        "cp-col-einladung",
+        "cp-col-notiz",
+        "cp-col-typ",
+        "cp-col-location",
+        "cp-col-mail",
+        "cp-col-feedback"
+      ],
+      "id": "1bc4ca89-031f-4c37-9c9b-822f46d45913",
+      "name": "ALTERSVORSORGE – Influencer Casting"
+    },
+    {
+      "column_order": [
+        "cp-col-plattform",
+        "cp-col-notiz",
+        "custom:e7f7c84c-0446-4000-b71b-089de18fa371",
+        "cp-col-status",
+        "cp-col-kunden-feedback",
+        "custom:04e1cdc9-cfb7-4175-a5e5-c8bc8def5695",
+        "cp-col-feedback",
+        "cp-col-follower",
+        "cp-col-engagement",
+        "cp-col-views-12",
+        "custom:c5be3dc2-2888-4a67-9a13-379ebe35e1e7",
+        "cp-col-preis-stueck",
+        "cp-col-prognose-cpm-12",
+        "cp-col-link-klicks",
+        "cp-col-link-ctr",
+        "cp-col-einladung",
+        "cp-col-typ",
+        "cp-col-location",
+        "cp-col-mail"
+      ],
+      "id": "305146c5-e95d-45e0-aa3b-2055714faff5",
+      "name": "Q4 Telekom - Social Media Kanäle - Mobilfunk Casting"
+    },
+    {
+      "column_order": [
+        "cp-col-plattform",
+        "cp-col-follower",
+        "cp-col-notiz",
+        "cp-col-status",
+        "custom:67743bd8-15a2-4852-bd49-0755798e7792",
+        "cp-col-kunden-feedback",
+        "cp-col-feedback",
+        "cp-col-engagement",
+        "cp-col-views-12",
+        "cp-col-preis-stueck",
+        "cp-col-prognose-cpm-12",
+        "cp-col-link-klicks",
+        "cp-col-link-ctr",
+        "cp-col-einladung",
+        "cp-col-typ",
+        "cp-col-location",
+        "cp-col-mail"
+      ],
+      "id": "8d73f689-ded5-41b9-aaea-404dc7a8bc5b",
+      "name": "Q4 Telekom - Social Media Kanäle - MagentaTV Casting"
+    },
+    {
+      "column_order": [
+        "cp-col-plattform",
+        "cp-col-follower",
+        "cp-col-notiz",
+        "cp-col-status",
+        "custom:a5cf6f09-bafe-4038-be17-6f2062cf9d6e",
+        "cp-col-kunden-feedback",
+        "cp-col-feedback",
+        "cp-col-engagement",
+        "cp-col-views-12",
+        "cp-col-preis-stueck",
+        "custom:8cb3bcbd-19d1-4998-a2aa-8aff45ae9dc1",
+        "cp-col-prognose-cpm-12",
+        "cp-col-link-klicks",
+        "cp-col-link-ctr",
+        "cp-col-einladung",
+        "cp-col-typ",
+        "cp-col-location",
+        "cp-col-mail"
+      ],
+      "id": "fa8654bc-94ce-482f-a09c-c0f09be14cf0",
+      "name": "Apps & Service Casting"
+    },
+    {
+      "column_order": [
+        "cp-col-plattform",
+        "cp-col-follower",
+        "cp-col-notiz",
+        "cp-col-status",
+        "custom:7844a88f-a108-4d1d-8546-5e96658ee1ed",
+        "cp-col-kunden-feedback",
+        "cp-col-feedback",
+        "cp-col-engagement",
+        "cp-col-views-12",
+        "cp-col-preis-stueck",
+        "cp-col-prognose-cpm-12",
+        "cp-col-link-klicks",
+        "cp-col-link-ctr",
+        "cp-col-einladung",
+        "cp-col-typ",
+        "cp-col-location",
+        "cp-col-mail"
+      ],
+      "id": "8cd8015c-fd5f-45c1-8962-27b6f8907574",
+      "name": "Q4 Telekom - Social Media Kanäle - Festnetz & Glasfaser Casting"
+    }
+  ]
+}

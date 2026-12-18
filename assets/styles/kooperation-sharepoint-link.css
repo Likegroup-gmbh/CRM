@@ -1,0 +1,60 @@
+/* Von Hand hinterlegter SharePoint-Link in der Content-Zelle des Kooperations-Tabs */
+
+.content-cell-actions .sp-link-btn,
+.sp-link-pill .media-pill-btn {
+  width: auto;
+  justify-content: center;
+}
+
+.sp-link-pill {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sp-link-pill .media-pill-btn {
+  border-radius: 0;
+}
+
+.sp-link-pill .media-pill-btn + .media-pill-btn {
+  border-left: 0;
+}
+
+.sp-link-pill .media-pill-btn:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.sp-link-pill .media-pill-btn:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.sp-link-btn--gesetzt {
+  color: var(--color-success, #15803d);
+}
+
+.sp-link-entfernen {
+  color: var(--text-secondary);
+}
+
+.sp-link-btn.is-busy,
+.sp-link-pill [aria-busy="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sp-link-input {
+  width: 180px;
+  max-width: 100%;
+  padding: var(--space-xxs) var(--space-xs);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--text-xs);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.sp-link-input:focus {
+  outline: none;
+  border-color: var(--gray-400);
+  box-shadow: 0 0 0 3px var(--gray-100);
+}

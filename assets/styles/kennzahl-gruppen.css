@@ -58,6 +58,16 @@
   white-space: nowrap;
 }
 
+/* Aktion rechts im Kopf (Gruppe.aktionHtml), z. B. „Ampel anpassen“ */
+.kennzahl-gruppe__kopf > .kennzahl-gruppe__aktion {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.kennzahl-gruppe__status + .kennzahl-gruppe__aktion {
+  margin-left: 0;
+}
+
 .kennzahl-gruppe__status--info { background: var(--blue-100); color: var(--blue-600); }
 .kennzahl-gruppe__status--erfolg { background: var(--color-success-light); color: var(--color-success-dark); }
 .kennzahl-gruppe__status--warnung { background: var(--warning-bg); color: var(--color-warning); }
@@ -92,6 +102,15 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Kennzahl.labelRechtsHtml, z. B. „Standard-Ampel“ */
+.kennzahl__label > .kennzahl__label-rechts {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  line-height: 18px;
 }
 
 .kennzahl__wert {

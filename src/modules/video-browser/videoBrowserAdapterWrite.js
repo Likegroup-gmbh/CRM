@@ -90,6 +90,17 @@ export async function saveVideoCaption(videoId, caption) {
   return value;
 }
 
+/** Freigabe-Häkchen des Videos (Team), dieselbe Spalte wie die Checkbox der Kooperationstabelle. */
+export async function saveVideoFreigabe(videoId, freigabe) {
+  const { data, error } = await window.supabase
+    .from('kooperation_videos')
+    .update({ freigabe: !!freigabe })
+    .eq('id', videoId)
+    .select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Freigabe konnte nicht gespeichert werden');
+}
+
 export const TITEL_MAX = 120;
 
 /**

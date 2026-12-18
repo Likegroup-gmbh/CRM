@@ -1998,7 +1998,8 @@ thead {
 .creator-pool-table td.cp-col-preis-video,
 .creator-pool-table td.cp-col-nutzungsrechte,
 .creator-pool-table td.cp-col-ek,
-.creator-pool-table td.cp-col-vk {
+.creator-pool-table td.cp-col-vk,
+.creator-pool-table td.cp-col-angebot-intern {
   vertical-align: middle;
 }
 
@@ -2062,7 +2063,7 @@ thead {
    :is() haelt die Spaltenliste an einer Stelle; "tbody" hebt die Spezifitaet
    ueber die Einzelregeln in forms.css (Feedback, Euro-Feld). */
 
-.creator-pool-table tbody td:is(.cp-col-location, .cp-col-telefon, .cp-col-nutzungsrechte, .cp-col-reichweite-garantie, .cp-col-feedback, .cp-col-ek, .cp-col-vk) {
+.creator-pool-table tbody td:is(.cp-col-location, .cp-col-telefon, .cp-col-nutzungsrechte, .cp-col-reichweite-garantie, .cp-col-feedback, .cp-col-ek, .cp-col-vk, .cp-col-angebot-intern) {
   height: 1px;
   padding: 0;
 }
@@ -2087,13 +2088,13 @@ thead {
 
 /* Preisfelder: Betrag rechts, Euro-Zeichen als Overlay, Feld = ganze Zelle */
 
-.creator-pool-table tbody td:is(.cp-col-ek, .cp-col-vk) > .cell-euro {
+.creator-pool-table tbody td:is(.cp-col-ek, .cp-col-vk, .cp-col-angebot-intern) > .cell-euro {
   position: relative;
   height: 100%;
   padding: 0;
 }
 
-.creator-pool-table tbody td:is(.cp-col-ek, .cp-col-vk) .cell-euro .strategie-textarea.cell-euro__input {
+.creator-pool-table tbody td:is(.cp-col-ek, .cp-col-vk, .cp-col-angebot-intern) .cell-euro .strategie-textarea.cell-euro__input {
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -2105,7 +2106,7 @@ thead {
   text-align: right;
 }
 
-.creator-pool-table tbody td:is(.cp-col-ek, .cp-col-vk) .cell-euro__suffix {
+.creator-pool-table tbody td:is(.cp-col-ek, .cp-col-vk, .cp-col-angebot-intern) .cell-euro__suffix {
   position: absolute;
   top: 50%;
   right: var(--space-xs);
@@ -2190,6 +2191,13 @@ thead {
   min-width: 80px;
 }
 
+/* Der Kopf "Creator-Angebot (intern)" bricht um, das Feld braucht Platz für vierstellige Beträge */
+
+.creator-pool-table .cp-col-angebot-intern {
+  width: 120px;
+  min-width: 120px;
+}
+
 .creator-pool-table .cp-col-reichweite-story,
 .creator-pool-table .cp-col-reichweite-garantie {
   width: 100px;
@@ -2209,7 +2217,8 @@ thead {
 .creator-pool-table .cp-col-cpm-30,
 .creator-pool-table .cp-col-preis-video,
 .creator-pool-table .cp-col-ek,
-.creator-pool-table .cp-col-vk {
+.creator-pool-table .cp-col-vk,
+.creator-pool-table .cp-col-angebot-intern {
   text-align: center;
 }
 

@@ -1,0 +1,190 @@
+/* Sichtung im Videos-Tab (Paper 09 · Sichtung, 09 · Rückmeldung an Creator):
+   Knöpfe in der Liste und die Drawer Zurück an Creator / Rückmeldung an Creator. */
+
+.vb-ueb-aktionen { align-items: center; }
+.vb-ueb-aktionen > .mdc-btn { white-space: nowrap; }
+.vb-ueb-aktionen > .mdc-btn + .mdc-btn { margin-left: var(--space-xxs); }
+.vb-ueb-aktionen > .mdc-btn[aria-busy="true"] { opacity: .5; cursor: progress; }
+
+.vb-sichtung .drawer-subtitle { margin: var(--space-xxs) 0 0; }
+
+/* Rohmaterial aus dem Dashboard im Ordner: Status, Original, Annehmen, Zum Ersetzen markieren */
+.vb-roh-sichtung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+}
+
+.vb-roh-sichtung__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.vb-roh-sichtung__grund { color: var(--gray-900); }
+.vb-roh-sichtung__aktionen { display: inline-flex; gap: var(--space-xs); }
+.vb-roh-sichtung__hinweis { color: var(--gray-500); font-size: var(--text-xs); }
+
+.vb-sichtung.drawer-panel .drawer-footer,
+.vb-sichtung__fuss {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-top: var(--border-xs) solid var(--border-primary);
+  background: var(--bg-primary);
+}
+
+.vb-sichtung__fuss .mdc-btn[aria-busy="true"] { cursor: progress; }
+
+.vb-sichtung__inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.vb-sichtung__kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.vb-sichtung__kopf .drawer-section-title { margin: 0 0 var(--space-xxs); }
+
+.vb-sichtung__alle {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gray-900);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.vb-sichtung__alle:hover { text-decoration: underline; }
+
+.vb-sichtung__dateien {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-xl);
+}
+
+.vb-sichtung__datei {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+}
+
+.vb-sichtung__datei + .vb-sichtung__datei { border-top: var(--border-xs) solid var(--border-primary); }
+
+.vb-sichtung__check { flex-shrink: 0; margin: 0; }
+
+.vb-sichtung__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  color: var(--gray-600);
+}
+
+.vb-sichtung__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vb-sichtung__name {
+  overflow: hidden;
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vb-sichtung__meta,
+.vb-sichtung__hilfe {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.vb-sichtung__hinweis {
+  display: flex;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: var(--space-sm);
+  border-radius: var(--radius-lg);
+  background: var(--gray-50);
+  color: var(--gray-600);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.vb-sichtung__hinweis svg { flex-shrink: 0; margin-top: 1px; }
+
+.vb-sichtung__einleitung {
+  margin: 0;
+  color: var(--gray-600);
+  font-size: var(--text-sm);
+}
+
+.vb-sichtung__feld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+}
+
+.vb-sichtung__label {
+  display: block;
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.vb-sichtung__textarea {
+  min-height: 96px;
+  margin-top: var(--space-xs);
+  padding: var(--space-sm);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  color: var(--gray-900);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 21px;
+  resize: vertical;
+}
+
+.vb-sichtung__textarea:focus {
+  outline: none;
+  border-color: var(--gray-600);
+}
+
+.vb-sichtung__option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  cursor: pointer;
+}
+
+.vb-sichtung__option input { flex-shrink: 0; margin: 3px 0 0; }

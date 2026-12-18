@@ -10,6 +10,7 @@ import { handleView, handleEdit, handleContinue, dispatchVertragListAction } fro
 import { handleDelete, confirmDelete } from './actions/actionDelete.js';
 import { setField } from './actions/actionSetField.js';
 import { setKampagneAbschluss } from './actions/kampagneAbschluss.js';
+import { unassignKampagne } from './actions/actionUnassignKampagne.js';
 import { openPersonaCreateDrawer } from '../modules/persona/PersonaCreateDrawer.js';
 
 export { setField };
@@ -18,6 +19,7 @@ export { setField };
 export const GLOBAL_ACTIONS = new Set([
   'view', 'edit', 'continue', 'delete', 'delete-liste', 'rename-liste',
   'creator-upload-send', 'creator-upload-resend', 'creator-upload-copy', 'creator-upload-revoke',
+  'dashboard-freischalten', 'dashboard-sperren',
   'delete-strategie', 'view-strategie', 'edit-strategie', 'remove',
   'rechnung_anpassen', 'download', 'marken', 'auftraege', 'kampagnen',
   'task-create', 'quickview', 'assign-staff', 'assign_staff',
@@ -25,6 +27,7 @@ export const GLOBAL_ACTIONS = new Set([
   'add-signed', 'edit-signed', 'replace-signed', 'remove-signed',
   'generate-pdf',
   'vertrag-kooperationen',
+  'vertrag-bestaetigen', 'vertrag-eingereicht-ansehen', 'vertrag-zurueckweisen',
   'vertrag-als-vorlage',
   'vertrag-verknuepfen',
   'linie-verschieben',
@@ -199,8 +202,11 @@ export async function handleAction(dropdown, action, entityId, entityType, actio
       break;
 
     case 'vertrag-kooperationen':
+    case 'vertrag-bestaetigen':
+    case 'vertrag-eingereicht-ansehen':
+    case 'vertrag-zurueckweisen':
       if (entityType === 'vertraege') {
-        dispatchVertragListAction('vertrag-kooperationen', entityId);
+        dispatchVertragListAction(action, entityId);
       }
       break;
 
@@ -342,52 +348,14 @@ export async function handleAction(dropdown, action, entityId, entityType, actio
       }
       break;
 
-    case 'unassign-kampagne': {
-      const mitarbeiterId = actionItem?.dataset?.mitarbeiterId || window.location.pathname.split('/').pop();
-      if (!mitarbeiterId) { alert('Mitarbeiter-ID nicht gefunden'); break; }
-      const kampagneId = entityId;
-      if (!kampagneId) break;
+    case 'unassign-kampagne':
+      await unassignKampagne(entityId, actionItem);
+      break;
 
-      let confirmed = false;
-      if (window.confirmationModal) {
-        const res = await window.confirmationModal.open({
-          title: 'Zuweisung entfernen',
-          message: 'Zuweisung dieser Kampagne vom Mitarbeiter entfernen?',
-          confirmText: 'Entfernen', cancelText: 'Abbrechen', danger: true
-        });
-        confirmed = res?.confirmed;
-      } else {
-        confirmed = confirm('Zuweisung dieser Kampagne vom Mitarbeiter entfernen?');
-      }
-      if (!confirmed) break;
-
-      try {
-        const { error } = await window.supabase
-          .from('kampagne_mitarbeiter')
-          .delete()
-          .eq('mitarbeiter_id', mitarbeiterId)
-          .eq('kampagne_id', kampagneId);
-        if (error) throw error;
-
-        const row = actionItem.closest('tr');
-        if (row) row.remove();
-
-        const countEl = document.querySelector('.tab-button[data-tab="kampagnen"] .tab-count');
-        if (countEl) {
-          const current = parseInt(countEl.textContent || '1', 10);
-          countEl.textContent = String(Math.max(0, current - 1));
-        }
-
-        if (window.mitarbeiterDetail?.load) {
-          await window.mitarbeiterDetail.load();
-          await window.mitarbeiterDetail.render();
-        }
-
-        alert('Zuweisung entfernt');
-      } catch (err) {
-        console.error('Zuweisung entfernen fehlgeschlagen:', err);
-        alert(`Entfernen fehlgeschlagen: ${err.message}`);
-      }
+    case 'dashboard-freischalten':
+    case 'dashboard-sperren': {
+      const { handleDashboardAktion } = await import('../modules/creator-dashboard/crm/dashboardFreischaltenAktion.js');
+      await handleDashboardAktion(action, actionItem);
       break;
     }
 

@@ -2,33 +2,9 @@
 // Pure Job-Runner für Video-Upload (Kampagne-VideoUploadDrawer).
 // Keine DOM-Zugriffe — alle Status-Updates über ctx.updateItem.
 
-import { buildVersionedFileName, buildFinalFileName, nextFreeIndexedFileName } from '../VideoUploadUtils.js';
+import { uploadFileName } from '../VideoUploadUtils.js';
 import { ablageZielHolen, hochladenNachSharePoint, sharePointAssetFelder, uploadVerwerfen } from '../ablage/ablageUpload.js';
 import { trackUploadProgress } from './uploadFortschritt.js';
-
-function buildVersionedFileName_(file, versionNumber, metadaten) {
-  const ext = (file.name.split('.').pop() || 'mp4');
-  return buildVersionedFileName(
-    metadaten?.creatorName || '',
-    metadaten?.unternehmen || '',
-    metadaten?.kampagne || '',
-    metadaten?.videoPosition || 1,
-    versionNumber,
-    ext
-  );
-}
-
-function buildFinalFileName_(file, variantName, metadaten) {
-  const ext = (file.name.split('.').pop() || 'mp4');
-  return buildFinalFileName(
-    metadaten?.creatorName || '',
-    metadaten?.unternehmen || '',
-    metadaten?.kampagne || '',
-    metadaten?.videoPosition || 1,
-    variantName,
-    ext
-  );
-}
 
 /** Anzeigetitel aus dem Namen der hochgeladenen Datei (ohne Endung). */
 export function titelAusDateiname(name) {
@@ -57,16 +33,6 @@ async function saveAssetVersion({ videoId, fileUrl, filePath, variantName, versi
   if (error) throw error;
 }
 
-async function loadFinalFileNames(videoId) {
-  const { data, error } = await window.supabase
-    .from('kooperation_video_asset')
-    .select('file_path, file_url')
-    .eq('video_id', videoId)
-    .eq('is_final', true);
-  if (error) throw error;
-  return (data || []).map(a => a.file_path || a.file_url || '').filter(Boolean);
-}
-
 async function readLinkContent(videoId) {
   const { data } = await window.supabase
     .from('kooperation_videos')
@@ -92,7 +58,6 @@ export async function runVideoUploadJob(ctx) {
   let hasLoopUpload = false;
   let folderUrl = null;
   let hasFinalUpload = false;
-  const takenFinalNames = await loadFinalFileNames(videoId);
 
   for (let i = 0; i < queue.length; i++) {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -102,13 +67,9 @@ export async function runVideoUploadJob(ctx) {
     const variantName = (queueItem.variantName || '').trim();
     const versionNumber = String(queueItem.versionNumber || 1);
     const isFinal = !!queueItem.isFinal;
-    let fileName = isFinal
-      ? buildFinalFileName_(file, variantName, metadaten)
-      : buildVersionedFileName_(file, versionNumber, metadaten);
-    if (isFinal) {
-      fileName = nextFreeIndexedFileName(fileName, takenFinalNames);
-      takenFinalNames.push(fileName);
-    }
+    // Originalname: die Mitarbeiter wollen die Datei so wiederfinden, wie sie sie hochgeladen haben.
+    // Gleiche Namen im selben Ordner loest der Server auf ("name (2).mp4").
+    const fileName = uploadFileName(file.name) || `video.${file.name.split('.').pop() || 'mp4'}`;
     const item = job.items[i];
 
     updateItem(item.id, { status: 'uploading', loaded: 0, total: file.size });
@@ -128,7 +89,6 @@ export async function runVideoUploadJob(ctx) {
     if (!folderUrl) folderUrl = commit.folder_url || null;
     if (isFinal) hasFinalUpload = true;
     else hasLoopUpload = true;
-    if (isFinal && commit.file_name) takenFinalNames.push(commit.file_name);
 
     const { file_url: spUrl, file_path: spPath, ...ablageFelder } = sharePointAssetFelder(commit);
     try {

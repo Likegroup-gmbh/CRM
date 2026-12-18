@@ -6,6 +6,7 @@
 import { scopeByProduktion, scopeKoopsByLinie } from '../produktion/ProduktionService.js';
 import { effectiveLinie } from './linienScope.js';
 import { batchInQuery } from './videoTableQueries.js';
+import { vertragEkSichtbar, vertragstabErlaubt } from './vertragTabZugriff.js';
 
 const VERTRAG_SELECT = `
   id, name, typ, is_draft, status, gesendet_am,
@@ -13,6 +14,7 @@ const VERTRAG_SELECT = `
   unterschriebener_vertrag_url, unterschriebener_vertrag_path,
   dropbox_file_url, dropbox_file_path,
   kooperation_id, created_at,
+  content_erstellung_art, anzahl_reels, anzahl_feed_posts, anzahl_storys, anzahl_videos, anzahl_fotos,
   kunde_unternehmen_id, kampagne_id, creator_id, contracting_auftrag_id,
   kunde:kunde_unternehmen_id (id, firmenname),
   kampagne:kampagne_id (id, kampagnenname, eigener_name, marke:marke_id (id, markenname)),
@@ -20,6 +22,11 @@ const VERTRAG_SELECT = `
   creator:creator_id (id, vorname, nachname, mail),
   contracting_auftrag:contracting_auftrag_id (id, auftragsname, titel)
 `;
+
+/** EK (Vergütung netto) wird nur geladen, wo er auch angezeigt wird. */
+function vertragSelect(detail) {
+  return vertragEkSichtbar(detail) ? `${VERTRAG_SELECT}, verguetung_netto` : VERTRAG_SELECT;
+}
 
 function linieDerSicht(detail) {
   const einzigeLinie = (detail.linien || []).length <= 1;
@@ -44,7 +51,7 @@ async function vertraegeWhere(db, detail, column, ids) {
   if (!ids.length) return [];
   const result = await batchInQuery(
     db.from('vertraege'),
-    VERTRAG_SELECT,
+    vertragSelect(detail),
     column,
     ids,
     kampagneFilter(detail)
@@ -55,7 +62,7 @@ async function vertraegeWhere(db, detail, column, ids) {
 
 async function vertraegeDerProduktion(db, detail) {
   const { data, error } = await kampagneFilter(detail)(
-    scopeByProduktion(db.from('vertraege').select(VERTRAG_SELECT), detail.produktionId)
+    scopeByProduktion(db.from('vertraege').select(vertragSelect(detail)), detail.produktionId)
   );
   if (error) throw new Error(error.message);
   return data || [];
@@ -72,6 +79,8 @@ function zusammenfuehren(listen) {
 }
 
 export async function loadKampagneVertraege(detail, db = window.supabase) {
+  // Kunden und Gäste bekommen nichts, auch keine Abfrage (die Datenbank sperrt sie zusätzlich)
+  if (!vertragstabErlaubt(detail)) return [];
   const briefingId = linieDerSicht(detail);
   const koopIds = await kooperationenDerSicht(db, detail, briefingId);
   if (briefingId && !koopIds.length) return [];

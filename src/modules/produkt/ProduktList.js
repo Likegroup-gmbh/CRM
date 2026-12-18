@@ -29,8 +29,10 @@ import {
   skriptLinks,
   acceptedPersonaLinks,
   namedLinks,
-  briefingLinksFromJunction
+  briefingLinksFromJunction,
+  kooperationLinks
 } from '../../core/ui/tableVerknuepfungen.js';
+import { kooperationenAnhaengen } from './produktKooperationen.js';
 import {
   buildCompanyFolders,
   buildBrandFolders,
@@ -67,7 +69,7 @@ export class ProduktList extends BasePaginatedList {
       sortAscending: true,
       paginationContainerId: 'pagination-produkt',
       tbodySelector: '.data-table tbody',
-      tableColspan: 11,
+      tableColspan: 12,
       checkboxClass: 'produkt-check',
       selectAllId: 'select-all-produkte'
     });
@@ -416,6 +418,7 @@ export class ProduktList extends BasePaginatedList {
 
     const { data, error } = await query;
     if (error) throw error;
+    await kooperationenAnhaengen(window.supabase, data);
     return data || [];
   }
 
@@ -597,6 +600,7 @@ export class ProduktList extends BasePaginatedList {
       const { data, error, count } = await query;
       if (error) throw error;
 
+      await kooperationenAnhaengen(window.supabase, data);
       return { data: data || [], total: count || 0 };
     } catch (error) {
       console.error('❌ Fehler beim Laden der Produkte:', error);
@@ -625,6 +629,7 @@ export class ProduktList extends BasePaginatedList {
         <td>${renderTabellenTag(ProduktService.preisLabel(produkt), sanitize)}</td>
         <td>${variantenAnzahl > 0 ? variantenAnzahl : '-'}</td>
         <td>${renderTabellenTag(this._formatDate(produkt.created_at), sanitize)}</td>
+        <td>${renderVerknuepfungen(verknuepfungen.kooperationen)}</td>
         <td>${renderVerknuepfungen(verknuepfungen.personas)}</td>
         <td>${renderVerknuepfungen(verknuepfungen.briefings)}</td>
         <td>${renderVerknuepfungen(verknuepfungen.skripte)}</td>
@@ -638,13 +643,14 @@ export class ProduktList extends BasePaginatedList {
   }
 
   /**
-   * Personas, Briefings und Skripte einer Produkt-Zeile. Das Standardprodukt der
-   * Linie zeigt seine eigenen. Ein übernommenes Produkt bekommt die der Linie:
-   * ihre Personas, ihr Briefing, ihre Skripte; die der Herkunftslinie bleiben dort
-   * (ADR 0052). Nichts wird gelöscht, die Spalten filtern nur.
+   * Kooperationen, Personas, Briefings und Skripte einer Produkt-Zeile. Das
+   * Standardprodukt der Linie zeigt seine eigenen. Ein übernommenes Produkt bekommt
+   * die der Linie: ihre Kooperationen, Personas, ihr Briefing, ihre Skripte; die der
+   * Herkunftslinie bleiben dort (ADR 0052). Nichts wird gelöscht, die Spalten filtern nur.
    */
   verknuepfungenFuerLinie(produkt) {
     const eigene = {
+      kooperationen: kooperationLinks(produkt._kooperationen),
       personas: acceptedPersonaLinks(produkt.persona_vorschlaege),
       briefings: briefingLinksFromJunction(produkt.briefing_links),
       skripte: skriptLinks(produkt.skripte)
@@ -654,6 +660,7 @@ export class ProduktList extends BasePaginatedList {
     if (!briefingId || !linie || linie.standardProduktIds.has(produkt.id)) return eigene;
 
     return {
+      kooperationen: kooperationLinks((produkt._kooperationen || []).filter(k => k?.briefing_id === briefingId)),
       personas: namedLinks(linie.personas, { labelKey: 'name', kind: 'persona' }),
       briefings: eigene.briefings.filter(b => b.id === briefingId),
       skripte: skriptLinks((produkt.skripte || []).filter(s => s?.briefing_id === briefingId))
@@ -719,6 +726,7 @@ export class ProduktList extends BasePaginatedList {
               <th>Preis</th>
               <th>Varianten</th>
               <th>Erstellt</th>
+              <th>Kooperation</th>
               <th>Personas</th>
               <th>Briefings</th>
               <th>Skripte</th>
@@ -727,7 +735,7 @@ export class ProduktList extends BasePaginatedList {
           </thead>
           <tbody>
             <tr>
-              <td colspan="${canBulkDelete ? '11' : '10'}" class="no-data">Lade Produkte...</td>
+              <td colspan="${canBulkDelete ? '12' : '11'}" class="no-data">Lade Produkte...</td>
             </tr>
           </tbody>
         </table>

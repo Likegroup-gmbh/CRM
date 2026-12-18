@@ -26,8 +26,10 @@ export function sichtbareViews(views30, views12) {
  *
  * Link, TKP-Preis 12/30, Preis Video, Reichweite Story, Preis Story und Gesamtpreis
  * sind in den Formatzeilen aufgegangen (Plattform, Preis/Stück, Prognose-CPM).
+ * Einladung ist ausgeblendet (Stand der Creator-Anfrage), Zelle und Daten bleiben.
  */
 export const DEAKTIVIERTE_SPALTEN = [
+  'cp-col-einladung',
   'cp-col-ek', 'cp-col-vk',
   'cp-col-link', 'cp-col-cpm-12', 'cp-col-cpm-30',
   'cp-col-preis-video', 'cp-col-reichweite-story', 'cp-col-story-preis', 'cp-col-pricing',
@@ -145,9 +147,9 @@ export const ANKER_ALIASE = {
  * Plattform, Follower, Engagement, Views, Preis/Stück, Prognose-CPM, Link-Klicks und
  * Link-CTR (je Format, castingFormate.js; Follower und Engagement je Plattform).
  *
- * Dahinter Einladung, Warum passend?, Kundenentscheidung, Rückmeldung Kunde,
- * Buchungsstatus, Location und Mail; Creator Art (standardmaessig ausgeblendet) steht
- * dahinter. Die abgeschalteten Spalten (DEAKTIVIERTE_SPALTEN) behalten ihren Platz.
+ * Dahinter Warum passend?, Creator-Angebot (intern), Kundenentscheidung, Buchungsstatus,
+ * Rückmeldung Kunde, Location und Mail; Creator Art (standardmaessig ausgeblendet) steht
+ * dahinter. Die abgeschalteten Spalten (DEAKTIVIERTE_SPALTEN, u. a. Einladung) behalten ihren Platz.
  */
 export const SOURCING_SPALTEN = [
   'cp-col-drag', 'cp-col-name',
@@ -158,8 +160,8 @@ export const SOURCING_SPALTEN = [
   'cp-col-einladung',
   'cp-col-preis-video',
   'cp-col-reichweite-story', 'cp-col-story-preis',
-  'cp-col-pricing', 'cp-col-notiz', 'cp-col-kunden-feedback', 'cp-col-feedback', 'cp-col-status',
-  'cp-col-location', 'cp-col-mail', 'cp-col-typ',
+  'cp-col-pricing', 'cp-col-notiz', 'cp-col-angebot-intern', 'cp-col-kunden-feedback', 'cp-col-status',
+  'cp-col-feedback', 'cp-col-location', 'cp-col-mail', 'cp-col-typ',
   'cp-col-ek', 'cp-col-vk',
   'cp-col-actions'
 ];
@@ -188,6 +190,7 @@ export const SOURCING_SPALTEN_LABELS = {
   'cp-col-link-klicks': 'Ø Link-Klicks',
   'cp-col-link-ctr': 'Link-CTR',
   'cp-col-notiz': 'Warum passend?',
+  'cp-col-angebot-intern': 'Creator-Angebot (intern)',
   'cp-col-typ': 'Creator Art',
   'cp-col-status': 'Buchungsstatus',
   'cp-col-kunden-feedback': 'Kundenentscheidung',

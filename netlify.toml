@@ -158,6 +158,12 @@
   to = "/src/bewerbung/:splat"
   status = 200
 
+# Oeffentliche Antwortseite der Creator-Anfrage direkt ausliefern
+[[redirects]]
+  from = "/src/creator-anfrage/*"
+  to = "/src/creator-anfrage/:splat"
+  status = 200
+
 # SPA-Fallback für alle anderen Routen
 [[redirects]]
   from = "/*"
@@ -189,6 +195,13 @@
 
 [[headers]]
   for = "/share/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
+    Referrer-Policy = "no-referrer"
+
+# Creator-Dashboard (/c/:token): Token steckt im Pfad, kein Referer an Produktseiten
+[[headers]]
+  for = "/c/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
     Referrer-Policy = "no-referrer"
