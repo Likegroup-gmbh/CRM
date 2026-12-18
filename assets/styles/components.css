@@ -896,6 +896,7 @@ h3.section-title,
 
 /* Anzeigen und Hochladen teilen sich dieselbe neutrale Optik */
 .contract-signed-action--open,
+.contract-signed-action--pruefen,
 .contract-signed-action--upload {
   background: var(--bg-primary);
   color: var(--text-secondary);
@@ -903,6 +904,7 @@ h3.section-title,
 }
 
 .contract-signed-action--open:hover,
+.contract-signed-action--pruefen:hover,
 .contract-signed-action--upload:hover {
   background: var(--bg-secondary);
   color: var(--text-primary);

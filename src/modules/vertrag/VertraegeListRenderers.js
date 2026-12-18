@@ -8,6 +8,7 @@ import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
 import { fillFoldersGrid } from '../../core/components/GridFiller.js';
 import { renderFolderAvatar } from '../../core/format/folderAvatar.js';
 import {
+  VERTRAG_STATUS,
   getVertragStatus,
   vertragStatusLabel,
 } from './vertragStatus.js';
@@ -204,6 +205,11 @@ export function renderVertraegeTableBody(vertraege, { canBulkDelete, canEdit, is
           ${icon('eye')}
           Anzeigen
         </a>`;
+    } else if (canEdit && vertrag.status === VERTRAG_STATUS.ZUR_PRUEFUNG) {
+      unterschriebenHtml = `<button type="button" class="contract-signed-action contract-signed-action--pruefen" data-id="${vertrag.id}" title="Vom Creator hochgeladenen Vertrag prüfen">
+            ${icon('eye')}
+            Prüfen
+          </button>`;
     } else if (canEdit) {
       unterschriebenHtml = `<button type="button" class="contract-signed-action contract-signed-action--upload" data-id="${vertrag.id}" title="Unterschriebenen Vertrag hochladen">
             ${icon('upload')}

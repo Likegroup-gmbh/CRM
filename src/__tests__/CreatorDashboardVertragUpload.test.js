@@ -5,6 +5,7 @@ import { createFakeSupabase } from './fixtures/fakeSupabase.js';
 import { dateiHochladen } from '../modules/creator-dashboard/dashboardDateien.js';
 import { bestaetigenSpalten, zurueckweisenSpalten } from '../modules/vertrag/vertragPruefung.js';
 import { pruefAktionenHtml } from '../modules/vertrag/vertragPruefungMenue.js';
+import { renderVertraegeTableBody } from '../modules/vertrag/VertraegeListRenderers.js';
 import { GLOBAL_ACTIONS } from '../core/ActionsDropdownHandlers.js';
 import { VERTRAG_STATUS_VALUES, vertragStatusLabel, statusOnFinalize } from '../modules/vertrag/vertragStatus.js';
 
@@ -153,6 +154,14 @@ describe('Vertrag prüfen im CRM', () => {
     expect(pruefAktionenHtml({ id: 'v1', status: 'gesendet' }, true)).toBe('');
     ['vertrag-bestaetigen', 'vertrag-eingereicht-ansehen', 'vertrag-zurueckweisen']
       .forEach((a) => expect(GLOBAL_ACTIONS.has(a)).toBe(true));
+  });
+
+  it('zeigt in der Spalte Unterschrieben „Prüfen“ statt „Hochladen“, solange der Upload wartet', () => {
+    const zeile = (status, canEdit) => renderVertraegeTableBody([{ id: 'v1', name: 'V', status, is_draft: false }], { canBulkDelete: false, canEdit, isAdmin: false });
+    expect(zeile('zur_pruefung', true)).toContain('contract-signed-action--pruefen');
+    expect(zeile('zur_pruefung', true)).not.toContain('contract-signed-action--upload');
+    expect(zeile('gesendet', true)).toContain('contract-signed-action--upload');
+    expect(zeile('zur_pruefung', false)).not.toContain('contract-signed-action--pruefen');
   });
 
   it('kennt den Status Zur Prüfung und behält ihn beim Finalisieren', () => {
