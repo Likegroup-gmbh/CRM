@@ -14,6 +14,7 @@ import { freigabeButtonHtml, kannFreigeben } from './videoBrowserFreigabe.js';
 import { kommentarZeit, plural } from './videoBrowserFormat.js';
 import { iconButton, statusBadge } from './videoBrowserRenderParts.js';
 import { gesamtFortschritt, zipEintraege, zipFremdZeilen } from './videoBrowserUebersichtModell.js';
+import { kannRueckmelden } from './videoBrowserSichtung.js';
 
 const SPALTEN = [
   { label: 'Creator', className: 'vb-ueb-creator' },
@@ -93,7 +94,19 @@ function aktionenHtml(z, ctx) {
   const link = ctx.team && z.sharepointLink
     ? `<a class="vb-icon-btn" href="${esc(z.sharepointLink)}" target="_blank" rel="noopener" title="Hinterlegten SharePoint-Link öffnen" aria-label="Hinterlegten SharePoint-Link öffnen">${icon('external-link')}</a>`
     : '';
-  return `<span class="vb-ueb-aktionen">${teilen}${download}${link}</span>`;
+  return `<span class="vb-ueb-aktionen">${sichtungKnoepfe(z, ctx)}${teilen}${download}${link}</span>`;
+}
+
+/** Sichtung (Team): Zurück an Creator und Annehmen; sonst bei Dashboard-Kooperationen Rückmeldung schreiben. */
+function sichtungKnoepfe(z, ctx) {
+  if (!ctx.team) return '';
+  if (z.sichtung?.length) {
+    return `
+      <button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm" data-vb-ueb-zurueck="${esc(z.id)}">Zurück an Creator</button>
+      <button type="button" class="mdc-btn mdc-btn--create mdc-btn--sm" data-vb-ueb-annehmen="${esc(z.id)}">${icon('check-circle', { size: 16 })}<span>Annehmen</span></button>`;
+  }
+  if (!kannRueckmelden(z, ctx)) return '';
+  return `<button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm" data-vb-ueb-rueckmeldung="${esc(z.id)}">${icon('chat-bubble-left', { size: 16 })}<span>Rückmeldung schreiben</span></button>`;
 }
 
 /** Video wie der Post in der Auswertung: Icon, "Video 1" (öffnet die Vollansicht), Titel darunter. */

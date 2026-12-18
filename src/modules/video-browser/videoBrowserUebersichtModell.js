@@ -8,6 +8,7 @@ import { FINAL_ID } from './videoBrowserFormat.js';
 import { creatorKey, istHochgeladen } from './videoBrowserShowcaseLogic.js';
 import { currentFolderOf } from './videoBrowserTree.js';
 import { sucheBegriffe, trifft, koopText, rowText } from './videoBrowserSuche.js';
+import { SICHTUNG_STATUS, sichtungsDateien } from './videoBrowserSichtung.js';
 
 const AUSSTEHEND_STATUS = { key: 'ausstehend', label: 'Noch keine Fassung', tone: 'inactive' };
 const LINK_STATUS = { key: 'link', label: 'Per SharePoint-Link', tone: 'info' };
@@ -60,7 +61,8 @@ const hatLink = (extra) => !!extra?.sharepoint_link;
 export function uebersichtZeile(koop, row, extra = null) {
   const hochgeladen = istHochgeladen(row);
   const link = hatLink(extra);
-  let status = row.status || null;
+  const sichtung = sichtungsDateien(row);
+  let status = sichtung.length ? SICHTUNG_STATUS : row.status || null;
   if (!status) status = !hochgeladen && link ? LINK_STATUS : AUSSTEHEND_STATUS;
   return {
     id: row.id,
@@ -71,6 +73,7 @@ export function uebersichtZeile(koop, row, extra = null) {
     contentArt: extra?.content_art || null,
     fassung: fassungVon(row),
     status,
+    sichtung,
     freigabe: !!extra?.freigabe,
     anmerkung: letzteAnmerkung(row),
     datei: hauptDatei(row),

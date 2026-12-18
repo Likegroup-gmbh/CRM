@@ -223,6 +223,7 @@ class VideoBrowser {
       detailTab: this.detailTab,
       filter: this.filter,
       tagCatalog: this.raw?.tagTypen || [],
+      dashboardKoops: this.raw?.dashboardKoops || new Set(),
       uploads: currentUploads(this, resolved),
       produktionTitel: this.detail.lineTitle || this.detail.produktion?.name || '',
       produktionId: this.detail.produktionId || null,

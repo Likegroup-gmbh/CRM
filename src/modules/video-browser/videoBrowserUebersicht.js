@@ -18,6 +18,7 @@ import { AUSSTEHEND } from './videoBrowserShowcaseLogic.js';
 import { fremdlinkDateien } from '../../core/ablage/ablageFremdlink.js';
 import { anmerkungZiel, buildUebersicht, zipEintraege, zipFremdZeilen } from './videoBrowserUebersichtModell.js';
 import { uebersichtLeisteHtml, uebersichtTabelleHtml } from './videoBrowserUebersichtRender.js';
+import * as sichtung from './videoBrowserSichtungAblauf.js';
 
 export function initUebersichtState(vb) {
   vb.uebEl = null;
@@ -91,7 +92,10 @@ export function onUebersichtClick(vb, e) {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return true;
     e.preventDefault();
     window.navigateTo?.(b.getAttribute('href'));
-  } else if ((b = hit('[data-vb-ueb-freigabe]'))) void freigabeUmschalten(vb, b.dataset.vbUebFreigabe);
+  } else if ((b = hit('[data-vb-ueb-annehmen]'))) void sichtung.annehmen(vb, b, zeileVon(vb, b.dataset.vbUebAnnehmen));
+  else if ((b = hit('[data-vb-ueb-zurueck]'))) sichtung.zurueck(vb, zeileVon(vb, b.dataset.vbUebZurueck));
+  else if ((b = hit('[data-vb-ueb-rueckmeldung]'))) sichtung.rueckmeldung(vb, zeileVon(vb, b.dataset.vbUebRueckmeldung));
+  else if ((b = hit('[data-vb-ueb-freigabe]'))) void freigabeUmschalten(vb, b.dataset.vbUebFreigabe);
   else if ((b = hit('[data-vb-kunde-freigeben]'))) void freigabeAusfuehren(vb, b).then(() => renderUebersicht(vb));
   else if ((b = hit('[data-vb-ueb-teilen]'))) void videoLinkErstellen(vb, b, b.dataset.vbUebTeilen);
   else if ((b = hit('[data-vb-ueb-download]'))) void einzelDownload(vb, b);
