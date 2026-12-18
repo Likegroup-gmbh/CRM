@@ -1,10 +1,11 @@
 // kampagneKalenderPopover.js
 // Popover der Kalender-Leiste (Produktionen, PDF-Export; Paper „Kampagne · 00 Übersicht · Kalender · … offen“):
 // hängt am Pane 4 px unter seinem Knopf, links- oder rechtsbündig mit ihm, und scrollt mit. Der Knopf trägt
-// aria-expanded, der Fokus springt ins Popover und mit Escape zurück. Klick daneben schließt es.
-// Optik in kampagne-kalender-popover.css.
+// aria-expanded, der Fokus springt ins Popover und mit Escape zurück. Klick daneben schließt es, ein Klick
+// ins Menü eines Auswahlfelds (Portal an document.body) nicht. Optik in kampagne-kalender-popover.css.
 
 const ABSTAND = 4;
+const PORTAL = '.table-select__portal';
 
 function platziere(el, pane, knopf, ausrichtung) {
   const p = pane.getBoundingClientRect();
@@ -42,10 +43,13 @@ export function oeffneLeistenPopover({ pane, knopf, klasse, titelId, html, ausri
     onZu?.();
   };
   document.addEventListener('pointerdown', (e) => {
-    if (!el.contains(e.target) && !knopf.contains(e.target)) schliesse();
+    if (el.contains(e.target) || knopf.contains(e.target) || e.target.closest?.(PORTAL)) return;
+    schliesse();
   }, { signal: ac.signal, capture: true });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    // Erst schließt Escape ein offenes Menü (TableSelect) oder Datumspanel im Popover, dann das Popover
+    if (document.querySelector(PORTAL) || el.querySelector('.custom-date-picker.is-open')) return;
     e.stopPropagation();
     schliesse({ fokus: true });
   }, { signal: ac.signal, capture: true });

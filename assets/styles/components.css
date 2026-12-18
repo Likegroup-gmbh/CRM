@@ -1447,8 +1447,19 @@ h3.section-title,
   font-size: var(--text-sm);
 }
 
-:is(.custom-date-picker--native, .custom-date-picker--text) :is(.custom-date-picker__day, .custom-date-picker__grid-item):hover:not(.is-selected):not(:disabled) {
+:is(.custom-date-picker--native, .custom-date-picker--text) :is(.custom-date-picker__day, .custom-date-picker__grid-item):hover:not(.is-selected):not(.is-range-edge):not(:disabled) {
   background: var(--gray-100);
+}
+
+/* Zeitraum (customDatePickerZeitraum.js): Tage dazwischen grau, Start und Ende wie gewählt */
+:is(.custom-date-picker--native, .custom-date-picker--text) .custom-date-picker__day.is-in-range {
+  background: var(--gray-100);
+}
+
+:is(.custom-date-picker--native, .custom-date-picker--text) .custom-date-picker__day.is-range-edge {
+  border-color: var(--gray-900);
+  background: var(--gray-900);
+  color: var(--bg-primary);
 }
 
 :is(.custom-date-picker--native, .custom-date-picker--text) .custom-date-picker__day.is-outside-month {
