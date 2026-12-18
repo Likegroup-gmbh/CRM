@@ -1,6 +1,8 @@
 // Formular-Konfiguration fuer "rechnung"
 // Reine Datendatei, wird von FormConfig.js eingesammelt.
 
+import { BELEG_MAX_BYTES } from './rechnungBelegGrenze.js';
+
 export const rechnungConfig = {
   title: 'Neue Rechnung anlegen',
   fields: [
@@ -42,6 +44,6 @@ export const rechnungConfig = {
     // Sonstiges & Uploads
     { name: 'land', label: 'Land', type: 'text', required: false, placeholder: 'z.B. Deutschland', section: 'abschluss' },
     { name: 'pdf_file', label: 'Rechnungs-PDFs', type: 'custom', customType: 'uploader', accept: 'application/pdf', multiple: true, required: false, maxFileSize: 10 * 1024 * 1024, section: 'abschluss' },
-    { name: 'belege_files', label: 'Belege (mehrere Dateien)', type: 'custom', customType: 'uploader', accept: 'application/pdf,image/*', multiple: true, required: false, maxFileSize: 10 * 1024 * 1024, section: 'abschluss' }
+    { name: 'belege_files', label: 'Belege (mehrere Dateien)', type: 'custom', customType: 'uploader', accept: 'application/pdf,image/*', multiple: true, required: false, maxFileSize: BELEG_MAX_BYTES, section: 'abschluss' }
   ]
 };
