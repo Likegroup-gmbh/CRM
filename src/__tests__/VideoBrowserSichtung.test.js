@@ -11,6 +11,7 @@ import { uebersichtZeile } from '../modules/video-browser/videoBrowserUebersicht
 import { uebersichtTabelleHtml } from '../modules/video-browser/videoBrowserUebersichtRender.js';
 import { ladeSchleifenInfo, sichtungAnnehmen, zurueckAnCreator } from '../modules/video-browser/videoBrowserSichtungAktionen.js';
 import { oeffneRueckmeldungDrawer, oeffneZurueckDrawer } from '../modules/video-browser/videoBrowserSichtungDrawer.js';
+import { ersetzenSpalten, rohSichtungHtml, rohSichtungStatus } from '../modules/video-browser/videoBrowserRohSichtung.js';
 
 const asset = (over = {}) => ({ file_name: 'JuliaLass_Video-1_v1.mp4', file_size: 84 * 1024 ** 2, created_at: '2026-12-08T10:00:00Z', ...over });
 const zeile = ({ schleife = [], roh = [] } = {}) => ({
@@ -131,6 +132,35 @@ describe('Schreibpfade', () => {
       vertrag_kooperation: () => ({ data: [{ vertrag: { korrekturschleifen: null } }, { vertrag: { korrekturschleifen: 2 } }], error: null }),
     });
     expect(await ladeSchleifenInfo('v1', 'k1')).toEqual({ bisher: 1, vereinbart: 2 });
+  });
+});
+
+describe('Rohmaterial im Ordner', () => {
+  const ctx = (a, over = {}) => ({ team: true, canUpload: true, resolved: { item: { id: 'r1', type: 'roh', name: 'X', asset: a } }, ...over });
+
+  it('Status: in Sichtung, Bitte ersetzen, angenommen, Team-Upload ohne', () => {
+    expect(rohSichtungStatus({ sichtung: 'in_sichtung' }).label).toBe('In Sichtung');
+    expect(rohSichtungStatus({ sichtung: 'angenommen', ersetzen_grund: 'Ton fehlt' }).label).toBe('Bitte ersetzen');
+    expect(rohSichtungStatus({ sichtung: 'angenommen' }).label).toBe('Angenommen');
+    expect(rohSichtungStatus({ sichtung: null })).toBeNull();
+  });
+
+  it('Leiste: Annehmen nur in Sichtung, Markieren nur ohne Markierung, Original und Grund', () => {
+    const offen = rohSichtungHtml(ctx({ sichtung: 'in_sichtung', original_name: 'IMG_4413.MOV' }));
+    expect(offen).toContain('data-vb-roh-annehmen="r1"');
+    expect(offen).toContain('data-vb-roh-ersetzen="r1"');
+    expect(offen).toContain('Original: IMG_4413.MOV');
+    const markiert = rohSichtungHtml(ctx({ sichtung: 'angenommen', ersetzen_grund: 'Unscharf ab Sekunde 12' }));
+    expect(markiert).not.toContain('data-vb-roh-annehmen');
+    expect(markiert).not.toContain('data-vb-roh-ersetzen');
+    expect(markiert).toContain('Unscharf ab Sekunde 12');
+    expect(rohSichtungHtml(ctx({ sichtung: null }))).toBe('');
+    expect(rohSichtungHtml(ctx({ sichtung: 'in_sichtung' }, { team: false }))).toBe('');
+  });
+
+  it('Markieren schreibt Grund, Zeit und Benutzer', () => {
+    expect(ersetzenSpalten('Ton fehlt', 'b1', new Date('2026-12-18T10:00:00Z')))
+      .toEqual({ ersetzen_grund: 'Ton fehlt', ersetzen_markiert_am: '2026-12-18T10:00:00.000Z', ersetzen_markiert_von: 'b1' });
   });
 });
 

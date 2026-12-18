@@ -7,6 +7,32 @@
 
 .vb-sichtung .drawer-subtitle { margin: var(--space-xxs) 0 0; }
 
+/* Rohmaterial aus dem Dashboard im Ordner: Status, Original, Annehmen, Zum Ersetzen markieren */
+.vb-roh-sichtung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+}
+
+.vb-roh-sichtung__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.vb-roh-sichtung__grund { color: var(--gray-900); }
+.vb-roh-sichtung__aktionen { display: inline-flex; gap: var(--space-xs); }
+.vb-roh-sichtung__hinweis { color: var(--gray-500); font-size: var(--text-xs); }
+
 .vb-sichtung.drawer-panel .drawer-footer,
 .vb-sichtung__fuss {
   display: flex;
