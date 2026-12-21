@@ -13,5 +13,8 @@ ALTER TABLE public.einreichung
 ALTER TABLE public.einreichung
   ADD CONSTRAINT einreichung_rueckmeldung_laenge CHECK (rueckmeldung IS NULL OR char_length(rueckmeldung) <= 2000);
 
+-- Mitarbeiter ändern nur freigegebene Spalten (Status, Verknüpfungen); die Rückmeldung kommt dazu.
+GRANT UPDATE (rueckmeldung) ON public.einreichung TO authenticated;
+
 COMMENT ON COLUMN public.einreichung.rueckmeldung IS
   'Konzept-Einreichung: Rückmeldung des Teams an den Creator bei Ablehnung (Verwerfen oder Nicht umsetzen). Erscheint im Creator-Dashboard.';
