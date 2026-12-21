@@ -78,6 +78,8 @@ function normalisiereBlock(raw) {
     const breitePx = ganzzahl(raw.breite_px);
     const hoehePx = ganzzahl(raw.hoehe_px);
     if (breitePx && hoehePx) Object.assign(block, { breite_px: breitePx, hoehe_px: hoehePx });
+    // Von Kunde/Gast eingefuegt: nur solche Bilder duerfen sie aendern/entfernen (RPC prueft das).
+    if (raw.extern === true) block.extern = true;
     return block;
   }
   if (typ === 'tabelle') {

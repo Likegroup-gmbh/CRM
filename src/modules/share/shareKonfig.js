@@ -25,7 +25,7 @@ export const RESSOURCE_TEXT = {
 };
 
 export const ZUGANGSART_TEXT = { code: 'Mit Code', link: 'Ohne Code' };
-export const RECHTE_TEXT = { ansehen: 'Nur ansehen', feedback: 'Ansehen + Feedback' };
+export const RECHTE_TEXT = { ansehen: 'Nur ansehen', feedback: 'Ansehen + Bearbeiten' };
 
 export function regelFuer(entityType) {
   return ZUGANG_REGELN[entityType] || null;

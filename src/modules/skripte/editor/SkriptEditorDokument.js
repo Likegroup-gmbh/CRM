@@ -183,6 +183,7 @@ SkriptEditorView.prototype.renderDoc = function() {
 
   this._blocks.sync(this.skript);
   const bloeckeEditierbar = this.kannBloeckeEditieren;
+  const nurBild = !bloeckeEditierbar && this.kannBilderEinfuegen;
   el.innerHTML = skriptDocHtml({
     skript: this.skript,
     messages: this.messages,
@@ -193,7 +194,7 @@ SkriptEditorView.prototype.renderDoc = function() {
     zeigeHookVarianten: this.kannAiAktionen,
     bloeckeEditierbar,
     mitIntern: this.siehtInterneBloecke,
-    toolbarHtml: bloeckeEditierbar ? this._toolbar.html() : ''
+    toolbarHtml: bloeckeEditierbar || nurBild ? this._toolbar.html({ nurBild }) : ''
   });
   el.querySelectorAll('[data-editor-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -210,7 +211,7 @@ SkriptEditorView.prototype.renderDoc = function() {
   bindUploadHinweis(this, el);
   this.inlineEdit.attach(el, { readonly: !this.kannDokumentEditieren });
   this._blocks.attach(el);
-  if (bloeckeEditierbar) this._toolbar.attach(el);
+  if (bloeckeEditierbar || nurBild) this._toolbar.attach(el);
   this.renderVersionSelect();
 };
 

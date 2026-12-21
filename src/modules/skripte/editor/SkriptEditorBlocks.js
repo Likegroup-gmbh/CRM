@@ -1,6 +1,7 @@
 // SkriptEditorBlocks.js
 // Skript-Dokument (ADR 0062): Freie Bloecke rund um die Skript-Tabelle
-// bearbeiten. Nur das Team. Gespeichert wird die ganze Liste in
+// bearbeiten. Das Team bearbeitet alles; Kunde und Gast mit Bearbeiten-Recht
+// nur Bilder (blocksExternBilder, eigener RPC-Weg). Gespeichert wird die ganze Liste in
 // skripte.dokument_bloecke mit Revisionszaehler: Last-Write-Wins, bei
 // fremdem Zwischenstand fragt ein Dialog. Beim Neurendern der Bloecke
 // wandert der DOM-Knoten der Skript-Tabelle mit, damit InlineEdit und
@@ -16,6 +17,7 @@ import { blocksPersistenzMethoden } from './blocks/blocksPersistenz.js';
 import { blocksTastaturMethoden } from './blocks/blocksTastatur.js';
 import { blocksAktionenMethoden } from './blocks/blocksAktionen.js';
 import { blocksDragBilderMethoden } from './blocks/blocksDragBilder.js';
+import { blocksExternBilderMethoden } from './blocks/blocksExternBilder.js';
 
 export { wertAn, mitWert } from './blocks/blockZellen.js';
 export { BILD_BREITE_LABEL } from './blocks/blocksAktionen.js';
@@ -57,7 +59,12 @@ export class SkriptEditorBlocks {
 
   attach(docEl) {
     this.root = docEl?.querySelector('#ed-dokument') || null;
-    if (!this.root || !this.view.kannBloeckeEditieren) return;
+    if (!this.root) return;
+    if (this.view.kannBilderEinfuegen) {
+      this.externAttach();
+      return;
+    }
+    if (!this.view.kannBloeckeEditieren) return;
     const r = this.root;
     r.addEventListener('input', (e) => this.onInput(e));
     r.addEventListener('keydown', (e) => this.onKeyDown(e));
@@ -82,9 +89,10 @@ export class SkriptEditorBlocks {
     const slotSelektor = `[data-block-id="${SKRIPT_TABELLE_ID}"] > .skripte-editor-block-inhalt`;
     const altSlot = this.root.querySelector(slotSelektor);
     const tmp = document.createElement('div');
+    const editierbar = Boolean(this.view.kannBloeckeEditieren);
     tmp.innerHTML = dokumentHtml(this.bloecke, {
-      editierbar: true,
-      mitIntern: true,
+      editierbar,
+      mitIntern: editierbar || Boolean(this.view.siehtInterneBloecke),
       bildUrl: (pfad) => skripteService.skriptBildUrl(pfad),
       skriptTabelleHtml: ''
     });
@@ -198,5 +206,6 @@ Object.assign(
   blocksPersistenzMethoden,
   blocksTastaturMethoden,
   blocksAktionenMethoden,
-  blocksDragBilderMethoden
+  blocksDragBilderMethoden,
+  blocksExternBilderMethoden
 );

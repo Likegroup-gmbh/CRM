@@ -1,6 +1,8 @@
 // SkriptEditorToolbar.js
-// Skript-Dokument (ADR 0062): Toolbar ueber der Seite (nur Team). Formatierung,
+// Skript-Dokument (ADR 0062): Toolbar ueber der Seite. Formatierung,
 // Blocktypen, Bild/Tabelle/Trennlinie, Bildbreite und intern-Schalter.
+// Kunde und Gast mit Bearbeiten-Recht sehen sie im Modus nurBild: alles
+// ausgegraut ausser Bild einfuegen, Breite/Entfernen nur an eigenen Bildern.
 // Buttons schlucken mousedown, damit die Auswahl in der Zelle stehen bleibt;
 // Eingaben (Link, Farbe, Tabellenraster) laufen ueber #ed-toolbar-pop
 // (SkriptEditorToolbarPopover).
@@ -18,20 +20,21 @@ import { toolbarPopoverMethoden } from './SkriptEditorToolbarPopover.js';
 export { normalisiereLinkEingabe } from './SkriptEditorToolbarPopover.js';
 
 const BREITE_KURZ = { klein: 'S', mittel: 'M', voll: 'L' };
+const NUR_BILD_AKTIONEN = new Set(['bild', 'breite', 'entfernen']);
 
-function btn(tb, iconName, title, extra = '') {
-  return `<button type="button" class="skripte-editor-toolbar-btn" data-tb="${tb}" title="${title}" aria-label="${title}"${extra}>${icon(iconName)}</button>`;
-}
-
-export function toolbarHtml() {
+export function toolbarHtml({ nurBild = false } = {}) {
+  const btn = (tb, iconName, title, extra = '') => {
+    const aus = nurBild && !NUR_BILD_AKTIONEN.has(tb) ? ' disabled' : '';
+    return `<button type="button" class="skripte-editor-toolbar-btn" data-tb="${tb}" title="${title}" aria-label="${title}"${extra}${aus}>${icon(iconName)}</button>`;
+  };
   return `
-    <div class="skripte-editor-toolbar" id="ed-toolbar" role="toolbar" aria-label="Dokument bearbeiten">
+    <div class="skripte-editor-toolbar${nurBild ? ' skripte-editor-toolbar--nur-bild' : ''}" id="ed-toolbar" role="toolbar" aria-label="${nurBild ? 'Bild einfügen' : 'Dokument bearbeiten'}">
       <div class="skripte-editor-toolbar-gruppe">
         ${btn('undo', 'undo', 'Rückgängig (⌘Z)')}
         ${btn('redo', 'redo', 'Wiederholen (⇧⌘Z)')}
       </div>
       <div class="skripte-editor-toolbar-gruppe">
-        <select class="skripte-editor-toolbar-select" data-tb-typ aria-label="Textformat" title="Textformat">
+        <select class="skripte-editor-toolbar-select" data-tb-typ aria-label="Textformat" title="Textformat"${nurBild ? ' disabled' : ''}>
           <option value="absatz">Normaler Text</option>
           <option value="h1">Überschrift 1</option>
           <option value="h2">Überschrift 2</option>
@@ -56,10 +59,12 @@ export function toolbarHtml() {
         ${BILD_BREITEN.map((b) => `
         <button type="button" class="skripte-editor-toolbar-btn skripte-editor-toolbar-btn--text" data-tb="breite"
           data-breite="${b}" title="Bildbreite: ${BILD_BREITE_LABEL[b]}" aria-label="Bildbreite ${BILD_BREITE_LABEL[b]}">${BREITE_KURZ[b]}</button>`).join('')}
+        ${nurBild ? btn('entfernen', 'trash', 'Bild entfernen') : ''}
       </div>
+      ${nurBild ? '' : `
       <div class="skripte-editor-toolbar-gruppe">
         ${btn('intern', 'editor-lock', 'Block nur intern (nicht für Kunde, Gast, Creator, PDF)')}
-      </div>
+      </div>`}
       <div class="skripte-editor-toolbar-gruppe skripte-editor-toolbar-gruppe--rechts">
         <span class="skripte-editor-toolbar-status" data-tb-status aria-live="polite"></span>
       </div>
@@ -72,14 +77,16 @@ export class SkriptEditorToolbar {
     this.view = view;
     this.blocks = blocks;
     this.el = null;
+    this.nurBild = false;
     this.popArt = null;
     this.gespeicherteSelektion = null;
     this._onSelChange = null;
     this._selTimer = null;
   }
 
-  html() {
-    return toolbarHtml();
+  html({ nurBild = false } = {}) {
+    this.nurBild = nurBild;
+    return toolbarHtml({ nurBild });
   }
 
   get pop() {
@@ -104,7 +111,9 @@ export class SkriptEditorToolbar {
     datei?.addEventListener('change', () => {
       const dateien = [...(datei.files || [])];
       datei.value = '';
-      if (dateien.length) this.blocks.bilderEinfuegen(dateien);
+      if (!dateien.length) return;
+      if (this.nurBild) this.blocks.externBilderEinfuegen(dateien);
+      else this.blocks.bilderEinfuegen(dateien);
     });
     if (!this._onSelChange) {
       this._onSelChange = () => {
@@ -126,6 +135,12 @@ export class SkriptEditorToolbar {
 
   aktion(tb, knopf) {
     const b = this.blocks;
+    if (this.nurBild) {
+      if (tb === 'bild') this.el?.querySelector('[data-tb-datei]')?.click();
+      else if (tb === 'breite') b.externBildBreite(b.aktiverBlockId, knopf.dataset.breite);
+      else if (tb === 'entfernen') b.externBildEntfernen(b.aktiverBlockId);
+      return;
+    }
     switch (tb) {
       case 'undo': b.rueckgaengig(); break;
       case 'redo': b.wiederholen(); break;
@@ -162,8 +177,30 @@ export class SkriptEditorToolbar {
     window.toastSystem?.info('Erst Text markieren.');
   }
 
+  /** nurBild: alles bleibt disabled, nur die Bild-Gruppe folgt dem eigenen Bild. */
+  aktualisierenNurBild() {
+    const b = this.blocks;
+    const block = b.aktiverBlock();
+    const eigenes = block?.typ === 'bild' && block.extern === true;
+    const bildGruppe = this.el.querySelector('[data-tb-bild]');
+    if (bildGruppe) bildGruppe.hidden = !eigenes;
+    this.el.querySelectorAll('[data-tb="breite"]').forEach((k) => {
+      const aktiv = eigenes && block.breite === k.dataset.breite;
+      k.classList.toggle('is-aktiv', aktiv);
+      k.setAttribute('aria-pressed', aktiv ? 'true' : 'false');
+    });
+    const status = this.el.querySelector('[data-tb-status]');
+    if (status) {
+      status.textContent = b.uploads > 0 ? 'Bild wird hochgeladen…' : (b.laeuft ? 'Speichert…' : '');
+    }
+  }
+
   aktualisieren() {
     if (!this.el?.isConnected) return;
+    if (this.nurBild) {
+      this.aktualisierenNurBild();
+      return;
+    }
     const b = this.blocks;
     const block = b.aktiverBlock();
     const setze = (tb, { aktiv = false, aus = false } = {}) => {
