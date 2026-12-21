@@ -1,6 +1,7 @@
 /* Creator-Dashboard · Kooperation · Konzepte (Paper 04 · Konzepte · Tabelle / Leer, 04 · Konzept einreichen) */
 
 .cdash-konzepte {
+  position: relative;
   padding: var(--space-xl) var(--space-lg) var(--space-xxl);
 }
 
@@ -87,6 +88,7 @@ body.cdash-drawer-offen { overflow: hidden; }
 
 .cdash-drawer__panel {
   position: relative;
+  outline: none;
   display: flex;
   flex-direction: column;
   width: 520px;

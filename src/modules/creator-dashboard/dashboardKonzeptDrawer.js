@@ -10,7 +10,7 @@ import { ZUSTAND, ansichtAbschnitte, konzeptAbschnitte, pflichtErfuellt, urlFehl
 function rahmenHtml({ titel, sub, inhalt, fuss }) {
   return `
     <div class="cdash-drawer__overlay" data-schliessen></div>
-    <aside class="cdash-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="cdash-drawer-titel">
+    <aside class="cdash-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="cdash-drawer-titel" tabindex="-1">
       <header class="cdash-drawer__kopf">
         <div class="cdash-drawer__kopftext">
           <h2 class="cdash-drawer__titel" id="cdash-drawer-titel">${escapeHtml(titel)}</h2>
@@ -46,7 +46,7 @@ function feldHtml(f, stuecke) {
     + (f.platzhalter ? ` placeholder="${escapeHtml(f.platzhalter)}"` : '');
   let eingabe;
   if (f.typ === 'textarea') {
-    eingabe = `<textarea ${attr} rows="2" style="min-height:${f.hoehe}px"></textarea>`;
+    eingabe = `<textarea ${attr} rows="1" style="min-height:${f.hoehe}px"></textarea>`;
   } else if (f.typ === 'select') {
     eingabe = `
       <span class="cdash-kfeld__wahl">
@@ -146,6 +146,6 @@ export function oeffneAnsicht(konzept, marke) {
     fuss: '<button type="button" class="mdc-btn mdc-btn--cancel" data-schliessen>Schließen</button>',
   }));
   el.querySelector('.cdash-drawer__sub')?.classList.add('is-zeile');
-  el.querySelector('.cdash-drawer__zu').focus();
+  el.querySelector('.cdash-drawer__panel').focus();
   return schliessen;
 }
