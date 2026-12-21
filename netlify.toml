@@ -140,6 +140,11 @@
 [functions."tiktok-profil"]
   timeout = 26
 
+# Instagram-Profilabruf im Casting: Meta, bei vollem Kontingent Apify (Reel- und Profil-Scraper).
+# Je Aufruf bis zu 8 s Warten auf Apify, danach Datasets, Bilder und Speichern
+[functions."sourcing-instagram-stats"]
+  timeout = 26
+
 # Auth-Seiten direkt ausliefern (NICHT auf index.html umleiten)
 [[redirects]]
   from = "/src/auth/*"
