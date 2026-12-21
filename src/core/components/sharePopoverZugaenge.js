@@ -26,7 +26,7 @@ function datum(iso) {
 
 export function zugangsMeta(share) {
   const teile = [
-    share.rechte === 'feedback' ? 'Feedback' : 'Ansehen',
+    share.rechte === 'feedback' ? 'Ansehen + Bearbeiten' : 'Ansehen',
     share.last_access_at ? `Zuletzt ${datum(share.last_access_at)}` : 'Noch nicht geöffnet',
     share.expires_at
       ? `Bis ${datum(share.expires_at)}`
@@ -37,7 +37,7 @@ export function zugangsMeta(share) {
   return teile.join(' · ');
 }
 
-/** Einträge des ⋯ je Zugangsart. `rechteWaehlbar`: Feedback umschaltbar (nur Code-Zugänge). */
+/** Einträge des ⋯ je Zugangsart. `rechteWaehlbar`: Bearbeiten umschaltbar (nur Code-Zugänge). */
 export function menueEintraege(share, { rechteWaehlbar }) {
   const link = share.zugangsart === 'link';
   return [
@@ -47,7 +47,7 @@ export function menueEintraege(share, { rechteWaehlbar }) {
       ? [['share-rotate-link', 'link', 'Neuen Link erzeugen'], ['share-add-code', 'lock-closed', 'Code hinzufügen']]
       : [['share-rotate', 'refresh', 'Neuen Code erzeugen']]),
     ...(!link && rechteWaehlbar
-      ? [['share-rechte', 'check-circle', share.rechte === 'feedback' ? 'Nur ansehen erlauben' : 'Feedback erlauben']]
+      ? [['share-rechte', 'check-circle', share.rechte === 'feedback' ? 'Nur ansehen erlauben' : 'Bearbeiten erlauben']]
       : []),
     null,
     ['share-revoke', 'trash', 'Widerrufen', true],

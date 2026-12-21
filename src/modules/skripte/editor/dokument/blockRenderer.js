@@ -134,7 +134,7 @@ export function blockHtml(block, opts = {}) {
   // Bild und Trennlinie haben keine Textzelle: fokussierbar fuer Entf/Backspace
   const fokussierbar = editierbar && (block.typ === 'bild' || block.typ === 'trennlinie');
   return `
-    <div class="${klassen}" data-block-id="${escapeHtml(block.id)}" data-block-typ="${block.typ}"${fokussierbar ? ' tabindex="-1"' : ''}>
+    <div class="${klassen}" data-block-id="${escapeHtml(block.id)}" data-block-typ="${block.typ}"${block.extern ? ' data-extern' : ''}${fokussierbar ? ' tabindex="-1"' : ''}>
       ${editierbar ? griffHtml(block) : ''}
       <div class="skripte-editor-block-inhalt">${inhalt}</div>
       ${internHtml(block, mitIntern)}

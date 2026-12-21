@@ -87,8 +87,28 @@
   cursor: pointer;
 }
 
-.skripte-editor-toolbar-select:hover {
+.skripte-editor-toolbar-select:hover:not(:disabled) {
   background: var(--gray-100);
+}
+
+.skripte-editor-toolbar-select:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Kunde/Gast (nurBild): eigene Bilder anklickbar fuer Breite/Entfernen */
+.skripte-editor-dokument.is-nur-bild .skripte-editor-block--bild[data-extern] img {
+  cursor: pointer;
+}
+
+.skripte-editor-dokument.is-nur-bild .skripte-editor-block--bild[data-extern]:hover img {
+  outline: 2px solid var(--border-primary);
+  outline-offset: 2px;
+}
+
+.skripte-editor-dokument.is-nur-bild .skripte-editor-block--bild.is-aktiv img {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .skripte-editor-toolbar-status {

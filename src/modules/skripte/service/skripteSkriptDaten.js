@@ -198,6 +198,33 @@ export const skripteSkriptDatenMethoden = {
   },
 
   /**
+   * Kunde/Gast mit Bearbeiten-Recht: Bild-Block per RPC einfuegen. Der Server
+   * baut den Block (extern = true) und gibt { bloecke, rev } zurueck.
+   */
+  async externBildEinfuegen(skriptId, { pfad, breitePx = null, hoehePx = null, nachId = null }) {
+    return this._externBildRpc('skript_extern_bild_einfuegen', {
+      p_skript_id: skriptId, p_pfad: pfad, p_breite_px: breitePx, p_hoehe_px: hoehePx, p_nach_id: nachId
+    });
+  },
+
+  async externBildBreite(skriptId, blockId, breite) {
+    return this._externBildRpc('skript_extern_bild_breite', {
+      p_skript_id: skriptId, p_block_id: blockId, p_breite: breite
+    });
+  },
+
+  async externBildEntfernen(skriptId, blockId) {
+    return this._externBildRpc('skript_extern_bild_entfernen', { p_skript_id: skriptId, p_block_id: blockId });
+  },
+
+  async _externBildRpc(name, args) {
+    const { data, error } = await this.db.rpc(name, args);
+    if (error) throw new Error(error.message);
+    dropAnschreibenWarm('skript', args.p_skript_id);
+    return data;
+  },
+
+  /**
    * Videos (Creator in Kooperation), an denen dieses Skript haengt.
    */
   async loadSkriptVerknuepfungen(skriptId) {

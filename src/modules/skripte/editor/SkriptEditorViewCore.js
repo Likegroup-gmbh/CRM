@@ -134,6 +134,14 @@ export class SkriptEditorView {
       && Boolean(this.skript?.id);
   }
 
+  /**
+   * Kunde und Gast mit Bearbeiten-Recht: Toolbar ausgegraut, nur Bilder
+   * einfuegen und eigene Bilder aendern/entfernen (RPC skript_extern_bild_*).
+   */
+  get kannBilderEinfuegen() {
+    return this.kannDokumentEditieren && !this.kannBloeckeEditieren && Boolean(this.skript?.id);
+  }
+
   /** Als intern markierte Bloecke sieht nur das Team (auch view-only intern). */
   get siehtInterneBloecke() {
     return Boolean(window.isInternal?.()) && !window.permissionSystem?.isGast;
