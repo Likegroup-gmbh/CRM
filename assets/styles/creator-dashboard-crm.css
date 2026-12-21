@@ -111,3 +111,7 @@
   gap: var(--space-xs);
   flex-wrap: wrap;
 }
+
+.skripte-editor-fb-head .tab-count[hidden] {
+  display: none;
+}
