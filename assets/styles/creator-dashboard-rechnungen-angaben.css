@@ -113,12 +113,23 @@
 
 /* Deine Rechnungen */
 .cdash-rtabelle .cdash-vtab__zelle { padding-block: var(--space-md); }
-.cdash-rtabelle .is-datum { width: 140px; }
+/* Der Grund nimmt den Rest, damit Nummer, Datum und Betrag nie umbrechen. */
+.cdash-rtabelle .is-nummer { width: 220px; }
+.cdash-rtabelle .is-datum { width: 112px; }
 .cdash-rtabelle .is-betrag { width: 120px; }
-.cdash-rtabelle .is-status { width: 160px; }
-.cdash-rtabelle .is-grund { width: 220px; }
-.cdash-rtabelle .is-aktion { width: 180px; }
-.cdash-rtabelle__nummer { font-weight: 500; }
+.cdash-rtabelle .is-status { width: 148px; }
+.cdash-rtabelle .is-grund { width: auto; }
+.cdash-rtabelle .is-aktion { width: 176px; }
+.cdash-rtabelle .is-datum,
+.cdash-rtabelle .is-betrag { white-space: nowrap; }
+
+.cdash-rtabelle__nummer {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .cdash-rtabelle__grund { color: var(--danger); }
 
 .cdash-rleer {

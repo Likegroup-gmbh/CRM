@@ -63,7 +63,7 @@ function zeileHtml(r, { neuMoeglich }) {
     : '';
   return `
     <tr>
-      <td class="cdash-vtab__zelle is-nummer"><span class="cdash-rtabelle__nummer">${escapeHtml(r.nummer || '–')}</span></td>
+      <td class="cdash-vtab__zelle is-nummer"><span class="cdash-rtabelle__nummer" title="${escapeHtml(r.nummer || '')}">${escapeHtml(r.nummer || '–')}</span></td>
       <td class="cdash-vtab__zelle is-datum">${r.datum ? escapeHtml(datumKurz(r.datum)) : strich}</td>
       <td class="cdash-vtab__zelle is-betrag">${r.betrag === null ? strich : escapeHtml(formatEuro(r.betrag))}</td>
       <td class="cdash-vtab__zelle is-status"><span class="cdash-tag is-${z.ton}">${escapeHtml(z.text)}</span></td>
