@@ -38,6 +38,7 @@ function zeilenWerte({ werte, gelesen, k, dateiName, groesse, jetzt }) {
       gelesen: gelesen || null,
       korrigiert: korrigiert(werte, gelesen),
       abgleich: abgleich(werte, gelesen, k.erwartet || {}),
+      erwartet: k.erwartet || null,
       betraege: betraege(werte),
       faellig_am: faellig,
       zahlungsziel_tage: k.zahlung?.tage ?? null,

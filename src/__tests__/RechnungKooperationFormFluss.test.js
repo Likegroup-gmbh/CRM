@@ -43,6 +43,7 @@ describe('Rechnung anlegen: Kooperation-Feld zeigt Tags und Preis im Dropdown', 
           { kooperation_id: 'k2', kooperation_tag_typen: { name: 'Story' } },
         ],
       },
+      rpc: { rechnung_sperren: ({ p_kooperation_ids }) => p_kooperation_ids.map((id) => ({ kooperation_id: id, sperre: null })) },
     });
     document.body.innerHTML = `
       <form id="rechnung-form" data-entity-type="rechnung">

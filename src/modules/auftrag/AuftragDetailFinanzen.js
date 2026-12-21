@@ -9,6 +9,7 @@ import { sumRechnungNettoGesamt } from '../../core/budget/rechnungNettoGesamt.js
 import { renderEmptyState } from '../../core/components/EmptyState.js';
 import { renderPdfLinks } from '../../core/icons/IconSystem.js';
 import { fmtNum } from './AuftragDetailRenderer.js';
+import { istEingereicht } from '../rechnung/rechnungStatus.js';
 
 Object.assign(AuftragDetail.prototype, {
   // Lade Tab-Daten lazy (Rechnungen & Kooperationen-Summaries)
@@ -32,9 +33,11 @@ Object.assign(AuftragDetail.prototype, {
             // Summaries bilden
             const sumNetto = sumRechnungNettoGesamt(this.rechnungen);
             const sumBrutto = (this.rechnungen || []).reduce((s, r) => s + (parseFloat(r.bruttobetrag) || 0), 0);
-            const paidCount = (this.rechnungen || []).filter(r => r.status === 'Bezahlt').length;
-            const openCount = (this.rechnungen || []).filter(r => r.status !== 'Bezahlt').length;
-            this.rechnungSummary = { count: (this.rechnungen || []).length, sumNetto, sumBrutto, paidCount, openCount };
+            // Eingereichte Rechnungen (Zur Prüfung, Zurückgewiesen) zählen erst nach der Bestätigung
+            const bestaetigt = this.rechnungen.filter(r => !istEingereicht(r));
+            const paidCount = bestaetigt.filter(r => r.status === 'Bezahlt').length;
+            const openCount = bestaetigt.filter(r => r.status !== 'Bezahlt').length;
+            this.rechnungSummary = { count: bestaetigt.length, sumNetto, sumBrutto, paidCount, openCount };
             
             // Auch Kooperationen-Summary laden (für Budget-Vergleich)
             await this.calculateKoopSummary();

@@ -6,10 +6,9 @@
 // Misserfolg bleibt das Formular unveraendert manuell nutzbar, und die PDF
 // haengt bereits am pdf_file-Uploader des Formulars.
 
-import { ladeAbrechenbarkeit, uploadSperrtRechnung } from '../../core/budget/koopAbrechenbarkeitLaden.js';
 import { applySearchableSelection } from '../../core/form/logic/FormSearchableSelect.js';
-import { escapeHtml, formatEuro } from '../../core/format.js';
-import { KampagneUtils } from '../kampagne/KampagneUtils.js';
+import { escapeHtml } from '../../core/format.js';
+import { ladeKoopVorschlag } from './rechnungKoopVorschlag.js';
 
 const ENDPOINT = '/.netlify/functions/rechnung-pdf-background';
 const POLL_INTERVAL_MS = 2000;
@@ -321,66 +320,14 @@ export class RechnungPdfExtract {
     if (!top || top.score < 3) return;
 
     try {
-      const { data: koops } = await window.supabase
-        .from('kooperationen')
-        .select('id, name, kampagne_id, einkaufspreis_netto, ksk_selbstzahler, ksk_betrag, created_at')
-        .eq('creator_id', top.id)
-        .order('created_at', { ascending: false })
-        .limit(10);
-      if (!koops?.length) return;
-
-      const ids = [...new Set(koops.map((k) => k.kampagne_id).filter(Boolean))];
-      const [{ abrechenbarkeit, mitUpload }, { data: kampagnen }] = await Promise.all([
-        ladeAbrechenbarkeit(window.supabase, koops),
-        ids.length
-          ? window.supabase.from('kampagne').select('id, kampagnenname, eigener_name').in('id', ids)
-          : Promise.resolve({ data: [] })
-      ]);
-
-      const kampMap = (kampagnen || []).reduce((acc, k) => {
-        acc[k.id] = KampagneUtils.getDisplayName(k);
-        return acc;
-      }, {});
-      const offene = koops.filter((k) => !uploadSperrtRechnung(mitUpload, k.id) && abrechenbarkeit.get(k.id)?.abrechenbar);
-      if (!offene.length) return;
-
-      const vorschlag = offene[0];
-      const info = abrechenbarkeit.get(vorschlag.id);
-      const label = vorschlag.name && vorschlag.kampagne_id
-        ? `${vorschlag.name} — ${kampMap[vorschlag.kampagne_id] || 'Kampagne'}`
-        : (vorschlag.name || kampMap[vorschlag.kampagne_id] || vorschlag.id);
-      const creatorName = `${top.vorname || ''} ${top.nachname || ''}`.trim();
-
-      const restText = info?.soll > 0
-        ? `Noch abrechenbar: ${formatEuro(Math.max(info.rest, 0))}`
-        : 'Soll nicht gepflegt';
-      const weitere = offene.length > 1
-        ? `<br>Es gibt ${offene.length - 1} weitere offene ${offene.length - 1 === 1 ? 'Kooperation' : 'Kooperationen'} von ${escapeHtml(creatorName)} — im Feld wählbar.`
-        : '';
-
+      const vorschlag = await ladeKoopVorschlag(top);
       const box = document.getElementById('rechnung-koop-vorschlag');
-      if (!box) return;
-      box.innerHTML = `
-        <div class="notice-box notice-info rechnung-koop-vorschlag-box">
-          <strong>Kooperations-Vorschlag</strong>
-          <div>
-            Creator „${escapeHtml(creatorName)}" als Rechnungsabsender erkannt.
-            Passende offene Kooperation: <b>${escapeHtml(label)}</b> (${restText}).${weitere}
-          </div>
-          <div class="rechnung-koop-vorschlag-actions">
-            <button type="button" class="mdc-btn mdc-btn--secondary" id="rechnung-koop-uebernehmen">
-              <span class="mdc-btn__label">Übernehmen</span>
-            </button>
-            <button type="button" class="mdc-btn mdc-btn--cancel" id="rechnung-koop-ignorieren">
-              <span class="mdc-btn__label">Ignorieren</span>
-            </button>
-          </div>
-        </div>
-      `;
+      if (!vorschlag || !box) return;
+      box.innerHTML = vorschlag.html;
 
       box.querySelector('#rechnung-koop-uebernehmen')?.addEventListener('click', () => {
         this._reapplyOnNextPrefill = true;
-        if (this.setKoopSelect(vorschlag.id, label)) {
+        if (this.setKoopSelect(vorschlag.id, vorschlag.label)) {
           box.innerHTML = '';
         } else {
           this._reapplyOnNextPrefill = false;

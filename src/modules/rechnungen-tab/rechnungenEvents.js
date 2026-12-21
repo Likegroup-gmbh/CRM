@@ -5,6 +5,7 @@
 import { SearchInput } from '../../core/components/SearchInput.js';
 import { speichereBezahltToggle } from '../rechnung/RechnungBezahltToggle.js';
 import { belegeVon, ladeEinzeln } from '../rechnung/rechnungBelege.js';
+import { bindRechnungPruefen } from '../rechnung/rechnungPruefung.js';
 import { bindDownloadPopover } from './rechnungenDownload.js';
 import { darfRechnungenSehen } from './rechnungenRecht.js';
 import {
@@ -98,6 +99,7 @@ export function bindRechnungenEvents(detail, pane, signal) {
   }, { signal });
 
   auswahlBinden(detail, pane, signal);
+  bindRechnungPruefen(signal);
 
   // Das Aktionsmenü kann außerhalb des Panes hängen (Portal), daher am Dokument
   document.addEventListener('click', (e) => {
