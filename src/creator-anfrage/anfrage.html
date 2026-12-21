@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Kooperationsanfrage</title>
+  <link rel="stylesheet" href="/assets/styles/fonts.css">
+  <link rel="stylesheet" href="/assets/styles/components.css">
+  <link rel="stylesheet" href="/assets/styles/forms.css">
+  <style>
+    body { margin: 0; font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg-secondary, #f6f6f6); color: var(--text-primary, #111); }
+    .anfrage-page { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+    .anfrage-page h1 { font-size: 1.6rem; margin: 0 0 8px; }
+    .anfrage-meta { color: var(--text-secondary, #555); margin-bottom: 24px; }
+    .anfrage-section { background: var(--bg-primary, #fff); border: 1px solid var(--border-primary, #e5e5e5); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .anfrage-section h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    .anfrage-creator { padding: 12px 0; border-top: 1px solid var(--border-primary, #eee); }
+    .anfrage-creator:first-of-type { border-top: none; padding-top: 0; }
+    .anfrage-creator__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .anfrage-creator__name { font-weight: 600; }
+    .anfrage-wahl { display: inline-flex; gap: 8px; }
+    .anfrage-wahl label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--border-primary, #ddd); border-radius: 999px; cursor: pointer; font-size: 0.95rem; }
+    .anfrage-wahl input { margin: 0; }
+    .anfrage-wahl label:has(input:checked) { border-color: #111; background: #111; color: #fff; }
+    .anfrage-creator textarea { width: 100%; margin-top: 8px; min-height: 56px; box-sizing: border-box; }
+    .anfrage-fest { color: var(--text-secondary, #555); font-size: 0.9rem; }
+    .anfrage-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+    .anfrage-hinweis { color: var(--text-secondary, #555); font-size: 0.9rem; }
+    .anfrage-fehler { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <main class="anfrage-page" id="anfrage-root">
+    <p>Link wird geladen …</p>
+  </main>
+  <script type="module" src="./anfrage.js"></script>
+</body>
+</html>

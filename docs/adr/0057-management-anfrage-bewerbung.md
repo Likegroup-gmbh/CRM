@@ -19,3 +19,4 @@ Die Selbst-Bewerbung aus dem September entfällt. Creator aus der eigenen Datenb
 - Die Bewerbung ist kein Casting-Vorschlag und kein Casting-Eintrag.
 - Der Kunde sieht die bestehenden Status-Reiter. Die Bewerbung sieht er nicht, auch den Ansprechpartner am aufgenommenen Eintrag nicht.
 - Der Empfänger eines Links sieht nur seine eigenen Bewerbungen, auch nicht die der Kollegen im selben Management.
+- Der Satz „Accounts von außen werden erst angefragt, wenn der Kunde freigibt“ gilt nicht mehr, siehe ADR 0086.

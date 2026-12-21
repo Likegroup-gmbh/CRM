@@ -27,9 +27,9 @@ describe('Casting: Spalten im Menü', () => {
 
     expect(ids.slice(0, 4)).toEqual(['cp-col-plattform', 'cp-col-follower', 'cp-col-engagement', 'cp-col-views-12']);
     const abNotiz = ids.indexOf('cp-col-notiz');
-    expect(ids.slice(abNotiz, abNotiz + 6)).toEqual([
-      'cp-col-notiz', 'cp-col-kunden-feedback', 'cp-col-feedback', 'cp-col-status',
-      'cp-col-location', 'cp-col-mail'
+    expect(ids.slice(abNotiz, abNotiz + 7)).toEqual([
+      'cp-col-notiz', 'cp-col-angebot-intern', 'cp-col-kunden-feedback', 'cp-col-status',
+      'cp-col-feedback', 'cp-col-location', 'cp-col-mail'
     ]);
     for (const weg of ['cp-col-bild', 'cp-col-name', 'cp-col-actions', 'cp-col-telefon', 'cp-col-nutzungsrechte', 'cp-col-reichweite-garantie', 'cp-col-matching']) {
       expect(ids, weg).not.toContain(weg);

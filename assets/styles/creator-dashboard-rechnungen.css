@@ -1,0 +1,230 @@
+/* Creator-Dashboard · Rechnungen (Paper 07 · Rechnungen): zwei Schritt-Karten nebeneinander,
+   darunter „Deine Rechnungen“ als Tabelle (Spalten aus cdash-vtab). */
+
+.cdash-rechnungen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+  padding: var(--space-xl) var(--space-lg) var(--space-xxxl);
+}
+
+.cdash-rschritte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-md);
+}
+
+.cdash-rschritt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+  padding: 20px var(--space-lg);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-xl);
+  background: var(--white, #fff);
+  overflow-wrap: anywhere;
+}
+
+.cdash-rschritt__kopf {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.cdash-rschritt__nummer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--gray-900);
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.cdash-rschritt__nummer.is-aus { background: var(--gray-100); color: var(--gray-600); }
+
+.cdash-rschritt__titelblock { display: flex; flex-direction: column; gap: var(--space-xxxs); }
+.cdash-rschritt__titel { color: var(--gray-900); font-size: var(--text-md); font-weight: 600; line-height: 24px; }
+.cdash-rschritt__text { color: var(--gray-600); font-size: var(--text-sm); line-height: 21px; }
+
+.cdash-rschritt__fuss {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.cdash-rschritt__fusstext { color: var(--gray-500); font-size: var(--text-xs); line-height: 18px; }
+
+/* Textknopf (Kopieren, Korrigieren, Andere PDF) */
+.cdash-textknopf {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-xxs);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--gray-600);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cdash-textknopf:hover { color: var(--gray-900); }
+
+/* Schritt 1: Werte zum Abschreiben, Gut zu wissen */
+.cdash-rwerte,
+.cdash-rangaben {
+  display: flex;
+  flex-direction: column;
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  overflow: clip;
+}
+
+.cdash-rwert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+}
+
+.cdash-rwert:last-child,
+.cdash-rangabe:last-child { border-bottom: none; }
+
+.cdash-rwert__text,
+.cdash-rangabe__inhalt {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-xxxs);
+  min-width: 0;
+}
+
+.cdash-rwert__label,
+.cdash-rangabe__label { color: var(--gray-500); font-size: var(--text-xs); font-weight: 500; line-height: 18px; }
+
+.cdash-rwert__wert,
+.cdash-rangabe__wert { color: var(--gray-900); font-size: var(--text-sm); font-weight: 500; line-height: 21px; }
+
+.cdash-rwissen { display: flex; flex-direction: column; gap: 10px; }
+.cdash-rwissen__titel { color: var(--gray-900); font-size: var(--text-sm); font-weight: 600; line-height: 21px; }
+
+.cdash-rwissen__punkt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  color: var(--gray-800);
+  font-size: var(--text-sm);
+  line-height: 21px;
+}
+
+.cdash-rwissen__punkt svg { flex-shrink: 0; margin-top: 3px; color: var(--gray-500); }
+
+/* Schritt 2: Ablage, Datei, Lesen */
+.cdash-rablage,
+.cdash-rsperre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-xxl) var(--space-lg);
+  border-radius: var(--radius-xl);
+  background: var(--gray-50);
+  text-align: center;
+}
+
+.cdash-rablage { border: var(--border-xs) dashed var(--gray-300); }
+.cdash-rablage.is-ziel { border-color: var(--gray-900); }
+
+.cdash-rablage__icon,
+.cdash-rsperre__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-xl);
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+
+.cdash-rsperre__icon { border-radius: var(--radius-full); }
+
+.cdash-rablage__titel,
+.cdash-rsperre__titel { color: var(--gray-900); font-size: var(--text-md); font-weight: 600; line-height: 24px; }
+
+.cdash-rablage__text,
+.cdash-rsperre__text { max-width: 320px; color: var(--gray-600); font-size: var(--text-sm); line-height: 21px; }
+
+.cdash-rdatei {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-xl);
+  background: var(--gray-50);
+}
+
+.cdash-rdatei__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+
+.cdash-rdatei__text { display: flex; flex: 1 1 0; flex-direction: column; gap: var(--space-xxxs); min-width: 0; }
+
+.cdash-rdatei__name {
+  overflow: hidden;
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cdash-rdatei__groesse { color: var(--gray-500); font-size: var(--text-xs); line-height: 18px; }
+
+.cdash-rstatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--gray-50);
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.cdash-rstatus__punkt {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--gray-900);
+  animation: cdash-rpuls 1.2s ease-in-out infinite;
+}
+
+@keyframes cdash-rpuls { 50% { opacity: 0.3; } }

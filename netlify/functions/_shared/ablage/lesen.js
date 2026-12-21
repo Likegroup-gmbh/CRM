@@ -275,7 +275,7 @@ function createLesen({ supabase, ablage, jetzt = () => Date.now() }) {
     return { url: dl.url };
   }
 
-  return { links, frei, freiDatei };
+  return { links, frei, freiDatei, dokumentLinks };
 }
 
 module.exports = { createLesen, MAX_ITEMS, SP_GUELTIG_MS };

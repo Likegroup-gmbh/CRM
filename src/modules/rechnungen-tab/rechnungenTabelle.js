@@ -12,10 +12,10 @@ import { PANE_TABELLE_ATTR } from '../kampagne/workflowPaneFilter.js';
 import { renderBezahltToggle } from '../rechnung/RechnungBezahltToggle.js';
 import { renderVertragCell } from '../rechnung/RechnungVertragColumn.js';
 import { summarizeRechnungRows } from '../rechnung/invoiceCardTotals.js';
-import { STATUS_OPTIONS, STATUS_TABS, rechnungMatchesStatusTab } from '../rechnung/rechnungStatus.js';
+import { STATUS_TABS, rechnungAktionenOptionen, rechnungMatchesStatusTab } from '../rechnung/rechnungStatus.js';
 import {
-  formatRechnungCurrency as euro, formatRechnungDate as datum, getRechnungRowClass, renderRechnungCreatedBy,
-  renderRechnungCreator, renderRechnungKooperation, renderRechnungKsk, renderRechnungNettoGesamt, renderRechnungPreisProVideo
+  formatRechnungCurrency as euro, formatRechnungDate as datum, getRechnungRowClass, renderRechnungCreatedBy, renderRechnungCreator,
+  renderRechnungKooperation, renderRechnungKsk, renderRechnungNettoGesamt, renderRechnungPreisProVideo, renderRechnungStatus
 } from '../rechnung/rechnungZellen.js';
 
 export const RECHNUNGEN_FILTER_KEY = 'rechnungen';
@@ -72,7 +72,7 @@ export function statusTabsHtml(rows, aktiv) {
   return `<div class="tab-navigation tab-navigation--liste monatsblatt-tabs rechnungen-status-tabs" ${STATUS_TABS_ATTR}>${tabs}</div>`;
 }
 
-function zeileHtml(r, { isAdmin, ausgewaehlt, today }) {
+function zeileHtml(r, { isAdmin, ausgewaehlt, today, kannPruefen }) {
   const marker = ZEILEN_MARKER[getRechnungRowClass(r, today)] || '';
   const ueberfaellig = marker === 'rechnungen-zeile--ueberfaellig';
   const id = esc(r.id);
@@ -94,14 +94,10 @@ function zeileHtml(r, { isAdmin, ausgewaehlt, today }) {
       <td class="col-ksk">${renderRechnungKsk(r)}</td>
       <td class="col-beleg">${renderPdfLinks(r.rechnung_pdfs, r.pdf_url)}</td>
       <td class="col-vertrag">${renderVertragCell(r)}</td>
-      <td class="col-status" data-col="status">${esc(r.status || '-')}</td>
+      <td class="col-status" data-col="status">${renderRechnungStatus(r, { kannPruefen })}</td>
       <td class="col-erstellt-von">${renderRechnungCreatedBy(r.created_by)}</td>
       <td class="table-cell-center col-bezahlt">${renderBezahltToggle(r, isAdmin)}</td>
-      <td class="col-actions">${actionBuilder.create('rechnung', r.id, window.currentUser, {
-        statusOptions: STATUS_OPTIONS,
-        currentStatus: { id: r.status, name: r.status },
-        restrictToPaid: r.status === 'Bezahlt' && !isAdmin
-      })}</td>
+      <td class="col-actions">${actionBuilder.create('rechnung', r.id, window.currentUser, rechnungAktionenOptionen(r, { isAdmin }))}</td>
     </tr>`;
 }
 
@@ -129,8 +125,9 @@ export function rechnungenTabelleHtml(rows, { isAdmin, ausgewaehlt = new Set() }
   today.setHours(0, 0, 0, 0);
   const alleGewaehlt = isAdmin && rows.length > 0 && rows.every(r => ausgewaehlt.has(r.id));
   const spalten = isAdmin ? 20 : 19;
+  const kannPruefen = window.canEdit?.('rechnung') ?? false;
   const body = rows.length
-    ? rows.map(r => zeileHtml(r, { isAdmin, ausgewaehlt, today })).join('')
+    ? rows.map(r => zeileHtml(r, { isAdmin, ausgewaehlt, today, kannPruefen })).join('')
     : `<tr><td colspan="${spalten}" class="no-data">Keine Rechnungen für diese Auswahl</td></tr>`;
   return `
     <div class="data-table-container rechnung-table-container rechnungen-tabelle" ${PANE_TABELLE_ATTR}>

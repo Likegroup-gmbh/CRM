@@ -17,6 +17,14 @@ export function bindTableDelegation(list) {
   const handler = async (e) => {
     const target = e.target;
 
+    const pruefenBtn = target.closest('.contract-signed-action--pruefen');
+    if (pruefenBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      await handleVertragListAction(list, 'vertrag-eingereicht-ansehen', pruefenBtn.dataset.id);
+      return;
+    }
+
     // Upload-Button in "Unterschrieben"-Spalte
     const uploadBtn = target.closest('.contract-signed-action--upload');
     if (uploadBtn) {
@@ -199,6 +207,13 @@ export async function handleVertragListAction(list, action, id) {
       }
       await removeSignedContract(list, id);
       break;
+    case 'vertrag-bestaetigen':
+    case 'vertrag-eingereicht-ansehen':
+    case 'vertrag-zurueckweisen': {
+      const { handleVertragPruefung } = await import('./vertragPruefung.js');
+      await handleVertragPruefung(list, action, id);
+      break;
+    }
   }
 }
 

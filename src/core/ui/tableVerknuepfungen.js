@@ -13,7 +13,8 @@ const ROUTE_PREFIX = {
   produkt: '/produkt',
   casting: '/castings',
   konzept: '/konzepte',
-  skript: '/skripte'
+  skript: '/skripte',
+  kooperation: '/kooperation'
 };
 
 let clicksBound = false;
@@ -90,6 +91,12 @@ export function skriptLinks(rows) {
       label: row.titel || row.hook || 'Ohne Titel',
       kind: 'skript'
     }));
+}
+
+export function kooperationLinks(rows) {
+  return asList(rows)
+    .filter((row) => row?.id)
+    .map((row) => ({ id: row.id, label: row.name || 'Ohne Namen', kind: 'kooperation' }));
 }
 
 export function acceptedProduktLinks(rows) {

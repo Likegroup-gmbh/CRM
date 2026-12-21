@@ -174,6 +174,7 @@ export function renderItemsView(list) {
               <th>Preis</th>
               <th>Varianten</th>
               <th>Erstellt</th>
+              <th>Kooperation</th>
               <th>Personas</th>
               <th>Briefings</th>
               <th>Skripte</th>
@@ -181,7 +182,7 @@ export function renderItemsView(list) {
             </tr>
           </thead>
           <tbody id="produkte-items-body">
-            <tr><td colspan="10" class="no-data">Lade Produkte...</td></tr>
+            <tr><td colspan="11" class="no-data">Lade Produkte...</td></tr>
           </tbody>
         </table>
       </div>
@@ -206,7 +207,7 @@ export function updateItemsTable(list) {
         }
       }
     }, 'default');
-    tbody.innerHTML = `<tr><td colspan="10" class="empty-state-cell">${html}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11" class="empty-state-cell">${html}</td></tr>`;
     list.pagination.updateTotal(0);
     list.pagination.render();
     return;

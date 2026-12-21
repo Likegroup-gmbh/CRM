@@ -9,7 +9,7 @@ import { KampagneUtils } from '../../../modules/kampagne/KampagneUtils.js';
 import { fetchAllRows, fetchAllRowsWave } from '../../fetchAllRows.js';
 import { calculateKoopAbrechenbarkeit } from '../../budget/koopFakturierung.js';
 import { RECHNUNG_ABRECHEN_SELECT, VIDEO_ABRECHEN_SELECT } from '../../budget/koopAbrechenbarkeitLaden.js';
-import { koopsMitUpload, uploadSperrtRechnung, RECHNUNG_ERFORDERT_VIDEO_UPLOAD } from '../../budget/koopVideoUpload.js';
+import { ladeRechnungSperren } from '../../budget/rechnungSperre.js';
 import { formatEuro } from '../../format.js';
 
 // Schreibweisen des Preises, nach denen man suchen kann: 1200 · 1200,00 · 1.200,00
@@ -122,8 +122,8 @@ function nummerierung(kooperationen) {
 // Kooperationen fuer das Rechnung-Formular laden (mit Mitarbeiter-Filterung).
 // Freigabe ueber den Restbetrag (ADR 0004/0015): solange die gestellten
 // Rechnungen das Soll nicht erreichen und keine Schlussrechnung existiert,
-// bleibt die Kooperation abrechenbar. Ein fehlendes Video sperrt nur, solange
-// RECHNUNG_ERFORDERT_VIDEO_UPLOAD an ist. Das Vertrags-Flag
+// bleibt die Kooperation abrechenbar. Gesperrte Kooperationen (rechnung_sperren:
+// kein unterschriebener Vertrag, fehlende Anlieferung) fehlen. Das Vertrags-Flag
 // mehrere_rechnungen_erlaubt hat keine Funktion mehr.
 export async function loadKooperationenOhneRechnung() {
   if (!window.supabase) return [];
@@ -163,18 +163,11 @@ export async function loadKooperationenOhneRechnung() {
     const alleKoops = koopsRes.value;
     alleKoops.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-    // Solange der Upload die Rechnung sperrt, ist ein unbekannter Stand ein
-    // leerer Selektor. Sonst bleibt die Liste nutzbar, der Video-EK faellt
-    // dann auf den Kooperations-EK zurueck.
-    if (videosRes.status === 'rejected' && RECHNUNG_ERFORDERT_VIDEO_UPLOAD) {
-      console.error('❌ Fehler beim Laden der Kooperations-Videos:', videosRes.reason);
-      return [];
-    }
+    // Ohne Videos faellt der Video-EK auf den Kooperations-EK zurueck.
     if (videosRes.status === 'rejected') {
       console.warn('⚠️ Kooperations-Videos konnten nicht geladen werden:', videosRes.reason);
     }
     const videos = videosRes.status === 'fulfilled' ? videosRes.value : [];
-    const mitUpload = koopsMitUpload(videos);
 
     // Video-EK schlaegt den Kooperations-EK (Konvention aus koopFakturierung).
     const abrechenbarkeit = calculateKoopAbrechenbarkeit({
@@ -182,9 +175,7 @@ export async function loadKooperationenOhneRechnung() {
       videos,
       rechnungen
     });
-    const koops = alleKoops.filter(k =>
-      !uploadSperrtRechnung(mitUpload, k.id) && abrechenbarkeit.get(k.id)?.abrechenbar !== false
-    );
+    const koops = alleKoops.filter(k => abrechenbarkeit.get(k.id)?.abrechenbar !== false);
 
     let kampagneMap = {};
     let kampagneUnternehmenMap = {};
@@ -208,6 +199,10 @@ export async function loadKooperationenOhneRechnung() {
         return unternehmenId && allowedUnternehmenIds.includes(unternehmenId);
       });
     }
+
+    // Unbekannter Sperrstand ist ein leerer Selektor; der Trigger wuerde ohnehin ablehnen.
+    const sperren = await ladeRechnungSperren(window.supabase, filteredKoops.map(k => k.id));
+    filteredKoops = filteredKoops.filter(k => !sperren.has(k.id));
 
     const tagMap = await ladeTagMap(filteredKoops.map(k => k.id));
     const nummern = nummerierung(filteredKoops);

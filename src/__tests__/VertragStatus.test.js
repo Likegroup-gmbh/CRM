@@ -213,10 +213,10 @@ describe('fallbackStatusAfterUnsigned', () => {
 });
 
 describe('VERTRAG_FILTERS', () => {
-  it('enthaelt die sechs Vertrag-Status', () => {
+  it('enthaelt die sieben Vertrag-Status', () => {
     const status = VERTRAG_FILTERS.find((f) => f.id === 'status');
     expect(status.options.map((o) => o.value)).toEqual([
-      'entwurf', 'erstellt', 'gesendet', 'unterschrieben', 'verzoegert', 'abgelehnt',
+      'entwurf', 'erstellt', 'gesendet', 'zur_pruefung', 'unterschrieben', 'verzoegert', 'abgelehnt',
     ]);
   });
 });

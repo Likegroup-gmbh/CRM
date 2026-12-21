@@ -30,7 +30,8 @@ function createCreatorAblage({ supabase, ablage, jetzt = () => new Date() }) {
 
   async function dateiName(tokenRow, targetCtx, koop, targetType, fileName, version, ext, ordnerPfad) {
     const max = Math.max(20, Math.min(100, MAX_PFAD - 60 - String(ordnerPfad || '').length));
-    if (!cu.isVersionedTarget(targetType)) return dateiname(fileName, max) || `datei.${ext}`;
+    // Videos behalten den Namen, unter dem sie hochgeladen wurden
+    if (!cu.isVersionedTarget(targetType) || targetType === 'video') return dateiname(fileName, max) || `datei.${ext}`;
     const p = await cu.loadPathContext(supabase, tokenRow, targetCtx.koop.id);
     // Kampagne nach der einen Namensregel (wie der Ordner), nicht nach loadPathContext
     const kampagne = kampagnenName(koop.kampagne);

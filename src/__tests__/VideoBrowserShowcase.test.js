@@ -97,7 +97,7 @@ describe('VideoBrowser Showcase', () => {
     const slot = body.querySelector('[data-workflow-liste-slot]');
     expect(ctx.pane.querySelector('[data-vb-toolbar]')).toBeNull();
     const buttons = [...slot.querySelectorAll('[data-vb-seg="view"].view-toggle .mdc-btn')];
-    expect(buttons.map(b => b.textContent.trim())).toEqual(['Showcase', 'Ordner', 'Kalender']);
+    expect(buttons.map(b => b.textContent.trim())).toEqual(['Liste', 'Showcase', 'Ordner', 'Kalender']);
     expect(slot.querySelector('.mdc-btn.active').textContent.trim()).toBe('Showcase');
     // Die Umschalter im Showcase sind ebenfalls ViewModeToggles
     expect(ctx.pane.querySelectorAll('.vb-sc-bar .view-toggle .mdc-btn.active')).toHaveLength(4);

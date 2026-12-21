@@ -10,6 +10,7 @@ import { activateSecondaryNavTab, getSecondaryNavTabFromEvent } from '../../core
 import { bindGenerationControls } from './creatorProfil.js';
 import { mountCreatorBetreuung } from '../ansprechpartner/betreuung.js';
 import { creatorReturnPath } from './masterliste.js';
+import { mountInternerTab } from './creatorDetailInterneTabs.js';
 
 CreatorDetail.prototype.bindEvents = function() {
     if (this._abortController) {
@@ -152,15 +153,11 @@ CreatorDetail.prototype.bindEvents = function() {
 };
 
 CreatorDetail.prototype.switchTab = async function(tabName) {
-    console.log('🔄 CREATORDETAIL: Wechsle zu Tab:', tabName);
-    
     this.activeMainTab = tabName;
     activateSecondaryNavTab(tabName);
-
     const activePane = document.getElementById(`tab-${tabName}`);
-    if (activePane && !['adresse'].includes(tabName)) {
-      await this.loadTabData(tabName);
-    }
+    if (mountInternerTab(tabName, this.creatorId)) return;
+    if (activePane && tabName !== 'adresse') await this.loadTabData(tabName);
 };
 
 CreatorDetail.prototype.showEditForm = async function() {

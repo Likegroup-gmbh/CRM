@@ -44,6 +44,10 @@
 [functions."kundenadaption"]
   timeout = 60
 
+# Creator-Dashboard: Liky liest eine Rechnung (ein Claude-Call) bzw. das Einreichen legt das PDF ab.
+[functions."dashboard-rechnung"]
+  timeout = 60
+
 # Beschreibung neu analysieren: ein Llama-Call auf gespeichertem Transkript, kein Scrapen.
 [functions."beschreibung-analyse"]
   timeout = 60
@@ -135,6 +139,10 @@
 [functions."post-link-abruf"]
   timeout = 26
 
+# Creator-Dashboard, Insights: derselbe Abruf wie post-link-abruf im Schritt „abrufen“.
+[functions."dashboard-insights"]
+  timeout = 26
+
 # TikTok-Profilabruf im Casting (ADR 0083): wie tiktok-scraper, je Aufruf bis zu 10 s Warten auf
 # Apify, danach Dataset, Profilbild und Speichern
 [functions."tiktok-profil"]
@@ -161,6 +169,12 @@
 [[redirects]]
   from = "/src/bewerbung/*"
   to = "/src/bewerbung/:splat"
+  status = 200
+
+# Oeffentliche Antwortseite der Creator-Anfrage direkt ausliefern
+[[redirects]]
+  from = "/src/creator-anfrage/*"
+  to = "/src/creator-anfrage/:splat"
   status = 200
 
 # SPA-Fallback für alle anderen Routen
@@ -194,6 +208,13 @@
 
 [[headers]]
   for = "/share/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
+    Referrer-Policy = "no-referrer"
+
+# Creator-Dashboard (/c/:token): Token steckt im Pfad, kein Referer an Produktseiten
+[[headers]]
+  for = "/c/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
     Referrer-Policy = "no-referrer"

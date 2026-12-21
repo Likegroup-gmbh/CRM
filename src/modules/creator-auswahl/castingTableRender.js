@@ -152,12 +152,14 @@ function renderColumnHeaderCells(ctx, { includeSelectAll = true } = {}) {
             ${renderBereichKopf({ hide, customAt, tkpLabel })}
             <th class="cp-col-notiz" ${hide('cp-col-notiz')} title="Freitext fürs Team">Warum passend?</th>
             ${customAt('cp-col-notiz')}
+            <th class="cp-col-angebot-intern" ${hide('cp-col-angebot-intern')} title="Was der Creator selbst aufruft. Kunden sehen die Spalte nicht.">Creator-Angebot (intern)</th>
+            ${customAt('cp-col-angebot-intern')}
             <th class="cp-col-kunden-feedback" ${hide('cp-col-kunden-feedback')} title="Die Entscheidung des Kunden: Freigegeben, Noch unsicher oder Abgelehnt">Kundenentscheidung</th>
             ${customAt('cp-col-kunden-feedback')}
-            <th class="cp-col-feedback" ${hide('cp-col-feedback')}>Rückmeldung Kunde</th>
-            ${customAt('cp-col-feedback')}
             <th class="cp-col-status" ${hide('cp-col-status')}>Buchungsstatus</th>
             ${customAt('cp-col-status')}
+            <th class="cp-col-feedback" ${hide('cp-col-feedback')}>Rückmeldung Kunde</th>
+            ${customAt('cp-col-feedback')}
             <th class="cp-col-location" ${hide('cp-col-location')}>Location</th>
             ${customAt('cp-col-location')}
             <th class="cp-col-mail" ${hide('cp-col-mail')} title="Aus der Instagram-Bio gelesen, sofern dort hinterlegt">Mail</th>

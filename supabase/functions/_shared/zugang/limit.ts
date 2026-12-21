@@ -10,8 +10,8 @@ export const CODE_MAX_PRO_TOKEN = 30;
 
 /** Tabelle der Versuche; `aktion` nur, wenn die Tabelle die Spalte hat. */
 export interface VersuchsBereich {
-  tabelle: 'share_verify_attempts' | 'einladung_verify_attempts';
-  spalte: 'share_id' | 'einladung_id';
+  tabelle: 'share_verify_attempts' | 'einladung_verify_attempts' | 'dashboard_verify_attempts';
+  spalte: 'share_id' | 'einladung_id' | 'zugang_id';
   aktion?: string;
 }
 
@@ -25,6 +25,8 @@ export const VIEW_MAX_PRO_TOKEN = 600;
 export function einladungBereich(aktion: 'verify' | 'upload' | 'submit'): VersuchsBereich {
   return { tabelle: 'einladung_verify_attempts', spalte: 'einladung_id', aktion };
 }
+
+export const DASHBOARD_VERIFY: VersuchsBereich = { tabelle: 'dashboard_verify_attempts', spalte: 'zugang_id', aktion: 'verify' };
 
 export async function zaehleVersuche(
   admin: Admin,

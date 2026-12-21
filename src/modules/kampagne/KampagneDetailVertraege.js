@@ -15,6 +15,10 @@ import { loadKampagneVertraege } from './kampagneVertraegeLoader.js';
 import { getWorkflowData, reloadWorkflowPane } from './KampagneDetailWorkflow.js';
 import { mountPaneFilter, PANE_TABELLE_ATTR, paneFilter, paneFilterLayout, unmountPaneFilter } from './workflowPaneFilter.js';
 import { VERTRAEGE_FILTER } from './vertraegeFilterSpalte.js';
+import { leistungKopfHtml, leistungSpalten, leistungZellenHtml } from './vertragLeistungSpalten.js';
+import { vertragEkSichtbar, vertragstabErlaubt } from './vertragTabZugriff.js';
+
+const BASIS_SPALTEN = 9;
 
 export const VERTRAEGE_TAB = 'vertraege';
 
@@ -45,7 +49,7 @@ export function createKampagneVertragListAdapter(detail) {
         canEdit
       };
     },
-    downloadVertrag(id) { downloadVertrag(adapter, id); },
+    downloadVertrag(id) { if (vertragstabErlaubt(detail)) downloadVertrag(adapter, id); },
     deleteVertrag(id) { return deleteVertrag(adapter, id); },
     openVertragUploadDrawer(id) { return openVertragUploadDrawer(adapter, id); }
   };
@@ -63,6 +67,7 @@ function loeseTabellenAktionen(detail) {
 /** Klicks der Tabelle; die Delegation hängt am tbody, also nach jedem Tausch neu. */
 function bindeTabellenAktionen(detail) {
   loeseTabellenAktionen(detail);
+  if (!vertragstabErlaubt(detail)) return;
   const adapter = createKampagneVertragListAdapter(detail);
   detail._vertragListAdapter = adapter;
   bindTableDelegation(adapter);
@@ -82,14 +87,18 @@ export function mountVertraegePane(detail) {
 }
 
 function vertraegeTabelleHtml(detail, vertraege) {
+  // Letzte Sperre vor dem Rendern: für Kunden entsteht nie eine Zeile, ein Preis oder ein Dateilink
+  if (!vertragstabErlaubt(detail)) return '';
   const { isAdmin, canEdit, canDelete } = getKampagneVertragPermissions(detail);
+  const ek = vertragEkSichtbar(detail);
   const rows = renderVertraegeTableBody(vertraege, {
     canBulkDelete: false,
     canEdit,
     isAdmin,
     canDelete,
-    canCreate: canEdit
-  }) || '<tr><td colspan="9" class="no-data">Keine Verträge für diese Filter</td></tr>';
+    canCreate: canEdit,
+    zusatzZellen: (vertrag) => leistungZellenHtml(vertrag, { ek })
+  }) || `<tr><td colspan="${BASIS_SPALTEN + leistungSpalten({ ek }).length}" class="no-data">Keine Verträge für diese Filter</td></tr>`;
 
   return `
     <div class="data-table-container" ${PANE_TABELLE_ATTR}>
@@ -101,6 +110,7 @@ function vertraegeTabelleHtml(detail, vertraege) {
             <th class="col-status">Status</th>
             <th class="col-typ">Typ</th>
             <th class="col-creator">Creator</th>
+            ${leistungKopfHtml({ ek })}
             <th class="col-datei">Datei</th>
             <th class="col-signed">Unterschrieben</th>
             <th class="col-erstellt-am">Erstellt am</th>
@@ -114,6 +124,14 @@ function vertraegeTabelleHtml(detail, vertraege) {
 }
 
 export async function renderVertraegePane(detail) {
+  if (!vertragstabErlaubt(detail)) {
+    return renderEmptyState({
+      icon: 'document',
+      title: 'Kein Zugriff',
+      text: 'Verträge sind nur für das Team sichtbar.'
+    });
+  }
+
   const vertraege = await getWorkflowData(detail, VERTRAEGE_TAB, () => loadVertraege(detail));
 
   if (!vertraege.length) {

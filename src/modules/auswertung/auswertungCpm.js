@@ -7,39 +7,50 @@
 // Σ Kosten ÷ Σ Aufrufe, nie ein Mittel der Einzelwerte. Rein ohne DOM.
 
 import { bestaetigtePosts } from './auswertungKennzahlen.js';
+import { STANDARD_GRENZEN, bereichText, normiereGrenzen } from './auswertungAmpel.js';
 
-/**
- * Feste Stufen ohne Zielwert, `bis` inklusive. Die letzte Stufe endet für die Skala bei `SKALA_ENDE`.
- * `ton` ist der Status-Tag im Gruppenkopf; KennzahlGruppen kennt nur info, erfolg, warnung, fehler.
- */
-export const CPM_STUFEN = [
-  { key: 'top', label: 'Top', bis: 20, bereich: 'bis 20 €', ton: 'erfolg' },
-  { key: 'guenstig', label: 'Günstig', bis: 30, bereich: 'über 20 bis 30 €', ton: 'erfolg' },
-  { key: 'ueblich', label: 'Üblich', bis: 50, bereich: 'über 30 bis 50 €', ton: 'warnung' },
-  { key: 'teuer', label: 'Teuer', bis: 60, bereich: 'über 50 bis 60 €', ton: 'fehler' },
-  { key: 'sehr-teuer', label: 'Sehr teuer', bis: Infinity, bereich: 'über 60 €', ton: 'fehler' }
+/** `ton` ist der Status-Tag im Gruppenkopf; KennzahlGruppen kennt nur info, erfolg, warnung, fehler. */
+const STUFEN_BASIS = [
+  { key: 'top', label: 'Top', ton: 'erfolg' },
+  { key: 'guenstig', label: 'Günstig', ton: 'erfolg' },
+  { key: 'ueblich', label: 'Üblich', ton: 'warnung' },
+  { key: 'teuer', label: 'Teuer', ton: 'fehler' },
+  { key: 'sehr-teuer', label: 'Sehr teuer', ton: 'fehler' }
 ];
 
-const SKALA_ENDE = 80;
+/**
+ * Stufen ohne Zielwert aus den Grenzen der Kampagne (auswertungAmpel), `bis` inklusive. Die letzte
+ * Stufe hat kein Limit und endet für die Skala 20 € über der letzten Grenze, frühestens bei 80 €.
+ * @param {number[]} [grenzen] - vier aufsteigende Grenzen, sonst Standard
+ */
+export function cpmStufen(grenzen = STANDARD_GRENZEN) {
+  const g = normiereGrenzen(grenzen);
+  return STUFEN_BASIS.map((s, i) => ({ ...s, bis: i < g.length ? g[i] : Infinity, bereich: bereichText(g, i) }));
+}
+
+/** Stufen mit den Standard-Grenzen 20, 30, 50 und 60 €. */
+export const CPM_STUFEN = cpmStufen(STANDARD_GRENZEN);
+
+const skalaEnde = (stufen) => Math.max(80, stufen[stufen.length - 2].bis + 20);
 
 const zahl = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 /** Stufe zum Wert, null ohne Wert. */
-export function cpmStufe(wert) {
+export function cpmStufe(wert, stufen = CPM_STUFEN) {
   if (zahl(wert) == null) return null;
-  return CPM_STUFEN.find(s => wert <= s.bis) || CPM_STUFEN[CPM_STUFEN.length - 1];
+  return stufen.find(s => wert <= s.bis) || stufen[stufen.length - 1];
 }
 
 /**
  * Lage des Werts auf der Skala aus gleich breiten Stufen: Index der Stufe und Anteil 0..1 darin.
- * Über der letzten Grenze läuft der Anteil bis `SKALA_ENDE` und bleibt dann am Rand.
+ * Über der letzten Grenze läuft der Anteil bis zum Skalenende und bleibt dann am Rand.
  */
-export function cpmPosition(wert) {
-  const stufe = cpmStufe(wert);
+export function cpmPosition(wert, stufen = CPM_STUFEN) {
+  const stufe = cpmStufe(wert, stufen);
   if (!stufe) return null;
-  const index = CPM_STUFEN.indexOf(stufe);
-  const von = index ? CPM_STUFEN[index - 1].bis : 0;
-  const bis = Number.isFinite(stufe.bis) ? stufe.bis : SKALA_ENDE;
+  const index = stufen.indexOf(stufe);
+  const von = index ? stufen[index - 1].bis : 0;
+  const bis = Number.isFinite(stufe.bis) ? stufe.bis : skalaEnde(stufen);
   const anteil = Math.min(1, Math.max(0, (wert - von) / (bis - von)));
   return { index, anteil };
 }

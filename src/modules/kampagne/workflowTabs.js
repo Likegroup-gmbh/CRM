@@ -12,7 +12,7 @@ export const WORKFLOW_TABS = [
   { id: 'casting', label: 'Casting' },
   { id: 'konzepte', label: 'Konzepte' },
   { id: 'skripte', label: 'Skripte' },
-  { id: 'vertraege', label: 'Verträge' },
+  { id: 'vertraege', label: 'Verträge', intern: true },
   { id: 'kooperationen', label: 'Kooperationen' },
   { id: 'videos', label: 'Videos', gast: true },
   // Creator-Rechnungen: nie für Kunden und Gäste, egal welche Rechte gesetzt sind

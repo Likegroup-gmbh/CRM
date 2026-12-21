@@ -15,6 +15,7 @@ import { bindEvents as _bindEvents } from './SkriptListEvents.js';
 import { OHNE_QUERY, OHNE_MARKE_LABEL, OHNE_KAMPAGNE_LABEL, skriptListUrl } from './SkripteUtils.js';
 import { markenEbeneEntfaellt } from '../../core/folderListNav.js';
 import { replaceRoute } from '../../core/breadcrumbTrail.js';
+import { ergaenzeRueckfragen } from './skriptRueckfragenZaehler.js';
 
 export { OHNE_QUERY, OHNE_MARKE_LABEL, OHNE_KAMPAGNE_LABEL };
 
@@ -173,7 +174,7 @@ export class SkriptList {
   }
 
   async loadSkripte() {
-    return skripteService.loadSkripte();
+    return ergaenzeRueckfragen(await skripteService.loadSkripte());
   }
 
   sanitize(value) {

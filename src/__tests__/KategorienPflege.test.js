@@ -57,6 +57,7 @@ describe('strategieKategorienPflege', () => {
     expect(pruefeStrategieKategorie('a,b', [])).toContain('Kommas');
     expect(pruefeStrategieKategorie('reels', ['Reels'])).toBe('Diese Kategorie existiert bereits');
     expect(pruefeStrategieKategorie('reels', ['Reels'], { ausser: 'Reels' })).toBeNull();
+    expect(pruefeStrategieKategorie('ohne kategorie', [])).toContain('reserviert');
   });
 
   it('setzt beim Umbenennen den Teilbereich der Videos', async () => {

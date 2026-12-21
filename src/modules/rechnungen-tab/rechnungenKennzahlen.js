@@ -8,6 +8,7 @@ import { renderKennzahlGruppen } from '../../core/components/KennzahlGruppen.js'
 import { formatEuro } from '../../core/format.js';
 import { isReFaelligkeitOverdue } from '../auftrag/logic/PaymentRowStatus.js';
 import { hatGestelltAm, summarizeRechnungRows } from '../rechnung/invoiceCardTotals.js';
+import { istEingereicht } from '../rechnung/rechnungStatus.js';
 
 const FARBE = {
   bezahlt: 'var(--green-500)', bezahltWert: 'var(--green-700)',
@@ -29,6 +30,8 @@ function istUeberfaellig(row) {
 /** Alle Zahlen der Blöcke, ohne HTML. */
 export function rechnungenZahlen(rows, creatorKosten) {
   const liste = rows || [];
+  // Eingereichte Rechnungen haben bis zur Bestätigung keine Beträge und zählen noch nicht
+  const bestaetigt = liste.filter(r => !istEingereicht(r));
   const s = summarizeRechnungRows(liste);
   const kosten = plus(creatorKosten);
   const gestellt = plus(s.gestellt_netto);
@@ -44,9 +47,9 @@ export function rechnungenZahlen(rows, creatorKosten) {
     nichtGestellt: plus(kosten - gestellt),
     ueberfaellig,
     nochNichtFaellig: plus(offen - ueberfaellig),
-    anzahl: liste.length,
-    anzahlBezahlt: liste.filter(r => r.status === 'Bezahlt').length,
-    anzahlUeberfaellig: liste.filter(istUeberfaellig).length
+    anzahl: bestaetigt.length,
+    anzahlBezahlt: bestaetigt.filter(r => r.status === 'Bezahlt').length,
+    anzahlUeberfaellig: bestaetigt.filter(istUeberfaellig).length
   };
 }
 

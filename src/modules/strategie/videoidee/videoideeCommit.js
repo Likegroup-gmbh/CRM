@@ -7,7 +7,7 @@ import { updateItemField } from '../StrategieDetailTableEvents.js';
 import { persistVideoideeEdit } from '../videoideeEdit.js';
 import { cssEscape, fieldSignature } from '../videoideeFieldSync.js';
 import { DRAWER_ID, STRUKTUR_FIELD_PREFIX } from './videoideeRender.js';
-import { beschreibungStrukturVon, normalisiereStruktur, strukturZuText } from './beschreibungStruktur.js';
+import { beschreibungStrukturVon, normalisiereStruktur, strukturUpdates } from './beschreibungStruktur.js';
 
 export async function commitFocused(panel) {
   const el = document.activeElement;
@@ -107,15 +107,6 @@ function strukturEingabe(panel) {
 }
 
 /** Updates für eine geänderte Struktur: Fliesstext neu ableiten, Quelle user. */
-function strukturUpdates(struktur) {
-  const beschreibung = struktur ? strukturZuText(struktur) : '';
-  return {
-    beschreibung_struktur: struktur,
-    beschreibung,
-    beschreibung_quelle: beschreibung ? 'user' : null
-  };
-}
-
 /**
  * Schloss an der Hook-Zeile (ADR 0054). Sperren schreibt die Struktur mit, damit der
  * Hook-Text auch bei Altbestand (nur Fliesstext) in beschreibung_struktur steht.

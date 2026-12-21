@@ -4,7 +4,7 @@
 // Name/@Handle und Marke/Projektname stehen im Kopf der Seite (EinladungApp), nicht hier.
 
 import { escapeHtml } from '../briefing/create/FieldRenderer.js';
-import { KONZEPT_ABSCHNITTE, KONZEPT_FELD, KONZEPT_PFLICHT } from './konzeptSheet.js';
+import { KONZEPT_ABSCHNITTE, KONZEPT_FELD, KONZEPT_PFLICHT, nurDashboard } from './konzeptSheet.js';
 import { sendeEinreichung, zeigeFormFehler } from './einladungFormBasis.js';
 
 const URL_MUSTER = /^https?:\/\/\S+\.\S+/i;
@@ -25,7 +25,8 @@ export class EinladungKonzeptForm {
     this.root = root;
     root.innerHTML = `
       <form class="einladung-formular einladung-formular--konzept" id="einladung-konzept-form" novalidate>
-        ${KONZEPT_ABSCHNITTE.map((a) => this.renderAbschnitt(a)).join('')}
+        ${KONZEPT_ABSCHNITTE.filter((a) => a.gruppen || a.felder.some((n) => !nurDashboard(n)))
+          .map((a) => this.renderAbschnitt(a)).join('')}
       </form>
       <p class="einladung-fehler" data-fehler hidden></p>
       <div class="einladung-aktionen">
@@ -38,7 +39,7 @@ export class EinladungKonzeptForm {
 
   renderAbschnitt(a) {
     const inhalt = a.felder
-      ? a.felder.map((n) => this.renderFeld(n)).join('')
+      ? a.felder.filter((n) => !nurDashboard(n)).map((n) => this.renderFeld(n)).join('')
       : a.gruppen.map((g) => `
           <div class="einladung-gruppe">
             <h3>${escapeHtml(g.frage)}</h3>

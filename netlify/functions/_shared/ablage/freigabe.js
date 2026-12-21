@@ -2,8 +2,9 @@
 // Kunden-Leselink: "Jeder mit dem Link", nur Ansicht, 365 Tage gueltig. Ganze Ordner statt ZIP.
 // Ziel ist der Videos-Ordner einer Kooperation (dort liegen seit ADR 0065 auch Stories und Bilder)
 // oder der Produktions-Ordner mit allen Kooperationen darunter, Rohmaterial eingeschlossen
-// (ADR 0071, nur Team), dazu der Ordner einer Upload-Spalte (Kunden nur bei sichtbarer Spalte).
-// Widerruf manuell oder durch den Rechte-Abgleich.
+// (ADR 0071, nur Team), dazu der Ordner einer Upload-Spalte (Kunden nur bei sichtbarer Spalte)
+// und ein einzelnes Video (Final, sonst juengste Fassung, sonst der von Hand hinterlegte SharePoint-Link,
+// der auch in einer anderen Bibliothek des Tenants liegen kann). Widerruf manuell oder durch den Rechte-Abgleich.
 
 const { istUuid } = require('./konfig');
 const { istStaff, sichtbar, erlaubteKooperationen } = require('./zugriff');
@@ -19,12 +20,27 @@ const LISTE_SPALTEN = 'id, url, ordner_art, laeuft_ab_at, erstellt_at, widerrufe
 // 'storys' von alten Clients: Stories liegen unter Videos/
 const LINK_TYPEN = new Map([['videos', 'videos'], ['storys', 'videos']]);
 
+const FINAL_FORMATE = ['9:16', '4:5', '1:1'];
+const formatRang = (v) => {
+  const i = FINAL_FORMATE.indexOf(v);
+  return i === -1 ? FINAL_FORMATE.length : i;
+};
+
+/** Final vor Fassung, Finals nach Format, Fassungen die juengste zuerst; bei Gleichstand die neuere Datei. */
+function videoRang(a, b) {
+  if (!!a.is_final !== !!b.is_final) return a.is_final ? -1 : 1;
+  const r = a.is_final
+    ? formatRang(a.variant_name) - formatRang(b.variant_name)
+    : (b.version_number || 1) - (a.version_number || 1);
+  return r || String(b.created_at || '').localeCompare(String(a.created_at || ''));
+}
+
 /** Links bei SharePoint entfernen und als widerrufen markieren. Fehler je Link, nicht fuer alle. */
 async function linksWiderrufen({ supabase, sp, jetzt = () => Date.now() }, zeilen, grund) {
   let n = 0;
   for (const z of zeilen) {
     try {
-      if (sp && z.drive_id === sp.driveId) await sp.freigabeEntfernen(z.item_id, z.permission_id);
+      if (sp && z.drive_id) await sp.freigabeEntfernen(z.item_id, z.permission_id, { drive: z.drive_id });
       const { error } = await supabase.from('ablage_freigabelink')
         .update({ widerrufen_at: new Date(jetzt()).toISOString(), widerruf_grund: grund })
         .eq('id', z.id).is('widerrufen_at', null);
@@ -70,23 +86,23 @@ function createFreigabe({ supabase, ablage, jetzt = () => Date.now() }) {
 
   // 400 kommt u. a., wenn die Laufzeit ueber der Hoechstdauer des Tenants liegen: dann ohne Ablauf
   // erneut, der Tenant setzt seinen. Ohne erzwungenen Ablauf waere der Link unbefristet.
-  async function leselinkHolen(itemId) {
+  async function leselinkHolen(itemId, drive) {
     try {
-      return await sp.leselink(itemId, jetzt() + TAGE * TAG_MS);
+      return await sp.leselink(itemId, jetzt() + TAGE * TAG_MS, { drive });
     } catch (err) {
       if (err?.status !== 400) throw err;
       console.warn('[ablage-freigabe] createLink mit Ablauf abgelehnt:', err.code || '', err.message);
-      const link = await sp.leselink(itemId);
+      const link = await sp.leselink(itemId, null, { drive });
       if (link.ablauf) return link;
-      await sp.freigabeEntfernen(itemId, link.permissionId).catch(() => {});
+      await sp.freigabeEntfernen(itemId, link.permissionId, { drive }).catch(() => {});
       throw err;
     }
   }
 
-  /** Aktiven Link auf den Ordner wiederverwenden, sonst bei SharePoint anlegen und speichern. */
-  async function linkFuerOrdner(itemId, { benutzer, ordnerArt, bezug }) {
+  /** Aktiven Link auf den Ordner (bzw. die Datei) wiederverwenden, sonst bei SharePoint anlegen und speichern. */
+  async function linkFuerOrdner(itemId, { benutzer, ordnerArt, bezug, drive = sp.driveId }) {
     const { data: aktiv, error: aErr } = await supabase.from('ablage_freigabelink').select('id, url, laeuft_ab_at')
-      .eq('drive_id', sp.driveId).eq('item_id', itemId).is('widerrufen_at', null)
+      .eq('drive_id', drive).eq('item_id', itemId).is('widerrufen_at', null)
       .gt('laeuft_ab_at', iso(jetzt() + WIEDERVERWENDEN_AB_TAGE * TAG_MS))
       .order('laeuft_ab_at', { ascending: false }).limit(1);
     if (aErr) throw aErr;
@@ -94,7 +110,7 @@ function createFreigabe({ supabase, ablage, jetzt = () => Date.now() }) {
 
     let link;
     try {
-      link = await leselinkHolen(itemId);
+      link = await leselinkHolen(itemId, drive);
     } catch (err) {
       // Tenant- oder Site-Richtlinie verbietet anonyme Links
       if (err?.status === 400 || err?.status === 403) {
@@ -104,7 +120,7 @@ function createFreigabe({ supabase, ablage, jetzt = () => Date.now() }) {
       throw err;
     }
     const { data, error } = await supabase.from('ablage_freigabelink').insert({
-      drive_id: sp.driveId,
+      drive_id: drive,
       item_id: itemId,
       ...bezug,
       ordner_art: ordnerArt,
@@ -115,7 +131,7 @@ function createFreigabe({ supabase, ablage, jetzt = () => Date.now() }) {
     }).select('id, url, laeuft_ab_at').single();
     if (error) {
       // ohne Zeile koennte niemand den Link widerrufen
-      await sp.freigabeEntfernen(itemId, link.permissionId).catch(() => {});
+      await sp.freigabeEntfernen(itemId, link.permissionId, { drive }).catch(() => {});
       throw error;
     }
     return data;
@@ -140,8 +156,44 @@ function createFreigabe({ supabase, ablage, jetzt = () => Date.now() }) {
     return linkFuerOrdner(itemId, { benutzer, ordnerArt: 'spalte', bezug: { kooperation_id: kooperationId } });
   }
 
+  /**
+   * Datei, die "dieses Video" ist: das Final im ersten Standardformat, sonst die Datei der juengsten
+   * Fassung, sonst der hinterlegte SharePoint-Link (Datei oder Ordner, auch in einer anderen Bibliothek).
+   */
+  async function videoZiel(videoId) {
+    const { data, error } = await supabase.from('kooperation_video_asset')
+      .select('item_id, drive_id, is_final, variant_name, version_number, created_at')
+      .eq('video_id', videoId).eq('ablage', 'sharepoint').not('item_id', 'is', null);
+    if (error) throw error;
+    const best = (data || []).sort(videoRang)[0];
+    if (best) return { drive: best.drive_id || sp.driveId, itemId: best.item_id, art: 'datei' };
+    const { data: v, error: vErr } = await supabase.from('kooperation_videos')
+      .select('sharepoint_drive_id, sharepoint_item_id').eq('id', videoId).maybeSingle();
+    // Spalten fehlen, solange die Migration nicht eingespielt ist: dann gibt es eben keinen Link
+    if (vErr) console.warn('[ablage-freigabe] SharePoint-Link nicht lesbar:', vErr.message);
+    if (v?.sharepoint_item_id && v.sharepoint_drive_id) {
+      return { drive: v.sharepoint_drive_id, itemId: v.sharepoint_item_id, art: 'fremdlink' };
+    }
+    return null;
+  }
+
+  /** Einzelnes Video: { video_id }. Team und Kunden mit Zugriff auf die Kooperation. */
+  async function videoLink({ benutzer, caller, body }) {
+    if (!istUuid(body.video_id)) throw new AblageFehler(400, 'video_id fehlt');
+    const video = await sichtbar(caller, 'kooperation_videos', body.video_id, 'id, kooperation_id');
+    if (!video) throw new AblageFehler(404, 'Video nicht gefunden');
+    await pruefen({ benutzer, caller }, video.kooperation_id);
+    if (!sp) throw new AblageFehler(409, 'SharePoint ist nicht eingerichtet', 'nicht_sharepoint');
+    const ziel = await videoZiel(video.id);
+    if (!ziel) throw new AblageFehler(409, 'Zu diesem Video liegt noch keine Datei in SharePoint', 'nicht_sharepoint');
+    return linkFuerOrdner(ziel.itemId, {
+      benutzer, ordnerArt: ziel.art, drive: ziel.drive, bezug: { kooperation_id: video.kooperation_id },
+    });
+  }
+
   async function erstellen({ benutzer, caller, body }) {
     if (body.custom_column_id) return spalteLink({ benutzer, caller, body });
+    if (body.video_id) return videoLink({ benutzer, caller, body });
     if (body.produktion_id) {
       await pruefenProduktion({ benutzer, caller }, body.produktion_id);
       const itemId = await ordnerItem({ art: 'produktion', produktion_id: body.produktion_id });

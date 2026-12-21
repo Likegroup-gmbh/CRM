@@ -6,6 +6,7 @@ import { PersonDetailBase } from '../admin/PersonDetailBase.js';
 import { renderSecondaryNav, getTabQueryParam } from '../../core/TabUtils.js';
 import { darfRezensionSehen, formatRezension } from './rezension.js';
 import { merkmaleHtml, bindCreatorMerkmale } from './creatorMerkmale.js';
+import { interneTabsConfig, internePanesHtml, mountInternerTab } from './creatorDetailInterneTabs.js';
 
 export class CreatorDetail extends PersonDetailBase {
   constructor() {
@@ -135,6 +136,7 @@ export class CreatorDetail extends PersonDetailBase {
 
     window.setContentSafely(window.content, html);
     bindCreatorMerkmale(window.content);
+    mountInternerTab(this.activeMainTab, this.creatorId);
   }
 
   renderSidebarInfo() {
@@ -253,7 +255,8 @@ export class CreatorDetail extends PersonDetailBase {
       { tab: 'listen', label: 'Masterlisten', count: this.lists?.length || 0, isActive: this.activeMainTab === 'listen' },
       { tab: 'management', label: 'Management', count: this.managements?.length || 0, isActive: this.activeMainTab === 'management' },
       { tab: 'firmen', label: 'Firmen', count: this.firmen?.length || 0, isActive: this.activeMainTab === 'firmen' },
-      { tab: 'adresse', label: 'Adresse', isActive: this.activeMainTab === 'adresse' }
+      { tab: 'adresse', label: 'Adresse', isActive: this.activeMainTab === 'adresse' },
+      ...interneTabsConfig(this.activeMainTab)
     ];
   }
 
@@ -308,6 +311,8 @@ export class CreatorDetail extends PersonDetailBase {
         <div class="tab-pane ${this.activeMainTab === 'adresse' ? 'active' : ''}" id="tab-adresse">
           ${this.renderAdresseContent()}
         </div>
+
+        ${internePanesHtml(this.activeMainTab)}
       </div>
     `;
   }

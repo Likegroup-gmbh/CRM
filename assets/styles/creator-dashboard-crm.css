@@ -1,0 +1,295 @@
+/* --- CRM: Dialog "Im Creator-Dashboard freischalten" (Paper: 09 · Kooperation freischalten) ---
+   Breite 520 px, Empfänger als Auswahlkarten, nach dem Anlegen Link und Code zum Kopieren. */
+
+.cdash-dialog {
+  width: min(520px, calc(100vw - 2 * var(--space-md)));
+}
+
+.cdash-dialog__text {
+  margin: 0 0 var(--space-md);
+  color: var(--gray-600);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.cdash-dialog__optionen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.cdash-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.cdash-option:has(input:checked) {
+  border-color: var(--gray-900);
+}
+
+.cdash-option.is-aus {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.cdash-option input {
+  margin-top: 3px;
+  accent-color: var(--gray-900);
+}
+
+.cdash-option__titel {
+  display: block;
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.cdash-option__text {
+  display: block;
+  margin-top: var(--space-xxxs);
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.cdash-dialog__kopie {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.cdash-dialog__label {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.cdash-dialog__feld {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-xxs) var(--space-xxs) var(--space-xxs) var(--space-sm);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--gray-50);
+}
+
+.cdash-dialog__feld code {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cdash-dialog__feld .cdash-dialog__code {
+  font-size: var(--text-md);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+
+/* Skript-Editor, Tab Creator: Zitat einer Rückfrage zeigt die Stelle im Skript */
+.skripte-editor-msg-quote.is-stelle {
+  cursor: pointer;
+}
+
+.skripte-editor-msg-quote.is-stelle:hover {
+  color: var(--text-primary);
+  border-left-color: var(--color-warning);
+}
+
+/* Skriptlisten: Zähler offener Rückfragen neben dem Status */
+.skript-status-mit-rueckfragen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.skripte-editor-fb-head .tab-count[hidden] {
+  display: none;
+}
+
+/* Creator-Akte: Änderungsprotokoll */
+.aenderung__kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.aenderung__hinweis {
+  margin: 0;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+.aenderung__wer {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.aenderung__alt {
+  color: var(--gray-500);
+}
+
+.aenderung__tabelle td {
+  overflow-wrap: anywhere;
+}
+
+.aenderung__laden,
+.aenderung__fehler {
+  padding: var(--space-lg) 0;
+  color: var(--gray-500);
+  font-size: var(--text-sm);
+}
+
+/* Creator- und Management-Akte: Dashboard-Zugang (Paper 09 · Dashboard-Zugang) */
+.dzugang__leiste {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-md);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+}
+
+.dzugang__links,
+.dzugang__rechts,
+.dzugang__werkzeuge {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.dzugang__rechts,
+.dzugang__werkzeuge {
+  gap: var(--space-xs);
+}
+
+.dzugang__titel {
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium, 500);
+}
+
+.dzugang__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 300px;
+  max-width: 100%;
+  height: 28px;
+  padding-inline: var(--space-xs);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  color: var(--gray-700);
+  font-size: var(--text-xs);
+}
+
+.dzugang__link svg {
+  flex-shrink: 0;
+  color: var(--gray-500);
+}
+
+.dzugang__link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dzugang__hinweis {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.mdc-btn.dzugang__gefahr,
+.mdc-btn.dzugang__gefahr svg {
+  color: var(--color-danger-dark);
+}
+
+.dzugang__abschnitt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: var(--space-lg) 0 var(--space-sm);
+}
+
+.dzugang__abschnitt-titel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium, 500);
+}
+
+.dzugang__anzahl {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  font-weight: normal;
+}
+
+.dzugang__suche {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 220px;
+  height: 28px;
+  padding-inline: var(--space-xs);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  color: var(--gray-500);
+}
+
+.dzugang__suche input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--gray-900);
+  font-size: var(--text-xs);
+}
+
+.dzugang__filter .filter-dropdown {
+  right: 0;
+  left: auto;
+}
+
+.dzugang__vertrag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.dzugang__punkt {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gray-300);
+}
+
+.dzugang__punkt--ok {
+  background: var(--color-success-dark);
+}
+
+.dzugang__leer {
+  padding: var(--space-lg) 0;
+  color: var(--gray-500);
+  font-size: var(--text-sm);
+  text-align: center;
+}

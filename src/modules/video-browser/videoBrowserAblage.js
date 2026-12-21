@@ -150,6 +150,18 @@ export function creatorLinkErstellen(vb, button) {
   });
 }
 
+/**
+ * Leselink auf ein einzelnes Video: der Server nimmt das Final (9:16 zuerst), sonst die jüngste
+ * Fassung, sonst den von Hand hinterlegten SharePoint-Link.
+ */
+export function videoLinkErstellen(vb, button, videoId) {
+  if (!videoId) return Promise.resolve();
+  return linkErstellen(vb, button, () => freigabe({ video_id: videoId }), {
+    name: 'Video-Link',
+    ohneOrdner: 'Zu diesem Video liegt noch keine Datei in SharePoint.'
+  });
+}
+
 /** Leselink auf den Produktions-Ordner (alle Kooperationen der Produktion). */
 export function produktionLinkErstellen(vb, button) {
   const produktionId = button?.dataset.vbProduktionlink;

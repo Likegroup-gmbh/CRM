@@ -143,6 +143,8 @@ SkriptEditorView.prototype.renderLayout = function() {
           <div class="skripte-editor-fb-head tab-navigation" role="tablist">
             <button type="button" class="tab-button active" data-fb-tab="kommentare"
               role="tab" aria-selected="true">Kommentare <span class="tab-count" hidden></span></button>
+            ${window.isInternal?.() ? `<button type="button" class="tab-button" data-fb-tab="creator"
+              role="tab" aria-selected="false">Creator <span class="tab-count" hidden></span></button>` : ''}
             <button type="button" class="tab-button" data-fb-tab="aenderungen"
               role="tab" aria-selected="false">Änderungen <span class="tab-count" hidden></span></button>
           </div>

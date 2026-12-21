@@ -97,8 +97,15 @@ async function zielLink(admin: Admin, einladung: EinladungRow, origin: string): 
   return `${origin}/produkt`;
 }
 
-/** Eine Mail pro Einreichung an die Person, die eingeladen hat. Ein Fehler hier ändert nichts am Absenden. */
-async function meldeEinreichung(ctx: EinladungKontext, einladung: EinladungRow, einreicherName: string) {
+/**
+ * Eine Mail pro Einreichung an die Person, die eingeladen hat. Ein Fehler hier ändert nichts am Absenden.
+ * Auch das Creator-Dashboard meldet Konzepte darüber.
+ */
+export async function meldeEinreichung(
+  ctx: Pick<EinladungKontext, 'admin' | 'origin'>,
+  einladung: EinladungRow,
+  einreicherName: string,
+) {
   if (!einladung.created_by) return;
   const { admin, origin } = ctx;
   const { data: ersteller } = await admin

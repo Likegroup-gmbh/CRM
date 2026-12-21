@@ -15,6 +15,8 @@ import { refreshItemActions, updateItemRow } from './StrategieDetailRenderer.js'
 import { syncCustomPeer, syncVideoideeField } from './videoideeFieldSync.js';
 import { absorbEditedTextFields, bindTextBaseline, rememberTextBaseline, shouldPersistTextField } from '../../core/table/textFieldBaseline.js';
 import { bindWrappingTextareas } from '../../core/table/fitTextareaHeight.js';
+import { istKonzeptTextFeld, neueHookVariante, speichereKonzeptTextFeld } from './konzeptTextFelder.js';
+import { bindKonzeptTabellenEvents } from './konzeptTabelleEvents.js';
 import { bindZeilenZiehen, kopiereZelle } from '../../core/list/zeilenZiehVorschau.js';
 
 function tableRoot(detail) {
@@ -139,6 +141,10 @@ export function bindTableEvents(detail) {
           e.preventDefault();
           detail.handleDeleteItem(id);
           break;
+        case 'add-hook-variante':
+          e.preventDefault();
+          neueHookVariante(detail, id);
+          break;
         case 'toggle-skript-freigabe':
           e.preventDefault();
           if (actionItem.classList.contains('action-disabled')) return;
@@ -207,6 +213,7 @@ export function bindTableEvents(detail) {
 
   bindDragToScroll(detail);
   bindTextClipEvents(detail);
+  bindKonzeptTabellenEvents(detail);
 }
 
 export function bindDragToScroll(detail) {
@@ -296,7 +303,7 @@ export function bindDragAndDropEvents(detail) {
       });
     },
     onHeaderDrop(header, itemId) {
-      if (header.dataset.vorschlagGroup === 'true') return false;
+      if (header.dataset.vorschlagGroup === 'true' || header.dataset.abgelehntGroup === 'true') return false;
       const kategorie = header.dataset.kategorie;
       if (!itemId || !kategorie) return false;
       void handleCategoryChange(detail, itemId, kategorie);
@@ -719,6 +726,10 @@ export async function handleFieldUpdate(detail, element) {
   if (element.readOnly) return;
   if (!shouldPersistTextField(element)) return;
   rememberTextBaseline(element);
+  if (istKonzeptTextFeld(field)) {
+    await speichereKonzeptTextFeld(detail, element);
+    return;
+  }
   const itemId = element.dataset.itemId;
   let value = element.type === 'checkbox' ? element.checked : element.value;
 
@@ -797,6 +808,7 @@ export async function handleSortUpdate(detail, { neuZeichnen = true } = {}) {
   const allRows = Array.from(tbody.querySelectorAll('tr'));
   
   let currentKategorie = null;
+  let inAbgelehnt = false;
   const updatedItems = [];
   
   allRows.forEach(row => {
@@ -805,10 +817,13 @@ export async function handleSortUpdate(detail, { neuZeichnen = true } = {}) {
       // Zeile nicht verschlucken: ohne definierte Kategorien steht unter
       // den Vorschlägen kein weiterer Header, der den Zustand zurücksetzt.
       if (row.dataset.vorschlagGroup === 'true') return;
+      // „Nicht umsetzen“ sammelt nur; die Zeilen behalten Kategorie und Platz.
+      inAbgelehnt = row.dataset.abgelehntGroup === 'true';
+      if (inAbgelehnt) return;
       const kategorieFromData = row.dataset.kategorie;
       currentKategorie = kategorieFromData === 'Ohne Kategorie' ? null : kategorieFromData;
     } else if (row.classList.contains('item-row')) {
-      if (row.dataset.vorschlagId) return;
+      if (row.dataset.vorschlagId || inAbgelehnt) return;
       const itemId = row.dataset.itemId;
       const item = detail.items.find(i => i.id === itemId);
       if (item) {

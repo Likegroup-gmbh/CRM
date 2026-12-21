@@ -1,0 +1,149 @@
+/* Drawer „Rechnung prüfen“ (Paper Pc15 · Rechnung prüfen) und der Status-Knopf „Zur Prüfung“
+   in Rechnungsliste und Tab „Rechnungen“. */
+
+button.rechnung-status-pruefen {
+  border: 0;
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+button.rechnung-status-pruefen:hover { text-decoration: underline; }
+
+.re-pruefen .drawer-subtitle { margin: var(--space-xxs) 0 0; }
+
+.re-pruefen.drawer-panel .drawer-footer,
+.re-pruefen__fuss {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-top: var(--border-xs) solid var(--border-primary);
+  background: var(--bg-primary);
+}
+
+.re-pruefen__fuss .mdc-btn[aria-busy="true"] { cursor: progress; }
+
+.re-pruefen__inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.re-pruefen__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.re-pruefen__datei {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-xl);
+}
+
+.re-pruefen__datei-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  color: var(--gray-600);
+}
+
+.re-pruefen__datei-text,
+.re-pruefen__zeile-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.re-pruefen__datei-name {
+  overflow: hidden;
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.re-pruefen__meta,
+.re-pruefen__label {
+  margin: 0;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.re-pruefen__zeilen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-xl);
+}
+
+.re-pruefen__zeile {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+}
+
+.re-pruefen__zeile + .re-pruefen__zeile { border-top: var(--border-xs) solid var(--border-primary); }
+
+.re-pruefen__status { display: inline-flex; flex-shrink: 0; margin-top: 1px; }
+.re-pruefen__status--ok { color: var(--green-600); }
+.re-pruefen__status--warnung { color: var(--amber-500); }
+
+.re-pruefen__wert {
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.re-pruefen__titel {
+  margin: 0;
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.re-pruefen__gruende {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.re-pruefen__grund {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.re-pruefen__grund input { flex-shrink: 0; margin: 0; }
+
+.re-pruefen__eingabe {
+  padding: var(--space-sm);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  color: var(--gray-900);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.re-pruefen__eingabe:focus {
+  outline: none;
+  border-color: var(--gray-600);
+}

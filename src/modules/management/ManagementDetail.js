@@ -8,7 +8,8 @@ import { bindFilterSelects, readFilterSelectValues } from '../../core/filters/Fi
 import { closeDrawer } from '../creator/creatorDrawer.js';
 import { createAnsprechpartner, diffIds, toggleBetreuung } from '../ansprechpartner/betreuung.js';
 import { openAddAnsprechpartnerDrawer } from '../ansprechpartner/managementBetreuung.js';
-import { renderManagementPage } from './ManagementDetailView.js';
+import { darfDashboardZugangSehen, renderManagementPage } from './ManagementDetailView.js';
+import { mountDashboardZugang } from '../creator-dashboard/crm/dashboardZugangTab.js';
 import { removeCreatorFromManagement, showAddCreatorDialog, showManagementEditForm } from './ManagementDetailEdit.js';
 
 export class ManagementDetail extends PersonDetailBase {
@@ -175,6 +176,12 @@ export class ManagementDetail extends PersonDetailBase {
     if (!force && (now - this._lastRenderTime) < this._renderDebounceMs) return;
     this._lastRenderTime = now;
     renderManagementPage(this);
+    this.mountDashboardZugang();
+  }
+
+  mountDashboardZugang() {
+    if (this.activeMainTab !== 'dashboard-zugang' || !darfDashboardZugangSehen()) return;
+    mountDashboardZugang(document.getElementById('tab-dashboard-zugang'), { managementId: this.managementId });
   }
 
   bindEvents() {
@@ -190,6 +197,7 @@ export class ManagementDetail extends PersonDetailBase {
       e.preventDefault();
       this.activeMainTab = tab;
       activateSecondaryNavTab(tab);
+      this.mountDashboardZugang();
     };
     document.addEventListener('click', this._tabClickHandler, { signal });
 

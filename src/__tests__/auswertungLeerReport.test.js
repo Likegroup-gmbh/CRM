@@ -56,10 +56,10 @@ describe('Ansicht ohne Posts', () => {
     expect(leiste(montiere(mitPost(), kontext).wurzel).hidden).toBe(false);
   });
 
-  it('Kampagnenseite: die ganze Leiste samt Button versteckt', () => {
+  it('Kampagnenseite: Leiste versteckt, ohne Posts-Kopf auch kein „Alle Videos neu abrufen“', () => {
     const { wurzel } = montiere(leer(), { team: true, unterreiter: false });
     expect(leiste(wurzel).hidden).toBe(true);
-    expect(leiste(wurzel).querySelector('[data-auswertung-alle-abrufen]')).not.toBeNull();
+    expect(wurzel.querySelector('[data-auswertung-alle-abrufen]')).toBeNull();
   });
 
   it('Neu gezeichnet: Umschalter erscheint, sobald das Modell Posts hat, und verschwindet wieder', () => {

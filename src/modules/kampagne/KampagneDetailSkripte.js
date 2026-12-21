@@ -8,6 +8,7 @@ import { SkriptEditorView } from '../skripte/SkriptEditorView.js';
 import { skripteService } from '../skripte/SkripteService.js';
 import { STATUS_LABELS, STATUS_TAG_VARIANT } from '../skripte/SkripteUtils.js';
 import { skriptStatusOptions } from '../skripte/skriptStatusOptions.js';
+import { ergaenzeRueckfragen, statusMitRueckfragenHtml } from '../skripte/skriptRueckfragenZaehler.js';
 import { skriptCreatorZelleHtml } from '../skripte/editor/skriptDocCreatorHtml.js';
 import { renderCreatorPillName } from '../creator/CreatorTable.js';
 import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
@@ -42,7 +43,7 @@ export async function renderSkripteTabelle(detail) {
       kampagneId: detail.kampagneId,
       produktionId: detail.produktionId || null,
       briefingId: effectiveLinie(detail, SKRIPTE_TAB)
-    })
+    }).then(ergaenzeRueckfragen)
   );
 
   if (!skripte.length) {
@@ -83,7 +84,7 @@ function skripteTabelleHtml(detail, skripte, filter) {
           attrs: `data-table="skripte" data-id="${s.id}"`
         })}</td>
         ${skriptCreatorZelleHtml(s, renderCreatorPillName, 'col-creator')}
-        <td class="col-status">${statusTd}</td>
+        <td class="col-status">${statusMitRueckfragenHtml(statusTd, s)}</td>
         <td class="col-erstellt-am">${formatDate(s.created_at)}</td>
         <td class="col-actions">${actionBuilder.create('skripte', s.id)}</td>
       </tr>

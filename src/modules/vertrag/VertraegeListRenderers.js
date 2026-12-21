@@ -8,9 +8,11 @@ import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
 import { fillFoldersGrid } from '../../core/components/GridFiller.js';
 import { renderFolderAvatar } from '../../core/format/folderAvatar.js';
 import {
+  VERTRAG_STATUS,
   getVertragStatus,
   vertragStatusLabel,
 } from './vertragStatus.js';
+import { pruefAktionenHtml } from './vertragPruefungMenue.js';
 
 const escapeHtml = (text) => {
   if (!text) return '';
@@ -180,7 +182,8 @@ export function renderVertraegeView({ isAdmin, canBulkDelete }, activeTypeTab = 
   `;
 }
 
-export function renderVertraegeTableBody(vertraege, { canBulkDelete, canEdit, isAdmin, canDelete = canBulkDelete, canCreate = false }) {
+/** zusatzZellen(vertrag) liefert fertige <td>s, die direkt hinter der Creator-Spalte stehen. */
+export function renderVertraegeTableBody(vertraege, { canBulkDelete, canEdit, isAdmin, canDelete = canBulkDelete, canCreate = false, zusatzZellen = null }) {
   const formatDate = (date) => date ? new Date(date).toLocaleDateString('de-DE') : '-';
 
   return vertraege.map(vertrag => {
@@ -202,6 +205,11 @@ export function renderVertraegeTableBody(vertraege, { canBulkDelete, canEdit, is
           ${icon('eye')}
           Anzeigen
         </a>`;
+    } else if (canEdit && vertrag.status === VERTRAG_STATUS.ZUR_PRUEFUNG) {
+      unterschriebenHtml = `<button type="button" class="contract-signed-action contract-signed-action--pruefen" data-id="${vertrag.id}" title="Vom Creator hochgeladenen Vertrag prüfen">
+            ${icon('eye')}
+            Prüfen
+          </button>`;
     } else if (canEdit) {
       unterschriebenHtml = `<button type="button" class="contract-signed-action contract-signed-action--upload" data-id="${vertrag.id}" title="Unterschriebenen Vertrag hochladen">
             ${icon('upload')}
@@ -235,6 +243,7 @@ export function renderVertraegeTableBody(vertraege, { canBulkDelete, canEdit, is
             ? renderVerknuepfungPill({ kind: 'creator', labelHtml: creatorName, attrs: `data-table="creator" data-id="${creator.id}"` })
             : '-'}
         </td>
+        ${zusatzZellen ? zusatzZellen(vertrag) : ''}
         <td class="col-datei">${dateiHtml}</td>
         <td class="col-signed">${unterschriebenHtml}</td>
         <td class="col-erstellt-am">${formatDate(vertrag.created_at)}</td>
@@ -304,6 +313,7 @@ export function renderVertragActions(vertrag, isAdmin, canEdit, canDelete = isAd
     `;
   } else {
     actions = `
+      ${pruefAktionenHtml(vertrag, canEdit)}
       <a href="#" class="action-item" data-action="view" data-id="${vertrag.id}">
         ${window.ActionsDropdown?.getHeroIcon('view') || ''}
         Details anzeigen

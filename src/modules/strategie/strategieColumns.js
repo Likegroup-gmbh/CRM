@@ -11,10 +11,17 @@
 import { funnelSpalteStandardSichtbar } from './strategieFunnelOptions.js';
 import { istSichtbar, setzeSichtbar } from '../../core/table/spaltenSichtbarkeit.js';
 
+// Reihenfolge = Standard-Spaltenfolge der Tabelle (Entwurf O4).
 export const STRATEGIE_FIXED_COLUMNS = Object.freeze([
-  { key: 'beschreibung', label: 'Beschreibung' },
   { key: 'creator', label: 'Creator' },
+  { key: 'konzept', label: 'Konzept' },
+  { key: 'hook', label: 'Hook' },
+  { key: 'beschreibung', label: 'Beschreibung' },
   { key: 'produkt', label: 'Produkt' },
+  { key: 'kundenfeedback', label: 'Kundenfeedback' },
+  { key: 'entscheidung', label: 'Entscheidung' },
+  { key: 'bild', label: 'Bild' },
+  { key: 'plattform', label: 'Plattform' },
   { key: 'persona', label: 'Persona' },
   { key: 'funnel', label: 'Funnel-Stufe' },
   { key: 'dauer', label: 'Dauer' },
@@ -31,12 +38,20 @@ export const STRATEGIE_FIXED_COLUMNS = Object.freeze([
 // Nur fuer neue Spalten erweitern. Bestehende Keys nicht aendern, sonst kippt die
 // Ansicht ueberall dort, wo nie umgeschaltet wurde (SpaltenStandardsEingefroren.test.js).
 // Die langen Textfelder liegen im Videoidee-Drawer; die Tabelle bleibt schlank.
+// Bild bis Umsetzen zeigt Entwurf O4 nicht mehr. Sie bleiben ueber „Spalten“ einblendbar.
 export const DEFAULT_HIDDEN = new Set([
   'umsetzungsvorgabe',
   'kundenadaption',
   'transkript',
   'caption',
-  'anmerkung'
+  'anmerkung',
+  'bild',
+  'plattform',
+  'persona',
+  'dauer',
+  'prio',
+  'status',
+  'umgesetzt'
 ]);
 
 /**

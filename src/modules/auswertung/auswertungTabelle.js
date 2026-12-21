@@ -19,6 +19,7 @@ import { renderCpmZelle } from './auswertungCpmZelle.js';
 import { gruppenZeilen, spiegelLabel, spiegelPlattform } from './auswertungSpiegelung.js';
 import { renderTabellenKopf, spaltenAnzahl, tabellenSub } from './auswertungTabellenKopf.js';
 import { pdfExportHtml } from './auswertungPdfKnopf.js';
+import { renderAlleAbrufen } from './auswertungAlleAbrufen.js';
 import { LEER, dateiFormat, datum, esc, exakt, plattformLink, plural, sekunden } from './auswertungFormat.js';
 
 export { tabellenSub };
@@ -106,7 +107,7 @@ function rangHtml(rang) {
 function cpmZelle(ctx, post, lage) {
   if (!ctx.cpm || !lage.start) return '';
   const inhalt = post
-    ? renderCpmZelle(ctx.cpm.get(post.id), { leer: 'keine Kosten am Video' })
+    ? renderCpmZelle(ctx.cpm.get(post.id), { leer: 'keine Kosten am Video', stufen: ctx.stufen })
     : renderCpmZelle(null, { leer: 'noch keine bestätigten Zahlen' });
   const span = lage.groesse > 1 ? ` rowspan="${lage.groesse}"` : '';
   return `<td class="auswertung-tabelle__cpm"${span}>${inhalt}</td>`;
@@ -210,14 +211,18 @@ export function renderTabellenGruppen(modell, { sort = STANDARD_SORT, team = fal
     team,
     rang: creatorRaenge(modell),
     cpm: zeigeKosten ? modell.kostenAnteile || new Map() : null,
+    stufen: modell.cpmStufen,
     spiegeln: team && spiegeln,
     postsJeEinheit: postsJeEinheit(modell.posts)
   };
   return gruppen.map(g => gruppeHtml(g, ctx)).join('');
 }
 
-/** Rechts im Kopf: Filter, dahinter „PDF-Export“ (für Team und Kunde, auswertungPdf.js). */
-export function renderTabelle(modell, { sort = STANDARD_SORT, team = false, filter, zeigeKosten = false, spiegeln = false } = {}) {
+/**
+ * Rechts im Kopf: Filter, dahinter „PDF-Export“ (für Team und Kunde, auswertungPdf.js) und mit
+ * `abrufen` „Alle Videos neu abrufen“ (Kampagnenseite, nur Team).
+ */
+export function renderTabelle(modell, { sort = STANDARD_SORT, team = false, filter, zeigeKosten = false, spiegeln = false, abrufen = false } = {}) {
   return `
     <div class="budget-tab__section-head auswertung-posts__kopf">
       <div>
@@ -227,6 +232,7 @@ export function renderTabelle(modell, { sort = STANDARD_SORT, team = false, filt
       <div class="auswertung-posts__aktionen">
         ${renderFilterLeiste(filterLage(modell, filter))}
         ${pdfExportHtml()}
+        ${abrufen && team ? renderAlleAbrufen() : ''}
       </div>
     </div>
     <div class="data-table-container auswertung-tabelle">

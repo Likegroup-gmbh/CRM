@@ -72,8 +72,8 @@ async function setzeStatus(id, felder) {
 }
 
 /** Verworfen: Dateien werden aufgeräumt, der Payload bleibt als Nachweis. */
-export async function verwirfEinreichung(einreichung) {
-  const ok = await setzeStatus(einreichung.id, { status: 'verworfen' });
+export async function verwirfEinreichung(einreichung, rueckmeldung = '') {
+  const ok = await setzeStatus(einreichung.id, { status: 'verworfen', rueckmeldung: rueckmeldung || null });
   if (!ok) return false;
   const pfade = (einreichung.dateien || []).map((d) => d.pfad).filter(Boolean);
   if (pfade.length) {
@@ -94,6 +94,12 @@ export function markiereProduktAngelegt(id, produktId) {
 /** Konzept-Einreichung: Videoidee ist angelegt, die Einreichung gilt als erledigt. */
 export function markiereKonzeptAngelegt(id, strategieItemId) {
   return setzeStatus(id, { status: 'angelegt', strategie_item_id: strategieItemId });
+}
+
+/** Rückmeldung an den Creator zu einer angelegten Idee, die auf „Nicht umsetzen“ geht (Creator-Dashboard). */
+export async function setzeKonzeptRueckmeldung(id, rueckmeldung) {
+  const { error } = await window.supabase.from('einreichung').update({ rueckmeldung: rueckmeldung || null }).eq('id', id);
+  if (error) throw error;
 }
 
 export async function ladeDatei(pfad) {

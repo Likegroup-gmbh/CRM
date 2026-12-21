@@ -1,0 +1,250 @@
+/* --- Creator-Dashboard: Inhalte der Mittelspalte (Einstieg, Seitenkopf, Übersicht) ---
+   Maße aus den Paper-Screens: Seitenkopf 32/24 px, Tabellen randlos über die volle Spaltenbreite. */
+
+/* Einstieg */
+
+.cdash-einstieg {
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100% - 2 * var(--space-md)));
+  margin: auto;
+  padding: var(--space-xxxl) 0;
+}
+
+.cdash-einstieg__titel {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--text-xxl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.cdash-einstieg__text {
+  margin: 0 0 var(--space-lg);
+  color: var(--gray-600);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.cdash-einstieg__label {
+  margin-bottom: var(--space-xs);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.cdash-einstieg__name {
+  margin-bottom: var(--space-lg);
+}
+
+.cdash-einstieg__code {
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.cdash-einstieg__code .otp-input {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+}
+
+.cdash-einstieg__fehler {
+  margin-bottom: var(--space-md);
+}
+
+.cdash-einstieg__knopf {
+  width: 100%;
+}
+
+.cdash-einstieg__hinweis {
+  margin: var(--space-md) 0 0;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/* Seitenkopf */
+
+.cdash-seite__kopf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+  padding: var(--space-xl) var(--space-lg) var(--space-lg);
+}
+
+.cdash-briefing .cdash-seite__kopf {
+  padding-bottom: var(--space-xl);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+}
+
+.cdash-seite__kicker {
+  margin: 0;
+  color: var(--gray-500);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.cdash-seite__titelzeile {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
+
+.cdash-seite__titel {
+  margin: 0;
+  font-size: var(--text-xxxl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.cdash-zurueck {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-xxs);
+  margin-bottom: var(--space-sm);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--gray-600);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cdash-zurueck:hover {
+  color: var(--gray-900);
+}
+
+/* Tabs */
+
+.cdash-tabs {
+  display: flex;
+  gap: var(--space-lg);
+  padding: 0 var(--space-lg);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+}
+
+.cdash-tabs__tab {
+  padding: var(--space-sm) 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--gray-600);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.cdash-tabs__tab.is-aktiv {
+  border-bottom-color: var(--gray-900);
+  color: var(--gray-900);
+  font-weight: 500;
+}
+
+.cdash-tabs__zahl {
+  color: var(--gray-500);
+  font-weight: 400;
+}
+
+/* Übersicht-Tabelle */
+
+.cdash-tabelle__huelle {
+  overflow-x: auto;
+}
+
+.cdash-tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+}
+
+.cdash-tabelle th {
+  height: 40px;
+  padding: 0 var(--space-sm);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  color: var(--gray-500);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cdash-tabelle td {
+  padding: var(--space-sm);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+  vertical-align: middle;
+}
+
+.cdash-tabelle th + th,
+.cdash-tabelle td + td {
+  border-left: var(--border-xs) solid var(--border-primary);
+}
+
+.cdash-tabelle th:first-child,
+.cdash-tabelle td:first-child {
+  padding-left: var(--space-lg);
+}
+
+.cdash-tabelle th:last-child,
+.cdash-tabelle td:last-child {
+  padding-right: var(--space-lg);
+}
+
+.cdash-tabelle__zeile {
+  cursor: pointer;
+}
+
+.cdash-tabelle__zeile:hover,
+.cdash-tabelle__zeile:focus-visible {
+  outline: none;
+  background: var(--gray-25);
+}
+
+.cdash-koop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.cdash-koop__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxxs);
+  min-width: 0;
+}
+
+.cdash-koop__titel {
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.cdash-koop__firma {
+  color: var(--gray-500);
+}
+
+.cdash-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xxxs) var(--space-xs);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background: var(--gray-50);
+  color: var(--gray-700);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .cdash-seite__titel {
+    font-size: var(--text-xxl);
+  }
+
+  .cdash-seite__titelzeile {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

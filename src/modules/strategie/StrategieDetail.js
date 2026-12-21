@@ -13,6 +13,7 @@ import { handleDeleteItem as _handleDeleteItem } from './StrategieDetailItemActi
 import { StrategieCreatorDrawer, removeStrategieCreatorDrawer } from './StrategieCreatorDrawer.js';
 import { StrategieProduktDrawer, removeStrategieProduktDrawer } from './StrategieProduktDrawer.js';
 import { installStrategieSpalten } from './strategieDetailSpalten.js';
+import { installKonzeptTabelle } from './konzeptTabelleDetail.js';
 import { loadStrategiePersonas, strategiePersonaOptions } from './strategiePersonaOptions.js';
 import { EntityCustomColumnsManager } from '../../core/customColumns/EntityCustomColumnsManager.js';
 import { renderToolbarListenKopf } from '../../core/components/ToolbarMenu.js';
@@ -23,14 +24,8 @@ import { isVideoideeVorschlag } from './videoideeVorschlag.js';
 import { DRAWER_EXIT_MS } from '../../core/animation/drawer.js';
 import { mergeRealtimeRow as mergeProtectedText } from '../../core/table/textFieldBaseline.js';
 import { syncKonzeptTableFilter } from './strategieFilterSpalte.js';
+import { escapeHtml } from '../../core/format.js';
 import { getStrategiePrio } from './strategiePrioOptions.js';
-import {
-  STANDARD_PRIO_REITER,
-  bindKonzeptPrioTabs,
-  oeffneReiterFuerNeueIdee,
-  renderKonzeptPrioTabs
-} from './strategiePrioTabs.js';
-
 const REALTIME_JOINS = ['produkt', 'casting_eintrag', 'creator'];
 
 function mergeRealtimeRow(item, row) {
@@ -40,15 +35,6 @@ function mergeRealtimeRow(item, row) {
   }
   mergeProtectedText(item, row);
   Object.assign(item, kept);
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 export class StrategieDetail {
@@ -77,7 +63,6 @@ export class StrategieDetail {
     this.menuRoot = null;
     this.embedded = false;
     this.tableFilter = null;
-    this.prioTab = STANDARD_PRIO_REITER;
   }
 
   _getRoot() {
@@ -101,9 +86,8 @@ export class StrategieDetail {
     return this._roots().flatMap(root => [...root.querySelectorAll(selector)]);
   }
 
-  // Die Konzept-Schale scrollt in .table-container, nicht im Seitenrumpf.
   _getHScrollTarget(fallback) {
-    if (this.embedded || this._q('.konzept-body')) return fallback;
+    if (this.embedded) return fallback;
     return document.querySelector('.main-wrapper') || fallback;
   }
 
@@ -130,12 +114,13 @@ export class StrategieDetail {
     this.hiddenColumns = Array.isArray(strategie?.hidden_columns) ? strategie.hidden_columns : [];
     this.columnOrder = Array.isArray(strategie?.column_order) ? strategie.column_order : null;
     await this.customColumns.loadValues(this.items.map(i => i.id));
-    await this.loadPersonas();
+    await Promise.all([this.loadPersonas(), this.ladeKonzeptFeedback()]);
   }
 
   // Prefetch: Daten laden, noch nicht rendern. init() mit derselben ID
   // verbraucht den Prefetch einmal, jeder weitere init lädt frisch.
   async prepareEmbedded(strategieId) {
+    this.bereiteKonzeptTabelle(strategieId);
     this.strategieId = strategieId;
     this.embedded = true;
     this._applyCaps();
@@ -152,6 +137,7 @@ export class StrategieDetail {
     this._spaltenMenue = null;
     this._kategorienMenue?.destroy();
     this._kategorienMenue = null;
+    this.bereiteKonzeptTabelle(strategieId);
     this.strategieId = strategieId;
     this.tableFilter?.destroy();
     this.tableFilter = null;
@@ -160,7 +146,6 @@ export class StrategieDetail {
     this.viewRoot = viewRoot || null;
     this.menuRoot = menuRoot || null;
     this.embedded = !!embedded;
-    this.prioTab = STANDARD_PRIO_REITER;
     this._applyCaps();
 
     try {
@@ -227,28 +212,27 @@ export class StrategieDetail {
       onChange: () => this.rerenderItemsTable()
     });
 
-    const fuss = `<div class="konzept-sticky-foot">${renderKonzeptPrioTabs(this)}</div>`;
-
     if (this.embedded && this.chromeRoot) {
       if (this.viewRoot) this.viewRoot.innerHTML = renderKonzeptViewTools(this);
       if (this.menuRoot) this.menuRoot.innerHTML = renderKonzeptSeitenAktionen(this) + renderKonzeptMenu(this);
       this.chromeRoot.innerHTML = this.viewRoot ? renderKonzeptActions(this) : this.renderAddItemActions();
-      rootEl.innerHTML = `<div class="konzept-body">${table}</div>${fuss}`;
+      rootEl.innerHTML = table;
       mountFilter();
       return;
     }
 
     rootEl.innerHTML = `
-      <div class="konzept-page">
-        <div class="konzept-sticky-head">
-          ${this.renderHeader()}
-          ${this.renderAddItemSection()}
-        </div>
-        <div class="konzept-body">${table}</div>
-        ${fuss}
-      </div>
+      ${this.renderHeader()}
+      ${this.renderAddItemSection()}
+      ${table}
     `;
     mountFilter();
+
+    const addSection = rootEl.querySelector('.add-item-section--compact');
+    if (addSection) {
+      const h = addSection.offsetHeight;
+      rootEl.style.setProperty('--sticky-add-section-height', h + 'px');
+    }
   }
 
   renderHeader() {
@@ -486,7 +470,6 @@ export class StrategieDetail {
     const itemCreatedHandler = async (event) => {
       if (event.detail?.strategieId === this.strategieId) {
         this.items = await strategieService.getStrategieItems(this.strategieId);
-        oeffneReiterFuerNeueIdee(this);
         this.rerenderItemsTable();
       }
     };
@@ -526,8 +509,8 @@ export class StrategieDetail {
     }
 
     this._bindTableEvents();
-    bindKonzeptPrioTabs(this);
     this.subscribeToItemUpdates();
+    this.abonniereKonzeptFeedback();
   }
 
   /**
@@ -632,6 +615,7 @@ export class StrategieDetail {
     this._cleanupTableEvents();
     this._destroyDragToScroll();
     this.unsubscribeFromItemUpdates();
+    this.destroyKonzeptTabelle();
     this.vorschlagPanel?.unmount?.();
     this.konzeptLiky?.destroy();
     this._kategorienMenue?.destroy();
@@ -643,5 +627,6 @@ export class StrategieDetail {
 }
 
 installStrategieSpalten(StrategieDetail.prototype);
+installKonzeptTabelle(StrategieDetail.prototype);
 
 export const strategieDetail = new StrategieDetail();

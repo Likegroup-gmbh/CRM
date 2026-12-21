@@ -24,8 +24,9 @@ const post = (id, einheitId, plattform, views) => ({
 });
 
 // Video a: 1.000 € auf Reel (40.000) und TikTok (10.000) → 20 € je 1.000 Aufrufe; Video b ohne Kosten
-function modell(kostenJeVideo = { 'v-a': 1000 }) {
+function modell(kostenJeVideo = { 'v-a': 1000 }, cpmGrenzen = null) {
   const basis = {
+    cpmGrenzen,
     einheiten: [einheit('a'), einheit('b')],
     posts: [post('p-reel', 'a', 'ig_reel', 40000), post('p-tt', 'a', 'tiktok', 10000), post('p-b', 'b', 'ig_reel', 5000)],
     kostenJeVideo,
@@ -56,6 +57,12 @@ describe('Report-PDF: Ist-CPM', () => {
   it('Stufe folgt den Grenzen der Auswertung: 55 € ist Teuer, Ton fehler', () => {
     const vm = reportPdfVm(modell({ 'v-a': 2750 }), { mitCpm: true });
     expect(vm.kennzahlen.at(-1).stufe).toEqual({ text: 'Teuer', ton: 'fehler' });
+  });
+
+  it('eigene Ampel der Kampagne: 20 € ist bei Grenzen 10/15/… Üblich, auf Deckblatt und Kachel', () => {
+    const vm = reportPdfVm(modell({ 'v-a': 1000 }, [10, 15, 40, 60]), { mitCpm: true });
+    expect(vm.kennzahlen.at(-1).stufe).toEqual({ text: 'Üblich', ton: 'warnung' });
+    expect(vm.kacheln.find(k => k.id === 'p-reel').cpmStufe.text).toBe('Üblich');
   });
 
   it('nennt nie die Kostensumme oder den EK', () => {
