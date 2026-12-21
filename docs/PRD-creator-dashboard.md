@@ -107,9 +107,9 @@ Eine Karte je Content-Stück: Video-Nr und Name, Content-Format, Content-Abgabe,
 
 #### 3.7 Rechnungen
 
-- **Gesperrt**, solange der Vertrag nicht Unterschrieben ist oder an keinem Content-Stück eine Datei liegt. Der Grund steht da („Dein Vertrag wird noch geprüft“, „Lade zuerst ein Video hoch“).
+- **Gesperrt**, solange der Vertrag nicht Unterschrieben ist oder nichts angeliefert ist (keine Datei an einem Content-Stück, auch In Sichtung, und kein Rohmaterial; Model-Verträge ausgenommen). Der Grund steht da („Dein Vertrag wird noch geprüft“, „Lade zuerst ein Video hoch“).
 - **Checkliste der Rechnungsanforderungen** vor dem Upload, mit Werten zum Abschreiben: Empfänger LikeGroup GmbH, Jakob-Latscha-Straße 3, 60314 Frankfurt am Main; Brand; PO-Nummer; gebuchter Content; Kanalname; bei Management zusätzlich Agentur und Creator-Name. Hinweise zu Steuernummer/USt-ID, § 19 UStG, Zusatzkosten nur nach Absprache, KSK übernimmt LikeGroup.
-- **Upload**: PDF plus Rechnungsnummer, Rechnungsdatum, Nettobetrag, USt-Satz oder § 19, Zusatzkosten (getrennt), Skonto 3 % ja/nein. Angezeigte Fälligkeit: Zahlungsziel aus dem Vertrag, mit Skonto 7 Werktage.
+- **Upload**: PDF, Liky liest es, der Creator prüft und korrigiert Rechnungsnummer, Rechnungsdatum, Nettobetrag, USt-Satz oder § 19, Zusatzkosten (getrennt), Skonto 3 % ja/nein. Angezeigte Fälligkeit: Zahlungsziel aus dem Vertrag, mit Skonto 7 Werktage.
 - **Liste** der Rechnungen: Zur Prüfung, Zurückgewiesen (mit Grund, neu hochladen), Angenommen, Bezahlt. Mehrere Rechnungen je Kooperation möglich.
 
 ### 4. Meine Daten
@@ -158,7 +158,7 @@ Eine Karte je Content-Stück: Video-Nr und Name, Content-Format, Content-Abgabe,
 
 ## Implementation Decisions
 
-- **Regeln** (alle im Glossar): Rechnung nur bei unterschriebenem Vertrag und mindestens einer Datei an einem Content-Stück, für Team und Dashboard, Contracting ausgenommen, Sperre in der Datenbank. Eine Rechnung Zur Prüfung zählt weder als Unbezahlt noch als Offen, ihr Zahlungsziel läuft ab dem Rechnungsdatum. Bearbeitungsart folgt der Lieferart im Vertrag.
+- **Regeln** (alle im Glossar): Rechnung nur bei unterschriebenem Vertrag, für Team und Dashboard, Contracting ausgenommen. Bei im Dashboard freigeschalteten Kooperationen zusätzlich eine Anlieferung (Datei an einem Content-Stück oder Rohmaterial), Model-Verträge ausgenommen. Sperre in der Datenbank (`rechnung_sperren`). Eine Rechnung Zur Prüfung zählt weder als Unbezahlt noch als Offen, ihr Zahlungsziel läuft ab dem Rechnungsdatum. Bearbeitungsart folgt der Lieferart im Vertrag.
 - **Vertrag-Status** bekommt „Zur Prüfung“. „Unterschrieben“ setzt nur noch das Bestätigen bzw. ein PDF, das das Team hochlädt.
 - **Lieferart** bleibt Einfachauswahl im UGC-Vertrag. Influencer: fertiges Video. Videograph: Lieferumfang. Model: kein Upload.
 - **Zugang** baut auf dem bestehenden Muster auf (`supabase/functions/_shared/zugang/`, Teilnehmer mit Namen wie `share_participants`).
@@ -169,7 +169,7 @@ Eine Karte je Content-Stück: Video-Nr und Name, Content-Format, Content-Abgabe,
 
 ## Testing Decisions
 
-- Rechnungssperre: Vertrag Zur Prüfung sperrt, Unterschrieben mit Datei erlaubt, Contracting ausgenommen.
+- Rechnungssperre: Vertrag Zur Prüfung sperrt, Unterschrieben mit Anlieferung erlaubt, Rohmaterial allein reicht, ohne Dashboard-Freischaltung und bei Model reicht der Vertrag, Contracting ausgenommen.
 - Sichtung: Zurückgeben verbraucht keine Feedbackschleife, angenommene Datei ist für die Kundenseite sichtbar, vorher nicht.
 - Zugang: Management sieht nur Creator mit aktiver Zuordnung, gesperrte Kooperation ist unsichtbar.
 - Änderungsprotokoll: ein Eintrag je Speichern, Wiederherstellen setzt alle Felder des Stands.

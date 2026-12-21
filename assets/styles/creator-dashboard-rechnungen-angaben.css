@@ -1,0 +1,136 @@
+/* Creator-Dashboard · Rechnungen: erkannte Angaben mit Korrigieren, Hinweise, Fälligkeit,
+   Erfolgsmeldung und Tabelle „Deine Rechnungen“ (Paper 07 · Rechnungen). */
+
+.cdash-rangabe {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+}
+
+.cdash-rangabe.is-bearbeiten { background: var(--gray-50); }
+.cdash-rangabe__inhalt.is-weit { gap: 6px; }
+
+.cdash-rangabe__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-top: var(--space-xxxs);
+  color: var(--gray-600);
+}
+
+.cdash-rangabe__icon.is-ok { color: var(--color-success); }
+.cdash-rangabe__icon.is-warnung { color: var(--color-warning); }
+
+.cdash-rangabe__hinweis { color: var(--gray-500); font-size: var(--text-xs); line-height: 18px; }
+.cdash-rangabe__hinweis.is-warnung { color: var(--color-warning-dark); }
+
+.cdash-rangabe__platzhalter {
+  display: block;
+  flex-shrink: 0;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--gray-100);
+}
+
+.cdash-rangabe__platzhalter.is-rund { width: 14px; height: 14px; border-radius: var(--radius-full); }
+
+.cdash-rangabe__eingabe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.cdash-reingabe {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--border-xs) solid var(--gray-300);
+  border-radius: var(--radius-lg);
+  background: var(--white, #fff);
+  color: var(--gray-900);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 21px;
+}
+
+.cdash-reingabe:focus { border-color: var(--gray-900); outline: none; }
+.cdash-reingabe.is-fehler { border-color: var(--danger); }
+
+.cdash-rhaken {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.cdash-rwarnung {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-lg);
+  background: var(--warning-bg);
+  color: var(--color-warning-dark);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.cdash-rwarnung svg { flex-shrink: 0; margin-top: 1px; }
+
+.cdash-rfaellig {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-lg);
+  background: var(--gray-50);
+  color: var(--gray-600);
+}
+
+.cdash-rfaellig svg { flex-shrink: 0; margin-top: 2px; }
+.cdash-rfaellig__text { display: flex; flex-direction: column; gap: var(--space-xxxs); }
+.cdash-rfaellig__titel { color: var(--gray-900); font-size: var(--text-sm); font-weight: 600; line-height: 21px; }
+.cdash-rfaellig__unterzeile { color: var(--gray-600); font-size: var(--text-xs); line-height: 18px; }
+
+/* Erfolg nach dem Einreichen */
+.cdash-rmeldung {
+  display: flex;
+  gap: 10px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--success-bg);
+  color: var(--color-success);
+}
+
+.cdash-rmeldung svg { flex-shrink: 0; margin-top: 3px; }
+.cdash-rmeldung__text { display: flex; flex: 1 1 0; flex-direction: column; gap: var(--space-xxxs); }
+.cdash-rmeldung__titel { color: var(--gray-900); font-size: var(--text-sm); font-weight: 600; line-height: 21px; }
+.cdash-rmeldung__unterzeile { color: var(--gray-700); font-size: var(--text-sm); line-height: 21px; }
+
+/* Deine Rechnungen */
+.cdash-rtabelle .cdash-vtab__zelle { padding-block: var(--space-md); }
+.cdash-rtabelle .is-datum { width: 140px; }
+.cdash-rtabelle .is-betrag { width: 120px; }
+.cdash-rtabelle .is-status { width: 160px; }
+.cdash-rtabelle .is-grund { width: 220px; }
+.cdash-rtabelle .is-aktion { width: 180px; }
+.cdash-rtabelle__nummer { font-weight: 500; }
+.cdash-rtabelle__grund { color: var(--danger); }
+
+.cdash-rleer {
+  padding: var(--space-md);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  color: var(--gray-500);
+  font-size: var(--text-sm);
+  line-height: 21px;
+}
+
+@media (max-width: 960px) {
+  .cdash-rschritte { grid-template-columns: minmax(0, 1fr); }
+  .cdash-rtabelle .cdash-vtab__tabelle { min-width: 900px; }
+}

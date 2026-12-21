@@ -1,11 +1,12 @@
 // Tabs einer Kooperation im Dashboard (PRD 3): ein Tab erscheint nur, wenn es dafür etwas gibt.
-// Zahl = Aufgaben, bei denen der Creator dran ist.
+// Rechnungen steht immer da, notfalls mit dem Sperrgrund. Zahl = Aufgaben, bei denen der Creator dran ist.
 
 import type { Admin } from './daten.ts';
 import type { KoopRow } from './zugriff.ts';
 import { vertragOffen, vertragZustand } from './vertragAnsicht.ts';
 import type { VertragRow } from './vertragAnsicht.ts';
 import { videosDran } from './videos.ts';
+import { rechnungenDran } from './rechnungen.ts';
 
 export interface Tab {
   key: string;
@@ -16,7 +17,8 @@ export interface Tab {
 export async function kooperationsTabs(admin: Admin, koop: KoopRow, vertrag: VertragRow | null): Promise<Tab[]> {
   const tabs: Tab[] = [{ key: 'briefing', label: 'Briefing', zahl: 0 }];
   if (vertrag) tabs.push({ key: 'vertrag', label: 'Vertrag', zahl: vertragOffen(vertragZustand(vertrag)) ? 1 : 0 });
-  const videos = await videosDran(admin, koop, vertrag);
+  const [videos, rechnungen] = await Promise.all([videosDran(admin, koop, vertrag), rechnungenDran(admin, koop.id)]);
   if (videos !== null) tabs.push({ key: 'videos', label: 'Videos', zahl: videos });
+  tabs.push({ key: 'rechnungen', label: 'Rechnungen', zahl: rechnungen });
   return tabs;
 }

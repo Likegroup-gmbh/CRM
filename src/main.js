@@ -74,6 +74,8 @@ import '../assets/styles/creator-dashboard-seiten.css';
 import '../assets/styles/creator-dashboard-briefing.css';
 import '../assets/styles/creator-dashboard-vertrag.css';
 import '../assets/styles/creator-dashboard-videos.css';
+import '../assets/styles/creator-dashboard-rechnungen.css';
+import '../assets/styles/creator-dashboard-rechnungen-angaben.css';
 import '../assets/styles/creator-dashboard-crm.css';
 import '../assets/styles/stakeholder.css';
 import '../assets/styles/admin.css';

@@ -7,6 +7,7 @@
  *  - oeffentlich.ts: resolve (Kopfdaten), verify (token + code [+ name] → Sitzung, 30 Tage, rate-limitiert)
  *  - lesen.ts:       uebersicht, kooperation (Kopf, Tabs, Briefing), vertrag (mit Sitzung)
  *  - videos.ts:      videos (Content-Stücke mit Zustand, Abgaben, Rückmeldungen, Rohmaterial)
+ *  - rechnungen.ts:  rechnungen (Sperre, Angaben, Liste), rechnungKontext (für Netlify: Lesen, Einreichen)
  *  - zugriff.ts:     zugriff (für Netlify-Upload und -Download: geprüfte Kooperation, Vertrag)
  *
  * Das Dashboard liest nie direkt aus Tabellen. Alles läuft hier mit Service Role,
@@ -25,6 +26,7 @@ import type { DashboardKontext } from './daten.ts';
 import { kooperationAktion } from './freischalten.ts';
 import { resolveZugang, verifyZugang } from './oeffentlich.ts';
 import { kooperation, uebersicht, vertrag } from './lesen.ts';
+import { rechnungen, rechnungKontext } from './rechnungen.ts';
 import { pruefeSitzung } from './sitzung.ts';
 import { videos } from './videos.ts';
 import { zugriff } from './zugriff.ts';
@@ -59,6 +61,8 @@ async function oeffentlicheAktion(ctx: DashboardKontext): Promise<Response> {
   if (action === 'kooperation') return kooperation(ctx, zugang);
   if (action === 'vertrag') return vertrag(ctx, zugang);
   if (action === 'videos') return videos(ctx, zugang);
+  if (action === 'rechnungen') return rechnungen(ctx, zugang);
+  if (action === 'rechnungKontext') return rechnungKontext(ctx, zugang, sitzung.name);
   if (action === 'zugriff') return zugriff(ctx, zugang, sitzung.name);
   return jsonRes({ error: 'Unbekannte Action.' }, 400, headers);
 }

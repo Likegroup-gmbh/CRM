@@ -44,6 +44,10 @@
 [functions."kundenadaption"]
   timeout = 60
 
+# Creator-Dashboard: Liky liest eine Rechnung (ein Claude-Call) bzw. das Einreichen legt das PDF ab.
+[functions."dashboard-rechnung"]
+  timeout = 60
+
 # Beschreibung neu analysieren: ein Llama-Call auf gespeichertem Transkript, kein Scrapen.
 [functions."beschreibung-analyse"]
   timeout = 60

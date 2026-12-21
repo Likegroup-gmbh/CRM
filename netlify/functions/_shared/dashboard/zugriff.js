@@ -20,10 +20,11 @@ function fehlerCode(data) {
 
 /**
  * @param {{ token, sitzung, kooperationId }} body
+ * @param {{ aktion?: 'zugriff'|'rechnungKontext' }} opts rechnungKontext: Sperre, Abgleichswerte, IDs der Rechnung
  * @returns {Promise<{ kooperationId, creatorId, kampagneId, zugangId, name, creatorName, lieferart, rohmaterial,
  *                    vertrag: { id, zustand } | null }>}
  */
-async function dashboardZugriff(body, { fetchImpl = (...a) => fetch(...a), env = process.env } = {}) {
+async function dashboardZugriff(body, { fetchImpl = (...a) => fetch(...a), env = process.env, aktion = 'zugriff' } = {}) {
   const url = edgeUrl(env);
   const anon = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '';
   if (!url || !anon) throw new AblageFehler(500, 'Serverkonfiguration unvollständig');
@@ -31,7 +32,7 @@ async function dashboardZugriff(body, { fetchImpl = (...a) => fetch(...a), env =
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: anon, Authorization: `Bearer ${anon}` },
     body: JSON.stringify({
-      action: 'zugriff',
+      action: aktion,
       token: String(body?.token ?? ''),
       sitzung: String(body?.sitzung ?? ''),
       kooperationId: String(body?.kooperationId ?? ''),

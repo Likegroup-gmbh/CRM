@@ -782,8 +782,9 @@ _Avoid_: Konzept (das ist das Dokument der Linie), Konzeptidee, Creator-Briefing
 
 **Rechnung**:
 Eingangsrechnung eines Creators. Der Monat sitzt am Rechnungsdatum.
-Anlegen setzt zweierlei voraus, für das Team wie für das Creator-Dashboard: Der Vertrag, der die Kooperation deckt, ist Unterschrieben (Zur Prüfung reicht nicht), und an einem ihrer Videos liegt mindestens eine Datei (Feedbackschleife oder Finale Version). Ein externer Link zählt nicht. Contracting-Rechnungen sind ausgenommen, bestehende Rechnungen bleiben bearbeitbar.
-Das Zahlungsziel kommt aus dem Vertrag (etwa 30 oder 60 Tage ab Rechnungsdatum); gewährt der Creator 3 % Skonto, sind es 7 Werktage.
+Anlegen setzt voraus, für das Team wie für das Creator-Dashboard, dass der Vertrag, der die Kooperation deckt, Unterschrieben ist (Zur Prüfung reicht nicht). Ist die Kooperation im Creator-Dashboard freigeschaltet, muss außerdem angeliefert sein: an einem ihrer Videos liegt eine Datei (Video oder Raw Cut, auch noch In Sichtung) oder an der Kooperation liegt Rohmaterial. Ein externer Link zählt nicht, Model-Verträge brauchen keine Anlieferung. Contracting-Rechnungen sind ausgenommen, bestehende Rechnungen bleiben bearbeitbar. Die Regel steht einmal in der Datenbank (`rechnung_sperren`).
+Aus dem Dashboard eingereicht steht eine Rechnung auf Zur Prüfung: Die Beträge zählen noch nirgends, bis das Team sie bestätigt (dann Offen) oder zurückweist (Zurückgewiesen, mit Grund). Neu hochladen nach einer Zurückweisung schreibt dieselbe Rechnung neu, die alte PDF geht in den Papierkorb.
+Das Zahlungsziel kommt aus dem Vertrag (etwa 30 oder 60 Tage ab Rechnungsdatum); gewährt der Creator 3 % Skonto, sind es 7 Werktage. Ob Skonto gilt, entscheidet die Rechnung, nicht der Vertrag.
 _Avoid_: Eingangsrechnung, Invoice, Beleg (das ist die PDF)
 
 **Dokument (Ablage)**:

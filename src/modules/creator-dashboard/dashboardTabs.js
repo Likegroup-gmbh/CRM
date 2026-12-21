@@ -5,7 +5,12 @@
 import { renderBriefing } from './dashboardBriefing.js';
 import { renderVertrag } from './dashboardVertrag.js';
 import { renderVideos } from './dashboardVideos.js';
+import { renderRechnungen } from './dashboardRechnungen.js';
 import { dateiHochladen, dateiOeffnen } from './dashboardDateien.js';
+import { rechnungAblegen, rechnungEinreichen, rechnungLesen } from './dashboardRechnungApi.js';
+
+// Erfolgsmeldung nach dem Einreichen, überlebt das Neuladen der Kooperation einmal
+const meldungen = new Map();
 
 const laden = (rahmen) => {
   rahmen.inhalt.innerHTML = '<div class="cdash-laden">Wird geladen …</div>';
@@ -49,4 +54,26 @@ async function videos(app, rahmen, koop, onZurueck) {
   return undefined;
 }
 
-export const TAB_SEITEN = { briefing, vertrag, videos };
+async function rechnungen(app, rahmen, koop, onZurueck) {
+  laden(rahmen);
+  const daten = await app.aufruf('rechnungen', { kooperationId: koop.id });
+  if (!daten) return undefined;
+  const meldung = meldungen.get(koop.id) || null;
+  meldungen.delete(koop.id);
+  const basis = () => app.basis(koop.id);
+  renderRechnungen(rahmen, koop, daten, {
+    onZurueck,
+    meldung,
+    ablegen: async (file) => app.nachDateiAktion(await rechnungAblegen(basis(), file)),
+    lesen: async (pfad) => app.nachDateiAktion(await rechnungLesen(basis(), pfad)),
+    einreichen: async (body) => app.nachDateiAktion(await rechnungEinreichen(basis(), body)),
+    onTab: (tab) => rahmen.nav.querySelector(`[data-tab="${tab}"]`)?.click(),
+    onEingereicht: (m) => {
+      meldungen.set(koop.id, m);
+      app.neuLaden();
+    },
+  });
+  return undefined;
+}
+
+export const TAB_SEITEN = { briefing, vertrag, videos, rechnungen };
