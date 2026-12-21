@@ -7,9 +7,11 @@ import { renderVertrag } from './dashboardVertrag.js';
 import { renderKonzepte } from './dashboardKonzepte.js';
 import { renderSkripte } from './dashboardSkripte.js';
 import { renderVideos } from './dashboardVideos.js';
+import { renderInsights } from './dashboardInsights.js';
 import { renderRechnungen } from './dashboardRechnungen.js';
 import { dateiHochladen, dateiOeffnen } from './dashboardDateien.js';
 import { rechnungAblegen, rechnungEinreichen, rechnungLesen } from './dashboardRechnungApi.js';
+import { insightsSpeichern, screenshotAblegen } from './dashboardInsightsApi.js';
 
 // Erfolgsmeldung nach dem Einreichen, überlebt das Neuladen der Kooperation einmal
 const meldungen = new Map();
@@ -84,6 +86,23 @@ async function videos(app, rahmen, koop, onZurueck) {
   return undefined;
 }
 
+async function insights(app, rahmen, koop, onZurueck) {
+  laden(rahmen);
+  const daten = await app.aufruf('insights', { kooperationId: koop.id });
+  if (!daten) return undefined;
+  const basis = () => app.basis(koop.id);
+  return renderInsights(rahmen, koop, daten, {
+    onZurueck,
+    ablegen: async (videoId, postId, file) => app.nachDateiAktion(await screenshotAblegen(basis(), { videoId, postId, file })),
+    speichern: async (body) => {
+      const antwort = app.nachDateiAktion(await insightsSpeichern(basis(), body));
+      if (!antwort.ok) return { fehler: antwort.fehler };
+      app.neuLaden();
+      return {};
+    },
+  });
+}
+
 async function rechnungen(app, rahmen, koop, onZurueck) {
   laden(rahmen);
   const daten = await app.aufruf('rechnungen', { kooperationId: koop.id });
@@ -106,4 +125,4 @@ async function rechnungen(app, rahmen, koop, onZurueck) {
   return undefined;
 }
 
-export const TAB_SEITEN = { briefing, vertrag, konzepte, skripte, videos, rechnungen };
+export const TAB_SEITEN = { briefing, vertrag, konzepte, skripte, videos, insights, rechnungen };

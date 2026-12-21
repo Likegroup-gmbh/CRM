@@ -1,44 +1,12 @@
 // dashboardKonzeptDrawer.js
-// Drawer rechts (Paper 04 · Konzept einreichen, 520 px): neues Konzept einreichen oder ein
-// eingereichtes nur lesen („Ansehen“). Escape, Overlay und × schließen.
+// Drawer Konzepte (Paper 04 · Konzept einreichen): neues Konzept einreichen oder ein
+// eingereichtes nur lesen („Ansehen“). Den Rahmen liefert dashboardDrawer.js.
 
 import { escapeHtml } from '../../core/format.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { datumKurz } from './dashboardUebersicht.js';
+import { drawerHtml, oeffneDrawer } from './dashboardDrawer.js';
 import { ZUSTAND, ansichtAbschnitte, konzeptAbschnitte, pflichtErfuellt, urlFehler } from './dashboardKonzepteModell.js';
-
-function rahmenHtml({ titel, sub, inhalt, fuss }) {
-  return `
-    <div class="cdash-drawer__overlay" data-schliessen></div>
-    <aside class="cdash-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="cdash-drawer-titel" tabindex="-1">
-      <header class="cdash-drawer__kopf">
-        <div class="cdash-drawer__kopftext">
-          <h2 class="cdash-drawer__titel" id="cdash-drawer-titel">${escapeHtml(titel)}</h2>
-          ${sub ? `<p class="cdash-drawer__sub">${sub}</p>` : ''}
-        </div>
-        <button type="button" class="cdash-drawer__zu" data-schliessen aria-label="Schließen">${icon('x-mark', { size: 16 })}</button>
-      </header>
-      <div class="cdash-drawer__inhalt">${inhalt}</div>
-      <footer class="cdash-drawer__fuss">${fuss}</footer>
-    </aside>`;
-}
-
-function oeffne(html) {
-  const el = document.createElement('div');
-  el.className = 'cdash-drawer';
-  el.innerHTML = html;
-  document.body.appendChild(el);
-  document.body.classList.add('cdash-drawer-offen');
-  const taste = (e) => { if (e.key === 'Escape') schliessen(); };
-  function schliessen() {
-    document.removeEventListener('keydown', taste);
-    document.body.classList.remove('cdash-drawer-offen');
-    el.remove();
-  }
-  document.addEventListener('keydown', taste);
-  el.querySelectorAll('[data-schliessen]').forEach((b) => b.addEventListener('click', schliessen));
-  return { el, schliessen };
-}
 
 function feldHtml(f, stuecke) {
   const id = `cdash-konzept-${f.name}`;
@@ -83,7 +51,7 @@ function formularHtml(marke, stuecke) {
  * @param {{ marke: string|null, contentStuecke: {id,label}[], senden: (formData) => Promise<{ fehler?: string }> }} opts
  */
 export function oeffneEinreichen({ marke, contentStuecke, senden }) {
-  const { el, schliessen } = oeffne(rahmenHtml({
+  const { el, schliessen } = oeffneDrawer(drawerHtml({
     titel: 'Konzept einreichen',
     sub: 'Deine Idee geht ans Team, nicht direkt an den Kunden.',
     inhalt: formularHtml(marke, contentStuecke || []),
@@ -135,7 +103,7 @@ export function oeffneAnsicht(konzept, marke) {
   const rueckmeldung = konzept.rueckmeldung
     ? `<div class="cdash-kansicht__rueckmeldung"><span class="cdash-kansicht__label">Rückmeldung vom Team</span>${wertHtml({ wert: konzept.rueckmeldung })}</div>`
     : '';
-  const { el, schliessen } = oeffne(rahmenHtml({
+  const { el, schliessen } = oeffneDrawer(drawerHtml({
     titel: konzept.titel || 'Konzept',
     sub: `<span class="cdash-tag ${zustand.klasse}">${zustand.label}</span><span>Eingereicht am ${escapeHtml(datumKurz(konzept.am))}</span>`,
     inhalt: `${rueckmeldung}${ansichtAbschnitte(konzept.sheet || {}, marke).map((a) => `

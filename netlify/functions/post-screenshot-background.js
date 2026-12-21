@@ -120,87 +120,96 @@ function createHandler(deps = {}) {
       log(`Post nicht lesbar (HTTP ${gelesen.response.statusCode})`);
       return gelesen.response;
     }
-    const { post } = gelesen;
-    if (post.ki_status !== 'laeuft') {
-      log(`kein Lauf angefordert (ki_status ${post.ki_status || 'leer'})`);
-      return json(409, { error: 'Für diesen Post ist kein KI-Lauf angefordert' });
-    }
-    const lauf = post.ki_gestartet_at || null;
+    return kiLaufAusfuehren(d, { post: gelesen.post, userId: auth.user.id, service, log });
+  };
+}
 
-    /** Nur in den eigenen Lauf schreiben. false: abgebrochen oder ersetzt. */
-    const schreibe = async (patch) => {
-      let query = service.from(TABELLE).update(patch).eq('id', postId).eq('ki_status', 'laeuft');
-      if (lauf) query = query.eq('ki_gestartet_at', lauf);
-      const { data, error } = await query.select('id');
-      if (error) throw new Error(`Speichern fehlgeschlagen: ${error.message}`);
-      return Boolean(data?.length);
-    };
+/**
+ * KI-Lauf für einen schon gelesenen Post, unabhängig davon, wer ihn angestoßen hat (Team oder
+ * Creator-Dashboard; dort ohne userId, das Limit zählt dann je Zugang).
+ */
+async function kiLaufAusfuehren(deps, { post, userId = null, service, log, pruefeLimit = true }) {
+  const d = { ...defaults, ...deps };
+  const postId = post.id;
+  if (post.ki_status !== 'laeuft') {
+    log(`kein Lauf angefordert (ki_status ${post.ki_status || 'leer'})`);
+    return json(409, { error: 'Für diesen Post ist kein KI-Lauf angefordert' });
+  }
+  const lauf = post.ki_gestartet_at || null;
 
-    const schritt = async (name) => {
-      log(`schritt=${name}`);
-      if (!(await schreibe({ ki_schritt: name }))) throw new LaufVorbei();
-    };
+  /** Nur in den eigenen Lauf schreiben. false: abgebrochen oder ersetzt. */
+  const schreibe = async (patch) => {
+    let query = service.from(TABELLE).update(patch).eq('id', postId).eq('ki_status', 'laeuft');
+    if (lauf) query = query.eq('ki_gestartet_at', lauf);
+    const { data, error } = await query.select('id');
+    if (error) throw new Error(`Speichern fehlgeschlagen: ${error.message}`);
+    return Boolean(data?.length);
+  };
 
-    const scheitern = async (meldung) => {
-      try {
-        if (!(await schreibe({ ki_status: 'fehler', ki_fehler: String(meldung).slice(0, 500) }))) {
-          log('Lauf abgebrochen oder ersetzt, Fehler nicht geschrieben');
-        }
-      } catch (error) {
-        console.error(`[${postId}] post-screenshot-background: Fehler nicht gespeichert`, error.message);
-      }
-    };
+  const schritt = async (name) => {
+    log(`schritt=${name}`);
+    if (!(await schreibe({ ki_schritt: name }))) throw new LaufVorbei();
+  };
 
-    let ki = null;
+  const scheitern = async (meldung) => {
     try {
-      await schritt('gestartet');
-      const pfade = screenshotPfade(post);
-      if (!pfade.length) {
-        await scheitern('Am Post liegt kein Screenshot.');
-        return json(400, { error: 'Kein Screenshot' });
+      if (!(await schreibe({ ki_status: 'fehler', ki_fehler: String(meldung).slice(0, 500) }))) {
+        log('Lauf abgebrochen oder ersetzt, Fehler nicht geschrieben');
       }
-
-      await schritt('bilder');
-      const bilder = await Promise.all(pfade.map(p => d.bildLaden(service, p)));
-      const kb = Math.round(bilder.reduce((summe, b) => summe + (b.bytes || 0), 0) / 1024);
-      log(`${bilder.length} Bilder geladen (${kb} KB)`);
-
-      await schritt('ki');
-      ki = await d.starteKiRequest(service, { userId: auth.user.id, feature: 'insights_screenshot' });
-      const result = await d.callClaude({
-        model: MODELS.extract_insights,
-        systemBlocks: [{ text: SYSTEM, cache: true }],
-        userPrompt: aufgabe({ plattform: post.plattform, anzahl: bilder.length }),
-        maxTokens: 4096,
-        tool: INSIGHTS_TOOL,
-        timeoutMs: KI_TIMEOUT_MS,
-        images: bilder.map(({ base64, mediaType }) => ({ base64, mediaType }))
-      });
-      await ki.abschliessen(result);
-      log(`Claude fertig (${result.model || '?'}, stop ${result.stop_reason || '?'}, ${result.usage?.input_tokens ?? '?'} in / ${result.usage?.output_tokens ?? '?'} out)`);
-
-      const antwort = result.json || extractJson(result.text || '', { keys: ['screenshots'] });
-      const werte = leseAntwort(antwort, { plattform: post.plattform });
-      if (!Object.keys(werte.felder).length) throw new Error('Auf dem Screenshot waren keine Kennzahlen lesbar.');
-
-      await schritt('speichern');
-      if (!(await schreibe(screenshotPatch(post, werte, { heute: d.heute() })))) throw new LaufVorbei();
-      log(`fertig: ${Object.keys(werte.felder).join(', ')}`);
-      return json(200, { ok: true });
     } catch (error) {
-      if (error instanceof LaufVorbei) {
-        log('Lauf abgebrochen oder ersetzt, Ergebnis verworfen');
-        return json(409, { error: 'Lauf abgebrochen' });
-      }
-      console.error(`[${postId}] post-screenshot-background:`, error);
-      if (ki) await ki.fehlgeschlagen(error);
-      const meldung = error instanceof ClaudeTimeoutError
-        ? `Die KI hat nicht innerhalb von ${KI_TIMEOUT_MS / 1000} s geantwortet.`
-        : (error.message || 'Die KI konnte den Screenshot nicht lesen.');
-      await scheitern(meldung);
-      return json(500, { error: meldung });
+      console.error(`[${postId}] post-screenshot-background: Fehler nicht gespeichert`, error.message);
     }
   };
+
+  let ki = null;
+  try {
+    await schritt('gestartet');
+    const pfade = screenshotPfade(post);
+    if (!pfade.length) {
+      await scheitern('Am Post liegt kein Screenshot.');
+      return json(400, { error: 'Kein Screenshot' });
+    }
+
+    await schritt('bilder');
+    const bilder = await Promise.all(pfade.map(p => d.bildLaden(service, p)));
+    const kb = Math.round(bilder.reduce((summe, b) => summe + (b.bytes || 0), 0) / 1024);
+    log(`${bilder.length} Bilder geladen (${kb} KB)`);
+
+    await schritt('ki');
+    ki = await d.starteKiRequest(service, { userId, feature: 'insights_screenshot', pruefeLimit });
+    const result = await d.callClaude({
+      model: MODELS.extract_insights,
+      systemBlocks: [{ text: SYSTEM, cache: true }],
+      userPrompt: aufgabe({ plattform: post.plattform, anzahl: bilder.length }),
+      maxTokens: 4096,
+      tool: INSIGHTS_TOOL,
+      timeoutMs: KI_TIMEOUT_MS,
+      images: bilder.map(({ base64, mediaType }) => ({ base64, mediaType }))
+    });
+    await ki.abschliessen(result);
+    log(`Claude fertig (${result.model || '?'}, stop ${result.stop_reason || '?'}, ${result.usage?.input_tokens ?? '?'} in / ${result.usage?.output_tokens ?? '?'} out)`);
+
+    const antwort = result.json || extractJson(result.text || '', { keys: ['screenshots'] });
+    const werte = leseAntwort(antwort, { plattform: post.plattform });
+    if (!Object.keys(werte.felder).length) throw new Error('Auf dem Screenshot waren keine Kennzahlen lesbar.');
+
+    await schritt('speichern');
+    if (!(await schreibe(screenshotPatch(post, werte, { heute: d.heute() })))) throw new LaufVorbei();
+    log(`fertig: ${Object.keys(werte.felder).join(', ')}`);
+    return json(200, { ok: true });
+  } catch (error) {
+    if (error instanceof LaufVorbei) {
+      log('Lauf abgebrochen oder ersetzt, Ergebnis verworfen');
+      return json(409, { error: 'Lauf abgebrochen' });
+    }
+    console.error(`[${postId}] post-screenshot-background:`, error);
+    if (ki) await ki.fehlgeschlagen(error);
+    const meldung = error instanceof ClaudeTimeoutError
+      ? `Die KI hat nicht innerhalb von ${KI_TIMEOUT_MS / 1000} s geantwortet.`
+      : (error.message || 'Die KI konnte den Screenshot nicht lesen.');
+    await scheitern(meldung);
+    return json(500, { error: meldung });
+  }
 }
 
 exports.handler = createHandler();
@@ -208,3 +217,4 @@ exports.createHandler = createHandler;
 exports.screenshotPatch = screenshotPatch;
 exports.screenshotPfade = screenshotPfade;
 exports.bildFuerClaude = bildFuerClaude;
+exports.kiLaufAusfuehren = kiLaufAusfuehren;

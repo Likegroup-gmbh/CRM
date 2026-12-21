@@ -16,12 +16,13 @@ export interface KoopRow {
   briefing_id: string | null;
   content_deadline: string | null;
   videoanzahl: number | null;
+  posting_datum: string | null;
   unternehmen: { firmenname: string | null } | null;
-  briefing: { aktivierung_name: string | null } | null;
+  briefing: { aktivierung_name: string | null; bereich: string | null; go_live: string | null } | null;
 }
 
-export const KOOP_SPALTEN = 'id, name, creator_id, kampagne_id, briefing_id, content_deadline, videoanzahl, '
-  + 'unternehmen:unternehmen_id(firmenname), briefing:briefing_id(aktivierung_name)';
+export const KOOP_SPALTEN = 'id, name, creator_id, kampagne_id, briefing_id, content_deadline, videoanzahl, posting_datum, '
+  + 'unternehmen:unternehmen_id(firmenname), briefing:briefing_id(aktivierung_name, bereich, go_live)';
 
 export const nichtSichtbar = (headers: Record<string, string>) =>
   jsonRes({ error: 'Diese Kooperation ist nicht (mehr) freigeschaltet.', nichtSichtbar: true }, 404, headers);

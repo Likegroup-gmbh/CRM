@@ -107,11 +107,12 @@ function statusChip(status) {
 
 export { statusChip as renderStatusChip };
 
-/** Zweite Zeile: Creator, Einheit (wenn es einen Titel gibt), Plattform, Format bei mehreren Dateien. */
+/** Zweite Zeile: Creator, Einheit (wenn es einen Titel gibt), Plattform, Format bei mehreren Dateien, Herkunft Dashboard. */
 export function eintragSub(einheit, post, spiegel = false) {
   const wo = einheit.titel ? einheit.label : einheit.bezug ? `${einheit.label} zu ${einheit.bezug}` : '';
   const plattform = post ? PLATTFORMEN[post.plattform]?.kurz : '';
-  return [einheit.creator?.name, wo, plattform, spiegel && 'Spiegelung', post && dateiFormat(einheit, post.dateiId)]
+  return [einheit.creator?.name, wo, plattform, spiegel && 'Spiegelung', post && dateiFormat(einheit, post.dateiId),
+    post?.dashboardAm && 'aus dem Creator-Dashboard']
     .filter(Boolean).join(' · ');
 }
 

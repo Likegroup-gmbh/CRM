@@ -221,6 +221,38 @@ function abrufFehler({ res, apifyFehler }, username) {
   });
 }
 
+/**
+ * Abruf für einen schon gelesenen Post, unabhängig davon, wer ihn angestoßen hat (Team oder
+ * Creator-Dashboard, dort ohne userId). Antwort wie die Function: { statusCode, body }.
+ */
+async function abrufAusfuehren(deps, { post, runId = null, userId = null, service }) {
+  const d = { ...defaults, ...deps };
+  const postId = post.id;
+  const sperre = abrufSperre(post);
+  if (sperre) return json(400, { error: sperre, hint: sperre });
+  if (istTikTokLink(post.link)) return tiktokAbruf(d, { post, postId, runId, userId, service });
+
+  const creator = await creatorFuer(service, post);
+  const benannt = benannterAccount(post);
+  const apifyBereit = Boolean(process.env.APIFY_TOKEN);
+  if (!creator && !benannt && !apifyBereit) {
+    const hint = 'Beim Creator ist kein Instagram-Profil hinterlegt – Account am Post eintragen oder Screenshot nutzen.';
+    return json(400, { error: hint, hint });
+  }
+  if ((creator || benannt) && !apifyBereit && (!process.env.META_ACCESS_TOKEN || !process.env.META_IG_USER_ID)) {
+    return json(500, { error: 'Meta-Env fehlt (META_ACCESS_TOKEN / META_IG_USER_ID)' });
+  }
+
+  const shortcode = extractShortcode(post.link);
+  const gefunden = await holeMedia(d, { creator, benannt, shortcode, start: Date.now() });
+  if (!gefunden.ok) return abrufFehler(gefunden, benannt || creator);
+
+  const patch = apiPatch(post, gefunden.media, {
+    username: gefunden.konto, shortcode, userId, quelle: gefunden.quelle, postArt: gefunden.postArt
+  });
+  return speichereAbruf(service, postId, patch);
+}
+
 function createHandler(deps = {}) {
   const d = { ...defaults, ...deps };
 
@@ -240,36 +272,13 @@ function createHandler(deps = {}) {
 
     const gelesen = await liesPostAlsAufrufer(caller, postId);
     if (gelesen.response) return gelesen.response;
-    const { post } = gelesen;
-
-    const sperre = abrufSperre(post);
-    if (sperre) return json(400, { error: sperre, hint: sperre });
-    if (istTikTokLink(post.link)) return tiktokAbruf(d, { post, postId, runId, userId: auth.user.id, service });
-
-    const creator = await creatorFuer(service, post);
-    const benannt = benannterAccount(post);
-    const apifyBereit = Boolean(process.env.APIFY_TOKEN);
-    if (!creator && !benannt && !apifyBereit) {
-      const hint = 'Beim Creator ist kein Instagram-Profil hinterlegt – Account am Post eintragen oder Screenshot nutzen.';
-      return json(400, { error: hint, hint });
-    }
-    if ((creator || benannt) && !apifyBereit && (!process.env.META_ACCESS_TOKEN || !process.env.META_IG_USER_ID)) {
-      return json(500, { error: 'Meta-Env fehlt (META_ACCESS_TOKEN / META_IG_USER_ID)' });
-    }
-
-    const shortcode = extractShortcode(post.link);
-    const gefunden = await holeMedia(d, { creator, benannt, shortcode, start: Date.now() });
-    if (!gefunden.ok) return abrufFehler(gefunden, benannt || creator);
-
-    const patch = apiPatch(post, gefunden.media, {
-      username: gefunden.konto, shortcode, userId: auth.user.id, quelle: gefunden.quelle, postArt: gefunden.postArt
-    });
-    return speichereAbruf(service, postId, patch);
+    return abrufAusfuehren(d, { post: gelesen.post, runId, userId: auth.user.id, service });
   };
 }
 
 exports.handler = createHandler();
 exports.createHandler = createHandler;
+exports.abrufAusfuehren = abrufAusfuehren;
 exports.abrufSperre = abrufSperre;
 exports.apiPatch = apiPatch;
 exports.tiktokPatch = tiktokPatch;

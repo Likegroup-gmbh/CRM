@@ -11,7 +11,8 @@ export const POST_SELECT = [
   'id', 'kampagne_id', 'produktion_id', 'kooperation_id', 'video_id', 'story_id', 'still_id',
   'video_asset_id', 'story_asset_id', 'plattform', 'account_handle', 'link', 'posted_at', 'measured_at',
   'metrics', 'confidence', 'source', 'status', 'ki_status', 'ki_fehler', 'ki_schritt', 'ki_gestartet_at',
-  'screenshot_pfade', 'created_at', 'updated_at', 'confirmed_by', 'confirmed_at'
+  'screenshot_pfade', 'created_at', 'updated_at', 'confirmed_by', 'confirmed_at',
+  'dashboard_eingereicht_at', 'dashboard_eingereicht_von'
 ].join(', ');
 
 const ANKER = { video: 'video_id', story: 'story_id', still: 'still_id' };
@@ -83,7 +84,9 @@ export function postAusZeile(row, namen = new Map(), jetzt = Date.now()) {
     screenshots: pfade.length,
     confirmedBy: (row.confirmed_by && namen.get(row.confirmed_by)) || null,
     confirmedAt: row.confirmed_at || null,
-    updatedAt: row.updated_at || null
+    updatedAt: row.updated_at || null,
+    dashboardAm: row.dashboard_eingereicht_at || null,
+    dashboardVon: row.dashboard_eingereicht_von || null
   };
 }
 

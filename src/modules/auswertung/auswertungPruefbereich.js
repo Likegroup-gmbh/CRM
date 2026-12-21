@@ -62,6 +62,17 @@ function fehlerHinweis(post) {
     </div>`;
 }
 
+/** Post aus dem Creator-Dashboard (PRD 3.6): wann und von wem, solange Entwurf mit Bitte um Prüfung. */
+export function dashboardHinweis(post) {
+  if (!post?.dashboardAm) return '';
+  const am = new Date(post.dashboardAm).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const von = post.dashboardVon ? ` von ${post.dashboardVon}` : '';
+  const text = post.status === 'confirmed'
+    ? `Aus dem Creator-Dashboard, eingereicht am ${am}${von}.`
+    : `Entwurf aus dem Creator-Dashboard, eingereicht am ${am}${von}. Prüf die Zahlen und bestätige.`;
+  return `<p class="erfassen-dashboard">${icon('information-circle', { size: 16 })}<span>${esc(text)}</span></p>`;
+}
+
 function fehltText({ einheit, status }) {
   if (status === 'optional') return 'Paid-Linie, hier wird kein Post erwartet. Wurde trotzdem gepostet, die Zahlen wie gewohnt erfassen.';
   if (!einheit.dateien?.length) return 'Noch keine Finale Version. Zahlen lassen sich trotzdem schon erfassen.';
@@ -101,6 +112,7 @@ export function renderPruefbereich(eintrag, eintraege, modell) {
   return `
     <form class="erfassen-form" data-erfassen-form data-eintrag="${esc(eintrag.key)}" novalidate>
       <div class="erfassen-mitte">
+        ${dashboardHinweis(post)}
         ${renderLinkLeiste(eintrag)}
         <div class="erfassen-buehne">
           <div class="erfassen-blatt">

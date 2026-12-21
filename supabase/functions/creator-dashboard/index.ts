@@ -9,6 +9,7 @@
  *  - konzepte.ts:    konzepte (Einreichungen über die Konzept-Einladung des Casting-Eintrags), konzeptEinreichen
  *  - skripte.ts:     skripte (freigegebene Skripte, Rückfragen der Kooperation), skriptRueckfrage
  *  - videos.ts:      videos (Content-Stücke mit Zustand, Abgaben, Rückmeldungen, Rohmaterial)
+ *  - insights.ts:    insights (Content-Stücke mit Post-Zustand; Speichern über Netlify dashboard-insights)
  *  - rechnungen.ts:  rechnungen (Sperre, Angaben, Liste), rechnungKontext (für Netlify: Lesen, Einreichen)
  *  - zugriff.ts:     zugriff (für Netlify-Upload und -Download: geprüfte Kooperation, Vertrag)
  *
@@ -33,6 +34,7 @@ import { rechnungen, rechnungKontext } from './rechnungen.ts';
 import { pruefeSitzung } from './sitzung.ts';
 import { skriptRueckfrage, skripte } from './skripte.ts';
 import { videos } from './videos.ts';
+import { insights } from './insights.ts';
 import { zugriff } from './zugriff.ts';
 
 const STAFF_AKTIONEN = ['status', 'freischalten', 'sperren'];
@@ -69,6 +71,7 @@ async function oeffentlicheAktion(ctx: DashboardKontext): Promise<Response> {
   if (action === 'skripte') return skripte(ctx, zugang);
   if (action === 'skriptRueckfrage') return skriptRueckfrage(ctx, zugang, sitzung.name);
   if (action === 'videos') return videos(ctx, zugang);
+  if (action === 'insights') return insights(ctx, zugang);
   if (action === 'rechnungen') return rechnungen(ctx, zugang);
   if (action === 'rechnungKontext') return rechnungKontext(ctx, zugang, sitzung.name);
   if (action === 'zugriff') return zugriff(ctx, zugang, sitzung.name);

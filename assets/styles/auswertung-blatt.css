@@ -11,6 +11,23 @@
   border-right: var(--border-xs) solid var(--border-primary);
 }
 
+/* Post aus dem Creator-Dashboard: Hinweis über dem Link */
+.erfassen-dashboard {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  margin: var(--space-sm) var(--space-md) 0;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-lg);
+  background: var(--gray-50);
+  color: var(--gray-600);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.erfassen-dashboard svg { flex-shrink: 0; margin-top: 1px; color: var(--gray-500); }
+
 /* Link zum Post: Leiste mit Linie darunter, wie der Kopf der Arbeitsliste */
 .erfassen-quelle {
   box-sizing: border-box;
