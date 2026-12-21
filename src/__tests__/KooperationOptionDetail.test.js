@@ -33,7 +33,10 @@ describe('Kooperations-Optionen mit Tags und Preis', () => {
 
   beforeEach(() => {
     window.getAllowedUnternehmenIds = async () => null;
-    window.supabase = createFakeSupabase({ tabellen: tabellen() });
+    window.supabase = createFakeSupabase({
+      tabellen: tabellen(),
+      rpc: { rechnung_sperren: ({ p_kooperation_ids }) => p_kooperation_ids.map((id) => ({ kooperation_id: id, sperre: null })) },
+    });
   });
 
   afterEach(() => {

@@ -1,6 +1,7 @@
 // RechnungDetail.js (ES6-Modul)
 import { findSignedVertragForKooperation } from './RechnungVertragZuordnung.js';
-import { pruefeKoopUpload } from '../../core/budget/koopVideoUpload.js';
+import { pruefeRechnungSperre, sperreAusFehler } from '../../core/budget/rechnungSperre.js';
+import { istEingereicht } from './rechnungStatus.js';
 import { renderSegmentedControl, bindSegmentSwitcher, handleContractingCreateSubmit } from './RechnungContractingCreate.js';
 import { rechnungDateienHochladen } from '../../core/ablage/rechnungDokumente.js';
 import { dokumentQuelle, mitDokumentAblage } from '../../core/ablage/dokumentAblage.js';
@@ -48,8 +49,8 @@ export class RechnungDetail {
       const isAdmin = window.isAdmin();
       const isBezahlt = this.data?.status === 'Bezahlt';
       const hasEditPermission = window.canEdit?.('rechnung') ?? false;
-      // Bezahlte Rechnungen dürfen nur von Admins bearbeitet werden
-      const canEdit = hasEditPermission && (!isBezahlt || isAdmin);
+      // Bezahlte Rechnungen dürfen nur von Admins bearbeitet werden, eingereichte erst nach der Prüfung
+      const canEdit = hasEditPermission && (!isBezahlt || isAdmin) && !istEingereicht(this.data);
       window.breadcrumbSystem.updateDetailLabel(this.data.rechnung_nr || 'Details', {
         id: 'btn-edit-rechnung',
         canEdit: canEdit
@@ -281,9 +282,8 @@ export class RechnungDetail {
     const msg = String(errorMessage || '').trim();
     if (!msg) return 'Unbekannter Fehler beim Erstellen der Rechnung.';
 
-    if (msg.includes('RECHNUNG_VERTRAG_REQUIRED')) {
-      return 'Vor der Rechnung muss ein finaler Vertrag zur Kooperation vorhanden sein.';
-    }
+    const sperre = sperreAusFehler(msg);
+    if (sperre) return sperre;
 
     if (msg.includes('duplicate key') && msg.includes('kooperation_id')) {
       return 'Fuer diese Kooperation existiert bereits eine Rechnung.';
@@ -319,9 +319,9 @@ export class RechnungDetail {
         return;
       }
 
-      const uploadCheck = await pruefeKoopUpload(window.supabase, submitData.kooperation_id);
-      if (!uploadCheck.ok) {
-        alert(uploadCheck.message);
+      const sperre = await pruefeRechnungSperre(window.supabase, submitData.kooperation_id);
+      if (!sperre.ok) {
+        alert(sperre.message);
         return;
       }
 

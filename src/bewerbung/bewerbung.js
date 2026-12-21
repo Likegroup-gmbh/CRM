@@ -1,3 +1,5 @@
+import { downloadBriefingPdf } from './briefingPdf.js';
+
 const root = document.getElementById('bewerbung-root');
 const token = new URLSearchParams(location.search).get('token') || '';
 
@@ -69,7 +71,7 @@ function render(data) {
   document.getElementById('bewerbung-add').addEventListener('click', () => {
     document.getElementById('bewerbung-zeilen').insertAdjacentHTML('beforeend', zeileHtml());
   });
-  document.getElementById('bewerbung-pdf').addEventListener('click', () => downloadPdf(data));
+  document.getElementById('bewerbung-pdf').addEventListener('click', () => downloadBriefingPdf(data.briefing));
   document.getElementById('bewerbung-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const creator = [...document.querySelectorAll('[data-zeile]')].map((row) => ({
@@ -86,30 +88,6 @@ function render(data) {
       fehler.textContent = err.message;
     }
   });
-}
-
-async function downloadPdf(data) {
-  const script = document.createElement('script');
-  script.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
-  await new Promise((resolve, reject) => {
-    if (window.jspdf?.jsPDF) return resolve();
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('PDF-Bibliothek nicht geladen'));
-    document.head.appendChild(script);
-  });
-  const doc = new window.jspdf.jsPDF();
-  let y = 20;
-  doc.setFontSize(16);
-  doc.text(data.briefing?.title || 'Briefing', 14, y);
-  y += 12;
-  doc.setFontSize(11);
-  for (const section of data.briefing?.sections || []) {
-    const lines = doc.splitTextToSize(`${section.label}: ${section.text}`, 180);
-    if (y > 270) { doc.addPage(); y = 20; }
-    doc.text(lines, 14, y);
-    y += lines.length * 6 + 4;
-  }
-  doc.save('briefing.pdf');
 }
 
 if (!token) {

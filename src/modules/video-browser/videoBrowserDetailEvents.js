@@ -14,6 +14,7 @@ import {
 } from './videoBrowserCaption.js';
 import { commitRename, endRename, startRename } from './videoBrowserRename.js';
 import { detailPlayer } from './videoBrowserHost.js';
+import { rohAnnehmen, rohErsetzenMarkieren } from './videoBrowserRohSichtung.js';
 
 export function onDetailClick(vb, e) {
   const t = e.target;
@@ -31,6 +32,10 @@ export function onDetailClick(vb, e) {
     void toggleFinal(vb, { button: finalToggle, source: 'bar' });
     return true;
   }
+  const rohAn = t.closest('[data-vb-roh-annehmen]');
+  if (rohAn) { void rohAnnehmen(vb, rohAn); return true; }
+  const rohErsetzen = t.closest('[data-vb-roh-ersetzen]');
+  if (rohErsetzen) { void rohErsetzenMarkieren(vb, rohErsetzen, vb._ctx().resolved); return true; }
   const kundenFreigabe = t.closest('[data-vb-kunde-freigeben]');
   if (kundenFreigabe) {
     void freigabeAusfuehren(vb, kundenFreigabe);

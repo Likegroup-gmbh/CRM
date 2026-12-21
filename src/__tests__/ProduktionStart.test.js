@@ -72,7 +72,8 @@ describe('Umsetzen-Spalte', () => {
 
   it('zeigt die Spalte in der Tabelle als Umsetzen', () => {
     const html = renderItemsTable(detailStub({
-      items: [{ id: 'i1', teilbereich: 'A' }]
+      items: [{ id: 'i1', teilbereich: 'A' }],
+      hiddenColumns: ['show:fixed:umgesetzt']
     }));
     expect(html).toContain('>Umsetzen<');
     expect(html).not.toContain('>Umgesetzt<');
@@ -189,7 +190,7 @@ describe('Konzept-Aktionsmenü Produktion starten', () => {
       _bindTableEvents: () => {}
     });
     document.body.innerHTML = `<table class="strategie-items-table"><tbody>${renderItemRow(detail, item, 0)}</tbody></table>`;
-    const area = document.querySelector('textarea[data-field="beschreibung"]');
+    const area = document.querySelector('textarea[data-field="kurzbeschreibung"]');
 
     try {
       area.value = 'halb';
@@ -197,7 +198,7 @@ describe('Konzept-Aktionsmenü Produktion starten', () => {
       item.produkt_id = 'pr1';
 
       expect(updateItemRow(detail, 'i1')).toBe(false);
-      expect(document.querySelector('textarea[data-field="beschreibung"]').value).toBe('halb');
+      expect(document.querySelector('textarea[data-field="kurzbeschreibung"]').value).toBe('halb');
       expect(document.querySelector('[data-action="start-produktion"]').classList.contains('action-disabled')).toBe(false);
     } finally {
       document.body.innerHTML = '';

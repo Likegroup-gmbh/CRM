@@ -6,6 +6,14 @@
   border-top-color: var(--gray-300);
 }
 
+/* Ende eines Creators: 2 px in --border-secondary (gray-300). Innerhalb eines Creators
+   stehen die Format- und Plattformlinien (1 px, hoechstens gray-300); die Linie zwischen
+   zwei Creatorn ist dicker und nie heller als sie, so sind die eng stehenden Spalten
+   je Creator auf einen Blick getrennt. KI-Vorschlaege behalten ihre orange Unterkante. */
+.creator-pool-table tbody tr.item-row:not(.item-row--vorschlag) > td {
+  border-bottom: 2px solid var(--border-secondary);
+}
+
 /* Plattform: Link, Format-Tag und Story-Status in einer Reihe */
 .creator-pool-table td.cp-col-plattform {
   min-width: 300px;

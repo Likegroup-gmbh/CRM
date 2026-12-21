@@ -17,6 +17,7 @@ import {
 import { iconButton, statusBadge } from './videoBrowserRenderParts.js';
 import { sourceFolder, tabsHtml } from './videoBrowserRenderTabs.js';
 import { kundenFreigabeBarHtml } from './videoBrowserFreigabe.js';
+import { rohSichtungHtml } from './videoBrowserRohSichtung.js';
 
 export { commentHtml } from './videoBrowserRenderComments.js';
 
@@ -108,6 +109,7 @@ export function headHtml(ctx) {
 export function finalBarHtml(ctx) {
   const { row, item } = ctx.resolved;
   if (!ctx.team) return kundenFreigabeBarHtml(ctx);
+  if (item.type === 'roh') return rohSichtungHtml(ctx);
   if (!ctx.canUpload || !canMarkFinal(item)) return '';
   const marked = isMarked(item);
   const ratios = item.isFinal ? [item.ratio] : markedFinals(row, item).map(m => m.ratio);

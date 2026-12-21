@@ -31,12 +31,20 @@ describe('Welche Posts sich neu abrufen lassen', () => {
 });
 
 describe('Wo der Button steht', () => {
-  const modell = baueModell({ einheiten: [], posts: [], kostenJeVideo: {}, produktionen: [] }, { ebene: 'kampagne' });
+  const einheit = {
+    id: 'video:a', art: 'video', videoId: 'v-a', label: 'a', titel: 'a', erwartet: true, creator: { id: 'c1', name: 'Lea' },
+    produktion: { id: 'p1', name: 'P1' }, linie: null, dateien: [], tags: { persona: [], ansatz: [], plattform: [] }
+  };
+  const modell = baueModell({ einheiten: [einheit], posts: [], kostenJeVideo: {}, produktionen: [{ id: 'p1', name: 'P1', linien: [] }] }, { ebene: 'kampagne' });
 
-  it('Kampagnenseite: rechts in der Kategorien-Leiste', () => {
-    const html = renderAnsicht(modell, neuerZustand({ ebene: 'kampagne' }), { team: true, unterreiter: false });
-    expect(html).toContain('auswertung-kategorien__rechts');
-    expect(html).toContain('data-auswertung-alle-abrufen');
+  it('Kampagnenseite: im Posts-Kopf direkt rechts neben „PDF-Export“', () => {
+    const root = document.createElement('div');
+    root.innerHTML = renderAnsicht(modell, neuerZustand({ ebene: 'kampagne' }), { team: true, unterreiter: false });
+    const aktionen = root.querySelector('.auswertung-posts__aktionen');
+    const knopf = aktionen.querySelector('[data-auswertung-alle-abrufen]');
+    expect(knopf.previousElementSibling.hasAttribute('data-auswertung-pdf')).toBe(true);
+    expect(knopf.nextElementSibling).toBeNull();
+    expect(root.querySelector('[data-auswertung-kategorien] [data-auswertung-alle-abrufen]')).toBeNull();
   });
 
   it('Produktions-Tab: nicht im Inhalt, er sitzt in der Werkzeugleiste neben dem Ebenen-Umschalter', () => {

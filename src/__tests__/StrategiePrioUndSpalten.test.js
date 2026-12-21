@@ -14,12 +14,12 @@ import { standardBeweglicheSpalten } from '../modules/strategie/strategieSpalten
 import { strategieKategorienPflege } from '../modules/strategie/strategieKategorienPflege.js';
 import { renderKategorienListe } from '../core/table/kategorienMenueRender.js';
 import { strategieService } from '../modules/strategie/StrategieService.js';
+import { ALTSPALTEN, ALTSPALTEN_EIN } from './strategieSpaltenTestKit.js';
 
 const FLAGS = ['prio_1', 'prio_2', 'nicht_umsetzen'];
 
 // Diese Spalten sind standardmaessig aus; die Zellen-Tests blenden sie explizit ein.
-const TEXTSPALTEN = ['beschreibung', 'umsetzungsvorgabe', 'kundenadaption', 'transkript', 'caption', 'anmerkung'];
-const TEXTSPALTEN_EIN = TEXTSPALTEN.map(key => `show:fixed:${key}`);
+const TEXTSPALTEN_EIN = ALTSPALTEN_EIN;
 
 function detailStub(overrides = {}) {
   return {
@@ -87,14 +87,14 @@ describe('buildStrategiePrioUpdates', () => {
 
 describe('Sichtbarkeit der festen Spalten', () => {
   it('zeigt normale Spalten ohne Eintrag und versteckt sie mit "fixed:"', () => {
-    expect(isFixedColumnVisible([], 'prio')).toBe(true);
-    expect(isFixedColumnVisible([], 'dauer')).toBe(true);
-    expect(isFixedColumnVisible(['fixed:prio'], 'prio')).toBe(false);
-    expect(isFixedColumnVisible(['fixed:dauer'], 'dauer')).toBe(false);
+    expect(isFixedColumnVisible([], 'produkt')).toBe(true);
+    expect(isFixedColumnVisible([], 'entscheidung')).toBe(true);
+    expect(isFixedColumnVisible(['fixed:produkt'], 'produkt')).toBe(false);
+    expect(isFixedColumnVisible(['fixed:entscheidung'], 'entscheidung')).toBe(false);
   });
 
-  it('blendet die langen Textspalten standardmaessig aus (Inhalt liegt im Drawer)', () => {
-    for (const key of TEXTSPALTEN.filter(k => k !== 'beschreibung')) {
+  it('blendet die Altspalten standardmaessig aus (Entwurf O4, Inhalt liegt im Drawer)', () => {
+    for (const key of ALTSPALTEN) {
       expect(isFixedColumnVisible([], key)).toBe(false);
       expect(isFixedColumnVisible([`show:fixed:${key}`], key)).toBe(true);
     }
@@ -127,8 +127,9 @@ describe('Sichtbarkeit der festen Spalten', () => {
 });
 
 describe('renderItemRow – Skript-Freigabe ohne Creator', () => {
+  // Mit sichtbarer Spalte Entscheidung steht Freigeben dort, im Menü nur ohne sie.
   function freigabeAction(item) {
-    const doc = renderRow(item);
+    const doc = renderRow(item, { hiddenColumns: [...TEXTSPALTEN_EIN, 'fixed:entscheidung'] });
     return doc.querySelector('[data-action="toggle-skript-freigabe"]');
   }
 
@@ -350,7 +351,7 @@ describe('renderItemsTable – Kopfzeile und colspan', () => {
 
     expect(header.indexOf('col-status')).toBeLessThan(header.indexOf('col-prio'));
     expect(zellen.indexOf('col-status')).toBeLessThan(zellen.indexOf('col-prio'));
-    expect(header.indexOf('col-platform')).toBeLessThan(header.indexOf('col-status'));
+    expect(header.indexOf('col-plattform')).toBeLessThan(header.indexOf('col-status'));
     expect(header.at(-1)).toBe('col-actions');
   });
 
@@ -370,7 +371,7 @@ describe('renderItemsTable – Kopfzeile und colspan', () => {
       th.dataset.customColId || [...th.classList].find(cls => cls.startsWith('col-'))
     );
 
-    expect(ids[ids.indexOf('col-platform') + 1]).toBe('custom:abc');
+    expect(ids[ids.indexOf('col-creator') + 1]).toBe('custom:abc');
   });
 
   it('hat Plattform und keinen separaten Link-Header', () => {
@@ -385,8 +386,9 @@ describe('renderItemsTable – Kopfzeile und colspan', () => {
 });
 
 describe('renderItemRow – Skript-Freigabe ohne Creator', () => {
+  // Mit sichtbarer Spalte Entscheidung steht Freigeben dort, im Menü nur ohne sie.
   function freigabeAction(item) {
-    const doc = renderRow(item);
+    const doc = renderRow(item, { hiddenColumns: [...TEXTSPALTEN_EIN, 'fixed:entscheidung'] });
     return doc.querySelector('[data-action="toggle-skript-freigabe"]');
   }
 
@@ -441,7 +443,7 @@ describe('renderItemRow – Skript-Freigabe als Status', () => {
 describe('renderItemRow – Plattform als Link', () => {
   it('macht das Plattform-Icon zum Link', () => {
     const doc = renderRow({ video_link: 'https://tiktok.com/x', plattform: 'tiktok' });
-    const link = doc.querySelector('td.col-platform a.strategie-platform-link');
+    const link = doc.querySelector('td.col-plattform a.strategie-platform-link');
 
     expect(link).toBeTruthy();
     expect(link.getAttribute('href')).toBe('https://tiktok.com/x');
@@ -451,7 +453,7 @@ describe('renderItemRow – Plattform als Link', () => {
 
   it('nimmt bei unbekannter Plattform das Fallback-Icon', () => {
     const doc = renderRow({ video_link: 'https://example.com/x', plattform: 'other' });
-    const link = doc.querySelector('td.col-platform a.strategie-platform-link');
+    const link = doc.querySelector('td.col-plattform a.strategie-platform-link');
 
     expect(link).toBeTruthy();
     expect(link.innerHTML.trim().length).toBeGreaterThan(0);
@@ -459,13 +461,13 @@ describe('renderItemRow – Plattform als Link', () => {
 
   it('zeigt bei Ideen ohne URL einen Gedankenstrich', () => {
     const doc = renderRow({ video_link: null });
-    expect(doc.querySelector('td.col-platform .strategie-cell-muted').textContent).toBe('-');
-    expect(doc.querySelector('td.col-platform a')).toBeNull();
+    expect(doc.querySelector('td.col-plattform .strategie-cell-muted').textContent).toBe('-');
+    expect(doc.querySelector('td.col-plattform a')).toBeNull();
   });
 });
 
 describe('renderItemRow – Text-Clips', () => {
-  it('packt die langen Textspalten in einen Clip mit Auge', () => {
+  it('packt die langen Textspalten in einen Clip mit Auge, die Beschreibung ist ein Zellenfeld', () => {
     const doc = renderRow({
       kurzbeschreibung: 'B',
       umsetzungsvorgabe: 'U',
@@ -473,9 +475,9 @@ describe('renderItemRow – Text-Clips', () => {
       transkript: 'T',
       caption: 'C'
     });
+    expect(doc.querySelector('td.col-beschreibung textarea.konzept-feld').value).toBe('B');
 
     for (const sel of [
-      'td.col-beschreibung',
       'td.col-umsetzungsvorgabe',
       'td.col-kundenadaption',
       'td.col-transkript',
@@ -525,7 +527,7 @@ describe('strategieTextClip', () => {
   });
 
   it('fährt per Auge aus und wieder ein', () => {
-    const html = renderItemRow(detailStub(), { id: 'i1', kurzbeschreibung: 'B', transkript: 'Lang' }, 0);
+    const html = renderItemRow(detailStub(), { id: 'i1', caption: 'Kurz', transkript: 'Lang' }, 0);
     document.body.innerHTML = `<table class="strategie-items-table"><tbody>${html}</tbody></table>`;
     const row = document.querySelector('tr.item-row');
     const clip = row.querySelector('td.col-transkript .strategie-text-clip');
@@ -545,7 +547,7 @@ describe('strategieTextClip', () => {
     expect(row.classList.contains('has-expanded-text')).toBe(true);
     expect(eye.getAttribute('aria-label')).toBe('Weniger anzeigen');
     expect(eye.querySelector('use').getAttribute('href')).toBe('#crm-icon-eye-closed');
-    expect(row.querySelector('td.col-beschreibung .strategie-text-clip').classList.contains('is-expanded')).toBe(false);
+    expect(row.querySelector('td.col-caption .strategie-text-clip').classList.contains('is-expanded')).toBe(false);
 
     eye.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(clip.classList.contains('is-expanded')).toBe(false);

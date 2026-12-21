@@ -109,16 +109,20 @@ Die Kooperation, an der ein Vertrag entstanden ist. Weitere Kooperationen, die d
 _Avoid_: Hauptkooperation, Ursprungs-Kooperation
 
 **Vertrag-Status**:
-Lebenszyklus des Vertragsdokuments: Entwurf, Erstellt, Gesendet, Unterschrieben, Verzögert, Abgelehnt.
-Sitzt am Vertrag, nicht an der Kooperation. Wird nicht manuell gesetzt.
+Lebenszyklus des Vertragsdokuments: Entwurf, Erstellt, Gesendet, Zur Prüfung, Unterschrieben, Verzögert, Abgelehnt.
+Sitzt am Vertrag, nicht an der Kooperation. Wird nicht manuell gesetzt; von Hand gibt es nur das Bestätigen oder Zurückweisen einer Unterschrift.
 _Avoid_: Finalisiert, Kooperation-Status, Produktionsstatus
 
+**Zur Prüfung**:
+Zustand eines Vertrags oder einer Rechnung, die der Creator im Creator-Dashboard hochgeladen hat, bis das Team bestätigt oder mit Grund zurückweist; den Grund sieht der Creator. Beim Vertrag ist es ein Vertrag-Status: bestätigt wird er Unterschrieben, zurückgewiesen wieder Gesendet. Ein PDF, das das Team selbst hochlädt, ist sofort Unterschrieben bzw. die Rechnung sofort angelegt. Eine Rechnung Zur Prüfung ist noch nicht gestellt und zählt weder als Unbezahlt noch als Offen; ihr Zahlungsziel läuft trotzdem ab dem Rechnungsdatum.
+_Avoid_: Hochgeladen, Unterzeichnet, Ungeprüft, Eingereicht (das ist die Einreichung)
+
 **Gesendet**:
-Vertrag-Status nach erfolgreichem Anschreiben mit generiertem PDF.
+Vertrag-Status nach erfolgreichem Anschreiben mit generiertem PDF oder nach dem Freischalten seiner Kooperation im Creator-Dashboard, je nachdem, was zuerst kam.
 _Avoid_: Verschickt, An Creator gesendet, Geöffnet
 
 **Verzögert**:
-Vertrag-Status, 30 Tage nach Anschreiben ohne unterschriebenes PDF.
+Vertrag-Status, 30 Tage nach Gesendet ohne unterschriebenes PDF.
 _Avoid_: Überfällig, Ausstehend
 
 **Vertragstyp**:
@@ -283,6 +287,10 @@ _Avoid_: Untertabelle, Lane
 Ein Casting schickt einem Ansprechpartner eines Managements eine eigene Mail mit eigenem Link, ohne Anhang. Über den Link schlägt diese Person Creator vor. Zwei Personen desselben Managements bekommen zwei Links und sehen die Vorschläge der anderen nicht.
 _Avoid_: Briefing-Anschreiben, Selbst-Bewerbung
 
+**Creator-Anfrage**:
+Ein Casting fragt Casting-Einträge per Mail an, ob die Creator für die Kampagne Interesse haben (ADR 0086). Hat der Creator ein aktives Management, geht die Mail an das Management, gebündelt für alle seine Creator im Casting; sonst an den Creator, notfalls an die Mail am Eintrag. Jede Mail hat einen eigenen Link: Dort antwortet der Empfänger je Creator mit Interesse oder Kein Interesse. Die Anfrage setzt den Status Angefragt, Interesse setzt In Verhandlung, Kein Interesse setzt Abgesagt. Nachfassen ist eine zweite Creator-Anfrage an dieselbe Adresse.
+_Avoid_: Anschreiben, Management-Anfrage, Kontaktieren
+
 **Bewerbung**:
 Ein Creator-Vorschlag über eine Management-Anfrage: Vorname, Nachname und mindestens ein Profil-Link. Liegt im Reiter Bewerbung und ist für den Kunden unsichtbar, auch unter Alle. Aufnehmen macht daraus einen Casting-Eintrag mit Status Offen, ohne Creator-Datensatz. Verwerfen entfernt sie. Dieselbe Person von zwei Managements bleibt zweimal liegen, bis das Team eine aufnimmt.
 _Avoid_: Casting-Vorschlag, Casting-Eintrag, Selbst-Bewerbung
@@ -301,6 +309,30 @@ _Avoid_: Freigabe (alleinstehend), Skript-Freigabe, Video-Freigabe, Umsetzen, Bu
 Stammdaten-Entity einer Person (Tabelle `creator`), mit Mail (`mail`) und Management-Zuordnung.
 Nicht der Casting-Eintrag; der kann später zum Creator werden.
 _Avoid_: Casting-Eintrag, Influencer, Kandidat
+
+**Creator-Dashboard**:
+Der Bereich eines Creators außerhalb des CRM, in dem er oder sein Management die für ihn freigeschalteten Kooperationen sieht und dazu liefert: Briefing lesen, Vertrag und Videos austauschen, Rechnungen einreichen, die eigenen Stammdaten pflegen. Genau eines je Creator, nicht je Kooperation.
+_Avoid_: Creator-Portal (reserviert für ein späteres Angebot mit Jobbörse), Creator-Ansicht, Dashboard (alleinstehend: das ist die Startseite der Mitarbeiter bzw. das Investor-Dashboard)
+
+**Dashboard-Zugang**:
+Der Weg in Creator-Dashboards: einer je Creator für sein eigenes, einer je Management für die Dashboards aller Creator mit aktiver Zuordnung, geteilt von allen Leuten dieses Managements. Wer über den Zugang eines Managements kommt, nennt beim ersten Öffnen seinen Namen. Jeder Zugang lässt sich einzeln widerrufen. Endet die Management-Zuordnung, endet der Zugang des Managements zu diesem Creator.
+_Avoid_: Zugang (alleinstehend: das ist der Gast-Link auf eine Liste), Management-Dashboard, Einladung
+
+**Freischalten (Creator-Dashboard)**:
+Das Team macht eine Kooperation im Creator-Dashboard ihres Creators sichtbar; gibt es das Dashboard noch nicht, entsteht es dabei. Ist der Vertrag der Kooperation erstellt, gilt er damit als Gesendet. Sperren nimmt die Kooperation wieder heraus, die Daten bleiben im CRM.
+_Avoid_: Kooperationsfreigabe (das ist der Schritt im Casting), Teilen, Veröffentlichen
+
+**Abgeschlossen (Creator-Dashboard)**:
+Eine Kooperation, deren letzte Rechnung Bezahlt ist. Steht im Creator-Dashboard eingeklappt unter den laufenden, nur noch lesbar; Vertrag und Rechnungen bleiben herunterladbar.
+_Avoid_: Archiv, Erledigt, Beendet
+
+**Rückmeldung an Creator**:
+Text, den das Team an ein Kooperationsvideo und dessen aktuelle Feedbackschleife schreibt und den der Creator im Creator-Dashboard sieht: Kundenfeedback aus Kommentaren, Chat oder Meetings, vom Team zusammengefasst, oder der Grund einer Zurückgabe aus der Sichtung. Mit „Überarbeitung anfordern“ öffnet sie dem Creator die nächste Feedbackschleife (bei intern geschnittenen Videos ist das ein Nachdreh-Wunsch), sonst ist sie ein Hinweis. Kommentare des Kunden sieht der Creator nie, weder an Videos noch an Skripten.
+_Avoid_: Kundenfeedback (das ist die Bewertung im Casting), Video-Kommentar, Feedback (alleinstehend)
+
+**Änderungsprotokoll**:
+Die gespeicherten Änderungen am Creator-Datensatz aus dem Creator-Dashboard: wer, wann, welches Feld, alter und neuer Wert. Ein Eintrag je Speichern des Formulars, nicht je Eingabe. Jeder frühere Stand lässt sich ansehen und wiederherstellen.
+_Avoid_: Versionen, Historie, Audit-Log
 
 **Masterliste**:
 Wiederverwendbare Sammlung von Creatorn, die die Agentur gemeinsam pflegt.
@@ -600,7 +632,7 @@ _Avoid_: Platzhalter (das ist die Kooperation ohne Creator), Slot, leeres Video
 Eine Überarbeitungsrunde desselben Kooperationsvideos (`version_number`, max 3).
 Steht im Dateinamen als `v1`/`v2`/`v3` hinter der Video-Nr.
 Alle Dateien (Videos und Bilder) liegen flach im Ordner, ohne Varianten-Ordner (A/B/C). Der Typ kommt aus der Dateiendung, auch bei Ablage im Finder bzw. SharePoint. Der Name ist der Dateiname (Titel).
-In SharePoint liegt eine Runde als `Daten/<Firma>/Medien/…/<Kampagne>/[<Produktion>/]<Kooperation>/Videos/Video_N/Feedbackschleife_K` (bzw. `Finale_Version`) und enthält alles, was der Creator in dieser Runde liefert: Videos und Bilder flach, Stories im Unterordner `Story_K` (ADR 0065). Neben `Medien/` liegen je Unternehmen `Verträge/` (ADR 0067), `Rechnungen/` und `Aufträge/` (ADR 0068). Es gibt keine eigenen Ordner `Storys/` oder `Bilder/` mehr. Bekannte Abweichung: der Altbestand in Dropbox behält seine alte Struktur.
+In SharePoint liegt eine Runde als `Daten/<Firma>/Medien/…/<Kampagne>/[<Produktion>/]<Kooperation>/Videos/Video_N/Feedbackschleife_K` (bzw. `Finale_Version`) und enthält alles, was der Creator in dieser Runde liefert: Videos und Bilder flach, Stories im Unterordner `Story_K` (ADR 0065). Neben `Medien/` liegen je Unternehmen `Verträge/` (ADR 0067), `Rechnungen/` und `Aufträge/` (ADR 0068). Es gibt keine eigenen Ordner `Storys/` oder `Bilder/` mehr. Bekannte Abweichung: Altbestand, der noch nicht umgezogen ist (ADR 0085), liegt weiter in Dropbox in seiner alten Struktur.
 _Avoid_: Version (alleinstehend), Revision
 
 **Story**:
@@ -613,7 +645,7 @@ Ein Standbild zu einem Kooperationsvideo (Feedbackschleife oder final). Liegt im
 _Avoid_: Thumbnail, Cover
 
 **Rohmaterial-Ordner**:
-Unterordner in `<Kooperation>/Rohmaterial/`, in dem der Cutter arbeitet (Creator-Name, „final“, beliebig tief). Dateien darin sind Rohmaterial der Kooperation, im Videos-Tab nach Ordner gruppiert. Creator-Abgaben landen in `Rohmaterial/<Creator-Name>/`. Das Team legt Ordner im Finder oder im CRM an, umbenannt und gelöscht wird nur im Finder. Videos und Bilder daraus lassen sich in eine Feedbackschleife verschieben, dann sind sie kein Rohmaterial mehr (ADR 0070).
+Unterordner in `<Kooperation>/Rohmaterial/`, in dem der Cutter arbeitet (Creator-Name, „final“, beliebig tief). Dateien darin sind Rohmaterial der Kooperation, im Videos-Tab nach Ordner gruppiert. Creator-Abgaben landen in `Rohmaterial/<Creator-Name>/`, ohne Sichtung: über das Creator-Dashboard, bei Kooperationen, die dort nicht freigeschaltet sind, weiter über den Upload-Link. Im Dashboard wählt der Creator beim Hochladen das Kooperationsvideo (oder Allgemein) und optional eine Bezeichnung; daraus entsteht der Dateiname (`Creator_Video-N_Bezeichnung_Laufnummer`), der Originalname bleibt daneben sichtbar. Ersetzen kann der Creator nur Dateien, die das Team mit „Bitte ersetzen“ und Grund markiert hat: Die Ersatzdatei übernimmt Name und Platz, die alte wird gelöscht. Hinzufügen geht immer. Das Team legt Ordner im Finder oder im CRM an, umbenannt und gelöscht wird nur im Finder. Videos und Bilder daraus lassen sich in eine Feedbackschleife verschieben, dann sind sie kein Rohmaterial mehr (ADR 0070).
 _Avoid_: Creator-Ordner (das ist der Gruppenkopf), freier Ordner (das sind die Weiteren Ordner)
 
 **Finale Version**:
@@ -688,8 +720,12 @@ User-definierte Spalte in der Kooperationstabelle.
 Eine Upload-Spalte (Typ Datei-Upload) legt ihre Dateien in SharePoint unter `<Kooperation>/<Spaltenname>/` ab, bei Spalten auf Videoebene je Video in `Video_<N>_<Thema>/` darunter. Die Zelle zeigt den Ordner-Link. Wird die Spalte gelöscht, ist ihr Ordner endgültig weg. In Konzept- und Casting-Listen gibt es keinen Upload-Typ (ADR 0082).
 _Avoid_: Custom Column (in der UI)
 
+**Spalten-Sichtbarkeit**:
+Welche Spalten eine Tabelle mit „Tabelle anpassen“ zeigt (Kooperation, Konzept, Casting, Masterliste). Gilt je Datensatz für alle, nicht je Nutzer. Ein Schalter speichert genau diese eine Spalte als ausdrücklichen Eintrag (ausgeblendet oder eingeblendet), der Standard gilt nur für Spalten, die nie umgeschaltet wurden. Updates ändern den Standard bestehender Spalten nicht (ADR 0098).
+_Avoid_: Spalten-Preset (das sind die Casting-Voreinstellungen), Ansicht
+
 **Altbestand (Ablage)**:
-Datei-Zeile, deren Datei nicht in SharePoint liegt (`ablage = 'dropbox'`): alte Uploads, Dokumente und Spalten-Dateien aus Dropbox oder externe Links. Öffnet nur als Link in einem neuen Tab, spielt nicht im Player, hat kein Poster und lässt sich weder verschieben noch umbenennen. Löschen entfernt nur die Zeile. Mit dem Ende des Dropbox-Kontos sind die Links tot (ADR 0082).
+Datei-Zeile, deren Datei nicht in SharePoint liegt (`ablage = 'dropbox'`): alte Uploads, Dokumente und Spalten-Dateien aus Dropbox oder externe Links. Öffnet nur als Link in einem neuen Tab, spielt nicht im Player, hat kein Poster und lässt sich weder verschieben noch umbenennen. Löschen entfernt nur die Zeile. Mit dem Ende des Dropbox-Kontos sind die Links tot (ADR 0082). `scripts/medienablage/altbestand-umziehen.mjs` zieht den Altbestand an seinen fachlichen Ort in SharePoint (Spalten-Dateien nach `<Kooperation>/<Spaltenname>/`) und stellt die Zeile um. Waisen ohne Kooperation, Video oder Bezug bleiben Link (ADR 0085).
 Nicht die Altbestand-Linie (übernommene V1-Linie ohne Briefing).
 _Avoid_: Dropbox-Asset, Legacy, externer Link (alleinstehend)
 
@@ -733,7 +769,7 @@ Link plus Code ohne Konto, mit dem ein Kunde oder Creator ein Formular ausfüllt
 _Avoid_: Zugang (der liest nur), Magic Link, Kunden-Login
 
 **Konzept-Einladung**:
-Einladung an genau einen Casting-Eintrag, über die dieser Creator eine Videoidee im Konzept der Linie einreicht. Ein Link pro Person, nie ein allgemeiner Link pro Linie. Der Eintrag steht fest, der Creator tippt seinen Namen nicht. Ein Eintrag hat höchstens eine aktive Konzept-Einladung; erneutes Einladen löst die alte ab. Möglich für Einträge, die weder vom Kunden abgelehnt noch „Nicht umsetzen“ sind, einzeln oder für mehrere markierte Einträge. Die Mail geht an die Creator-Mail, sonst an die Management-Mail der aktiven Zuordnung; ohne beides bleibt Link und Code zum Kopieren. Der Creator darf nach dem Absenden weitere Ideen schicken, jede ist eine eigene Einreichung. Verschwindet der Casting-Eintrag (Creator-Tausch, Löschen), wird die Einladung widerrufen, offene Einreichungen bleiben.
+Einladung an genau einen Casting-Eintrag, über die dieser Creator eine Videoidee im Konzept der Linie einreicht. Ein Link pro Person, nie ein allgemeiner Link pro Linie. Der Eintrag steht fest, der Creator tippt seinen Namen nicht. Ein Eintrag hat höchstens eine aktive Konzept-Einladung; erneutes Einladen löst die alte ab. Möglich für Einträge, die weder vom Kunden abgelehnt noch „Nicht umsetzen“ sind, einzeln oder für mehrere markierte Einträge. Die Mail geht an die Creator-Mail, sonst an die Management-Mail der aktiven Zuordnung; ohne beides bleibt Link und Code zum Kopieren. Der Creator darf nach dem Absenden weitere Ideen schicken, jede ist eine eigene Einreichung. Verschwindet der Casting-Eintrag (Creator-Tausch, Löschen), wird die Einladung widerrufen, offene Einreichungen bleiben. Wird der Eintrag zur Kooperation, bleibt es dieselbe Einladung: Das Creator-Dashboard zeigt ihre Einreichungen und schickt neue Ideen über sie ab (optional an ein Kooperationsvideo gehängt), der alte Link funktioniert weiter. Ohne Konzept-Einladung bietet das Dashboard kein Konzept-Einreichen an.
 _Avoid_: Creator-Einladung, Konzept-Anfrage (die **Management-Anfrage** ist etwas anderes), Briefing-Anschreiben
 
 **Einreichung**:
@@ -746,7 +782,9 @@ _Avoid_: Konzept (das ist das Dokument der Linie), Konzeptidee, Creator-Briefing
 
 **Rechnung**:
 Eingangsrechnung eines Creators. Der Monat sitzt am Rechnungsdatum.
-Anlegen setzt einen Video-Upload zur Kooperation voraus: mindestens eine Datei an einem ihrer Videos (Feedbackschleife oder Finale Version). Ein externer Link zählt nicht. Contracting-Rechnungen sind ausgenommen, bestehende Rechnungen bleiben bearbeitbar.
+Anlegen setzt voraus, für das Team wie für das Creator-Dashboard, dass der Vertrag, der die Kooperation deckt, Unterschrieben ist (Zur Prüfung reicht nicht). Ist die Kooperation im Creator-Dashboard freigeschaltet, muss außerdem angeliefert sein: an einem ihrer Videos liegt eine Datei (Video oder Raw Cut, auch noch In Sichtung) oder an der Kooperation liegt Rohmaterial. Ein externer Link zählt nicht, Model-Verträge brauchen keine Anlieferung. Contracting-Rechnungen sind ausgenommen, bestehende Rechnungen bleiben bearbeitbar. Die Regel steht einmal in der Datenbank (`rechnung_sperren`).
+Aus dem Dashboard eingereicht steht eine Rechnung auf Zur Prüfung: Die Beträge zählen noch nirgends, bis das Team sie bestätigt (dann Offen) oder zurückweist (Zurückgewiesen, mit Grund). Neu hochladen nach einer Zurückweisung schreibt dieselbe Rechnung neu, die alte PDF geht in den Papierkorb.
+Das Zahlungsziel kommt aus dem Vertrag (etwa 30 oder 60 Tage ab Rechnungsdatum); gewährt der Creator 3 % Skonto, sind es 7 Werktage. Ob Skonto gilt, entscheidet die Rechnung, nicht der Vertrag.
 _Avoid_: Eingangsrechnung, Invoice, Beleg (das ist die PDF)
 
 **Dokument (Ablage)**:
@@ -960,8 +998,20 @@ unabhängig davon, woher man kam.
 _Avoid_: Standard-Breadcrumb, statische Kette
 
 **Bearbeitungsart**:
-Wer das Video schneidet, abgeleitet aus den Daten der Kooperation: liegt Rohmaterial vor, ist sie intern (der Cutter schneidet), sonst extern (der Creator liefert ein fertiges Video, wir sichten und machen den Feinschliff). Wird nicht gespeichert und nicht von Hand gesetzt.
+Wer das Video schneidet, abgeleitet aus der Lieferart im Vertrag: ist ein fertiges Video vereinbart, ist sie extern (der Creator schneidet, wir sichten und machen den Feinschliff), sonst intern (der Cutter schneidet aus Raw Cut oder Rohmaterial). Rohmaterial, das zusätzlich zu einem fertigen Video kommt, ändert daran nichts. Wird nicht gespeichert und nicht von Hand gesetzt.
 _Avoid_: Schnittart, Workflow-Typ, Modus
+
+**Lieferart**:
+Was der Creator in einer Kooperation abgibt, im Vertrag genau eins von: fertig geschnittenes Video, Raw Cut oder Rohmaterial. Daneben lässt sich ankreuzen, dass zusätzlich Rohmaterial enthalten ist oder das Video Untertitel hat; das ändert die Lieferart nicht. Nur der UGC-Vertrag fragt sie ab: Influencer liefern immer ein fertig geschnittenes Video, Videographen Rohmaterial nach ihrem Lieferumfang, Models nichts.
+_Avoid_: Abgabeart, Lieferumfang (das ist beim Videograph), Content-Erstellung (das ist, wer das Skript schreibt)
+
+**Raw Cut**:
+Vom Creator gelieferter Zusammenschnitt der einzelnen Szenen eines Kooperationsvideos, ohne Feinschliff. Das Team schneidet daraus das Video.
+_Avoid_: Rohschnitt, Rohmaterial (das sind die einzelnen Aufnahmen), Rough Cut
+
+**In Sichtung**:
+Zustand eines fertigen Videos, einer Story, eines Bildes oder eines Raw Cuts, das der Creator im Creator-Dashboard hochlädt, bis das Team es annimmt oder mit Kommentar an den Creator zurückgibt. Nur das Team sieht es. Ein angenommenes Video, eine Story oder ein Bild geht in die Feedbackschleife an den Kunden (Wartet auf Kunde), ein angenommener Raw Cut bleibt intern. Rohmaterial läuft nicht durch die Sichtung. Zurückgeben verwirft die Datei, der Creator lädt neu an dieselbe Stelle; die Sichtung verbraucht also keine der drei Feedbackschleifen.
+_Avoid_: Prüfung, Entwurf, Wartet auf Kunde (das kommt erst danach)
 
 **Ablaufschritt**:
 Wo ein Kooperationsvideo oder eine Story im Ablauf steht, abgeleitet aus den Dateien: Finale Version vorhanden = Freigegeben (außer eine neuere Schleife kam danach), mindestens eine Feedbackschleife = Beim Kunden, nur Rohmaterial = Rohmaterial liegt vor, sonst noch kein Upload. Steuert Hinweise und Zähler im Videos-Tab, es gibt dafür keine eigene Leiste. Nicht zu verwechseln mit dem Status am Video und nicht von Hand gesetzt.
@@ -990,6 +1040,10 @@ _Avoid_: Reichweite, Erreichte Konten (alter Instagram-Name), Views für Betrach
 **Auswertung**:
 Tab der Produktion mit den bestätigten Zahlen der Posts: je Linie, für alle Linien der Produktion oder für die ganze Kampagne mit allen Produktionen (Umschalter „Linie | Produktion | Gesamte Kampagne“, „Linie“ erst ab zwei Linien; welche Linie, wählt das Linien-Dropdown). Auf der Kampagnenseite dieselbe Ansicht mit der Ebene Kampagne. Das Team sieht live und erfasst dort; Kunde und Gast sehen nur die letzte Report-Freigabe. Im Report schneidet der Umschalter „Gesamt | Instagram | TikTok | Stories“ Kacheln und Post-Tabelle auf eine Plattform zu (Instagram = Reels und Posts, ohne Stories; in der URL `kategorie=`); in Erfassen gibt es ihn nicht. Kosten und Ziel gehören zur ganzen Produktion und stehen deshalb nur in Gesamt (ADR 0094). Oben stehen immer alle Kennzahlen als Kacheln, in der Reihenfolge der Spalten der Post-Tabelle (ohne Wert mit „–“). Die Post-Tabelle bündelt die Posts je Creator wie die Kooperationstabelle; die Creator-Zelle nennt Aufrufe und Stand der Gruppe (ADR 0081).
 _Avoid_: Reporting, Statistik, Live-Performance (das ist die Kachel der Kampagnenseite), Monatsauswertung
+
+**Ampel (Ist-CPM)**:
+Die vier Grenzen in Euro, nach denen der Ist-CPM einer Kampagne als Top, Günstig, Üblich, Teuer oder Sehr teuer gilt. Jede Grenze gehört zur besseren Stufe (30,00 € ist bei 30 Günstig), „Sehr teuer“ hat kein Limit. Standard 20, 30, 50 und 60 €; eine Kampagne kann eigene Grenzen haben (`kampagne.cpm_grenzen`, NULL heißt Standard). Sie gilt überall, wo der Ist-CPM steht: Spalte, Kachel, Status-Tag, Report-PDF, in jeder Produktion der Kampagne. Anpassen kann nur das Team, auf der Kampagnenseite über „Ampel anpassen“ im Kopf von Wirkung & Kosten; Kunden sehen die neuen Grenzen, sobald gespeichert ist (ADR 0104). Nicht die Verbrauchs-Ampel der Budgets.
+_Avoid_: Schwellen, CPM-Ziel, Benchmark
 
 **Report-Freigabe**:
 Das Team friert den Report einer Produktion für Kunde und Gast ein: Kennzahlen und Posts mit Werten. Kunde und Gast sehen immer die letzte Report-Freigabe, nie die Live-Daten. Die Linien-Sicht filtert sie; die Kampagnen-Sicht setzt sich aus den letzten Report-Freigaben ihrer Produktionen zusammen (ADR 0077). Aufschlüsselung und Zusammenfassung gibt es im Report nicht mehr; Creator, Ansatz und Plattform filtern die Post-Tabelle.

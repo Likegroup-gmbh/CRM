@@ -29,14 +29,16 @@ export function renderAuftragNotizSection() {
   if (!canSeeAuftragNotiz()) return '';
   return `
     <div class="detail-section u-mt-lg auftrag-notiz is-loading" data-auftrag-notiz>
-      <h3 class="section-title section-title--spaced auftrag-notiz__title">
-        Notizen
-        <span class="auftrag-notiz__status" data-notiz-status hidden>Gespeichert</span>
-      </h3>
+      <h3 class="section-title section-title--spaced">Notizen</h3>
       <div class="auftrag-notiz__body">
-        <div class="auftrag-notiz__tools" data-notiz-tools hidden role="toolbar" aria-label="Formatierung">
-          <button type="button" class="btn-icon auftrag-notiz__tool" data-notiz-format="bold" aria-label="Fett" title="Fett">${icon('bold')}</button>
-          <button type="button" class="btn-icon auftrag-notiz__tool" data-notiz-format="italic" aria-label="Kursiv" title="Kursiv">${icon('italic')}</button>
+        <div class="skripte-editor-toolbar auftrag-notiz__tools" data-notiz-tools role="toolbar" aria-label="Formatierung">
+          <div class="skripte-editor-toolbar-gruppe">
+            <button type="button" class="skripte-editor-toolbar-btn" data-notiz-format="bold" aria-label="Fett (⌘B)" title="Fett (⌘B)" disabled>${icon('bold')}</button>
+            <button type="button" class="skripte-editor-toolbar-btn" data-notiz-format="italic" aria-label="Kursiv (⌘I)" title="Kursiv (⌘I)" disabled>${icon('italic')}</button>
+          </div>
+          <div class="skripte-editor-toolbar-gruppe skripte-editor-toolbar-gruppe--rechts">
+            <span class="skripte-editor-toolbar-status" data-notiz-status aria-live="polite" hidden>Gespeichert</span>
+          </div>
         </div>
         <div class="auftrag-notiz__read is-empty" data-notiz-read tabindex="0" aria-label="Notizen">${NOTIZ_PLACEHOLDER}</div>
         <div class="auftrag-notiz__input is-empty" data-notiz-input hidden contenteditable="true" role="textbox" aria-multiline="true" aria-label="Notizen" data-placeholder="${NOTIZ_PLACEHOLDER}" spellcheck="true"></div>
@@ -256,10 +258,16 @@ export class AuftragDetailsNotizController {
     if (this.conflictEl) this.conflictEl.hidden = true;
     this._editing = false;
     if (this.input) this.input.hidden = true;
-    if (this.tools) this.tools.hidden = true;
+    this._setToolsActive(false);
     if (this.read) this.read.hidden = false;
     this._hideError();
     this._paint();
+  }
+
+  _setToolsActive(on) {
+    this.tools?.querySelectorAll('[data-notiz-format]').forEach((btn) => {
+      btn.disabled = !on;
+    });
   }
 
   _onReadClick(event) {
@@ -274,7 +282,7 @@ export class AuftragDetailsNotizController {
     writeEditorHtml(this.input, this.draft);
     this.read.hidden = true;
     this.input.hidden = false;
-    if (this.tools) this.tools.hidden = false;
+    this._setToolsActive(true);
     this.input.focus();
   }
 
@@ -283,7 +291,7 @@ export class AuftragDetailsNotizController {
     this.draft = prepareNotizText(this.input ? htmlToInlineMd(this.input) : this.draft).text;
     this._editing = false;
     if (this.input) this.input.hidden = true;
-    if (this.tools) this.tools.hidden = true;
+    this._setToolsActive(false);
     if (this.read) this.read.hidden = false;
     this._showLimit(prepareNotizText(this.draft).limited);
     this._paint();

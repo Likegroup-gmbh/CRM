@@ -6,9 +6,8 @@ import { isColumnVisible } from './ColumnRegistry.js';
 import { CustomDatePicker } from '../../../core/components/CustomDatePicker.js';
 import { icon } from '../../../core/icons/IconSystem.js';
 import { renderStackedTextarea } from '../videoTableFieldCells.js';
+import { renderLinkFeld } from '../videoTableLinkFeld.js';
 import { ordnerLinkHtml } from '../../../core/ablage/ablageOrdnerLink.js';
-
-const EXTERNAL_LINK_ICON = `${icon('arrow-top-right')}`;
 
 const FOLDER_ICON = `${icon('folder')}`;
 
@@ -79,7 +78,8 @@ function renderVideoLevelCell(col, koop, videos, store, vis, isEditable, table) 
     return `<div class="video-field-wrapper ${approvedClass}" data-video-id="${video.id}">${content}</div>`;
   }).join('');
 
-  return `<td class="grid-cell video-stack-cell ${col.id}${typeClass(col)}" data-col-id="${col.id}" ${vis}><div class="video-fields-stack">${stack}</div></td>`;
+  const center = col.fieldType === 'upload' ? ' video-stack-cell--center' : '';
+  return `<td class="grid-cell video-stack-cell${center} ${col.id}${typeClass(col)}" data-col-id="${col.id}" ${vis}><div class="video-fields-stack">${stack}</div></td>`;
 }
 
 function renderFieldByType(col, entityId, value, isEditable) {
@@ -120,15 +120,12 @@ function renderTextField(attrs, value, isEditable, placeholder) {
 }
 
 function renderLinkField(attrs, value, isEditable) {
-  if (!isEditable) {
-    return value
-      ? `<a href="${escapeHtml(value)}" target="_blank" rel="noopener noreferrer" class="external-link-btn stacked-video-link-btn" title="Link öffnen">${EXTERNAL_LINK_ICON}</a>`
-      : `<span class="stacked-video-empty">-</span>`;
-  }
-
-  return `<input type="text" class="grid-input stacked-video-input custom-col-input" 
-    ${attrs} value="${escapeHtml(value)}" 
-    placeholder="Link"/>`;
+  return renderLinkFeld({
+    attrs,
+    value,
+    editable: isEditable,
+    inputClass: 'grid-input stacked-video-input custom-col-input'
+  });
 }
 
 function renderDateField(col, entityId, value, isEditable) {
@@ -197,21 +194,18 @@ function renderUploadField(attrs, col, entityId, value, isEditable) {
       inhalt: FOLDER_ICON,
       klasse: 'media-pill-btn custom-upload-folder-link',
       titel: 'Ordner öffnen',
-    }) || `<span class="stacked-video-empty">-</span>`;
-    if (!isEditable) return folderLink;
-    return `${folderLink}<button type="button" class="media-pill-btn custom-upload-btn custom-upload-settings-btn" 
-      data-custom-column-id="${col.uuid}" data-entity-id="${entityId}" data-column-name="${escapeHtml(col.label)}"
-      title="Dateien verwalten">${GEAR_ICON}</button>`;
+    });
+    if (!folderLink) return `<span class="no-content-placeholder">—</span>`;
+    // Gleiches Markup wie die Standard-Spalten (renderContentCell): Wrapper + Pill-Buttons
+    const gear = isEditable
+      ? `<button type="button" class="media-pill-btn custom-upload-btn custom-upload-settings-btn" data-custom-column-id="${col.uuid}" data-entity-id="${entityId}" data-column-name="${escapeHtml(col.label)}" title="Dateien verwalten">${GEAR_ICON}</button>`
+      : '';
+    return `<div class="content-cell-actions">${folderLink}${gear}</div>`;
   }
 
   if (!isEditable) {
-    return `<span class="stacked-video-empty">-</span>`;
+    return `<span class="no-content-placeholder">—</span>`;
   }
 
-  return `<button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm video-upload-btn custom-upload-btn" 
-    data-custom-column-id="${col.uuid}" data-entity-id="${entityId}" data-column-name="${escapeHtml(col.label)}"
-    title="Dateien hochladen">
-    ${icon('upload')}
-    Upload
-  </button>`;
+  return `<div class="content-cell-actions"><button type="button" class="mdc-btn mdc-btn--secondary mdc-btn--sm video-upload-btn custom-upload-btn" data-custom-column-id="${col.uuid}" data-entity-id="${entityId}" data-column-name="${escapeHtml(col.label)}" title="Dateien hochladen">${UPLOAD_ICON} Upload</button></div>`;
 }

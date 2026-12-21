@@ -59,21 +59,21 @@ function kachelWert(post, key) {
 const mitAt = (handle) => (handle ? `@${String(handle).replace(/^@/, '')}` : '');
 
 /** Stufe des Ist-CPM als Tag (Text und Ton wie in der Auswertung), null ohne Wert. */
-function stufeVon(wert) {
-  const stufe = cpmStufe(wert);
+function stufeVon(wert, stufen) {
+  const stufe = cpmStufe(wert, stufen);
   return stufe ? { text: stufe.label, ton: stufe.ton } : null;
 }
 
-function cpmWerte(anteil) {
+function cpmWerte(anteil, stufen) {
   const wert = anteil?.cpm ?? null;
-  return { cpm: euro(wert), cpmStufe: stufeVon(wert) };
+  return { cpm: euro(wert), cpmStufe: stufeVon(wert, stufen) };
 }
 
 /**
  * `link` ist der Link zum Post auf der Plattform; die ganze Kachel verlinkt dorthin (Stories haben keinen).
  * `cpm` ist der des Videos (alle seine Posts teilen ihn), ohne Kosten am Video „–“ und ohne Stufe.
  */
-function kachel(post, einheit, { posterUrls, cpmAnteile }) {
+function kachel(post, einheit, { posterUrls, cpmAnteile, stufen }) {
   const datei = postDatei(einheit, post);
   const unterzeile = [mitAt(post.accountHandle || einheit?.creator?.handle), post.postedAt ? datum(post.postedAt) : '']
     .filter(Boolean).join(' · ');
@@ -85,16 +85,16 @@ function kachel(post, einheit, { posterUrls, cpmAnteile }) {
     posterUrl: (datei && posterUrls?.get(datei.id)) || null,
     link: post.link || null,
     werte: (KACHEL_WERTE[post.plattform] || FEED_WERTE).map(key => kachelWert(post, key)),
-    ...(cpmAnteile && cpmWerte(cpmAnteile.get(post.id)))
+    ...(cpmAnteile && cpmWerte(cpmAnteile.get(post.id), stufen))
   };
 }
 
-function cpmKennzahl(k) {
+function cpmKennzahl(k, stufen) {
   const wert = zahl(k.kostenPro1000);
   return {
     label: 'Ist-CPM',
     wert: euro(wert),
-    stufe: stufeVon(wert),
+    stufe: stufeVon(wert, stufen),
     sub: wert == null ? 'noch kein Video mit Zahlen' : `je 1.000 Aufrufe · aus ${plural(k.kostenVideos, 'Video', 'Videos')}`
   };
 }
@@ -133,7 +133,8 @@ export function reportPdfVm(modell, { titel = '', untertitel = '', kunde = null,
   const zeitraum = zeitraumText(posts);
   const k = modell?.kennzahlen || {};
   const kennzahlen = DECKBLATT.map(d => ({ label: d.label, wert: wertNachArt(d.art, deckblattWert(d, k)), sub: kachelSub(d, k) }));
-  if (mitCpm) kennzahlen.push(cpmKennzahl(k));
+  const stufen = modell?.cpmStufen;
+  if (mitCpm) kennzahlen.push(cpmKennzahl(k, stufen));
   const cpmAnteile = mitCpm ? modell?.kostenAnteile || new Map() : null;
   return {
     titel: titel || modell?.titel || 'Report',
@@ -143,6 +144,6 @@ export function reportPdfVm(modell, { titel = '', untertitel = '', kunde = null,
     intro: introText(posts.length, creator.size, zeitraum),
     ...(mitCpm && { mitCpm: true }),
     kennzahlen: posts.length ? kennzahlen : [],
-    kacheln: posts.map(p => kachel(p, einheit(p), { posterUrls, cpmAnteile }))
+    kacheln: posts.map(p => kachel(p, einheit(p), { posterUrls, cpmAnteile, stufen }))
   };
 }

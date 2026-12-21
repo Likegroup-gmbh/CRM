@@ -14,6 +14,7 @@ import { skriptCreatorZelleHtml } from './editor/skriptDocCreatorHtml.js';
 import { renderCreatorName } from '../creator/CreatorTable.js';
 import { renderLeistungszeitraumCell } from '../../core/utils/leistungszeitraum.js';
 import { renderFolderAvatar } from '../../core/format/folderAvatar.js';
+import { statusMitRueckfragenHtml } from './skriptRueckfragenZaehler.js';
 
 export function createButtonHtml() {
   if (!window.canCreate?.('skripte')) return '';
@@ -94,7 +95,7 @@ export function renderItemsRows(list, items) {
           </a>
         </td>
         ${skriptCreatorZelleHtml(s, renderCreatorName)}
-        <td>${renderStatus(s.status)}</td>
+        <td>${statusMitRueckfragenHtml(renderStatus(s.status), s)}</td>
         <td>${datum}</td>
         ${renderLeistungszeitraumCell(s.kampagne)}
         <td>${renderVerknuepfungen(namedLinks(s.briefing, { labelKey: 'aktivierung_name', kind: 'briefing' }))}</td>

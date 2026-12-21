@@ -13,10 +13,10 @@ import { renderBezahltToggle } from './RechnungBezahltToggle.js';
 import { renderVertragCell } from './RechnungVertragColumn.js';
 import { renderRechnungName } from './rechnungNameKopieren.js';
 import { summarizeRechnungRows } from './invoiceCardTotals.js';
-import { SKONTO_STATUS_TAB, rechnungMatchesStatusTab } from './rechnungStatus.js';
+import { SKONTO_STATUS_TAB, ZUR_PRUEFUNG, ZURUECKGEWIESEN, rechnungAktionenOptionen, rechnungMatchesStatusTab } from './rechnungStatus.js';
 import {
-  formatRechnungCurrency, formatRechnungDate, getRechnungRowClass, renderRechnungCreatedBy,
-  renderRechnungCreator, renderRechnungKooperation, renderRechnungKsk, renderRechnungNettoGesamt, renderRechnungPreisProVideo
+  formatRechnungCurrency, formatRechnungDate, getRechnungRowClass, renderRechnungCreatedBy, renderRechnungCreator,
+  renderRechnungKooperation, renderRechnungKsk, renderRechnungNettoGesamt, renderRechnungPreisProVideo, renderRechnungStatus
 } from './rechnungZellen.js';
 import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
 
@@ -215,6 +215,7 @@ export async function updateTableRows(rechnungen, { isAdmin, statusOptions, acti
   if (!tbody) return;
 
   const canToggleBezahlt = isAdmin;
+  const kannPruefen = window.canEdit?.('rechnung') ?? false;
   updateInvoiceSummary(rechnungen, { animate, creatorKosten });
 
   await TableAnimationHelper.animatedUpdate(tbody, async () => {
@@ -232,6 +233,8 @@ export async function updateTableRows(rechnungen, { isAdmin, statusOptions, acti
             hasActiveFilters: hasActiveFilters,
             states: {
               alle: { icon: 'invoice', title: `Keine ${entityLabel} vorhanden` },
+              [ZUR_PRUEFUNG]: { icon: 'invoice', title: `Keine ${entityLabel} zur Prüfung` },
+              [ZURUECKGEWIESEN]: { icon: 'invoice', title: `Keine zurückgewiesenen ${entityLabel}` },
               Offen: { icon: 'invoice', title: `Keine offenen ${entityLabel}`, text: 'Es gibt aktuell keine offenen Posten.' },
               'Rückfrage': { icon: 'invoice', title: `Keine ${entityLabel} in Rückfrage` },
               Bezahlt: { icon: 'check', title: `Keine bezahlten ${entityLabel}`, text: 'Noch ist nichts bezahlt worden.' },
@@ -267,15 +270,11 @@ export async function updateTableRows(rechnungen, { isAdmin, statusOptions, acti
         <td class="col-ksk">${renderRechnungKsk(r)}</td>
         <td class="col-beleg">${renderPdfLinks(r.rechnung_pdfs, r.pdf_url)}</td>
         <td class="col-vertrag">${renderVertragCell(r)}</td>
-        <td class="col-status" data-col="status">${r.status || '-'}</td>
+        <td class="col-status" data-col="status">${renderRechnungStatus(r, { kannPruefen })}</td>
         <td class="col-erstellt-von">${renderRechnungCreatedBy(r.created_by)}</td>
         <td class="table-cell-center col-bezahlt">${renderBezahltToggle(r, canToggleBezahlt)}</td>
         <td class="col-actions">
-          ${actionBuilder.create('rechnung', r.id, window.currentUser, {
-            statusOptions,
-            currentStatus: { id: r.status, name: r.status },
-            restrictToPaid: (r.status === 'Bezahlt') && !isAdmin
-          })}
+          ${actionBuilder.create('rechnung', r.id, window.currentUser, rechnungAktionenOptionen(r, { statusOptions, isAdmin }))}
         </td>
       </tr>
     `).join('');

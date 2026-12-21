@@ -11,6 +11,7 @@ import { linkZiel, plattformDesFelds, profilPlattform } from './sourcingProfilPl
 import { isColumnVisibleForCustomer, plattformenDerEintraege } from './sourcingSpaltenSichtbarkeit.js';
 import { FORMATE, STORY_ZAHL_FELDER } from './castingFormate.js';
 import { renderFormatKennzahlZellen } from './castingFormatZellen.js';
+import { ANGEBOT_FELD } from './castingAngebotZelle.js';
 
 /** Felder, aus denen Prognose-CPM und Link-CTR rechnen */
 const FORMAT_KENNZAHL_FELDER = new Set(
@@ -99,7 +100,7 @@ export async function handleFieldUpdate(element) {
     value = element.checked;
   } else if (field === 'follower_instagram' || field === 'follower_tiktok' || STORY_ZAHL_FELDER.includes(field)) {
     value = parseCompactNumber(element.value);
-  } else if (field === 'preis_ek' || field === 'preis_vk') {
+  } else if (field === 'preis_ek' || field === 'preis_vk' || field === ANGEBOT_FELD) {
     const numValue = element.value?.trim();
     value = numValue ? parseFloat(numValue) : null;
   } else {

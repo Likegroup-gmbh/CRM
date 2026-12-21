@@ -57,6 +57,7 @@ function zielAusKontext(k) {
     variant_name: k.variant_name || null,
     custom_column_id: k.custom_column_id || null,
     entity_id: k.entity_id || null,
+    asset_extra: k.asset_extra || null,
   };
 }
 

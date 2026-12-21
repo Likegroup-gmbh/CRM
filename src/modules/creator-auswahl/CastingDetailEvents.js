@@ -8,6 +8,7 @@ import { tableSelect } from '../../core/components/TableSelect.js';
 import { escapeAttr } from '../../core/VideoUploadUtils.js';
 import { TAUSCH_ACTION, tauscheImCasting } from '../creator-tausch/creatorTauschUi.js';
 import { openManagementAnfrage } from './managementAnfrageDrawer.js';
+import { openCreatorAnfrage } from '../creator-anfrage/creatorAnfrageDrawer.js';
 import { KONZEPT_EINHOLEN_ACTION } from '../einladung/kundeEinladen.js';
 import { aufnehmenBewerbung, verwerfenBewerbung } from './bewerbungAktionen.js';
 import {
@@ -101,6 +102,7 @@ export function bindEvents() {
 
     if (this._canSourcing('create')) {
       const buttons = [
+        ['#btn-creator-anfrage', () => openCreatorAnfrage({ liste: this.liste, onSent: () => this.reloadAnfrageStand() })],
         ['#btn-management-anfrage', () => openManagementAnfrage({ liste: this.liste })],
         ['#btn-casting-add-leiste', () => this.oeffneAddLeiste()],
       ];

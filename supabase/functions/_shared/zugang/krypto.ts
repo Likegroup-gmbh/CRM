@@ -1,7 +1,7 @@
-// Token, Code und Signaturen für Zugänge per Link + Code (share-list, einladung).
+// Token, Code und Signaturen für Zugänge per Link + Code (share-list, einladung, creator-dashboard).
 // Ohne URL-Importe, damit vitest die Datei direkt laden kann.
 
-export type CodeZweck = 'share-code' | 'einladung-code';
+export type CodeZweck = 'share-code' | 'einladung-code' | 'dashboard-code';
 
 export function generateToken(): string {
   const bytes = new Uint8Array(24);

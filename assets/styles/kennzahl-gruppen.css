@@ -58,6 +58,16 @@
   white-space: nowrap;
 }
 
+/* Aktion rechts im Kopf (Gruppe.aktionHtml), z. B. „Ampel anpassen“ */
+.kennzahl-gruppe__kopf > .kennzahl-gruppe__aktion {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.kennzahl-gruppe__status + .kennzahl-gruppe__aktion {
+  margin-left: 0;
+}
+
 .kennzahl-gruppe__status--info { background: var(--blue-100); color: var(--blue-600); }
 .kennzahl-gruppe__status--erfolg { background: var(--color-success-light); color: var(--color-success-dark); }
 .kennzahl-gruppe__status--warnung { background: var(--warning-bg); color: var(--color-warning); }
@@ -92,6 +102,15 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Kennzahl.labelRechtsHtml, z. B. „Standard-Ampel“ */
+.kennzahl__label > .kennzahl__label-rechts {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  line-height: 18px;
 }
 
 .kennzahl__wert {
@@ -254,7 +273,21 @@
 .kennzahl__wert--fehler { color: var(--red-600); }
 
 /* Kompakt (Paper „13 · Rechnungen · Kacheln Entwurf B“): Hauptwert 24 px ohne Label darüber,
-   jeder Nebenwert eine Zeile mit Label links und Wert rechts */
+   jeder Nebenwert eine Zeile mit Label links und Wert rechts.
+   Vier Spalten erst ab 1240 px Breite, darunter zwei: schmaler passen Titel und Status-Badge
+   im Kopf nicht mehr nebeneinander. Die 1-px-Fugen sind die Trennlinien. */
+.kennzahl-gruppen--kompakt {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(25% - 1px, min(50% - 1px, (1240px - 100%) * 999)), 1fr));
+  gap: 1px;
+  background: var(--border-primary);
+}
+
+.kennzahl-gruppen--kompakt > .kennzahl-gruppe {
+  border: none;
+  background: var(--bg-primary);
+}
+
 .kennzahl-gruppen--kompakt .kennzahl--haupt {
   flex: 1 0 auto;
   padding: 20px var(--space-lg);

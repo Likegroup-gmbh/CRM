@@ -1,25 +1,21 @@
 // koopAbrechenbarkeitLaden.js
-// Eine Quelle fuer die Abrechenbarkeits-Daten (Rechnungen + Video-EK + Upload-Stand).
+// Eine Quelle fuer die Abrechenbarkeits-Daten (Rechnungen + Video-EK).
 // Selektor, Rechnungsformular und PDF-Vorschlag rechnen dasselbe Soll.
+// Ob die Kooperation ueberhaupt abgerechnet werden darf, sagt rechnungSperre.js.
 
 import { calculateKoopAbrechenbarkeit } from './koopFakturierung.js';
-import { VIDEO_UPLOAD_SELECT, koopsMitUpload } from './koopVideoUpload.js';
-
-export { uploadSperrtRechnung } from './koopVideoUpload.js';
 
 export const RECHNUNG_ABRECHEN_SELECT = 'kooperation_id, nettobetrag, nettobetrag_steuerfrei, ksk_betrag, ist_schlussrechnung';
-export const VIDEO_ABRECHEN_SELECT = `id, kooperation_id, einkaufspreis_netto, ${VIDEO_UPLOAD_SELECT}`;
+export const VIDEO_ABRECHEN_SELECT = 'id, kooperation_id, einkaufspreis_netto';
 
 // Laedt Rechnungen und Videos fuer die uebergebenen Kooperationen und
 // rechnet die Abrechenbarkeit. ids leer -> leere Map, kein Request.
-// mitUpload: Kooperationen, die schon ein hochgeladenes Video haben.
 export async function ladeAbrechenbarkeit(supabase, kooperationen = []) {
   const ids = [...new Set((kooperationen || []).map(k => k.id).filter(Boolean))];
   if (!ids.length) {
     return {
       rechnungen: [],
       videos: [],
-      mitUpload: new Set(),
       abrechenbarkeit: calculateKoopAbrechenbarkeit({ kooperationen })
     };
   }
@@ -36,7 +32,6 @@ export async function ladeAbrechenbarkeit(supabase, kooperationen = []) {
   return {
     rechnungen,
     videos,
-    mitUpload: koopsMitUpload(videos),
     abrechenbarkeit: calculateKoopAbrechenbarkeit({ kooperationen, videos, rechnungen })
   };
 }

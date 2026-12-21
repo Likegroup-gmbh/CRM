@@ -1,7 +1,8 @@
 // ablage-freigabe.js
 // Kunden-Leselink (365 Tage, ohne Anmeldung) auf den Videos-Ordner einer Kooperation oder,
-// nur fürs Team, auf den ganzen Produktions-Ordner (ADR 0071).
+// nur fürs Team, auf den ganzen Produktions-Ordner (ADR 0071), oder auf ein einzelnes Video.
 // Body: { aktion: 'erstellen', kooperation_id, typ?: 'videos' ('storys' = Alias) } | { aktion: 'erstellen', produktion_id }
+//     | { aktion: 'erstellen', video_id }
 //     | { aktion: 'liste', kooperation_id } | { aktion: 'liste', produktion_id } | { aktion: 'widerrufen', id }
 
 const { ablageHandler, AblageFehler } = require('./_shared/ablage/http');

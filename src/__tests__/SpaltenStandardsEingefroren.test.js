@@ -33,9 +33,15 @@ const EINGEFROREN = {
       'col-caption', 'col-finale-version', 'col-stats-views', 'col-stats-likes', 'col-stats-comments'
     ]
   },
+  // Persona, Dauer, Prio, Status und Umsetzen sind mit Entwurf O4 bewusst ohne
+  // Backfill ausgeblendet: Die neue Tabelle soll überall gelten. Wer eine davon
+  // ausdrücklich eingeblendet hat (show:fixed:…), behält sie.
   konzept: {
-    sichtbar: ['beschreibung', 'creator', 'produkt', 'persona', 'dauer', 'prio', 'status', 'umgesetzt'],
-    versteckt: ['umsetzungsvorgabe', 'kundenadaption', 'transkript', 'caption', 'anmerkung']
+    sichtbar: ['creator', 'konzept', 'hook', 'beschreibung', 'produkt', 'kundenfeedback', 'entscheidung'],
+    versteckt: [
+      'umsetzungsvorgabe', 'kundenadaption', 'transkript', 'caption', 'anmerkung',
+      'bild', 'plattform', 'persona', 'dauer', 'prio', 'status', 'umgesetzt'
+    ]
   },
   casting: {
     sichtbar: [
@@ -45,7 +51,9 @@ const EINGEFROREN = {
       'cp-col-link-ctr', 'cp-col-einladung', 'cp-col-preis-video', 'cp-col-reichweite-story',
       'cp-col-story-preis', 'cp-col-pricing', 'cp-col-notiz', 'cp-col-kunden-feedback', 'cp-col-feedback',
       'cp-col-status', 'cp-col-location', 'cp-col-mail', 'cp-col-typ', 'cp-col-ek', 'cp-col-vk',
-      'cp-col-actions'
+      'cp-col-actions',
+      // neu (Creator-Angebot, intern): ohne Eintrag sichtbar, nur fürs Team
+      'cp-col-angebot-intern'
     ],
     versteckt: []
   },

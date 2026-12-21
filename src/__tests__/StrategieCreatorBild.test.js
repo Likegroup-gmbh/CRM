@@ -31,19 +31,18 @@ beforeEach(() => {
 });
 
 describe('Konzepte-Tabelle: Creator-Profilbild und Name', () => {
-  it('stellt die Creator-Spalte mit Profilbild direkt hinter die Verschieben-Spalte', () => {
+  it('stellt die Creator-Spalte mit Profilbild direkt hinter Auswahl und Nr.', () => {
     const zeile = renderRow(eintrag());
     const zellen = erste([...zeile.querySelectorAll('tr.item-row > td')]);
-    const drag = zellen.indexOf('col-drag');
-    expect(zellen.slice(drag, drag + 3)).toEqual(['col-drag', 'col-creator', 'col-image']);
+    expect(zellen.slice(0, 4)).toEqual(['col-auswahl', 'col-number', 'col-creator', 'col-konzept']);
+    expect(zeile.querySelector('td.col-number').classList.contains('drag-handle')).toBe(true);
 
     const tabelle = new DOMParser().parseFromString(
       renderItemsTable(detailStub({ items: [{ id: 'i1', teilbereich: 'A' }] })),
       'text/html'
     );
     const kopf = erste([...tabelle.querySelectorAll('thead th')]);
-    const kopfDrag = kopf.indexOf('col-drag');
-    expect(kopf.slice(kopfDrag, kopfDrag + 3)).toEqual(['col-drag', 'col-creator', 'col-image']);
+    expect(kopf.slice(0, 4)).toEqual(['col-auswahl', 'col-number', 'col-creator', 'col-konzept']);
   });
 
   it('zaehlt den colspan der Gruppenzeile passend zu den Spaltenkoepfen', () => {

@@ -14,6 +14,7 @@ import {
 } from './einreichungService.js';
 import { ladeThumbs, renderProduktEinreichungTabelle } from './produktEinreichungTabelle.js';
 import { renderKonzeptIdeenTabelle } from './konzeptIdeenTabelle.js';
+import { RUECKMELDUNG_FELD } from './konzeptSheet.js';
 
 export function esc(value) {
   return String(value ?? '')
@@ -55,7 +56,8 @@ export const ARTEN = {
   konzept: {
     tabId: 'konzepte',
     tabelle: async (offen, optionen) => renderKonzeptIdeenTabelle(offen, optionen),
-    verwerfenHinweis: 'Die Idee wird nicht ins Konzept übernommen.'
+    verwerfenHinweis: 'Die Idee wird nicht ins Konzept übernommen.',
+    rueckmeldungFeld: RUECKMELDUNG_FELD
   }
 };
 
@@ -186,16 +188,17 @@ export async function mountEinreichungInbox(opts) {
     }
 
     if (e.target.closest('[data-einreichung-verwerfen]')) {
-      const { confirmed } = (await window.confirmationModal?.open({
+      const { confirmed, wert } = (await window.confirmationModal?.open({
         title: 'Einreichung verwerfen',
         message: `Die Einreichung von ${einreichung.absender_name} wird verworfen. ${ARTEN[art].verwerfenHinweis}`,
         confirmText: 'Verwerfen',
         cancelText: 'Abbrechen',
-        danger: true
+        danger: true,
+        feld: ARTEN[art].rueckmeldungFeld || null
       })) || { confirmed: false };
       if (!confirmed) return;
       try {
-        const ok = await verwirfEinreichung(einreichung);
+        const ok = await verwirfEinreichung(einreichung, wert);
         window.toastSystem?.[ok ? 'success' : 'warning'](
           ok ? 'Einreichung verworfen.' : 'Die Einreichung ist schon erledigt.'
         );

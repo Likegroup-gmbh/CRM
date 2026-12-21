@@ -2,7 +2,7 @@
 // Instagram-Abschnitt der Creator-Akte (Prototype-Mixin)
 
 import { CreatorDetail } from './CreatorDetailCore.js';
-import { renderEmptyState } from '../../core/components/EmptyState.js';
+import { renderEmptyState, renderSectionHeader } from '../../core/components/EmptyState.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { renderReelsBlock } from './creatorReels.js';
 
@@ -12,6 +12,7 @@ CreatorDetail.prototype.renderInstagramSection = function() {
     if (!c.ig_connected_at) {
       const hasLink = !!c.instagram;
       return renderEmptyState({
+        sectionTitle: 'Instagram',
         icon: 'instagram',
         title: 'Noch nicht mit Instagram verbunden',
         text: hasLink
@@ -42,16 +43,16 @@ CreatorDetail.prototype.renderInstagramSection = function() {
       ? `<div class="tags">${brands.map(b => `<a class="tag tag--brand" href="https://instagram.com/${encodeURIComponent(b)}" target="_blank" rel="noopener noreferrer">@${safe(b)}</a>`).join('')}</div>`
       : '<span class="ig-muted">Keine Werbe-Kooperationen in den letzten Reels erkannt</span>';
 
+    const connectedInfo = `
+      <span class="ig-connected-info">
+        <span class="ig-connected-badge"></span>
+        Verbunden – Stand: ${this.formatDate(c.ig_connected_at)}
+        ${profileUrl ? `&nbsp;·&nbsp;<a href="${profileUrl}" target="_blank" rel="noopener noreferrer">@${safe(username)}</a>` : ''}
+      </span>`;
+
     return `
+      ${renderSectionHeader({ title: 'Instagram', actionsHtml: connectedInfo })}
       <div class="detail-card ig-section">
-        <div class="ig-section-header">
-          <h3 class="section-title">Instagram</h3>
-          <span class="ig-connected-info">
-            <span class="ig-connected-badge"></span>
-            Verbunden – Stand: ${this.formatDate(c.ig_connected_at)}
-            ${profileUrl ? `&nbsp;·&nbsp;<a href="${profileUrl}" target="_blank" rel="noopener noreferrer">@${safe(username)}</a>` : ''}
-          </span>
-        </div>
 
         <div class="ig-stats-row">
           <div class="ig-stat">

@@ -215,6 +215,7 @@ CreatorDetail.prototype.loadKooperationen = async function() {
         .select(`
           id, name, status, videoanzahl, einkaufspreis_gesamt,
           kampagne:kampagne_id ( id, kampagnenname, eigener_name ),
+          produktion:produktion_id ( id, name ),
           created_at
         `)
         .eq('creator_id', this.creatorId)

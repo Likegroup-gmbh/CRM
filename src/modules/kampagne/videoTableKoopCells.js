@@ -2,6 +2,7 @@
 // Creator, Status, Adresse und Aktionen der Kampagnen-Video-Tabelle
 
 import { getCachedCreatorUploadStatus } from './CreatorUploadActions.js';
+import { dashboardMenuItem } from '../creator-dashboard/crm/dashboardFreigaben.js';
 import { icon } from '../../core/icons/IconSystem.js';
 import { escapeHtml } from './videoTableFieldCells.js';
 import { darfRezensionSchreiben } from '../creator/rezension.js';
@@ -159,6 +160,10 @@ export function renderActionsInner(ctx) {
           </a>
           ` : ''}
           ${canEdit ? renderCreatorUploadItems(ctx.t, koop) : ''}
+          ${canEdit && koop.creator_id && window.isInternal?.() ? `
+            <div class="action-separator"></div>
+            ${dashboardMenuItem(ctx.t.kampagneId, koop.id)}
+          ` : ''}
           ${canDelete ? `
             <div class="action-separator"></div>
             <a href="#" class="action-item action-danger" data-action="delete" data-id="${koop.id}">

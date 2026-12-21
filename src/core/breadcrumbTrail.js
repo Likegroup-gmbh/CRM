@@ -48,6 +48,13 @@ function keepsFolderPath(crumbs, target) {
   return crumbs.length > 1 && !getRouteConfig(target.segment).children?.[target.id];
 }
 
+// Ordnerpfad der eigenen Liste (Firma › Marke) beschreibt das alte Geschwister,
+// das neue bringt seinen Weg in der offiziellen Kette mit.
+function endsInOwnList(trail, target) {
+  const last = parseRoute(trail[trail.length - 1]?.url);
+  return Boolean(last.segment) && !last.id && last.segment === target.segment;
+}
+
 // Pfad für das Ziel einer Navigation.
 // currentTrail/currentCrumbs/currentUrl beschreiben die Seite, die man verlässt.
 export function nextTrail({ currentTrail = [], currentCrumbs = [], currentUrl = '', targetRoute }) {
@@ -64,7 +71,9 @@ export function nextTrail({ currentTrail = [], currentCrumbs = [], currentUrl = 
 
   if (!form && target.segment === prev.segment) {
     if (!prev.id) return keepsFolderPath(crumbs, target) ? crumbs.slice(-MAX_TRAIL) : [];
-    if (!target.action && !prev.action && target.id !== prev.id) return currentTrail;
+    if (!target.action && !prev.action && target.id !== prev.id) {
+      return endsInOwnList(currentTrail, target) ? [] : currentTrail;
+    }
   }
   return crumbs.slice(-MAX_TRAIL);
 }

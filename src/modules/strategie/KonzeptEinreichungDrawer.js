@@ -55,8 +55,11 @@ export async function ladeEintragOptionen(strategie, vorgewaehlt = null) {
 /**
  * Insert-Objekt der Videoidee aus dem Review. Reine Funktion (testbar).
  * Idee wird Kurzbeschreibung, Arbeitstitel der Titel, Hook der Hook, Ablauf der Hauptteil.
+ * Hook-Alternativen aus dem Creator-Dashboard werden Hook-Varianten.
  */
-export function buildKonzeptItemInsert({ strategieId, sortierung, eingabe, einreichungId }) {
+export function buildKonzeptItemInsert({ strategieId, sortierung, eingabe, einreichungId, formData = {} }) {
+  const varianten = ['hook_alternative_1', 'hook_alternative_2']
+    .map((name) => String(formData[name] ?? '').trim()).filter(Boolean);
   const struktur = normalisiereStruktur({
     titel: eingabe.titel,
     hook: eingabe.hook,
@@ -82,7 +85,8 @@ export function buildKonzeptItemInsert({ strategieId, sortierung, eingabe, einre
     beschreibung,
     beschreibung_quelle: beschreibung ? 'user' : null,
     creator_auswahl_item_id: eingabe.eintragId || null,
-    einreichung_id: einreichungId
+    einreichung_id: einreichungId,
+    ...(varianten.length ? { hook_varianten: varianten } : {})
   };
 }
 
@@ -271,7 +275,8 @@ export class KonzeptEinreichungDrawer extends AddItemDrawer {
         strategieId: this.strategieId,
         sortierung: vorhandene.length,
         eingabe,
-        einreichungId: this.einreichung.id
+        einreichungId: this.einreichung.id,
+        formData: aktuell.payload?.formData || {}
       }));
 
       const ok = await markiereKonzeptAngelegt(this.einreichung.id, created.id);

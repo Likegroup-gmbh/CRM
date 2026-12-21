@@ -29,7 +29,7 @@ const SELEKTOR = [
   '.main-wrapper',
 ].join(', ');
 
-const EIGENE_LEISTE = '.grid-wrapper, .cash-flow-table-container, .kooperationen-kanban-board, .casting-body, .kampagne-casting-worksheet, .konzept-body';
+const EIGENE_LEISTE = '.grid-wrapper, .cash-flow-table-container, .kooperationen-kanban-board, .casting-body, .kampagne-casting-worksheet';
 
 const FUSS_LEISTE = '.kampagne-filter-tabs, .casting-sticky-foot, .kr-sticky-foot, .monatsblatt-tabs';
 

@@ -1,12 +1,15 @@
+import { istEingereicht } from './rechnungStatus.js';
+
 /**
  * Rendert den Bezahlt-Toggle für eine Rechnung in der Tabellenansicht.
+ * Eingereichte Rechnungen (Zur Prüfung, Zurückgewiesen) haben noch keine Beträge und bleiben gesperrt.
  * @param {object} rechnung - Das Rechnungs-Objekt mit mindestens { id, status }
  * @param {boolean} canEdit - Ob der aktuelle User den Status ändern darf
  * @returns {string} HTML-String mit Toggle-Switch
  */
 export function renderBezahltToggle(rechnung, canEdit) {
   const checked = rechnung?.status === 'Bezahlt' ? 'checked' : '';
-  const disabled = canEdit ? '' : 'disabled';
+  const disabled = canEdit && !istEingereicht(rechnung) ? '' : 'disabled';
   const label = `Bezahlt-Status für ${rechnung?.rechnung_nr || rechnung?.id || 'Rechnung'}`;
 
   return `

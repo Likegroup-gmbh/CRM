@@ -133,18 +133,22 @@ describe('Zone 1 und 4: Casting und Konzepte im Produktionsflow', () => {
     expect(parse(renderCastingViewTools(eigen)).querySelector('#btn-sourcing-kategorien')).toBeNull();
   });
 
-  it('Creator anschreiben fehlt im Flow und auf der eigenen Seite', () => {
+  it('Creator anschreiben: Ghost mit Mail-Icon im Flow, Main auf der eigenen Seite', () => {
     const geruest = parse(renderWerkzeugAktionen({}, [])).querySelector('#kampagne-casting-tools');
+    const knopf = [...geruest.querySelectorAll('button')].find(b => text(b) === 'Creator anschreiben');
+    const eigen = parse(renderCastingActions({ canCreate: true })).querySelector('#btn-creator-anfrage');
 
-    expect([...geruest.querySelectorAll('button')].map(text)).not.toContain('Creator anschreiben');
-    expect(parse(renderCastingActions({ canCreate: true })).querySelector('#btn-creator-anfrage')).toBeNull();
+    expect(knopf.classList.contains('mdc-btn--ghost')).toBe(true);
+    expect(iconVon(knopf)).toBe('#crm-icon-email-senden');
+    expect(eigen.className).toBe('mdc-btn');
   });
 
-  it('Konzepte: Spalten, Kategorien und Casting verknüpfen als Ghost links, ⋯ nur noch auf der eigenen Seite', () => {
+  it('Konzepte: Spalten und Kategorien als Ghost links, Casting verknüpfen nur im ⋯ der eigenen Seite', () => {
     const view = parse(renderViewGeruest('konzepte', {}));
     const labels = [...view.querySelectorAll('.mdc-btn--ghost')].map(text);
 
-    expect(labels).toEqual(['Spalten', 'Kategorien', 'Casting verknüpfen']);
+    expect(labels).toEqual(['Spalten', 'Kategorien']);
+    expect(view.querySelector('#btn-strategie-casting-link')).toBeNull();
     expect(view.querySelector('.filter-column-toggle')).not.toBeNull();
     expect(renderKonzeptMenu(konzept)).toBe('');
     expect(parse(renderKonzeptMenu({ canEdit: true })).querySelectorAll('.action-item')).toHaveLength(4);

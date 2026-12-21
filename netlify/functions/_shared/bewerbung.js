@@ -82,6 +82,24 @@ function getServiceClient() {
   return _client;
 }
 
+/** Briefing einer Linie fuer eine oeffentliche Seite: Titel und Abschnitte. */
+async function loadBriefing(supabase, briefingId, fallbackTitle) {
+  let briefing = null;
+  let produkte = [];
+  if (briefingId) {
+    const [{ data }, { data: links }] = await Promise.all([
+      supabase.from('campaign_briefings').select(BEWERBUNG_BRIEFING_SPALTEN).eq('id', briefingId).maybeSingle(),
+      supabase.from('campaign_briefing_produkt').select('produkt:produkt_id(name, url)').eq('briefing_id', briefingId)
+    ]);
+    briefing = data;
+    produkte = (links || []).map((l) => l.produkt).filter(Boolean);
+  }
+  return {
+    title: briefing?.aktivierung_name || fallbackTitle || 'Briefing',
+    sections: briefingAbschnitte(briefing, produkte),
+  };
+}
+
 async function loadByToken(supabase, rawToken) {
   const tokenHash = hashToken(rawToken || '');
   const { data: link, error } = await supabase
@@ -104,17 +122,7 @@ async function loadByToken(supabase, rawToken) {
     .order('created_at', { ascending: true });
   if (listError) throw listError;
 
-  let briefing = null;
-  let produkte = [];
-  const briefingId = link.casting?.briefing_id;
-  if (briefingId) {
-    const [{ data }, { data: links }] = await Promise.all([
-      supabase.from('campaign_briefings').select(BEWERBUNG_BRIEFING_SPALTEN).eq('id', briefingId).maybeSingle(),
-      supabase.from('campaign_briefing_produkt').select('produkt:produkt_id(name, url)').eq('briefing_id', briefingId)
-    ]);
-    briefing = data;
-    produkte = (links || []).map((l) => l.produkt).filter(Boolean);
-  }
+  const briefing = await loadBriefing(supabase, link.casting?.briefing_id, link.casting?.name);
 
   const person = [link.ansprechpartner?.vorname, link.ansprechpartner?.nachname].filter(Boolean).join(' ');
   return {
@@ -123,10 +131,7 @@ async function loadByToken(supabase, rawToken) {
       management: link.management?.firmenname || '',
       ansprechpartner: person || null,
       casting: link.casting?.name || '',
-      briefing: {
-        title: briefing?.aktivierung_name || link.casting?.name || 'Briefing',
-        sections: briefingAbschnitte(briefing, produkte),
-      },
+      briefing,
       bewerbungen: bewerbungen || [],
     },
   };
@@ -139,5 +144,6 @@ module.exports = {
   json,
   parseBody,
   getServiceClient,
+  loadBriefing,
   loadByToken,
 };

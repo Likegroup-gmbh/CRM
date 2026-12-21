@@ -19,3 +19,13 @@ export function beschreibungStrukturVon(item) {
   return struktur.normalisiereStruktur(item.beschreibung_struktur)
     || struktur.parseFliesstext(item.beschreibung);
 }
+
+/** Patch nach einer Änderung an der Struktur: beschreibung bleibt daraus abgeleitet. */
+export function strukturUpdates(neu) {
+  const beschreibung = neu ? struktur.strukturZuText(neu) : '';
+  return {
+    beschreibung_struktur: neu,
+    beschreibung,
+    beschreibung_quelle: beschreibung ? 'user' : null
+  };
+}

@@ -1,0 +1,240 @@
+/* Creator-Dashboard · Kooperation · Skripte (Paper 04 · Skripte, Offen, Rückfrage schreiben, Stelle im Skript) */
+
+.cdash-skripte {
+  padding: var(--space-xl) var(--space-lg) var(--space-xxl);
+}
+
+.cdash-skripte__kopf {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.cdash-skripte__links {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.cdash-skripte__kopf > .mdc-btn { flex-shrink: 0; white-space: nowrap; }
+
+/* Tabelle: Skript nimmt den Rest, Status und Öffnen fest */
+.cdash-stabelle .is-status { width: 160px; }
+.cdash-stabelle .is-oeffnen { width: 56px; }
+.cdash-stabelle .cdash-vtab__zelle { padding-block: var(--space-md); }
+.cdash-stabelle .cdash-vtab__titel { margin-top: 0; }
+.cdash-stabelle .is-oeffnen { color: var(--gray-500); text-align: right; }
+
+.cdash-stabelle__unterzeile {
+  display: block;
+  margin-top: var(--space-xxs);
+  color: var(--gray-600);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.cdash-stabelle__zeile { cursor: pointer; }
+.cdash-stabelle__zeile:hover .cdash-vtab__zelle { background: var(--gray-50); }
+.cdash-stabelle__zeile:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
+
+/* Skript-Wahl: Dropdown-Standard (28 px, Rand, Radius lg) */
+.cdash-skriptwahl {
+  position: relative;
+  width: 420px;
+  max-width: 100%;
+}
+
+.cdash-skriptwahl__knopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--space-xs);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--white, #fff);
+  color: var(--gray-900);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.cdash-skriptwahl__knopf svg { flex-shrink: 0; color: var(--gray-500); }
+
+.cdash-skriptwahl__text,
+.cdash-skriptwahl__titel {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cdash-skriptwahl__panel {
+  position: absolute;
+  z-index: 20;
+  top: 32px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(736px, calc(100vw - 64px));
+  padding: var(--space-xxs);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-xl);
+  background: var(--white, #fff);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -1px rgb(0 0 0 / 6%);
+}
+
+.cdash-skriptwahl__panel[hidden] { display: none; }
+
+.cdash-skriptwahl__eintrag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: 10px var(--space-sm);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--gray-700);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 21px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cdash-skriptwahl__eintrag[data-wahl-alle] { color: var(--gray-900); }
+.cdash-skriptwahl__eintrag:hover { background: var(--gray-50); }
+.cdash-skriptwahl__eintrag.is-aktiv { background: var(--gray-100); color: var(--gray-900); font-weight: 500; }
+.cdash-skriptwahl__eintrag .cdash-tag { flex-shrink: 0; font-weight: 400; }
+
+.cdash-skriptwahl__trenner {
+  height: 1px;
+  margin: var(--space-xxs) 0;
+  background: var(--gray-100);
+}
+
+/* Zwei Spalten: Skript lesen, Rückfragen 360 px */
+.cdash-skripte__spalten {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-lg);
+}
+
+.cdash-skripte__haupt {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Rückfragen bleiben beim Lesen langer Skripte sichtbar, damit die Stelle neben der Frage steht */
+.cdash-skripte__spalten .cdash-fragen {
+  position: sticky;
+  top: 64px;
+}
+
+.cdash-skript {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-xl);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-xl);
+  background: var(--white, #fff);
+}
+
+.cdash-skript__kopf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+}
+
+.cdash-skript__kicker {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.cdash-skript__titel {
+  margin: 0;
+  color: var(--gray-900);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.cdash-skript__inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.cdash-skript__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.cdash-skript__block--visuell { margin-top: calc(-1 * var(--space-sm)); }
+
+.cdash-skript__marke {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.cdash-skript__marke:empty { display: none; }
+.cdash-skript__sektion { font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.cdash-skript__regie { font-weight: 500; }
+
+.cdash-skript__text,
+.cdash-skript__visuell {
+  max-width: 680px;
+  margin: 0;
+  overflow-wrap: break-word;
+  white-space: pre-line;
+}
+
+.cdash-skript__text { color: var(--gray-900); font-size: var(--text-md); line-height: 24px; }
+.cdash-skript__visuell { color: var(--gray-700); font-size: var(--text-sm); line-height: 21px; }
+
+.cdash-skript__varianten {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cdash-skript__varianten li {
+  display: flex;
+  gap: var(--space-xs);
+  color: var(--gray-800);
+  font-size: var(--text-sm);
+  line-height: 21px;
+}
+
+.cdash-skript__nr { flex-shrink: 0; width: 16px; color: var(--gray-500); font-weight: 500; }
+
+/* Stelle einer Rückfrage im Text (Paper: gray-100 mit Unterstrich warning) */
+::highlight(cdash-rueckfrage) {
+  background-color: var(--gray-100);
+  text-decoration: underline 2px var(--color-warning);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .cdash-skripte__spalten { flex-direction: column; align-items: stretch; }
+  .cdash-skripte__spalten .cdash-fragen { position: static; width: auto; }
+  .cdash-skript { padding: var(--space-lg); }
+}

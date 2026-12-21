@@ -5,6 +5,7 @@ import { rechnungNotizModal } from './RechnungNotizModal.js';
 import { bindEmptyStateActions } from '../../core/components/EmptyState.js';
 import { speichereBezahltToggle } from './RechnungBezahltToggle.js';
 import { bindRechnungNameKopieren } from './rechnungNameKopieren.js';
+import { bindRechnungPruefen } from './rechnungPruefung.js';
 
 /**
  * Bind all delegated events for RechnungList.
@@ -26,6 +27,8 @@ export function bindRechnungListEvents(list, signal) {
       list.loadAndRender();
     }
   }, { signal });
+
+  bindRechnungPruefen(signal);
 
   // "Neue Rechnung"
   document.addEventListener('click', (e) => {

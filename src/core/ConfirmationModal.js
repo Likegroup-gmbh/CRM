@@ -7,7 +7,11 @@ export class ConfirmationModal {
     this._currentModal = null;
   }
 
-  open({ title = 'Löschen bestätigen', message = 'Sind Sie sicher?', confirmText = 'Löschen', cancelText = 'Abbrechen', danger = true } = {}) {
+  /**
+   * @param {{ feld?: { label: string, pflicht?: boolean, placeholder?: string } }} opts
+   *   feld: Textfeld unter der Nachricht, Antwort kommt als { confirmed, wert }. Pflicht sperrt den Bestätigen-Knopf, solange es leer ist.
+   */
+  open({ title = 'Löschen bestätigen', message = 'Sind Sie sicher?', confirmText = 'Löschen', cancelText = 'Abbrechen', danger = true, feld = null } = {}) {
     // Schließe vorheriges Modal falls noch offen
     if (this._open && this._currentModal) {
       console.log('⚠️ ConfirmationModal: Schließe vorheriges Modal');
@@ -29,6 +33,11 @@ export class ConfirmationModal {
           </div>
           <div class="modal-body">
             <p class="confirm-message">${message}</p>
+            ${feld ? `
+            <label class="confirm-feld">
+              <span class="confirm-feld__label"></span>
+              <textarea class="confirm-feld__eingabe" rows="3" data-feld></textarea>
+            </label>` : ''}
           </div>
           <div class="modal-footer">
             <button type="button" class="mdc-btn mdc-btn--secondary" data-action="cancel">${cancelText}</button>
@@ -51,7 +60,17 @@ export class ConfirmationModal {
       // Button Events
       modal.querySelector('[data-action="close"]').addEventListener('click', () => close({ confirmed: false }));
       modal.querySelector('[data-action="cancel"]').addEventListener('click', () => close({ confirmed: false }));
-      modal.querySelector('[data-action="confirm"]').addEventListener('click', () => close({ confirmed: true }));
+      const bestaetigen = modal.querySelector('[data-action="confirm"]');
+      const eingabe = modal.querySelector('[data-feld]');
+      if (eingabe) {
+        modal.querySelector('.confirm-feld__label').textContent = feld.label || '';
+        eingabe.placeholder = feld.placeholder || '';
+        const pruefen = () => { bestaetigen.disabled = Boolean(feld.pflicht) && !eingabe.value.trim(); };
+        eingabe.addEventListener('input', pruefen);
+        pruefen();
+        setTimeout(() => eingabe.focus(), 0);
+      }
+      bestaetigen.addEventListener('click', () => close(eingabe ? { confirmed: true, wert: eingabe.value.trim() } : { confirmed: true }));
 
       // Klick außerhalb des Dialogs schließt (nur auf Overlay, nicht im Dialog)
       modal.addEventListener('click', (e) => {

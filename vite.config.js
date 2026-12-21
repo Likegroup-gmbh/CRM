@@ -52,7 +52,8 @@ export default defineConfig({
         confirmEmail: 'src/auth/confirm-email.html',
         resetPassword: 'src/auth/reset-password.html',
         creatorUpload: 'src/upload/creator-upload.html',
-        bewerbung: 'src/bewerbung/bewerbung.html'
+        bewerbung: 'src/bewerbung/bewerbung.html',
+        creatorAnfrage: 'src/creator-anfrage/anfrage.html'
       },
       output: {
         manualChunks: {

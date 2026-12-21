@@ -29,7 +29,7 @@ function detailStub(overrides = {}) {
   return {
     isKunde: false,
     canEdit: true,
-    hiddenColumns: [],
+    hiddenColumns: ['show:fixed:persona'],
     customColumns: null,
     items,
     strategie,
@@ -122,16 +122,16 @@ describe('Laden der Personas', () => {
 });
 
 describe('Persona-Spalte: Sichtbarkeit und Reihenfolge', () => {
-  it('ist immer sichtbar, auch ohne Briefing-Personas, und lässt sich ausblenden', () => {
+  it('ist seit Entwurf O4 ausgeblendet und lässt sich einblenden', () => {
     const ohne = buildColumnContext({ briefing: { persona_ids: [] } }, []);
-    expect(isFixedColumnVisible([], 'persona', ohne)).toBe(true);
-    expect(setFixedColumnVisibility([], 'persona', false, ohne)).toEqual(['fixed:persona']);
-    expect(isFixedColumnVisible(['fixed:persona'], 'persona', ohne)).toBe(false);
+    expect(isFixedColumnVisible([], 'persona', ohne)).toBe(false);
+    expect(setFixedColumnVisibility([], 'persona', true, ohne)).toEqual(['show:fixed:persona']);
+    expect(isFixedColumnVisible(['show:fixed:persona'], 'persona', ohne)).toBe(true);
   });
 
-  it('steht zwischen Produkt und Funnel-Stufe', () => {
+  it('steht direkt vor der Funnel-Stufe', () => {
     const keys = STRATEGIE_FIXED_COLUMNS.map(c => c.key);
-    expect(keys.slice(1, 5)).toEqual(['creator', 'produkt', 'persona', 'funnel']);
+    expect(keys.indexOf('funnel')).toBe(keys.indexOf('persona') + 1);
   });
 });
 
@@ -176,7 +176,7 @@ describe('Persona-Spalte in der Tabelle', () => {
     expect(Number(doc.querySelector('.category-header-cell').getAttribute('colspan'))).toBe(header.length);
   });
 
-  it('zeigt die Spalte auch ohne Briefing-Personas, in der Reihenfolge Produkt, Persona, Funnel', () => {
+  it('zeigt die eingeblendete Spalte auch ohne Briefing-Personas, direkt vor der Funnel-Stufe', () => {
     const detail = detailStub({
       strategie: { briefing: { bereich: 'paid_creator_ads', persona_ids: [] } },
       items: [{ id: 'i1', teilbereich: 'A' }]
@@ -185,7 +185,7 @@ describe('Persona-Spalte in der Tabelle', () => {
     const header = [...doc.querySelectorAll('thead th')].map(th => th.textContent.trim());
     const i = header.indexOf('Persona');
     expect(i).toBeGreaterThan(-1);
-    expect(header.slice(i - 1, i + 2)).toEqual(['Produkt', 'Persona', 'Funnel-Stufe']);
+    expect(header.slice(i - 1, i + 2)).toEqual(['Entscheidung', 'Persona', 'Funnel-Stufe']);
     expect(header.indexOf('Creator')).toBeLessThan(i);
   });
 });

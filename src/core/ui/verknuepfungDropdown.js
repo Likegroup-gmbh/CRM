@@ -16,6 +16,7 @@ const PLURAL = {
   casting: 'Castings',
   konzept: 'Konzepte',
   skript: 'Skripte',
+  kooperation: 'Kooperationen',
   vertrag: 'Verträge',
   creator: 'Creator',
   kampagne: 'Kampagnen',

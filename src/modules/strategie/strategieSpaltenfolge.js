@@ -3,7 +3,7 @@
 //
 // Gespeichert wird sie als column_order auf der Strategie: ein Array aus
 // "col-…" und "custom:{uuid}". Null oder leer heisst Standardreihenfolge.
-// #, Griff, Profil, Creator, Bild, Plattform und Aktionen stehen nicht in dem Array.
+// Auswahl, #, Creator und Aktionen stehen nicht in dem Array.
 
 import { isCustomColumnId } from '../../core/customColumns/entityColumnUtils.js';
 import { STRATEGIE_FIXED_COLUMNS } from './strategieColumns.js';

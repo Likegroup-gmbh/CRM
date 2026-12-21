@@ -1,0 +1,244 @@
+/* „Ampel anpassen“ (Paper „00 · Übersicht · Auswertung · Ampel bearbeiten offen“, ADR 0104):
+   Knopf im Kopf von Wirkung & Kosten und das Popover darunter. Die Hülle (Position, Kopf, Fuß)
+   kommt aus kampagne-kalender-popover.css (.kk-popover), hier nur Maße und Inhalt. */
+
+.auswertung-ampel-knopf[aria-expanded="true"] {
+  border-color: var(--border-primary);
+}
+
+.auswertung-ampel-knopf .auswertung-ampel-icon {
+  flex-shrink: 0;
+}
+
+.kk-popover.auswertung-ampel {
+  width: 605px;
+  overflow: clip;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+}
+
+.auswertung-ampel__inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding-bottom: var(--space-lg);
+}
+
+/* --- Tabelle der Stufen: Kopf 40 px, Zeilen 56 px, Linien wie die Kampagnen-Tabellen --- */
+
+.auswertung-ampel__tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.auswertung-ampel__tabelle th {
+  height: 40px;
+  padding: 0 var(--space-sm);
+  border-bottom: 1px solid var(--border-primary);
+  background: var(--gray-50);
+  color: var(--gray-600);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
+}
+
+.auswertung-ampel__tabelle td {
+  height: 56px;
+  padding: 0 var(--space-sm);
+  border-bottom: 1px solid var(--border-primary);
+  color: var(--gray-900);
+  vertical-align: middle;
+}
+
+.auswertung-ampel__tabelle th:not(:last-child),
+.auswertung-ampel__tabelle td:not(:last-child) {
+  border-right: 1px solid var(--border-primary);
+}
+
+.auswertung-ampel__tabelle th:first-child,
+.auswertung-ampel__tabelle td:first-child {
+  width: 180px;
+  padding-left: var(--space-md);
+}
+
+.auswertung-ampel__tabelle th:nth-child(2) {
+  width: 220px;
+}
+
+.auswertung-ampel__stufe .status-badge {
+  white-space: nowrap;
+}
+
+.auswertung-ampel__ohne {
+  color: var(--gray-400);
+}
+
+.auswertung-ampel__bereich {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Stepper: 132 × 28, Minus | Wert € | Plus --- */
+
+.auswertung-ampel__stepper {
+  display: flex;
+  width: 132px;
+  height: 28px;
+  overflow: clip;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.auswertung-ampel__stepper:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--gray-200);
+}
+
+.auswertung-ampel__schritt {
+  display: flex;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gray-600);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: background .15s ease, color .15s ease;
+}
+
+.auswertung-ampel__schritt:first-child {
+  border-right: 1px solid var(--border-primary);
+}
+
+.auswertung-ampel__schritt:last-child {
+  border-left: 1px solid var(--border-primary);
+}
+
+.auswertung-ampel__schritt:hover:not([disabled]) {
+  background: var(--gray-50);
+  color: var(--gray-900);
+}
+
+.auswertung-ampel__schritt:active:not([disabled]) {
+  background: var(--gray-100);
+}
+
+.auswertung-ampel__schritt[disabled] {
+  color: var(--gray-300);
+  cursor: not-allowed;
+}
+
+.auswertung-ampel__schritt:focus-visible {
+  outline: none;
+  background: var(--gray-100);
+}
+
+.auswertung-ampel__feld {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-xxs);
+  min-width: 0;
+  padding: 0 var(--space-xs);
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  cursor: text;
+}
+
+.auswertung-ampel__eingabe {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--gray-900);
+  font: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* --- Hinweise --- */
+
+.auswertung-ampel__hinweise {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: 0 var(--space-md);
+  color: var(--gray-600);
+}
+
+.auswertung-ampel__hinweise p {
+  margin: 0;
+}
+
+.auswertung-ampel__hinweis {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+}
+
+.auswertung-ampel__hinweis svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--gray-600);
+}
+
+/* --- Fuß: Zurücksetzen links, Zähler, Abbrechen, Speichern --- */
+
+.kk-popover__fuss.auswertung-ampel__fuss {
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+}
+
+.auswertung-ampel__zuruecksetzen {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gray-600);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 21px;
+  cursor: pointer;
+}
+
+.auswertung-ampel__zuruecksetzen svg {
+  width: 16px;
+  height: 16px;
+}
+
+.auswertung-ampel__zuruecksetzen:hover:not([disabled]) {
+  color: var(--gray-900);
+}
+
+.auswertung-ampel__zuruecksetzen[disabled] {
+  color: var(--gray-400);
+  cursor: default;
+}
+
+.auswertung-ampel__zaehler {
+  flex: 1 1 auto;
+  padding-right: var(--space-xxs);
+  color: var(--gray-500);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.auswertung-ampel__fuss .mdc-btn {
+  flex-shrink: 0;
+}

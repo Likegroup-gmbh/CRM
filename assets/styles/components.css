@@ -632,7 +632,7 @@ h3.section-title,
 .kampagne-konzept-worksheet .table-container,
 .kampagne-konzept-worksheet .table-container.drag-scroll-enabled {
   overflow-x: auto;
-  overflow-y: auto;
+  overflow-y: visible;
   max-width: 100%;
   /* Leiste nicht ausblenden. Philip Mayer, ADR 0098. */
 }
@@ -896,6 +896,7 @@ h3.section-title,
 
 /* Anzeigen und Hochladen teilen sich dieselbe neutrale Optik */
 .contract-signed-action--open,
+.contract-signed-action--pruefen,
 .contract-signed-action--upload {
   background: var(--bg-primary);
   color: var(--text-secondary);
@@ -903,6 +904,7 @@ h3.section-title,
 }
 
 .contract-signed-action--open:hover,
+.contract-signed-action--pruefen:hover,
 .contract-signed-action--upload:hover {
   background: var(--bg-secondary);
   color: var(--text-primary);
@@ -5305,6 +5307,7 @@ tr:has(+ .category-header-row) > td {
   border: 1px solid var(--success-300);
 }
 
+.status-zur_pruefung,
 .status-verzoegert {
   background: var(--warning-100);
   color: var(--warning-700);

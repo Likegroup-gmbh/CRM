@@ -159,7 +159,7 @@ describe('AuftragDetailsNotizController', () => {
     root.querySelector('[data-notiz-read]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(root.querySelector('[data-notiz-input]').hidden).toBe(false);
     expect(root.querySelector('[data-notiz-input]').textContent).toBe('Plan https://example.com/plan');
-    expect(root.querySelector('[data-notiz-tools]').hidden).toBe(false);
+    expect(root.querySelector('[data-notiz-format="bold"]').disabled).toBe(false);
   });
 
   it('pausiert bei einem fremden Stand und übernimmt ihn erst auf Zuruf', async () => {
@@ -240,7 +240,7 @@ describe('AuftragDetailsNotizController', () => {
     expect(input.querySelector('strong')?.textContent).toBe('Hallo');
     controller._leaveEdit({ flush: false });
     expect(root.querySelector('[data-notiz-read] strong')?.textContent).toBe('Hallo');
-    expect(root.querySelector('[data-notiz-tools]').hidden).toBe(true);
+    expect(root.querySelector('[data-notiz-format="bold"]').disabled).toBe(true);
     expect(root.querySelector('[data-notiz-input]').hidden).toBe(true);
   });
 });

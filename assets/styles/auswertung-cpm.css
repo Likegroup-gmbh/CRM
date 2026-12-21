@@ -24,8 +24,21 @@
   white-space: nowrap;
 }
 
+/* Der innere Span rollt nach „Ampel anpassen“ (auswertungAmpelMotion.js) aus und ein */
+.auswertung-cpm__wort,
+.kennzahl__label-rechts[data-cpm-ampel-label] {
+  display: inline-flex;
+  overflow: hidden;
+}
+
+.auswertung-cpm__wort > span,
+.kennzahl__label-rechts[data-cpm-ampel-label] > span {
+  display: inline-block;
+}
+
 .auswertung-cpm__wort {
   font-weight: 600;
+  transition: color .25s ease;
 }
 
 .auswertung-cpm__wort--top,
@@ -53,6 +66,7 @@
   flex: 0 0 32px;
   height: 6px;
   border-radius: var(--radius-full);
+  transition: background-color .35s ease;
 }
 
 .auswertung-cpm__segment--top,
@@ -138,11 +152,22 @@
   left: calc((100% - 8px) * var(--cpm-lage) + var(--cpm-luecken));
   transform: translateX(-50%);
   white-space: nowrap;
+  transition: color .35s ease;
 }
 
 .auswertung-cpm__grenze--aktiv {
   color: var(--gray-900);
   font-weight: 500;
+}
+
+/* Status-Tag im Gruppenkopf: Farbe blendet beim Stufenwechsel über, das Wort darin rollt */
+.kennzahl-gruppe__status {
+  overflow: hidden;
+  transition: background-color .35s ease, color .35s ease;
+}
+
+.kennzahl-gruppe__status > span {
+  display: inline-block;
 }
 
 /* Report-Kachel ohne Gruppenkopf: Tag in der Label-Zeile, ohne die Zeile höher zu machen */

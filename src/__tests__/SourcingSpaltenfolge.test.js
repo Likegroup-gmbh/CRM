@@ -12,17 +12,18 @@ function spalte(id, anchor) {
 }
 
 describe('Sourcing-Spaltenfolge', () => {
-  it('beginnt ohne gespeicherte Folge mit Plattform, Follower, Engagement, Einladung steht hinter Link-CTR', () => {
+  it('beginnt ohne gespeicherte Folge mit Plattform, Follower, Engagement, die Einladung ist abgeschaltet', () => {
     const folge = baueBeweglicheSpalten();
 
     expect(folge.slice(0, 3)).toEqual(['cp-col-plattform', 'cp-col-follower', 'cp-col-engagement']);
-    expect(folge[folge.indexOf('cp-col-link-ctr') + 1]).toBe('cp-col-einladung');
+    expect(folge).not.toContain('cp-col-einladung');
   });
 
-  it('laesst die Einladung dort, wo eine gespeicherte Folge sie hat', () => {
+  it('ignoriert die Einladung in einer gespeicherten Folge', () => {
     const folge = baueBeweglicheSpalten({ columnOrder: ['cp-col-einladung', 'cp-col-plattform'] });
 
-    expect(folge.slice(0, 2)).toEqual(['cp-col-einladung', 'cp-col-plattform']);
+    expect(folge[0]).toBe('cp-col-plattform');
+    expect(folge).not.toContain('cp-col-einladung');
   });
 
   it('setzt eine eigene Spalte hinter ihren Anker', () => {

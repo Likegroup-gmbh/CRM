@@ -102,13 +102,15 @@ export async function updateStillCurrentFlags(videoId) {
   if (!videoId || !window.supabase) return;
   const { data: assets } = await window.supabase
     .from('kooperation_bilder_asset')
-    .select('id, version_number, is_final')
+    .select('id, version_number, is_final, sichtung')
     .eq('video_id', videoId);
 
-  const loop = (assets || []).filter(a => !a.is_final);
+  // Bilder in Sichtung (Creator-Dashboard) zählen erst nach dem Annehmen zur Runde
+  const offen = (assets || []).filter(a => !a.is_final && a.sichtung === 'in_sichtung').map(a => a.id);
+  const loop = (assets || []).filter(a => !a.is_final && a.sichtung !== 'in_sichtung');
   if (loop.length === 0) return;
   const maxVersion = Math.max(...loop.map(a => a.version_number || 1));
-  const nonCurrentIds = loop.filter(a => (a.version_number || 1) !== maxVersion).map(a => a.id);
+  const nonCurrentIds = [...offen, ...loop.filter(a => (a.version_number || 1) !== maxVersion).map(a => a.id)];
   const currentIds = loop.filter(a => (a.version_number || 1) === maxVersion).map(a => a.id);
 
   if (nonCurrentIds.length > 0) {

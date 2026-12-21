@@ -234,11 +234,13 @@ span.verknuepfung-pill--statisch:hover {
 .kooperation-video-grid .col-upload-feedback { width: 34rem; min-width: 34rem; }
 .kooperation-video-grid .col-paket-tracking { width: 22ch; min-width: 22ch; }
 .kooperation-video-grid .col-thema { width: 18ch; min-width: 18ch; }
-.kooperation-video-grid .col-idee-strategie { width: 26rem; min-width: 26rem; }
-.kooperation-video-grid .col-skript { width: 25rem; min-width: 25rem; }
+/* Breite: Zellen-Padding + Pill (14rem) + Schalter mit Label, damit der Name nicht schrumpft */
+.kooperation-video-grid .col-idee-strategie { width: 28.5rem; min-width: 28.5rem; }
+.kooperation-video-grid .col-skript { width: 28rem; min-width: 28rem; }
 .kooperation-video-grid .col-drehort { width: 18ch; min-width: 18ch; }
-.kooperation-video-grid .col-link-skript,
-  .kooperation-video-grid .col-skript-freigegeben,
+/* Link Skript / Briefing: Platz fuer Host und Pfad plus Oeffnen-Button (videoTableLinkFeld.js) */
+.kooperation-video-grid .col-link-skript { width: 15rem; min-width: 15rem; }
+.kooperation-video-grid .col-skript-freigegeben,
   .kooperation-video-grid .col-link-content,
   .kooperation-video-grid .col-stills { width: 13ch; min-width: 13ch; }
 .kooperation-video-grid .col-freigabe { width: 16ch; min-width: 16ch; }
@@ -521,6 +523,8 @@ span.verknuepfung-pill--statisch:hover {
 /* Header: zusaetzlich border-top */
 .kooperation-video-grid .col-header {
   border-top: 1px solid var(--kampagne-grid-border);
+  /* Kopfhöhe wie in den anderen Tabs (.data-table th), nicht die 32 px von .col-header */
+  height: var(--space-xxl);
   padding: var(--space-xs) var(--space-sm);
   color: var(--text-secondary);
   position: sticky;
@@ -1676,6 +1680,17 @@ span.verknuepfung-pill--statisch:hover {
   height: 8px;
 }
 
+/* Springt die schwebende Leiste ein, geht die native weg: nie zwei Leisten übereinander.
+   scrollbar-width trifft beide Achsen, getrennt lässt sich die waagerechte nicht ausblenden.
+   Die senkrechte liegt in diesem Fall ohnehin zur Hälfte hinter den Reitern bzw. unter dem Rand. */
+.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper.grid-wrapper--leiste-schwebt {
+  scrollbar-width: none;
+}
+
+.kampagne-detail-grid-active .main-wrapper:has(.kampagne-detail-body[data-workflow="kooperationen"] .kooperation-video-grid) .grid-wrapper.grid-wrapper--leiste-schwebt::-webkit-scrollbar {
+  display: none;
+}
+
 /* Filterspalte sitzt zwischen .detail-section und #kooperationen-videos-container.
    Ohne diese Glieder wächst das Layout mit den Zeilen, overflow:hidden schneidet
    sie ab und .grid-wrapper hat keine begrenzte Höhe, also nichts zu scrollen. */
@@ -2029,11 +2044,16 @@ span.verknuepfung-pill--statisch:hover {
 .floating-scrollbar-kampagne {
   position: fixed;
   bottom: 14px;
+  height: 10px;
   overflow-x: auto;
   overflow-y: hidden;
   background: var(--bg-primary);
+  align-items: center;
   z-index: 100;
   opacity: 0;
+  /* Nur eine Haarlinie nach oben, wie die Reiter darunter; kein Kasten und kein Schatten,
+     damit sie aussieht wie die native Leiste, die sie ersetzt. */
+  border-top: 1px solid var(--border-primary);
   pointer-events: none;
   transition: opacity 0.3s ease;
   /* left und width setzt das JS; unsichtbar ohne Breite wäre die Leiste so breit wie die Tabelle */
@@ -2626,6 +2646,28 @@ tr.is-drag-placeholder { visibility: hidden; }
   text-align: center;
 }
 
+/* Produktions-Tab: vereinbarte Leistung und Stückzahlen aus dem Vertrag */
+.data-table.data-table--vertraege th.col-leistung,
+.data-table.data-table--vertraege td.col-leistung {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.data-table.data-table--vertraege th.col-zahl,
+.data-table.data-table--vertraege td.col-zahl {
+  width: 1%;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* EK (nur intern): Beträge rechtsbündig */
+.data-table.data-table--vertraege th.col-betrag,
+.data-table.data-table--vertraege td.col-betrag {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
 .data-table.data-table--vertraege th.col-signed,
 .data-table.data-table--vertraege td.col-signed {
   width: 7.2em;
@@ -3162,8 +3204,7 @@ width: 18em;
   position: static;
 }
 
-.casting-body,
-.konzept-body {
+.casting-body {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -3171,23 +3212,20 @@ width: 18em;
   overflow: hidden;
 }
 
-.casting-body .filter-column-layout--table,
-.konzept-body .filter-column-layout--table {
+.casting-body .filter-column-layout--table {
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
   align-items: stretch;
 }
 
-.casting-body .filter-column-layout--table .filter-column,
-.konzept-body .filter-column-layout--table .filter-column {
+.casting-body .filter-column-layout--table .filter-column {
   align-self: flex-start;
   max-height: 100%;
   top: 0;
 }
 
-.casting-body .filter-column-layout--table .filter-column-layout__main,
-.konzept-body .filter-column-layout--table .filter-column-layout__main {
+.casting-body .filter-column-layout--table .filter-column-layout__main {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -3197,8 +3235,6 @@ width: 18em;
 }
 
 .casting-body .table-container,
-.konzept-body .table-container,
-.konzept-body .table-container.drag-scroll-enabled,
 .casting-body .creator-pool-table-container,
 .casting-body .creator-pool-table-container.drag-scroll-enabled {
   flex: 1 1 auto;
@@ -3206,15 +3242,6 @@ width: 18em;
   overflow-x: auto;
   overflow-y: auto;
   max-width: 100%;
-}
-
-/* tables.css setzt overflow-y: clip auf .table-container:has(> .data-table).
-   Das ist spezifischer als .konzept-body .table-container und würde die
-   unteren Zeilen abschneiden. */
-.konzept-body .table-container:has(> .data-table),
-.konzept-body .table-container.drag-scroll-enabled:has(> .data-table) {
-  overflow-x: auto;
-  overflow-y: auto;
 }
 
 .casting-body .creator-pool-table thead th {
@@ -3236,62 +3263,6 @@ width: 18em;
 
 .casting-body .creator-pool-table tbody tr.kategorie-col-header-row > th {
   top: var(--sticky-kategorie-header-height, 37px);
-}
-
-/* Konzeptliste (standalone und Kampagnen-Tab): gleiche Schale wie das Casting.
-   Kopf und die Prio-Reiter bleiben stehen, dazwischen scrollt die Tabelle. */
-.main-wrapper:has(> .konzept-page),
-.main-wrapper:has(> .kampagne-detail-body[data-workflow="konzepte"]) {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.konzept-page,
-.kampagne-detail-body[data-workflow="konzepte"],
-.kampagne-detail-body[data-workflow="konzepte"] > .content-section,
-.kampagne-detail-body[data-workflow="konzepte"] .workflow-pane[data-pane="konzepte"]:not([hidden]),
-.kampagne-konzept-worksheet {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.konzept-page {
-  height: 100%;
-}
-
-.kampagne-detail-body[data-workflow="konzepte"] > .content-section {
-  margin-bottom: 0;
-}
-
-.konzept-sticky-head,
-.konzept-sticky-foot,
-.kampagne-detail-body[data-workflow="konzepte"] > .page-header,
-.kampagne-detail-body[data-workflow="konzepte"] > .tab-navigation,
-.kampagne-detail-body[data-workflow="konzepte"] > .kampagne-werkzeugleiste {
-  flex: 0 0 auto;
-}
-
-.konzept-sticky-head,
-.konzept-sticky-foot {
-  z-index: 40;
-  background: var(--bg-primary);
-}
-
-.konzept-sticky-head {
-  border-bottom: 1px solid var(--border-primary);
-}
-
-.konzept-sticky-head .add-item-section--compact {
-  position: static;
-}
-
-.workflow-pane[data-pane="konzepte"] > .konzept-ideen {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
 }
 
 /* === READ-ONLY / DISABLED FELDER FÜR KUNDEN === */

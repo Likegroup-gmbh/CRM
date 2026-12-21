@@ -1,11 +1,13 @@
 // Vertrag-Status: Lebenszyklus des PDFs, sitzt an vertraege.status.
 // Nicht Kooperation-Status, nicht Finalisiert (is_draft). ADR 0026.
 // Wird nicht manuell gesetzt. Verzögert: 30 Tage nach Anschreiben ohne Unterschrift.
+// Zur Prüfung: Creator hat im Dashboard ein unterschriebenes PDF hochgeladen (eingereicht_*).
 
 export const VERTRAG_STATUS = Object.freeze({
   ENTWURF: 'entwurf',
   ERSTELLT: 'erstellt',
   GESENDET: 'gesendet',
+  ZUR_PRUEFUNG: 'zur_pruefung',
   UNTERSCHRIEBEN: 'unterschrieben',
   VERZOEGERT: 'verzoegert',
   ABGELEHNT: 'abgelehnt',
@@ -15,6 +17,7 @@ export const VERTRAG_STATUS_LABELS = Object.freeze({
   entwurf: 'Entwurf',
   erstellt: 'Erstellt',
   gesendet: 'Gesendet',
+  zur_pruefung: 'Zur Prüfung',
   unterschrieben: 'Unterschrieben',
   verzoegert: 'Verzögert',
   abgelehnt: 'Abgelehnt',
@@ -129,6 +132,7 @@ export async function fallbackStatusAfterUnsigned(supabase, vertragId, now = Dat
 export function statusOnFinalize(current) {
   if (current === VERTRAG_STATUS.UNTERSCHRIEBEN
     || current === VERTRAG_STATUS.GESENDET
+    || current === VERTRAG_STATUS.ZUR_PRUEFUNG
     || current === VERTRAG_STATUS.VERZOEGERT
     || current === VERTRAG_STATUS.ABGELEHNT) {
     return current;
