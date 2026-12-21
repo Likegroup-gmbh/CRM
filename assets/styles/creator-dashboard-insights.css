@@ -1,6 +1,9 @@
 /* Creator-Dashboard · Insights (Paper 06 · Insights): Tabelle wie Konzepte, Drawer „Insights bearbeiten“ */
 
-.cdash-insights { position: relative; }
+.cdash-insights {
+  position: relative;
+  padding: var(--space-xl) var(--space-lg) var(--space-xxl);
+}
 
 .cdash-insights__kopf {
   display: flex;
