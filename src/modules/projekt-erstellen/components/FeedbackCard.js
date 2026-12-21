@@ -4,6 +4,7 @@
 
 import { AUFTRAG_TYPES, CAMPAIGN_TYPES, RETAINER_TYPES } from '../constants.js';
 import { flattenCampaignBlocks, kampagnenResttopf, parentTotals } from '../logic/kampagnenSplit.js';
+import { agencyDeductions, creatorBudgetAusFormular } from '../logic/creatorBudget.js';
 import { budgetOrNull } from '../../produktion/produktionsbudget.js';
 
 const EMPTY_PLACEHOLDER = '—';
@@ -29,39 +30,6 @@ function formatNumber(value) {
   const n = parseInt(value, 10);
   if (isNaN(n)) return EMPTY_PLACEHOLDER;
   return n.toLocaleString('de-DE');
-}
-
-function parseMoney(value) {
-  if (value === '' || value == null) return 0;
-  const n = parseFloat(value);
-  return Number.isFinite(n) ? n : 0;
-}
-
-function roundMoney(value) {
-  return Math.round((parseMoney(value) + Number.EPSILON) * 100) / 100;
-}
-
-function calculateAgencyDeductions(details = {}) {
-  if (!details.agency_services_enabled) return { extraServicesTotal: 0, agencyFee: 0, ksk: 0, total: 0 };
-
-  const extraServicesTotal = details.extra_services_enabled && Array.isArray(details.extra_services)
-    ? details.extra_services.reduce((sum, item) => sum + parseMoney(item?.amount), 0)
-    : 0;
-  const agencyFee = details.percentage_fee_enabled ? parseMoney(details.percentage_fee_value) : 0;
-  const ksk = details.ksk_enabled ? parseMoney(details.ksk_value) : 0;
-
-  return {
-    extraServicesTotal: roundMoney(extraServicesTotal),
-    agencyFee: roundMoney(agencyFee),
-    ksk: roundMoney(ksk),
-    total: roundMoney(extraServicesTotal + agencyFee + ksk)
-  };
-}
-
-function calculateCreatorBudget(auftrag = {}, details = {}) {
-  if (auftrag.nettobetrag === '' || auftrag.nettobetrag == null) return null;
-  const deductions = calculateAgencyDeductions(details);
-  return roundMoney(Math.max(0, parseMoney(auftrag.nettobetrag) - deductions.total));
 }
 
 function looksLikeUuid(v) {
@@ -363,7 +331,7 @@ export class FeedbackCard {
       const extraCount = d.extra_services_enabled
         ? (d.extra_services || []).filter(e => e?.name).length
         : 0;
-      const deductions = calculateAgencyDeductions(d);
+      const deductions = agencyDeductions(d);
       const extraLine = d.extra_services_enabled && extraCount > 0
         ? `${extraCount} Zusatzleistung${extraCount === 1 ? '' : 'en'}: ${formatCurrency(deductions.extraServicesTotal)}`
         : null;
@@ -390,7 +358,7 @@ export class FeedbackCard {
     const d = formData.details || {};
     const a = formData.auftrag || {};
     const isContracting = a.auftragtype === 'Contracting';
-    const creatorBudget = calculateCreatorBudget(a, d);
+    const creatorBudget = creatorBudgetAusFormular({ auftrag: a, details: d });
 
     const leistungszeitraum = a.start || a.ende
       ? `${formatDate(a.start)} – ${formatDate(a.ende)}`

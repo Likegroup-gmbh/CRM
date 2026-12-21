@@ -1,4 +1,4 @@
-// Regeln für das Produktionsbudget. Gesetzte Budgets summieren sich bis zum Volumen der Kampagne.
+// Regeln für das Produktionsbudget. Gesetzte Budgets summieren sich bis zum Creator-Budget der Kampagne.
 // Leer heißt: die Produktion teilt sich das Creator-Budget der Kampagne mit den anderen ohne Budget.
 
 import { parseCurrencyInput } from '../../core/utils/parseCurrency.js';
@@ -28,16 +28,12 @@ export function hatGesetztesBudget(rows) {
 }
 
 /**
- * Topf der Kampagne für die Anzeige. Spiegelt _budgetTotal aus dem RPC
- * get_kampagnen_list: eigenes Kampagnen-Budget schlägt das des Auftrags.
+ * Topf der Kampagne: dieselbe Decke wie kampagneCreatorDecke, zuletzt das
+ * Auftrags-Netto. Spiegelt _budgetTotal aus dem RPC get_kampagnen_list.
  */
 export function kampagneBudgetPot(kampagne) {
-  return parseFloat(
-    kampagne?.creator_budget ||
-    kampagne?.volumen ||
-    kampagne?.auftrag?.creator_budget ||
-    kampagne?.auftrag?.nettobetrag || 0
-  ) || 0;
+  const { decke } = kampagneCreatorDecke(kampagne);
+  return roundMoney(decke ?? kampagne?.auftrag?.nettobetrag);
 }
 
 /**
@@ -82,14 +78,14 @@ export function verbrauchZeilenProKampagne(produktionen) {
 /**
  * Sobald ein Budget gesetzt ist, braucht jede Zeile eins, größer als 0
  * und mindestens so hoch wie der schon gebuchte Verkaufspreis.
- * Die Summe bleibt im Volumen. Kein gesetztes Budget ist der alte Flow.
+ * Die Summe bleibt im Creator-Budget. Kein gesetztes Budget ist der alte Flow.
  */
-export function validateProduktionsbudgets(rows, volumen) {
+export function validateProduktionsbudgets(rows, creatorBudget) {
   const list = Array.isArray(rows) ? rows : [];
   const errors = [];
   if (!hatGesetztesBudget(list)) return { valid: true, errors };
 
-  const decke = roundMoney(volumen);
+  const decke = roundMoney(creatorBudget);
   let summe = 0;
 
   for (const row of list) {
@@ -111,23 +107,27 @@ export function validateProduktionsbudgets(rows, volumen) {
   }
 
   if (roundMoney(summe) > decke) {
-    errors.push('Die Summe der Produktionsbudgets übersteigt das Volumen der Kampagne');
+    errors.push('Die Summe der Produktionsbudgets übersteigt das Creator-Budget der Kampagne');
   }
 
   return { valid: errors.length === 0, errors };
 }
 
+/**
+ * @param {Array} produktionen
+ * @param {Array} kampagnen - Slots mit `decke` (Creator-Budget je Kampagne)
+ */
 export function validateAllProduktionsbudgets(produktionen, kampagnen) {
   const slots = Array.isArray(kampagnen) && kampagnen.length
     ? kampagnen
-    : [{ kampagnen_nummer: 1, volumen: 0 }];
+    : [{ kampagnen_nummer: 1, decke: 0 }];
   const groups = new Map();
 
   slots.forEach((slot, index) => {
     const nummer = slot.kampagnen_nummer || index + 1;
     const key = slot.id || `n${nummer}`;
     groups.set(key, {
-      volumen: budgetOrNull(slot.volumen) || 0,
+      decke: budgetOrNull(slot.decke) || 0,
       rows: []
     });
   });
@@ -135,23 +135,21 @@ export function validateAllProduktionsbudgets(produktionen, kampagnen) {
   for (const row of produktionen || []) {
     const key = row.kampagne_id || `n${row.kampagnen_nummer || 1}`;
     if (!groups.has(key)) {
-      groups.set(key, { volumen: 0, rows: [] });
+      groups.set(key, { decke: 0, rows: [] });
     }
     groups.get(key).rows.push(row);
   }
 
   const errors = [];
   for (const group of groups.values()) {
-    errors.push(...validateProduktionsbudgets(group.rows, group.volumen).errors);
+    errors.push(...validateProduktionsbudgets(group.rows, group.decke).errors);
   }
   return { valid: errors.length === 0, errors };
 }
 
-/** Decke für die Summe der Produktionsbudgets: Volumen der Kampagne, sonst das Auftrags-Netto. */
+/** Decke für die Summe der Produktionsbudgets: derselbe Topf wie für Produktionen ohne Budget. */
 export function produktionsbudgetDecke(kampagne) {
-  const volumen = budgetOrNull(kampagne?.volumen);
-  if (kampagne?.volumen != null && kampagne?.volumen !== '') return volumen || 0;
-  return budgetOrNull(kampagne?.auftrag?.nettobetrag) || 0;
+  return kampagneBudgetPot(kampagne);
 }
 
 /**

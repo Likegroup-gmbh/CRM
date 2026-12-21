@@ -33,13 +33,13 @@ describe('Produktionsbudget', () => {
     expect(result.errors[0]).toContain('Produktion 2');
   });
 
-  it('blockiert Summe über dem Volumen und Budget unter dem Verbrauch', () => {
+  it('blockiert Summe über dem Creator-Budget und Budget unter dem Verbrauch', () => {
     const zuviel = validateProduktionsbudgets([
       { name: 'Produktion 1', budget: 30000, verbrauch: 0 },
       { name: 'Produktion 2', budget: 30000, verbrauch: 0 }
     ], 50000);
     expect(zuviel.valid).toBe(false);
-    expect(zuviel.errors.join(' ')).toContain('Volumen');
+    expect(zuviel.errors.join(' ')).toContain('Creator-Budget');
 
     const unterVerbrauch = validateProduktionsbudgets([
       { name: 'Produktion 1', budget: 1000, verbrauch: 4000 }
@@ -63,11 +63,19 @@ describe('Produktionsbudget', () => {
     expect(preisBleibtImBudget({ verbrauch: 0, delta: 100, decke: null })).toBe(true);
   });
 
-  it('nimmt das Kampagnen-Volumen als Decke, nicht das Creator-Budget', () => {
+  it('nimmt das Creator-Budget als Decke, nicht das Volumen', () => {
     expect(produktionsbudgetDecke({
       volumen: 25000,
-      creator_budget: 100000,
+      creator_budget: 20000,
       auftrag: { nettobetrag: 90000, creator_budget: 40000 }
+    })).toBe(20000);
+    expect(produktionsbudgetDecke({
+      volumen: 25000,
+      auftrag: { nettobetrag: 90000, creator_budget: 40000 }
+    })).toBe(40000);
+    expect(produktionsbudgetDecke({
+      volumen: 25000,
+      auftrag: { nettobetrag: 90000 }
     })).toBe(25000);
     expect(produktionsbudgetDecke({
       volumen: null,
@@ -87,7 +95,7 @@ describe('Produktionsbudget', () => {
     const beide = budgetZeilen(produktionen, { p1: 15000, p2: 10000 });
     expect(validateProduktionsbudgets(beide, 50000).valid).toBe(true);
     expect(validateProduktionsbudgets(budgetZeilen(produktionen, { p1: 45000, p2: 10000 }), 50000).errors[0])
-      .toContain('Volumen');
+      .toContain('Creator-Budget');
   });
 
   it('Decke ohne Produktionsbudget: Creator-Budget vor Volumen', () => {
@@ -130,10 +138,11 @@ describe('Produktionsbudget', () => {
     expect(stand).toEqual({ decke: 30000, verbrauch: 3000, eigen: false, quelle: 'creator' });
   });
 
-  it('Topf: Kampagnen-Budget schlägt Auftrags-Budget', () => {
+  it('Topf: Creator-Budget schlägt Volumen, Kampagne schlägt Auftrag', () => {
     const auftrag = { creator_budget: 40000, nettobetrag: 90000 };
     expect(kampagneBudgetPot({ creator_budget: 30000, volumen: 25000, auftrag })).toBe(30000);
-    expect(kampagneBudgetPot({ volumen: 25000, auftrag })).toBe(25000);
+    expect(kampagneBudgetPot({ volumen: 25000, auftrag })).toBe(40000);
+    expect(kampagneBudgetPot({ volumen: 25000, auftrag: { nettobetrag: 90000 } })).toBe(25000);
     expect(kampagneBudgetPot({ auftrag })).toBe(40000);
     expect(kampagneBudgetPot({ auftrag: { nettobetrag: 90000 } })).toBe(90000);
     expect(kampagneBudgetPot(null)).toBe(0);
@@ -196,7 +205,7 @@ describe('Produktionsbudget', () => {
       ]
     });
     expect(result.valid).toBe(false);
-    expect(result.errors[0]).toContain('Volumen');
+    expect(result.errors[0]).toContain('Creator-Budget');
   });
 });
 

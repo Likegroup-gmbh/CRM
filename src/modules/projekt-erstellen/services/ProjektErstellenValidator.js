@@ -3,6 +3,7 @@
 
 import { flattenCampaignBlocks } from '../logic/kampagnenSplit.js';
 import { validateAllProduktionsbudgets } from '../../produktion/produktionsbudget.js';
+import { slotsMitDecke } from '../logic/creatorBudget.js';
 
 const parseMoney = (value) => {
   if (value === '' || value == null) return 0;
@@ -160,10 +161,7 @@ export class ProjektErstellenValidator {
   }
 
   validateStepProduktion(formData) {
-    const slots = Array.isArray(formData.kampagnen) && formData.kampagnen.length
-      ? formData.kampagnen
-      : [{ kampagnen_nummer: 1, volumen: formData.auftrag?.nettobetrag || 0 }];
-    return validateAllProduktionsbudgets(formData.produktionen || [], slots);
+    return validateAllProduktionsbudgets(formData.produktionen || [], slotsMitDecke(formData));
   }
 
   _validateDateRange(a, errors) {
