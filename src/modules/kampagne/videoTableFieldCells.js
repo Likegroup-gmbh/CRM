@@ -3,11 +3,9 @@
 
 import { formatVideoFeedbackValue } from '../../core/VideoFeedbackBuckets.js';
 import { CustomDatePicker } from '../../core/components/CustomDatePicker.js';
-import { icon } from '../../core/icons/IconSystem.js';
 import { CONTENT_ART_OPTIONS } from '../kooperation/contentArtOptions.js';
 import { renderZeitkommentarList } from './videoTableZeitkommentare.js';
-
-const EXTERNAL_LINK_ICON = `${icon('arrow-top-right')}`;
+import { renderLinkFeld } from './videoTableLinkFeld.js';
 
 export function escapeHtml(text) {
   if (!text) return '';
@@ -141,17 +139,12 @@ export function renderDrehortInner(ctx, video) {
 }
 
 export function renderLinkSkriptInner(ctx, video) {
-  if (!ctx.t.isFieldEditableForUser('video', 'link_skript')) {
-    const url = video.link_skript || '';
-    return url
-      ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="external-link-btn stacked-video-link-btn" title="Skript öffnen">${EXTERNAL_LINK_ICON}</a>`
-      : `<span class="stacked-video-empty">-</span>`;
-  }
-  return `
-          <input type="text" class="grid-input stacked-video-input"
-            data-entity="video" data-id="${video.id}" data-field="link_skript"
-            value="${escapeHtml(video.link_skript || '')}" placeholder="Link"/>
-        `;
+  return renderLinkFeld({
+    attrs: `data-entity="video" data-id="${video.id}" data-field="link_skript"`,
+    value: video.link_skript,
+    editable: ctx.t.isFieldEditableForUser('video', 'link_skript'),
+    inputClass: 'grid-input stacked-video-input'
+  });
 }
 
 export function renderCheckboxStackInner(ctx, video, field) {

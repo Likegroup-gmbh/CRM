@@ -6,9 +6,8 @@ import { isColumnVisible } from './ColumnRegistry.js';
 import { CustomDatePicker } from '../../../core/components/CustomDatePicker.js';
 import { icon } from '../../../core/icons/IconSystem.js';
 import { renderStackedTextarea } from '../videoTableFieldCells.js';
+import { renderLinkFeld } from '../videoTableLinkFeld.js';
 import { ordnerLinkHtml } from '../../../core/ablage/ablageOrdnerLink.js';
-
-const EXTERNAL_LINK_ICON = `${icon('arrow-top-right')}`;
 
 const FOLDER_ICON = `${icon('folder')}`;
 
@@ -120,15 +119,12 @@ function renderTextField(attrs, value, isEditable, placeholder) {
 }
 
 function renderLinkField(attrs, value, isEditable) {
-  if (!isEditable) {
-    return value
-      ? `<a href="${escapeHtml(value)}" target="_blank" rel="noopener noreferrer" class="external-link-btn stacked-video-link-btn" title="Link öffnen">${EXTERNAL_LINK_ICON}</a>`
-      : `<span class="stacked-video-empty">-</span>`;
-  }
-
-  return `<input type="text" class="grid-input stacked-video-input custom-col-input" 
-    ${attrs} value="${escapeHtml(value)}" 
-    placeholder="Link"/>`;
+  return renderLinkFeld({
+    attrs,
+    value,
+    editable: isEditable,
+    inputClass: 'grid-input stacked-video-input custom-col-input'
+  });
 }
 
 function renderDateField(col, entityId, value, isEditable) {
