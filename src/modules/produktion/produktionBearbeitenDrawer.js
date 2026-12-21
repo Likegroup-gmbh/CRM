@@ -1,6 +1,6 @@
 // Name und Produktionsbudget aus der Produktionsübersicht.
 // Das Budget gilt für alle Produktionen der Kampagne: sobald eines gesetzt ist,
-// brauchen alle eins, und die Summe bleibt im Volumen.
+// brauchen alle eins, und die Summe bleibt im Creator-Budget.
 
 import { DRAWER_EXIT_MS } from '../../core/animation/drawer.js';
 import { bindMoneyInputs, renderMoneyInput } from '../../core/form/moneyInput.js';
@@ -154,10 +154,10 @@ export function openProduktionBudget({ produktion, produktionen, kampagne, onSav
   const panel = mountDrawer({
     id: BUDGET_ID,
     title: 'Produktionsbudget',
-    subtitle: 'Aus dem Volumen der Kampagne',
+    subtitle: 'Aus dem Creator-Budget der Kampagne',
     bodyHtml: `
       <p class="produktion-pflege-stand" data-prod-hint></p>
-      <p class="produktion-pflege-hinweis">Leer heißt, die Produktionen teilen sich das Volumen. Ist eines gesetzt, brauchen alle eins.</p>
+      <p class="produktion-pflege-hinweis">Leer heißt, die Produktionen teilen sich das Creator-Budget. Ist eines gesetzt, brauchen alle eins.</p>
       ${fields}
     `,
     onSubmit: async (root) => {
@@ -177,7 +177,7 @@ export function openProduktionBudget({ produktion, produktionen, kampagne, onSav
   const hint = panel.querySelector('[data-prod-hint]');
   const refresh = () => {
     const summe = sumBudgets(budgetZeilen(rows, leseBudgets(panel)));
-    hint.textContent = `${formatMoney(summe)} von ${formatMoney(decke)} vergeben, Rest ${formatMoney(decke - summe)}`;
+    hint.textContent = `${formatMoney(summe)} von ${formatMoney(decke)} Creator-Budget vergeben, Rest ${formatMoney(decke - summe)}`;
   };
   panel.addEventListener('input', (event) => {
     if (event.target.matches('[data-prod-budget]')) refresh();

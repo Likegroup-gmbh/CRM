@@ -33,7 +33,7 @@ Container unter genau einer Kampagne, immer sichtbar, auch ohne Briefing. Entste
 _Avoid_: Kooperation, Vor-Ort-Produktion, Geist
 
 **Produktionsbudget**:
-Betrag, mit dem eine Produktion arbeitet, geschnitten aus dem Volumen ihrer Kampagne. Leer heißt, sie teilt sich das Volumen mit den anderen ohne Budget.
+Betrag, mit dem eine Produktion arbeitet, geschnitten aus dem Creator-Budget ihrer Kampagne (Netto minus Agentur-Fee, KSK und Zusatzleistungen). Leer heißt, sie teilt sich das Creator-Budget mit den anderen ohne Budget.
 _Avoid_: Creator-Budget, Kooperation, Geist, Anteil
 
 **Verbrauch**:

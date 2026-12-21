@@ -20,6 +20,7 @@ import {
   kampagneDisplayName,
   normalizeKampagnenSlots
 } from '../logic/kampagnenSplit.js';
+import { agencyDeductions, creatorBudgetAusFormular } from '../logic/creatorBudget.js';
 import { uploadAuftragsbestaetigungen } from '../../../core/AuftragsbestaetigungUploader.js';
 import { budgetOrNull } from '../../produktion/produktionsbudget.js';
 import { geistProduktionName } from '../../produktion/produktionNames.js';
@@ -50,36 +51,11 @@ export class ProjektErstellenPersistence {
   }
 
   calculateAgencyDeductions(details = {}) {
-    if (!details.agency_services_enabled) {
-      return {
-        extraServicesTotal: 0,
-        agencyFee: 0,
-        ksk: 0,
-        total: 0
-      };
-    }
-
-    const extraServicesTotal = details.extra_services_enabled && Array.isArray(details.extra_services)
-      ? details.extra_services.reduce((sum, item) => sum + this.parseMoney(item?.amount), 0)
-      : 0;
-    const agencyFee = details.percentage_fee_enabled ? this.parseMoney(details.percentage_fee_value) : 0;
-    const ksk = details.ksk_enabled ? this.parseMoney(details.ksk_value) : 0;
-    const total = extraServicesTotal + agencyFee + ksk;
-
-    return {
-      extraServicesTotal: this.roundMoney(extraServicesTotal),
-      agencyFee: this.roundMoney(agencyFee),
-      ksk: this.roundMoney(ksk),
-      total: this.roundMoney(total)
-    };
+    return agencyDeductions(details);
   }
 
   calculateCreatorBudget(fd) {
-    const netto = fd?.auftrag?.nettobetrag;
-    if (netto === '' || netto == null) return null;
-
-    const deductions = this.calculateAgencyDeductions(fd?.details || {});
-    return this.roundMoney(Math.max(0, this.parseMoney(netto) - deductions.total));
+    return creatorBudgetAusFormular(fd);
   }
 
   calculateCampaignTotals(campaignBudgets = {}, activeChips = []) {

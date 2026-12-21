@@ -84,12 +84,13 @@ describe('Kampagne als Überübersicht, Produktion als Workflow', () => {
     expect(html).toContain('31%');
   });
 
-  it('rechnet den Balken gegen das Budget der Kampagne statt des Auftrags', () => {
+  it('rechnet den Balken gegen das Creator-Budget der Kampagne statt Volumen und Auftrag', () => {
     const html = renderMainPage({
       mode: 'overview',
       kampagneData: {
         kampagnenname: 'Burger',
-        volumen: 25000,
+        volumen: 100000,
+        creator_budget: 25000,
         auftrag: { nettobetrag: 90000, creator_budget: 40000 }
       },
       produktionen: [{

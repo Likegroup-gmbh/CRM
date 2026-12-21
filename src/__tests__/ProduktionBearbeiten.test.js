@@ -69,7 +69,7 @@ describe('Produktion aus der Übersicht bearbeiten', () => {
     openProduktionBudget({
       produktion: produktionen[0],
       produktionen,
-      kampagne: { volumen: 50000, creator_budget: 100000, auftrag: { nettobetrag: 90000 } }
+      kampagne: { volumen: 100000, creator_budget: 50000, auftrag: { nettobetrag: 100000 } }
     });
 
     const budgetDrawer = document.querySelector('#produktion-budget-drawer');
@@ -77,12 +77,18 @@ describe('Produktion aus der Übersicht bearbeiten', () => {
     expect(budgetDrawer.textContent).toContain('B');
     expect(budgetDrawer.querySelector('.money-field__suffix')?.textContent).toBe('€');
     expect(budgetDrawer.querySelector(':scope > .drawer-footer .mdc-btn--create')).toBeTruthy();
-    expect(document.querySelector('[data-prod-hint]').textContent).toContain('50.000,00');
+    expect(document.querySelector('[data-prod-hint]').textContent).toContain('von 50.000,00');
+    expect(document.querySelector('[data-prod-hint]').textContent).toContain('Creator-Budget');
     expect(document.querySelector('#produktion-budget-drawer').textContent).toContain('1.000,00');
 
     document.querySelector('[data-produktion-id="p1"]').value = '15000';
     document.querySelector('#produktion-budget-drawer form').requestSubmit();
     await vi.waitFor(() => expect(toasts.at(-1)?.message).toContain('braucht B'));
+    expect(calls).toHaveLength(0);
+
+    document.querySelector('[data-produktion-id="p2"]').value = '40000';
+    document.querySelector('#produktion-budget-drawer form').requestSubmit();
+    await vi.waitFor(() => expect(toasts.at(-1)?.message).toContain('Creator-Budget'));
     expect(calls).toHaveLength(0);
 
     document.querySelector('[data-produktion-id="p2"]').value = '10000';

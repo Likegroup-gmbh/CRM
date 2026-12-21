@@ -1,4 +1,4 @@
-// Schritt Produktion: Anzahl und Budgets von Hand, Decke ist das Volumen der Kampagne.
+// Schritt Produktion: Anzahl und Budgets von Hand, Decke ist das Creator-Budget der Kampagne.
 // Jede Zeile wird beim Speichern eine Produktion, auch ohne Budget (ADR 0045).
 // Gespeicherte Zeilen bleiben: die Anzahl lässt sich nur erhöhen.
 
@@ -12,6 +12,7 @@ import {
 } from '../../produktion/produktionsbudget.js';
 import { geistProduktionName } from '../../produktion/produktionNames.js';
 import { kampagneDisplayName } from '../logic/kampagnenSplit.js';
+import { slotsMitDecke } from '../logic/creatorBudget.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -22,6 +23,10 @@ function escapeHtml(value) {
 
 function formatMoney(value) {
   return roundMoney(value).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+}
+
+function hinweis(summe, decke) {
+  return `${formatMoney(summe)} von ${formatMoney(decke)} Creator-Budget vergeben, Rest ${formatMoney(decke - summe)}`;
 }
 
 function nextKey() {
@@ -46,9 +51,7 @@ export class StepProduktion {
   }
 
   _groups() {
-    const slots = Array.isArray(this.wizard.formData.kampagnen) && this.wizard.formData.kampagnen.length
-      ? this.wizard.formData.kampagnen
-      : [{ kampagnen_nummer: 1, volumen: this.wizard.formData.auftrag?.nettobetrag || 0 }];
+    const slots = slotsMitDecke(this.wizard.formData);
     const rows = Array.isArray(this.wizard.formData.produktionen)
       ? this.wizard.formData.produktionen
       : [];
@@ -64,7 +67,7 @@ export class StepProduktion {
         id: slot.id || null,
         basis: kampagneDisplayName(this.wizard.formData.auftrag?.titel, index, slots.length) || '',
         name: slot.eigener_name || slot.kampagnenname || (slots.length > 1 ? `Kampagne ${nummer}` : ''),
-        volumen: budgetOrNull(slot.volumen) || 0,
+        decke: slot.decke,
         rows: own
       };
     });
@@ -72,7 +75,7 @@ export class StepProduktion {
 
   _renderGroup(group) {
     const summe = sumBudgets(group.rows);
-    const rest = roundMoney(group.volumen - summe);
+    const rest = roundMoney(group.decke - summe);
     const title = group.name
       ? `<h3 class="form-section-title">${escapeHtml(group.name)}</h3>`
       : '';
@@ -81,7 +84,7 @@ export class StepProduktion {
       <div class="projekt-erstellen-subsection" data-kampagne-nummer="${group.nummer}" data-kampagne-id="${escapeHtml(group.id || '')}" data-basis="${escapeHtml(group.basis || '')}">
         ${title}
         <p class="projekt-erstellen-umsatz-hint" data-prod-hint>
-          ${formatMoney(summe)} von ${formatMoney(group.volumen)} vergeben, Rest ${formatMoney(rest)}
+          ${hinweis(summe, group.decke)}
         </p>
         <div class="data-table-container projekt-erstellen-prod-table-wrap">
           <table class="data-table projekt-erstellen-prod-table">
@@ -159,7 +162,7 @@ export class StepProduktion {
     };
     const group = this._groups().find(item => item.nummer === nummer) || {
       nummer,
-      volumen: 0,
+      decke: 0,
       rows: []
     };
     rowsHost.insertAdjacentHTML('beforeend', this._renderRow(row, group));
@@ -174,12 +177,8 @@ export class StepProduktion {
       const id = groupEl.dataset.kampagneId || null;
       const rows = collected.filter(row => (id && row.kampagne_id === id) || (!id && (row.kampagnen_nummer || 1) === nummer));
       const group = this._groups().find(item => item.nummer === nummer);
-      const volumen = group?.volumen || 0;
-      const summe = sumBudgets(rows);
       const hint = groupEl.querySelector('[data-prod-hint]');
-      if (hint) {
-        hint.textContent = `${formatMoney(summe)} von ${formatMoney(volumen)} vergeben, Rest ${formatMoney(volumen - summe)}`;
-      }
+      if (hint) hint.textContent = hinweis(sumBudgets(rows), group?.decke || 0);
     });
   }
 
