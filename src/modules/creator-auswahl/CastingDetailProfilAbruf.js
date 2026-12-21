@@ -1,6 +1,7 @@
 // CastingDetailProfilAbruf.js
-// Profilabruf aus Link-Zelle, Drawer und Schnelleingabe: Instagram ueber Meta
-// (fetchInstagramStats, mit Budget), TikTok ueber Apify (src/core/tiktok/tiktokProfil.js).
+// Profilabruf aus Link-Zelle, Drawer und Schnelleingabe: Instagram ueber Meta, bei vollem
+// Kontingent ueber Apify (fetchInstagramStats, mit Budget), TikTok ueber Apify
+// (src/core/tiktok/tiktokProfil.js).
 // Das Geruest drumherum ist fuer beide gleich: Link vorher speichern, Ladezustand,
 // Zeile neu zeichnen, Erfolg kurz gruen, Fehler an die Zeile.
 // (Prototype-Mixin von CreatorAuswahlDetail)
@@ -163,7 +164,7 @@ export async function handleInstagramFetch(itemId, button) {
   } else if (source === 'pool') {
     poolToast('Instagram', poolFetchedAt);
   } else {
-    viewsToast('Instagram', sichtbareViews(updated.ig_views_30, updated.ig_views_12), 'zu wenige Reels für eine CPM-Berechnung');
+    viewsToast(source === 'apify' ? 'Instagram (über Scraper)' : 'Instagram', sichtbareViews(updated.ig_views_30, updated.ig_views_12), 'zu wenige Reels für eine CPM-Berechnung');
   }
   this.warnBeiDoppeltemCreator(this.items.find(i => i.id === itemId) || updated);
 }
