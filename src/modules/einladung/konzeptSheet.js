@@ -10,14 +10,26 @@ export const KONZEPT_FELD = Object.freeze({
   arbeitstitel: { label: 'Arbeitstitel', typ: 'text', platzhalter: 'Optional', max: 200 },
   idee: { label: 'Deine Idee', typ: 'textarea', pflicht: true, platzhalter: 'Was möchtest du machen?' },
   hook: { label: 'Einstieg / Hook', typ: 'textarea', pflicht: true, platzhalter: 'Was sehen oder hören wir zuerst?' },
+  hook_alternative_1: { label: 'Hook-Alternative 1', typ: 'textarea', nurDashboard: true },
+  hook_alternative_2: { label: 'Hook-Alternative 2', typ: 'textarea', nurDashboard: true },
   ablauf: { label: 'Ablauf', typ: 'textarea', pflicht: true, platzhalter: '3-5 Stichpunkte' },
   marke_integration: { label: 'So kommt die Marke rein', typ: 'textarea', platzhalter: 'Was zeigst, nutzt oder erklärst du konkret?' },
   eigenes_video_url: { label: 'Link zu einem eigenen Video', typ: 'url', platzhalter: 'https://' },
   eigenes_video_relevanz: { label: 'Was daran ist für diese Idee relevant? Zum Beispiel Format oder Schnitt.', typ: 'textarea' },
   referenz_video_url: { label: 'Link zu einem Referenzvideo (auch von einem anderen Account)', typ: 'url', platzhalter: 'https://' },
   referenz_aufgreifen: { label: 'Was möchtest du daraus aufgreifen? Zum Beispiel Einstieg oder Stimmung.', typ: 'textarea' },
-  alternative_idee: { label: 'Alternative Idee', typ: 'textarea', platzhalter: 'Eine andere Richtung oder ein überraschenderer Ansatz' }
+  alternative_idee: { label: 'Alternative Idee', typ: 'textarea', platzhalter: 'Eine andere Richtung oder ein überraschenderer Ansatz' },
+  content_stueck: { label: 'Content-Stück', typ: 'text', nurDashboard: true }
 });
+
+/** Rückmeldung an den Creator, wenn das Team eine Idee ablehnt. Erscheint im Creator-Dashboard. */
+export const RUECKMELDUNG_FELD = Object.freeze({
+  label: 'Rückmeldung an Creator (optional)',
+  placeholder: 'Erscheint im Creator-Dashboard bei dieser Idee'
+});
+
+/** Felder, die nur das Creator-Dashboard füllt; das Webformular der Einladung zeigt sie nicht. */
+export const nurDashboard = (name) => Boolean(KONZEPT_FELD[name]?.nurDashboard);
 
 /** Abschnitte in der Reihenfolge des PDFs. `nr` ist die Nummer im PDF, leer bei den Beispielen. */
 export const KONZEPT_ABSCHNITTE = Object.freeze([
@@ -33,7 +45,7 @@ export const KONZEPT_ABSCHNITTE = Object.freeze([
     nr: '02',
     titel: 'Dein Einstieg / Hook.',
     text: 'Was sehen oder hören wir in den ersten Sekunden? Beschreib den Einstieg oder einen möglichen ersten Satz.',
-    felder: ['hook']
+    felder: ['hook', 'hook_alternative_1', 'hook_alternative_2']
   },
   {
     id: 'ablauf',
@@ -59,6 +71,13 @@ export const KONZEPT_ABSCHNITTE = Object.freeze([
       { frage: 'Gibt es ein anderes Video als Inspiration?', felder: ['referenz_video_url', 'referenz_aufgreifen'] },
       { frage: 'Noch eine andere Richtung im Kopf?', felder: ['alternative_idee'], hilfe: '1-3 Sätze reichen.' }
     ]
+  },
+  {
+    id: 'content',
+    nr: '',
+    titel: 'Content-Stück.',
+    text: '',
+    felder: ['content_stueck']
   }
 ]);
 

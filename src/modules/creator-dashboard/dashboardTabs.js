@@ -4,6 +4,7 @@
 
 import { renderBriefing } from './dashboardBriefing.js';
 import { renderVertrag } from './dashboardVertrag.js';
+import { renderKonzepte } from './dashboardKonzepte.js';
 import { renderSkripte } from './dashboardSkripte.js';
 import { renderVideos } from './dashboardVideos.js';
 import { renderRechnungen } from './dashboardRechnungen.js';
@@ -39,6 +40,19 @@ async function vertrag(app, rahmen, koop, onZurueck) {
     }
   });
   return undefined;
+}
+
+async function konzepte(app, rahmen, koop, onZurueck) {
+  laden(rahmen);
+  const daten = await app.aufruf('konzepte', { kooperationId: koop.id });
+  if (!daten) return undefined;
+  return renderKonzepte(rahmen, koop, daten, {
+    onZurueck,
+    senden: async (formData) => {
+      const antwort = await app.aktion('konzeptEinreichen', { kooperationId: koop.id, formData });
+      return antwort.ok ? antwort.data : { fehler: antwort.fehler };
+    },
+  });
 }
 
 async function skripte(app, rahmen, koop, onZurueck) {
@@ -92,4 +106,4 @@ async function rechnungen(app, rahmen, koop, onZurueck) {
   return undefined;
 }
 
-export const TAB_SEITEN = { briefing, vertrag, skripte, videos, rechnungen };
+export const TAB_SEITEN = { briefing, vertrag, konzepte, skripte, videos, rechnungen };

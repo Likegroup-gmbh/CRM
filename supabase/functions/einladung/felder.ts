@@ -33,10 +33,13 @@ export const PRODUKT_FELDER = [
   'einsatzsituationen', 'varianten', 'bilder',
 ] as const;
 
-/** Creator-Sheet (Konzept-Einladung): Textfelder und Links, keine Uploads. */
+/**
+ * Creator-Sheet (Konzept-Einladung): Textfelder und Links, keine Uploads. Hook-Alternativen und
+ * Content-Stück füllt nur das Creator-Dashboard; das Content-Stück setzt dort der Server.
+ */
 export const KONZEPT_TEXTFELDER = [
-  'arbeitstitel', 'idee', 'hook', 'ablauf', 'marke_integration',
-  'eigenes_video_relevanz', 'referenz_aufgreifen', 'alternative_idee',
+  'arbeitstitel', 'idee', 'hook', 'hook_alternative_1', 'hook_alternative_2', 'ablauf', 'marke_integration',
+  'eigenes_video_relevanz', 'referenz_aufgreifen', 'alternative_idee', 'content_stueck',
 ] as const;
 export const KONZEPT_URLFELDER = ['eigenes_video_url', 'referenz_video_url'] as const;
 export const KONZEPT_PFLICHT = ['idee', 'hook', 'ablauf'] as const;

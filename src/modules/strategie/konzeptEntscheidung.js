@@ -10,6 +10,8 @@ import { icon } from '../../core/icons/IconSystem.js';
 import { strategieService, skriptFreigabeClearPatch } from './StrategieService.js';
 import { isVideoideeVorschlag } from './videoideeVorschlag.js';
 import { feedbackAutorName } from './service/strategieFeedback.js';
+import { setzeKonzeptRueckmeldung } from '../einladung/einreichungService.js';
+import { RUECKMELDUNG_FELD } from '../einladung/konzeptSheet.js';
 
 export const ENTSCHEIDUNG = Object.freeze({ OFFEN: 'offen', FREIGEGEBEN: 'freigegeben', NICHT_UMSETZEN: 'nicht_umsetzen' });
 
@@ -99,14 +101,36 @@ export async function schreibeEntscheidung(item, ziel) {
   return Object.assign(item, patch);
 }
 
+/**
+ * Idee aus einer Creator-Einreichung: das Team kann beim Ablehnen eine Rückmeldung für das Creator-Dashboard
+ * mitgeben. `null` heißt abgebrochen, sonst der Text (auch leer).
+ */
+async function frageRueckmeldung(detail, item, ziel) {
+  if (ziel !== ENTSCHEIDUNG.NICHT_UMSETZEN || !item.einreichung_id || detail.isKunde) return '';
+  const { confirmed, wert } = (await window.confirmationModal?.open({
+    title: 'Nicht umsetzen',
+    message: 'Die Idee stammt von einem Creator. Er sieht sie im Creator-Dashboard als abgelehnt.',
+    confirmText: 'Nicht umsetzen',
+    cancelText: 'Abbrechen',
+    danger: true,
+    feld: RUECKMELDUNG_FELD
+  })) || { confirmed: false };
+  return confirmed ? wert || '' : null;
+}
+
 /** Klick im Segment: aktive Option nimmt zurück, sonst setzen. */
 export async function handleEntscheidungKlick(detail, itemId, wert) {
   const item = detail.items.find((entry) => entry.id === itemId);
   if (!item || !entscheidungEditierbar(detail, item)) return;
   const ziel = entscheidungVon(item) === wert ? ENTSCHEIDUNG.OFFEN : wert;
+  const rueckmeldung = await frageRueckmeldung(detail, item, ziel);
+  if (rueckmeldung === null) return;
   const vorher = { ...item };
   try {
     await schreibeEntscheidung(item, ziel);
+    if (ziel === ENTSCHEIDUNG.NICHT_UMSETZEN && item.einreichung_id && !detail.isKunde) {
+      await setzeKonzeptRueckmeldung(item.einreichung_id, rueckmeldung);
+    }
     detail.merkeEntschieden?.(itemId);
     detail.rerenderItemsTable();
   } catch (error) {

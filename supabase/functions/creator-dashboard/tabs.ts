@@ -8,6 +8,7 @@ import type { VertragRow } from './vertragAnsicht.ts';
 import { videosDran } from './videos.ts';
 import { rechnungenDran } from './rechnungen.ts';
 import { skripteDerKooperation } from './skripte.ts';
+import { konzepteSichtbar } from './konzepte.ts';
 
 export interface Tab {
   key: string;
@@ -18,11 +19,13 @@ export interface Tab {
 export async function kooperationsTabs(admin: Admin, koop: KoopRow, vertrag: VertragRow | null): Promise<Tab[]> {
   const tabs: Tab[] = [{ key: 'briefing', label: 'Briefing', zahl: 0 }];
   if (vertrag) tabs.push({ key: 'vertrag', label: 'Vertrag', zahl: vertragOffen(vertragZustand(vertrag)) ? 1 : 0 });
-  const [skripte, videos, rechnungen] = await Promise.all([
+  const [konzepte, skripte, videos, rechnungen] = await Promise.all([
+    konzepteSichtbar(admin, koop),
     skripteDerKooperation(admin, koop.id),
     videosDran(admin, koop, vertrag),
     rechnungenDran(admin, koop.id),
   ]);
+  if (konzepte) tabs.push({ key: 'konzepte', label: 'Konzepte', zahl: 0 });
   if (skripte.length) tabs.push({ key: 'skripte', label: 'Skripte', zahl: 0 });
   if (videos !== null) tabs.push({ key: 'videos', label: 'Videos', zahl: videos });
   tabs.push({ key: 'rechnungen', label: 'Rechnungen', zahl: rechnungen });
