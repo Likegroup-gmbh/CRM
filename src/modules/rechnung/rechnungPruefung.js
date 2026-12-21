@@ -43,7 +43,7 @@ function dateiHtml(row) {
   const url = pdf?.open_url || pdf?.file_url;
   return `
     <div class="re-pruefen__datei">
-      <span class="re-pruefen__datei-icon" aria-hidden="true">${icon('document-text', { size: 18 })}</span>
+      <span class="re-pruefen__datei-icon" aria-hidden="true">${icon('document', { size: 18 })}</span>
       <span class="re-pruefen__datei-text">
         <span class="re-pruefen__datei-name" title="${esc(name)}">${esc(name)}</span>
         <span class="re-pruefen__meta">${esc(meta.filter(Boolean).join(' · '))}</span>

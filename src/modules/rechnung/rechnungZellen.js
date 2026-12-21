@@ -5,7 +5,7 @@ import { avatarBubbles } from '../../core/components/AvatarBubbles.js';
 import { renderVerknuepfungPill } from '../../core/ui/verknuepfungPill.js';
 import { rechnungNettoGesamt, rechnungZusatzkosten } from '../../core/budget/rechnungNettoGesamt.js';
 import { escapeHtml } from '../../core/format.js';
-import { ZUR_PRUEFUNG, ZURUECKGEWIESEN } from './rechnungStatus.js';
+import { ZUR_PRUEFUNG, ZURUECKGEWIESEN, istEingereicht } from './rechnungStatus.js';
 
 const currencyFormatter = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const dateFormatter = new Intl.DateTimeFormat('de-DE');
@@ -43,7 +43,7 @@ export function renderRechnungCreator(r) {
 
 /** Netto gesamt; bei Zusatzkosten mit Unterzeile, damit das Honorar ablesbar bleibt. */
 export function renderRechnungNettoGesamt(r) {
-  if (r?.nettobetrag == null && r?.netto_gesamt == null) return '-';
+  if (istEingereicht(r) || (r?.nettobetrag == null && r?.netto_gesamt == null)) return '-';
   const zusatz = rechnungZusatzkosten(r);
   const unterzeile = zusatz > 0
     ? `<div class="rechnung-netto-zusatz">davon Zusatzkosten ${formatRechnungCurrency(zusatz)}</div>`
