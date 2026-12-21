@@ -237,8 +237,9 @@ span.verknuepfung-pill--statisch:hover {
 .kooperation-video-grid .col-idee-strategie { width: 26rem; min-width: 26rem; }
 .kooperation-video-grid .col-skript { width: 25rem; min-width: 25rem; }
 .kooperation-video-grid .col-drehort { width: 18ch; min-width: 18ch; }
-.kooperation-video-grid .col-link-skript,
-  .kooperation-video-grid .col-skript-freigegeben,
+/* Link Skript / Briefing: Platz fuer Host und Pfad plus Oeffnen-Button (videoTableLinkFeld.js) */
+.kooperation-video-grid .col-link-skript { width: 15rem; min-width: 15rem; }
+.kooperation-video-grid .col-skript-freigegeben,
   .kooperation-video-grid .col-link-content,
   .kooperation-video-grid .col-stills { width: 13ch; min-width: 13ch; }
 .kooperation-video-grid .col-freigabe { width: 16ch; min-width: 16ch; }

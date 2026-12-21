@@ -17,6 +17,7 @@ import { ablageLinkKlick } from '../../core/ablage/ablageOrdnerLink.js';
 import { oeffneCreatorSetzen } from '../kooperation/platzhalterSetzen.js';
 import { freigabeLokal, freigabeNachziehen } from './videoTableFreigabeUi.js';
 import { bindKooperationsZellen } from './videoTableZellenBinder.js';
+import { bindLinkFeld } from './videoTableLinkFeld.js';
 export class VideoTableEventBinder {
   constructor(table) {
     this.table = table;
@@ -34,6 +35,7 @@ export class VideoTableEventBinder {
     CustomDatePicker.destroy(container);
     CustomDatePicker.bind(container, signal);
     bindTextBaseline(container, { signal });
+    bindLinkFeld(container, signal);
 
     // Zeilen-Hoehen ueber Spalten angleichen (Feedback bestimmt die Reihenhoehe).
     // Tabelle wird bei jedem Render neu erzeugt -> alte Sync trennen, neu binden.
