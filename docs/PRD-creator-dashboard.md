@@ -30,7 +30,7 @@ Ein **Creator-Dashboard** je Creator außerhalb des CRM, im LikeBase-CI. Das Tea
 - Kopf: Name des Creators. Beim Management zusätzlich die Creator-Auswahl.
 - Liste der laufenden Kooperationen: Unternehmen bzw. Marke, Titel der Linie, nächste Frist (Content-Abgabe), offene Aufgaben als Zähler, etwa „Vertrag unterschreiben“, „2 Content-Stücke offen“, „Überarbeitung angefragt“, „Rechnung möglich“.
 - Darunter eingeklappt **Abgeschlossen**: Kooperationen mit bezahlter letzter Rechnung, nur lesbar.
-- Eigener Einstieg **Meine Daten** (Stammdaten).
+- **Meine Daten** (Stammdaten): Menü am Namen oben rechts (Person mit Chevron), nicht eigener Haupt-Nav-Tab.
 - Leerzustand: Noch keine Kooperation freigeschaltet.
 
 ### 3. Kooperation
@@ -114,12 +114,13 @@ Eine Karte je Content-Stück: Video-Nr und Name, Content-Format, Content-Abgabe,
 
 ### 4. Meine Daten
 
-- Formular mit Speichern-Button, keine Autosave. Jeder Speichervorgang ist ein Eintrag im Änderungsprotokoll.
-- **Bearbeitbar**: Mail, Telefon, Lieferadresse, Rechnungsadresse, Geburtsdatum (freiwillig), Branchen, Kinder, Haustier, Besitz, Instagram- und TikTok-Handle.
+- URL `?seite=daten`, Einstieg nur über das Menü an der Person (Creator: „Meine Daten“, Management: „Daten von …“ mit Name des gewählten Creators).
+- Formular mit Speicherleiste unten (Ungespeicherte Änderungen / Alle Änderungen gespeichert · Zeitpunkt), Buttons Verwerfen und Speichern, keine Autosave. Geänderte Felder: Warn-Rand und „Noch nicht gespeichert“. Jeder Speichervorgang ist ein Eintrag im Änderungsprotokoll (Quelle Creator-Dashboard).
+- **Bearbeitbar**: Mail, Telefon, Lieferadresse, Rechnungsadresse (Checkbox „Gleich wie Lieferadresse“), Geburtsdatum (freiwillig, TT.MM.JJJJ), Branchen (21 feste), Kinder (Ja/Nein, bei Ja Feld „Wie alt sind deine Kinder?“), Haustier (Ja/Nein, bei Ja „Welches Haustier?“), Besitz (Vorschläge oder freier Eintrag, Enter/„+ … als eigenen Eintrag hinzufügen“; neue Zeilen in `besitz` mit Kennzeichnung **eigener**), Instagram- und TikTok-Handle (ohne automatischen Profilabruf bei Änderung).
 - **Vorschlag, noch abstimmen**: Vor- und Nachname (stehen im Vertrag), Sprachen, Portfolio-Link, Umsatzsteuerpflichtig.
 - Bankdaten und Steuernummer gibt es im Creator-Datensatz nicht, sie stehen nur auf der Rechnung.
 - **Nicht sichtbar**: Notizen, Rezension, Creator-Tags, Preise, Management- und Firmen-Zuordnung, Zahlen aus dem Profilabruf, Masterlisten, Creator-Typen, Hauptadresse (Vertrag).
-- Zustände: ungespeicherte Änderungen (Verlassen-Warnung), gespeichert, Fehler.
+- Verlassen mit offenen Änderungen: Dialog „Änderungen speichern?“ (Verwerfen, Speichern und verlassen); gilt für Zurück, Kooperations-Nav, Creator-Wechsel, Abmelden und Browser-Zurück.
 
 ## Gegenstücke im CRM
 
@@ -134,7 +135,8 @@ Eine Karte je Content-Stück: Video-Nr und Name, Content-Format, Content-Abgabe,
 | Konzepte (Creator-Ideen) | unverändert, Zustände fließen ins Dashboard |
 | Auswertung | Post-Entwürfe aus dem Dashboard (Screenshot) zum Bestätigen, Link-Posts sofort bestätigt |
 | Rechnungen | Zustand „Zur Prüfung“ mit „Bestätigen“ und „Zurückweisen“ (Grund, gern über die Checkliste) |
-| Creator-Detail | Tab bzw. Bereich „Änderungsprotokoll“: Wer, wann, Feld, alt, neu, „Wiederherstellen“ |
+| Creator-Detail | Tab „Änderungsprotokoll“: gruppiert je Speichern (Zeit · Name · Quelle · Feldanzahl), Spalten Feld / Alt / Neu / Aktionen; Filter Alle, Creator-Dashboard, CRM; „Wiederherstellen“ je Feldzeile |
+| Creator-Detail | Tab „Dashboard-Zugang“ (Link, Code, widerrufen): später, siehe Gegenstücke oben Management/Creator-Detail |
 
 ## User Stories
 
@@ -172,7 +174,7 @@ Eine Karte je Content-Stück: Video-Nr und Name, Content-Format, Content-Abgabe,
 - Rechnungssperre: Vertrag Zur Prüfung sperrt, Unterschrieben mit Anlieferung erlaubt, Rohmaterial allein reicht, ohne Dashboard-Freischaltung und bei Model reicht der Vertrag, Contracting ausgenommen.
 - Sichtung: Zurückgeben verbraucht keine Feedbackschleife, angenommene Datei ist für die Kundenseite sichtbar, vorher nicht.
 - Zugang: Management sieht nur Creator mit aktiver Zuordnung, gesperrte Kooperation ist unsichtbar.
-- Änderungsprotokoll: ein Eintrag je Speichern, Wiederherstellen setzt alle Felder des Stands.
+- Änderungsprotokoll: Eintrag aus Dashboard und CRM; CRM-Merge innerhalb 30 s; Wiederherstellen je Feld mit neuem Protokolleintrag; Filter nach Quelle.
 - Rohmaterial: Name aus Content-Stück, Bezeichnung und Laufnummer; Ersetzen nur bei markierten Dateien.
 - Prior Art: `src/__tests__/CreatorUploadCopy.test.js`, `AuthServiceBoot.test.js`, Vitest mit gemockten Supabase-Clients.
 

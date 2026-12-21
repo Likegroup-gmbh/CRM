@@ -80,6 +80,7 @@ import '../assets/styles/creator-dashboard-skripte.css';
 import '../assets/styles/creator-dashboard-skripte-fragen.css';
 import '../assets/styles/creator-dashboard-rechnungen.css';
 import '../assets/styles/creator-dashboard-rechnungen-angaben.css';
+import '../assets/styles/creator-dashboard-meine-daten.css';
 import '../assets/styles/creator-dashboard-crm.css';
 import '../assets/styles/stakeholder.css';
 import '../assets/styles/admin.css';

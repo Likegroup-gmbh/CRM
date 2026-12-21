@@ -44,7 +44,8 @@ async function lesFehler(error) {
 
 /**
  * Ruft eine Aktion der Edge Function auf.
- * Rückgabe: { ok, data, fehler, sitzungAbgelaufen, widerrufen, ungueltig, zuVieleVersuche, nichtSichtbar }
+ * Rückgabe: { ok, data, fehler, sitzungAbgelaufen, widerrufen, ungueltig, zuVieleVersuche, nichtSichtbar, felder }
+ * (felder: Fehlertext je Feld, z. B. beim Speichern von „Meine Daten“)
  */
 export async function dashboardAufruf(action, body = {}) {
   const { data, error } = await window.supabase.functions.invoke('creator-dashboard', {
@@ -61,6 +62,7 @@ export async function dashboardAufruf(action, body = {}) {
     widerrufen: antwort?.widerrufen === true,
     ungueltig: antwort?.ungueltig === true,
     zuVieleVersuche: antwort?.zuVieleVersuche === true,
-    nichtSichtbar: antwort?.nichtSichtbar === true
+    nichtSichtbar: antwort?.nichtSichtbar === true,
+    felder: antwort?.felder && typeof antwort.felder === 'object' ? antwort.felder : null
   };
 }

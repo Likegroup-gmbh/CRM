@@ -35,6 +35,40 @@ function creatorWahl(zustand) {
     </div>`;
 }
 
+/** Person mit Menü: „Meine Daten“, beim Management die Daten des gewählten Creators. */
+function personMenue(zustand) {
+  return `
+    <div class="cdash-wahl" data-wahl>
+      <button type="button" class="cdash-kopf__knopf cdash-person" data-wahl-toggle aria-expanded="false" aria-haspopup="menu">
+        <span class="cdash-avatar cdash-avatar--klein">${escapeHtml(initialen(zustand.name))}</span>
+        <span class="cdash-person__name">${escapeHtml(zustand.name)}</span>
+        ${icon('chevron-down', { size: 14 })}
+      </button>
+      <div class="cdash-wahl__panel" data-wahl-panel role="menu" hidden>
+        <button type="button" role="menuitem" class="cdash-wahl__option" data-meine-daten>
+          ${icon('user', { size: 16 })}<span>${escapeHtml(zustand.datenLabel || 'Meine Daten')}</span>
+        </button>
+      </div>
+    </div>`;
+}
+
+function klappbar(wahl) {
+  const panel = wahl.querySelector('[data-wahl-panel]');
+  const toggle = wahl.querySelector('[data-wahl-toggle]');
+  const zu = () => {
+    panel.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('click', zu);
+  };
+  toggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!panel.hidden) return zu();
+    panel.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    document.addEventListener('click', zu);
+  });
+}
+
 /**
  * Rendert das Gerüst und gibt die Einhängepunkte zurück.
  * @param {HTMLElement} root
@@ -43,10 +77,7 @@ function creatorWahl(zustand) {
 export function renderRahmen(root, { nav = '', zustand = null, mitPerson = true } = {}) {
   const person = mitPerson && zustand ? `
     ${creatorWahl(zustand)}
-    <span class="cdash-person">
-      <span class="cdash-avatar cdash-avatar--klein">${escapeHtml(initialen(zustand.name))}</span>
-      <span class="cdash-person__name">${escapeHtml(zustand.name)}</span>
-    </span>
+    ${personMenue(zustand)}
     <button type="button" class="cdash-kopf__icon" data-abmelden title="Abmelden" aria-label="Abmelden">
       ${icon('arrow-left-on-rectangle', { size: 16 })}
     </button>` : '';
@@ -77,23 +108,14 @@ export function renderRahmen(root, { nav = '', zustand = null, mitPerson = true 
       </div>
     </div>`;
 
-  const wahl = root.querySelector('[data-wahl]');
-  if (wahl) {
-    const panel = wahl.querySelector('[data-wahl-panel]');
-    const toggle = wahl.querySelector('[data-wahl-toggle]');
-    toggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      panel.hidden = !panel.hidden;
-      toggle.setAttribute('aria-expanded', String(!panel.hidden));
-    });
-    document.addEventListener('click', () => { panel.hidden = true; }, { once: true });
-  }
+  root.querySelectorAll('[data-wahl]').forEach(klappbar);
 
   return {
     inhalt: root.querySelector('[data-inhalt]'),
     links: root.querySelector('[data-links]'),
     nav: root.querySelector('[data-nav]'),
     abmelden: root.querySelector('[data-abmelden]'),
+    meineDaten: root.querySelector('[data-meine-daten]'),
     creatorKnoepfe: Array.from(root.querySelectorAll('[data-creator]'))
   };
 }

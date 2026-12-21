@@ -59,6 +59,7 @@ export const ENTITY_ICONS = {
   transcribe: 'video',
   kunden: 'home',
   adresse: 'map-pin',
+  aenderungen: 'clock',
   dateien: 'folder',
   files: 'folder',
   emails: 'envelope',

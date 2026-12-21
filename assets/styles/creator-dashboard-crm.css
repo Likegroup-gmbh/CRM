@@ -115,3 +115,39 @@
 .skripte-editor-fb-head .tab-count[hidden] {
   display: none;
 }
+
+/* Creator-Akte: Änderungsprotokoll */
+.aenderung__kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.aenderung__hinweis {
+  margin: 0;
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+.aenderung__wer {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.aenderung__alt {
+  color: var(--gray-500);
+}
+
+.aenderung__tabelle td {
+  overflow-wrap: anywhere;
+}
+
+.aenderung__laden,
+.aenderung__fehler {
+  padding: var(--space-lg) 0;
+  color: var(--gray-500);
+  font-size: var(--text-sm);
+}

@@ -77,6 +77,12 @@ export async function creatorDesZugangs(admin: Admin, z: ZugangRow): Promise<Cre
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 
+/** Der gewünschte Creator, sonst der erste des Zugangs. */
+export function waehleCreator(liste: CreatorKurz[], gewuenscht: unknown): CreatorKurz | null {
+  const id = String(gewuenscht ?? '');
+  return liste.find((c) => c.id === id) ?? liste[0] ?? null;
+}
+
 /** Freigeschaltete, nicht gesperrte Kooperationen eines Creators. */
 export async function sichtbareKooperationIds(admin: Admin, creatorId: string): Promise<string[]> {
   const { data: koops } = await admin.from('kooperationen').select('id').eq('creator_id', creatorId);

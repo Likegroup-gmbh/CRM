@@ -3,8 +3,8 @@
 // ob der Zugang den Creator und die Kooperation sieht.
 
 import { jsonRes } from '../_shared/zugang/http.ts';
-import { creatorDesZugangs, sichtbareKooperationIds } from './daten.ts';
-import type { Admin, CreatorKurz, DashboardKontext, ZugangRow } from './daten.ts';
+import { creatorDesZugangs, sichtbareKooperationIds, waehleCreator } from './daten.ts';
+import type { Admin, DashboardKontext, ZugangRow } from './daten.ts';
 import { DASHBOARD_BRIEFING_SPALTEN, DASHBOARD_PRODUKT_SPALTEN } from './briefingSpalten.ts';
 import { KOOP_SPALTEN, nichtSichtbar, sichtbareKooperation, vertragDerKooperation } from './zugriff.ts';
 import type { KoopRow } from './zugriff.ts';
@@ -46,11 +46,6 @@ async function abgeschlosseneKooperationen(admin: Admin, koopIds: string[]): Pro
     if (r.status === 'Bezahlt') fertig.add(r.kooperation_id);
   }
   return fertig;
-}
-
-function waehleCreator(liste: CreatorKurz[], gewuenscht: unknown): CreatorKurz | null {
-  const id = String(gewuenscht ?? '');
-  return liste.find((c) => c.id === id) ?? liste[0] ?? null;
 }
 
 export async function uebersicht(ctx: DashboardKontext, zugang: ZugangRow, name: string): Promise<Response> {

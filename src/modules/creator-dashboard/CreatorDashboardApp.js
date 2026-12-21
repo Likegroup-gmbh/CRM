@@ -6,6 +6,7 @@
 //  2. Sitzung auf diesem Gerät vorhanden? → Übersicht, sonst Einstieg mit Code (verify)
 //  3. Übersicht (?creator=<id> wählt bei Managements den Creator)
 //  4. Kooperation (?k=<id>&tab=<key>) mit den Tabs, die es für sie gibt (dashboardTabs.js)
+//  5. Meine Daten (?seite=daten) über das Menü an der Person, mit Rückfrage bei offenen Änderungen
 // Abgelaufene Sitzung → zurück zum Einstieg. Widerrufen oder ungültig → Hinweisseite.
 
 import { dashboardAufruf, ladeSitzung, loescheSitzung } from './dashboardApi.js';
@@ -14,6 +15,8 @@ import { renderEinstieg } from './dashboardEinstieg.js';
 import { renderUebersicht } from './dashboardUebersicht.js';
 import { gueltigerTab, kooperationsNav } from './dashboardKooperationKopf.js';
 import { TAB_SEITEN } from './dashboardTabs.js';
+import { zeigeMeineDaten } from './dashboardMeineDaten.js';
+import { frageVerlassen } from './dashboardVerlassenDialog.js';
 
 function setzeMeta(name, content) {
   let meta = document.querySelector(`meta[name="${name}"]`);
@@ -55,14 +58,15 @@ function gesperrtSeite(root, antwort) {
 
 function leseOrt() {
   const p = new URLSearchParams(window.location.search);
-  return { koopId: p.get('k'), creatorId: p.get('creator'), tab: p.get('tab') };
+  return { koopId: p.get('k'), creatorId: p.get('creator'), tab: p.get('tab'), seite: p.get('seite') };
 }
 
-function setzeOrt(token, { koopId = null, creatorId = null, tab = null } = {}, ersetzen = false) {
+function setzeOrt(token, { koopId = null, creatorId = null, tab = null, seite = null } = {}, ersetzen = false) {
   const p = new URLSearchParams();
   if (creatorId) p.set('creator', creatorId);
   if (koopId) p.set('k', koopId);
   if (koopId && tab && tab !== 'briefing') p.set('tab', tab);
+  if (!koopId && seite === 'daten') p.set('seite', seite);
   const url = `/c/${token}${p.toString() ? `?${p}` : ''}`;
   history[ersetzen ? 'replaceState' : 'pushState']({}, '', url);
 }
@@ -104,10 +108,39 @@ class DashboardSitzung {
     this.tab = 'laufend';
     this.uebersicht = null;
     this.aufraeumen = () => {};
-    window.addEventListener('popstate', () => { if (this.sitzung) this.zeige(); });
+    this.waechter = null;
+    window.addEventListener('popstate', () => this.beiVerlauf());
+  }
+
+  /** Browser-Zurück auf „Meine Daten“ mit offenen Änderungen: Seite halten, erst fragen. */
+  async beiVerlauf() {
+    if (!this.sitzung) return;
+    if (this.waechter?.hatAenderungen()) {
+      history.pushState({}, '', this.waechter.url);
+      if (await this.darfVerlassen()) history.back();
+      return;
+    }
+    this.zeige();
+  }
+
+  /** true, wenn keine ungespeicherten Änderungen im Weg sind (verworfen oder gespeichert). */
+  async darfVerlassen() {
+    const seite = this.waechter;
+    if (!seite?.hatAenderungen()) return true;
+    const wahl = await frageVerlassen();
+    const frei = wahl === 'verwerfen' || (wahl === 'speichern' && await seite.speichern());
+    if (frei) this.waechter = null;
+    return frei;
+  }
+
+  async gehe(ort) {
+    if (!(await this.darfVerlassen())) return;
+    setzeOrt(this.token, ort);
+    this.zeige();
   }
 
   einstieg() {
+    this.abraeumen();
     this.sitzung = null;
     const rahmen = renderRahmen(this.root, { mitPerson: false });
     renderEinstieg(rahmen.inhalt, this.token, this.zugang, (daten) => this.start(daten), (antwort) => gesperrtSeite(this.root, antwort));
@@ -138,6 +171,7 @@ class DashboardSitzung {
       this.einstieg();
     } else if (antwort.widerrufen || antwort.ungueltig) {
       loescheSitzung(this.token);
+      this.abraeumen();
       gesperrtSeite(this.root, antwort);
     } else if (antwort.nichtSichtbar) {
       setzeOrt(this.token, { creatorId: leseOrt().creatorId }, true);
@@ -152,33 +186,81 @@ class DashboardSitzung {
     rahmen.inhalt.innerHTML = zustandHtml({ iconKey: 'exclamation-triangle', titel: 'Das hat nicht geklappt', text });
   }
 
-  rahmen(nav = '') {
+  abraeumen() {
     this.aufraeumen();
     this.aufraeumen = () => {};
+  }
+
+  rahmen(nav = '') {
+    this.abraeumen();
+    const creator = this.uebersicht?.creator || [];
+    const aktiv = creator.find((c) => c.id === this.uebersicht?.aktiverCreator);
     const zustand = {
       art: this.zugang.art,
       name: this.sitzung.name,
-      creator: this.uebersicht?.creator || [],
-      creatorId: this.uebersicht?.aktiverCreator || null
+      creator,
+      creatorId: aktiv?.id || null,
+      datenLabel: this.zugang.art === 'management' ? (aktiv ? `Daten von ${aktiv.name}` : 'Creator-Daten') : 'Meine Daten'
     };
     const rahmen = renderRahmen(this.root, { nav, zustand });
-    rahmen.abmelden?.addEventListener('click', () => {
+    rahmen.abmelden?.addEventListener('click', async () => {
+      if (!(await this.darfVerlassen())) return;
       loescheSitzung(this.token);
       setzeOrt(this.token, {}, true);
       this.einstieg();
     });
-    rahmen.creatorKnoepfe.forEach((b) => b.addEventListener('click', () => {
-      setzeOrt(this.token, { creatorId: b.dataset.creator });
+    rahmen.creatorKnoepfe.forEach((b) => b.addEventListener('click', async () => {
+      if (!(await this.darfVerlassen())) return;
+      setzeOrt(this.token, { creatorId: b.dataset.creator, seite: leseOrt().seite });
       this.uebersicht = null;
       this.zeige();
     }));
+    rahmen.meineDaten?.addEventListener('click', () => {
+      const { koopId, seite, creatorId } = leseOrt();
+      if (!koopId && seite === 'daten') return;
+      this.koop = null;
+      this.gehe({ creatorId, seite: 'daten' });
+    });
     return rahmen;
   }
 
   async zeige() {
-    const { koopId } = leseOrt();
+    const { koopId, seite } = leseOrt();
     if (koopId) await this.zeigeKooperation(koopId);
+    else if (seite === 'daten') await this.zeigeMeineDaten();
     else await this.zeigeUebersicht();
+  }
+
+  async zeigeMeineDaten() {
+    const { creatorId } = leseOrt();
+    if (!this.uebersicht || (creatorId && this.uebersicht.aktiverCreator !== creatorId)) {
+      const uebersicht = await this.aufruf('uebersicht', { creatorId });
+      if (!uebersicht) return;
+      this.uebersicht = uebersicht;
+    }
+    const daten = await this.aufruf('meineDaten', { creatorId: this.uebersicht.aktiverCreator });
+    if (!daten) return;
+    const anzahl = (this.uebersicht.kooperationen || []).length;
+    const rahmen = this.rahmen(`<button type="button" class="cdash-nav__tab" data-zu-kooperationen>Kooperationen <span class="cdash-tabs__zahl">${anzahl}</span></button>`);
+    const zuKooperationen = () => this.gehe({ creatorId });
+    rahmen.nav.querySelector('[data-zu-kooperationen]').addEventListener('click', zuKooperationen);
+    const seite = zeigeMeineDaten(rahmen.inhalt, daten, {
+      speichern: (nutzlast) => this.aktion('meineDatenSpeichern', nutzlast),
+      onZurueck: zuKooperationen
+    });
+    const beimSchliessen = (e) => {
+      if (!seite.hatAenderungen()) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', beimSchliessen);
+    this.waechter = { ...seite, url: window.location.href };
+    this.aufraeumen = () => {
+      seite.aufraeumen();
+      window.removeEventListener('beforeunload', beimSchliessen);
+      this.waechter = null;
+    };
+    window.scrollTo(0, 0);
   }
 
   async zeigeUebersicht() {

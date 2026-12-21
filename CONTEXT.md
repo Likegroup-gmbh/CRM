@@ -331,7 +331,7 @@ Text, den das Team an ein Kooperationsvideo und dessen aktuelle Feedbackschleife
 _Avoid_: Kundenfeedback (das ist die Bewertung im Casting), Video-Kommentar, Feedback (alleinstehend)
 
 **Änderungsprotokoll**:
-Die gespeicherten Änderungen am Creator-Datensatz aus dem Creator-Dashboard: wer, wann, welches Feld, alter und neuer Wert. Ein Eintrag je Speichern des Formulars, nicht je Eingabe. Jeder frühere Stand lässt sich ansehen und wiederherstellen.
+Die gespeicherten Änderungen an den Stammdaten eines Creators, Quelle Creator-Dashboard und CRM: wer, wann, welches Feld, alter und neuer Wert. Ein Eintrag je Speichern (Dashboard: ein Klick auf Speichern; CRM: mehrere Anfragen beim Speichern der Akte werden innerhalb von 30 Sekunden zum selben Eintrag zusammengefasst). Im Creator-Detail Tab „Änderungsprotokoll“ mit Filter Alle / Creator-Dashboard / CRM. „Wiederherstellen“ gilt je Feldzeile: setzt den alten Wert dieses Felds und schreibt selbst einen neuen Eintrag.
 _Avoid_: Versionen, Historie, Audit-Log
 
 **Masterliste**:

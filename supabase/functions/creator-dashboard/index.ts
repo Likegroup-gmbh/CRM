@@ -12,6 +12,7 @@
  *  - insights.ts:    insights (Content-Stücke mit Post-Zustand; Speichern über Netlify dashboard-insights)
  *  - rechnungen.ts:  rechnungen (Sperre, Angaben, Liste), rechnungKontext (für Netlify: Lesen, Einreichen)
  *  - zugriff.ts:     zugriff (für Netlify-Upload und -Download: geprüfte Kooperation, Vertrag)
+ *  - meineDaten.ts:  meineDaten, meineDatenSpeichern (Stammdaten, schreibt das Änderungsprotokoll)
  *
  * Das Dashboard liest nie direkt aus Tabellen. Alles läuft hier mit Service Role,
  * nach Code- und Sitzungsprüfung, und nur für Creator, die der Zugang sieht.
@@ -36,6 +37,7 @@ import { skriptRueckfrage, skripte } from './skripte.ts';
 import { videos } from './videos.ts';
 import { insights } from './insights.ts';
 import { zugriff } from './zugriff.ts';
+import { meineDaten, meineDatenSpeichern } from './meineDaten.ts';
 
 const STAFF_AKTIONEN = ['status', 'freischalten', 'sperren'];
 
@@ -75,6 +77,8 @@ async function oeffentlicheAktion(ctx: DashboardKontext): Promise<Response> {
   if (action === 'rechnungen') return rechnungen(ctx, zugang);
   if (action === 'rechnungKontext') return rechnungKontext(ctx, zugang, sitzung.name);
   if (action === 'zugriff') return zugriff(ctx, zugang, sitzung.name);
+  if (action === 'meineDaten') return meineDaten(ctx, zugang);
+  if (action === 'meineDatenSpeichern') return meineDatenSpeichern(ctx, zugang, sitzung.name);
   return jsonRes({ error: 'Unbekannte Action.' }, 400, headers);
 }
 
