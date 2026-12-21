@@ -30,8 +30,10 @@ function optionenFuer(daten) {
 
 function einleitung(daten) {
   if (daten.art === 'management') {
-    const anzahl = daten.creatorAnzahl === 1 ? 'den Creator' : `alle ${daten.creatorAnzahl} Creator`;
-    return `${escapeHtml(daten.management?.firmenname || 'Das Management')} sieht im Creator-Dashboard ${anzahl} mit aktiver Zuordnung, jeweils nur freigeschaltete Kooperationen.`;
+    const firma = escapeHtml(daten.management?.firmenname || 'Das Management');
+    if (!daten.creatorAnzahl) return `${firma} hat noch keine Creator mit aktiver Zuordnung. Sobald welche dazukommen, erscheinen ihre freigeschalteten Kooperationen im Creator-Dashboard.`;
+    const anzahl = daten.creatorAnzahl === 1 ? 'den zugeordneten Creator' : `alle ${daten.creatorAnzahl} zugeordneten Creator`;
+    return `${firma} sieht im Creator-Dashboard ${anzahl}, jeweils nur freigeschaltete Kooperationen.`;
   }
   const neu = daten.zustand.art === 'widerrufen' ? ' Der widerrufene Link bleibt ungültig, es gibt einen neuen Link und einen neuen Code.' : '';
   return `${escapeHtml(daten.creatorName || 'Der Creator')} sieht im Creator-Dashboard nur freigeschaltete Kooperationen.${neu}`;

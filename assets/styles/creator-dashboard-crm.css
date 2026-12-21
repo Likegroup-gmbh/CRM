@@ -214,8 +214,8 @@
   font-size: var(--text-xs);
 }
 
-.dzugang__gefahr,
-.dzugang__gefahr svg {
+.mdc-btn.dzugang__gefahr,
+.mdc-btn.dzugang__gefahr svg {
   color: var(--color-danger-dark);
 }
 
