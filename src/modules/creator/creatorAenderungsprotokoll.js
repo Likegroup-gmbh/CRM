@@ -101,7 +101,7 @@ export async function mountAenderungsprotokoll(pane, creatorId) {
 
   pane.innerHTML = `
     <div class="aenderung__kopf">
-      ${renderSegmentSwitch({ id: 'aenderung-quelle', options: FILTER, value: filter })}
+      ${renderSegmentSwitch({ id: 'Quelle', options: FILTER, value: filter })}
       <p class="aenderung__hinweis">Jedes Speichern ist ein Eintrag. „Wiederherstellen“ setzt den alten Wert und schreibt selbst einen neuen Eintrag.</p>
     </div>
     <div data-aenderung-liste></div>`;
