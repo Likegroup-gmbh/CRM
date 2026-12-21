@@ -23,6 +23,12 @@ async function inBloecken(ids, abfrage) {
   return ergebnis;
 }
 
+/** Lesefehler nie als „kein Zugang“ zeigen, sonst legt jemand einen zweiten an. */
+function daten({ data, error }) {
+  if (error) throw error;
+  return data;
+}
+
 function name(c) {
   return [c?.vorname, c?.nachname].filter(Boolean).join(' ').trim();
 }
@@ -51,36 +57,33 @@ async function kooperationenUndFreigaben(creatorIds) {
 
 async function teilnehmerVon(zugangId) {
   if (!zugangId) return [];
-  const { data } = await db()
+  return daten(await db()
     .from('dashboard_teilnehmer')
     .select('id, name, first_seen_at, last_seen_at')
-    .eq('zugang_id', zugangId);
-  return data || [];
+    .eq('zugang_id', zugangId)) || [];
 }
 
 async function aktivesManagement(creatorId) {
-  const { data } = await db()
+  const zeilen = daten(await db()
     .from('creator_management')
     .select('management:management_id(id, firmenname, email)')
     .eq('creator_id', creatorId)
     .eq('ist_aktiv', true)
     .order('created_at', { ascending: false })
-    .limit(1);
-  return data?.[0]?.management || null;
+    .limit(1));
+  return zeilen?.[0]?.management || null;
 }
 
 export async function ladeCreatorZugang(creatorId) {
-  const [{ data: creator }, { data: eigene }, management] = await Promise.all([
-    db().from('creator').select('id, vorname, nachname, mail').eq('id', creatorId).maybeSingle(),
-    db().from('dashboard_zugang').select(ZUGANG_SPALTEN).eq('creator_id', creatorId).order('created_at', { ascending: false }),
+  const [creator, eigene, management] = await Promise.all([
+    db().from('creator').select('id, vorname, nachname, mail').eq('id', creatorId).maybeSingle().then(daten),
+    db().from('dashboard_zugang').select(ZUGANG_SPALTEN).eq('creator_id', creatorId).order('created_at', { ascending: false }).then(daten),
     aktivesManagement(creatorId)
   ]);
-  let managementZugang = null;
-  if (management) {
-    const { data } = await db().from('dashboard_zugang').select(ZUGANG_SPALTEN)
-      .eq('management_id', management.id).is('revoked_at', null).maybeSingle();
-    managementZugang = data || null;
-  }
+  const managementZugang = management
+    ? daten(await db().from('dashboard_zugang').select(ZUGANG_SPALTEN)
+      .eq('management_id', management.id).is('revoked_at', null).maybeSingle())
+    : null;
   const zustand = zugangsZustand({ eigene: eigene || [], managementZugang });
   const eigenerAktiv = zustand.art === 'aktiv' ? zustand.zugang : null;
   const [eigeneTeilnehmer, mgmtTeilnehmer, koop] = await Promise.all([
@@ -105,10 +108,10 @@ export async function ladeCreatorZugang(creatorId) {
 }
 
 export async function ladeManagementZugang(managementId) {
-  const [{ data: management }, { data: eigene }, { data: zuordnungen }] = await Promise.all([
-    db().from('management').select('id, firmenname, email').eq('id', managementId).maybeSingle(),
-    db().from('dashboard_zugang').select(ZUGANG_SPALTEN).eq('management_id', managementId).order('created_at', { ascending: false }),
-    db().from('creator_management').select('creator:creator_id(id, vorname, nachname)').eq('management_id', managementId).eq('ist_aktiv', true)
+  const [management, eigene, zuordnungen] = await Promise.all([
+    db().from('management').select('id, firmenname, email').eq('id', managementId).maybeSingle().then(daten),
+    db().from('dashboard_zugang').select(ZUGANG_SPALTEN).eq('management_id', managementId).order('created_at', { ascending: false }).then(daten),
+    db().from('creator_management').select('creator:creator_id(id, vorname, nachname)').eq('management_id', managementId).eq('ist_aktiv', true).then(daten)
   ]);
   const creators = (zuordnungen || []).map(z => z.creator).filter(Boolean);
   const creatorNamen = new Map(creators.map(c => [c.id, name(c)]));
