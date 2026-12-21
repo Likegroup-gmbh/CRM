@@ -136,7 +136,7 @@ Eine Karte je Content-Stück: Video-Nr und Name, Content-Format, Content-Abgabe,
 | Auswertung | Post-Entwürfe aus dem Dashboard (Screenshot) zum Bestätigen, Link-Posts sofort bestätigt |
 | Rechnungen | Zustand „Zur Prüfung“ mit „Bestätigen“ und „Zurückweisen“ (Grund, gern über die Checkliste) |
 | Creator-Detail | Tab „Änderungsprotokoll“: gruppiert je Speichern (Zeit · Name · Quelle · Feldanzahl), Spalten Feld / Alt / Neu / Aktionen; Filter Alle, Creator-Dashboard, CRM; „Wiederherstellen“ je Feldzeile |
-| Creator-Detail | Tab „Dashboard-Zugang“ (Link, Code, widerrufen): später, siehe Gegenstücke oben Management/Creator-Detail |
+| Creator-Detail / Management-Detail | Tab „Dashboard-Zugang“ (nur intern). Zugangsleiste: aktiv (Link kopieren, „Code erstellt am“, Neuer Code, Zugang widerrufen), über Management (Hinweis, „Eigenen Zugang anlegen“), widerrufen („Widerrufen am“, „Neuen Zugang anlegen“ mit neuem Link und Code), keiner („Zugang anlegen“ mit Empfänger-Wahl wie beim Freischalten). Ein neuer Code beendet keine laufenden Sitzungen, Widerrufen schon. Darunter Kooperationen (Suche, Filter Freigeschaltet / Nicht freigeschaltet / Gesperrt, Freischalten / Sperren je Zeile; in der Management-Akte alle Creator mit aktiver Zuordnung, Spalte Creator) und Teilnehmer (Rolle, Zuletzt geöffnet = letzter Aufruf der Übersicht) |
 
 ## User Stories
 

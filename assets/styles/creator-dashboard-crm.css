@@ -151,3 +151,145 @@
   color: var(--gray-500);
   font-size: var(--text-sm);
 }
+
+/* Creator- und Management-Akte: Dashboard-Zugang (Paper 09 · Dashboard-Zugang) */
+.dzugang__leiste {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-md);
+  border-bottom: var(--border-xs) solid var(--border-primary);
+}
+
+.dzugang__links,
+.dzugang__rechts,
+.dzugang__werkzeuge {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.dzugang__rechts,
+.dzugang__werkzeuge {
+  gap: var(--space-xs);
+}
+
+.dzugang__titel {
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium, 500);
+}
+
+.dzugang__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 300px;
+  max-width: 100%;
+  height: 28px;
+  padding-inline: var(--space-xs);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  color: var(--gray-700);
+  font-size: var(--text-xs);
+}
+
+.dzugang__link svg {
+  flex-shrink: 0;
+  color: var(--gray-500);
+}
+
+.dzugang__link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dzugang__hinweis {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+}
+
+.dzugang__gefahr,
+.dzugang__gefahr svg {
+  color: var(--color-danger-dark);
+}
+
+.dzugang__abschnitt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: var(--space-lg) 0 var(--space-sm);
+}
+
+.dzugang__abschnitt-titel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--gray-900);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium, 500);
+}
+
+.dzugang__anzahl {
+  color: var(--gray-500);
+  font-size: var(--text-xs);
+  font-weight: normal;
+}
+
+.dzugang__suche {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 220px;
+  height: 28px;
+  padding-inline: var(--space-xs);
+  border: var(--border-xs) solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  color: var(--gray-500);
+}
+
+.dzugang__suche input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--gray-900);
+  font-size: var(--text-xs);
+}
+
+.dzugang__filter .filter-dropdown {
+  right: 0;
+  left: auto;
+}
+
+.dzugang__vertrag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.dzugang__punkt {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gray-300);
+}
+
+.dzugang__punkt--ok {
+  background: var(--color-success-dark);
+}
+
+.dzugang__leer {
+  padding: var(--space-lg) 0;
+  color: var(--gray-500);
+  font-size: var(--text-sm);
+  text-align: center;
+}

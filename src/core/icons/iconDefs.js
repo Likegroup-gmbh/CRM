@@ -8,6 +8,7 @@ import { SCHLOSS_ICON_DEFS } from './schlossIcons.js';
 import { SEITEN_AKTION_ICON_DEFS } from './seitenAktionIcons.js';
 import { SPALTEN_MENUE_ICON_DEFS } from './spaltenMenueIcons.js';
 import { TEILEN_ICON_DEFS } from './teilenIcons.js';
+import { ZUGANG_ICON_DEFS } from './zugangIcons.js';
 
 export const ICON_DEFS = {
   // Wiederverwendbares Editor-Set (eigene Datei, projektuebergreifend kopierbar)
@@ -17,6 +18,7 @@ export const ICON_DEFS = {
   ...SEITEN_AKTION_ICON_DEFS,
   ...SPALTEN_MENUE_ICON_DEFS,
   ...TEILEN_ICON_DEFS,
+  ...ZUGANG_ICON_DEFS,
 
   // --- Dashboard / Navigation ---
   search: {

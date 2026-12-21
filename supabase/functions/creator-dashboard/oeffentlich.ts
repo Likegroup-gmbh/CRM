@@ -15,6 +15,15 @@ export async function resolveZugang(ctx: DashboardKontext, zugang: ZugangRow): P
   }, 200, ctx.headers);
 }
 
+/** „Zuletzt geöffnet“ im CRM: jedes Öffnen der Übersicht mit gültiger Sitzung zählt. */
+export async function merkeBesuch(ctx: DashboardKontext, zugangId: string, name: string) {
+  const jetzt = new Date().toISOString();
+  await Promise.all([
+    ctx.admin.from('dashboard_teilnehmer').update({ last_seen_at: jetzt }).eq('zugang_id', zugangId).eq('name', name),
+    ctx.admin.from('dashboard_zugang').update({ last_access_at: jetzt }).eq('id', zugangId),
+  ]);
+}
+
 async function merkeTeilnehmer(ctx: DashboardKontext, zugangId: string, name: string) {
   const jetzt = new Date().toISOString();
   await ctx.admin

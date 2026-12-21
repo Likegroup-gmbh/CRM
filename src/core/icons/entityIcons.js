@@ -60,6 +60,7 @@ export const ENTITY_ICONS = {
   kunden: 'home',
   adresse: 'map-pin',
   aenderungen: 'clock',
+  'dashboard-zugang': 'lock-closed',
   dateien: 'folder',
   files: 'folder',
   emails: 'envelope',

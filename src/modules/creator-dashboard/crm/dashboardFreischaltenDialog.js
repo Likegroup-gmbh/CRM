@@ -69,7 +69,7 @@ function vorhandenHtml(status, titel) {
     „${escapeHtml(titel)}“ erscheint dort sofort. Es wird keine Mail verschickt und kein neuer Code erzeugt.</p>`;
 }
 
-function ergebnisHtml(antwort) {
+export function ergebnisHtml(antwort) {
   const link = `${window.location.origin}/c/${antwort.token}`;
   const hinweis = antwort.gesendetAn
     ? `Die Mail mit Link und Code ist an ${escapeHtml(antwort.gesendetAn)} raus.`
@@ -88,7 +88,7 @@ function ergebnisHtml(antwort) {
     </div>`;
 }
 
-async function kopieren(knopf) {
+export async function kopieren(knopf) {
   try {
     await navigator.clipboard.writeText(knopf.dataset.kopieren);
     knopf.querySelector('span').textContent = 'Kopiert';

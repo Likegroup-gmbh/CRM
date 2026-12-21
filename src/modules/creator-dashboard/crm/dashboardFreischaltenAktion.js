@@ -25,6 +25,18 @@ async function bestaetigen(titel) {
   return confirm(frage.message);
 }
 
+/** Rückfrage, sperren, Meldung. true, wenn gesperrt wurde. */
+export async function sperreKooperation(kooperationId, titel) {
+  if (!(await bestaetigen(titel))) return false;
+  const antwort = await dashboardAufruf('sperren', { kooperationId });
+  if (!antwort.ok) {
+    window.toastSystem?.show?.(antwort.fehler, 'error');
+    return false;
+  }
+  window.toastSystem?.show?.('Im Creator-Dashboard gesperrt.', 'success');
+  return true;
+}
+
 /**
  * @param {'dashboard-freischalten'|'dashboard-sperren'} action
  * @param {HTMLElement} item - Menüeintrag mit data-id (Kooperation) und data-kampagne-id
@@ -36,14 +48,7 @@ export async function handleDashboardAktion(action, item) {
   const titel = await kooperationsTitel(kooperationId);
 
   if (action === 'dashboard-sperren') {
-    if (!(await bestaetigen(titel))) return;
-    const antwort = await dashboardAufruf('sperren', { kooperationId });
-    if (!antwort.ok) {
-      window.toastSystem?.show?.(antwort.fehler, 'error');
-      return;
-    }
-    merkeFreigabe(kampagneId, kooperationId, false);
-    window.toastSystem?.show?.('Im Creator-Dashboard gesperrt.', 'success');
+    if (await sperreKooperation(kooperationId, titel)) merkeFreigabe(kampagneId, kooperationId, false);
     return;
   }
 

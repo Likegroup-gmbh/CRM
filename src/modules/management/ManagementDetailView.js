@@ -72,7 +72,10 @@ function renderTabNavigation(detail) {
   const tabs = [
     { tab: 'creators', label: 'Creator', count: detail.creators.length, isActive: detail.activeMainTab === 'creators' },
     { tab: 'ansprechpartner', label: 'Ansprechpartner', count: detail.ansprechpartner.length, isActive: detail.activeMainTab === 'ansprechpartner' },
-    { tab: 'rechnungen', label: 'Rechnungen', count: detail.rechnungen.length, isActive: detail.activeMainTab === 'rechnungen' }
+    { tab: 'rechnungen', label: 'Rechnungen', count: detail.rechnungen.length, isActive: detail.activeMainTab === 'rechnungen' },
+    ...(darfDashboardZugangSehen()
+      ? [{ tab: 'dashboard-zugang', label: 'Dashboard-Zugang', isActive: detail.activeMainTab === 'dashboard-zugang' }]
+      : [])
   ];
   return renderSecondaryNav(tabs.map(t => ({ ...t, showIcon: true })));
 }
@@ -93,8 +96,13 @@ function renderMainContent(detail) {
       <div class="tab-pane ${detail.activeMainTab === 'rechnungen' ? 'active' : ''}" id="tab-rechnungen">
         ${renderRechnungen(detail)}
       </div>
+      ${darfDashboardZugangSehen() ? `<div class="tab-pane ${detail.activeMainTab === 'dashboard-zugang' ? 'active' : ''}" id="tab-dashboard-zugang"></div>` : ''}
     </div>
   `;
+}
+
+export function darfDashboardZugangSehen() {
+  return typeof window.isInternal !== 'function' || window.isInternal();
 }
 
 function renderCreators(detail) {

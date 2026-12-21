@@ -10,7 +10,7 @@ import { activateSecondaryNavTab, getSecondaryNavTabFromEvent } from '../../core
 import { bindGenerationControls } from './creatorProfil.js';
 import { mountCreatorBetreuung } from '../ansprechpartner/betreuung.js';
 import { creatorReturnPath } from './masterliste.js';
-import { mountAenderungsprotokoll } from './creatorAenderungsprotokoll.js';
+import { mountInternerTab } from './creatorDetailInterneTabs.js';
 
 CreatorDetail.prototype.bindEvents = function() {
     if (this._abortController) {
@@ -156,7 +156,7 @@ CreatorDetail.prototype.switchTab = async function(tabName) {
     this.activeMainTab = tabName;
     activateSecondaryNavTab(tabName);
     const activePane = document.getElementById(`tab-${tabName}`);
-    if (tabName === 'aenderungen') return mountAenderungsprotokoll(activePane, this.creatorId);
+    if (mountInternerTab(tabName, this.creatorId)) return;
     if (activePane && tabName !== 'adresse') await this.loadTabData(tabName);
 };
 

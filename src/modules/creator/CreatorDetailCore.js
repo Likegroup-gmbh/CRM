@@ -6,7 +6,7 @@ import { PersonDetailBase } from '../admin/PersonDetailBase.js';
 import { renderSecondaryNav, getTabQueryParam } from '../../core/TabUtils.js';
 import { darfRezensionSehen, formatRezension } from './rezension.js';
 import { merkmaleHtml, bindCreatorMerkmale } from './creatorMerkmale.js';
-import { mountAenderungsprotokoll } from './creatorAenderungsprotokoll.js';
+import { interneTabsConfig, internePanesHtml, mountInternerTab } from './creatorDetailInterneTabs.js';
 
 export class CreatorDetail extends PersonDetailBase {
   constructor() {
@@ -136,9 +136,7 @@ export class CreatorDetail extends PersonDetailBase {
 
     window.setContentSafely(window.content, html);
     bindCreatorMerkmale(window.content);
-    if (this.activeMainTab === 'aenderungen') {
-      mountAenderungsprotokoll(document.getElementById('tab-aenderungen'), this.creatorId);
-    }
+    mountInternerTab(this.activeMainTab, this.creatorId);
   }
 
   renderSidebarInfo() {
@@ -258,9 +256,7 @@ export class CreatorDetail extends PersonDetailBase {
       { tab: 'management', label: 'Management', count: this.managements?.length || 0, isActive: this.activeMainTab === 'management' },
       { tab: 'firmen', label: 'Firmen', count: this.firmen?.length || 0, isActive: this.activeMainTab === 'firmen' },
       { tab: 'adresse', label: 'Adresse', isActive: this.activeMainTab === 'adresse' },
-      ...(darfAenderungenSehen()
-        ? [{ tab: 'aenderungen', label: 'Änderungsprotokoll', isActive: this.activeMainTab === 'aenderungen' }]
-        : [])
+      ...interneTabsConfig(this.activeMainTab)
     ];
   }
 
@@ -316,12 +312,8 @@ export class CreatorDetail extends PersonDetailBase {
           ${this.renderAdresseContent()}
         </div>
 
-        ${darfAenderungenSehen() ? `<div class="tab-pane ${this.activeMainTab === 'aenderungen' ? 'active' : ''}" id="tab-aenderungen"></div>` : ''}
+        ${internePanesHtml(this.activeMainTab)}
       </div>
     `;
   }
-}
-
-function darfAenderungenSehen() {
-  return typeof window.isInternal !== 'function' || window.isInternal();
 }

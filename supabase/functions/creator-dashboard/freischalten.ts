@@ -17,7 +17,7 @@ interface KoopInfo {
   creator: { vorname: string | null; nachname: string | null; mail: string | null } | null;
 }
 
-interface ManagementInfo {
+export interface ManagementInfo {
   id: string;
   firmenname: string | null;
   email: string | null;
@@ -32,7 +32,7 @@ async function ladeKoop(admin: Admin, id: string): Promise<KoopInfo | null> {
   return (data as unknown as KoopInfo | null) ?? null;
 }
 
-async function aktivesManagement(admin: Admin, creatorId: string): Promise<ManagementInfo | null> {
+export async function aktivesManagement(admin: Admin, creatorId: string): Promise<ManagementInfo | null> {
   const { data } = await admin
     .from('creator_management')
     .select('management:management_id(id, firmenname, email)')
@@ -80,7 +80,7 @@ async function status(ctx: DashboardStaffKontext, koop: KoopInfo): Promise<Respo
   }, 200, headers);
 }
 
-async function legeZugangAn(
+export async function legeZugangAn(
   ctx: DashboardStaffKontext,
   ziel: { art: 'creator'; creatorId: string } | { art: 'management'; managementId: string },
 ): Promise<{ token: string; code: string } | null> {

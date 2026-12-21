@@ -3,6 +3,7 @@
  *
  * Staff-JWT:
  *  - freischalten.ts: status, freischalten (legt bei Bedarf den Zugang an, optional Mail), sperren
+ *  - zugangVerwalten.ts: zugangAnlegen (ohne Kooperation), neuerCode, widerrufen
  * Öffentlich:
  *  - oeffentlich.ts: resolve (Kopfdaten), verify (token + code [+ name] → Sitzung, 30 Tage, rate-limitiert)
  *  - lesen.ts:       uebersicht, kooperation (Kopf, Tabs, Briefing), vertrag (mit Sitzung)
@@ -28,7 +29,8 @@ import { jwtSecret, requireStaff } from '../_shared/zugang/staff.ts';
 import { ladeZugang } from './daten.ts';
 import type { DashboardKontext } from './daten.ts';
 import { kooperationAktion } from './freischalten.ts';
-import { resolveZugang, verifyZugang } from './oeffentlich.ts';
+import { merkeBesuch, resolveZugang, verifyZugang } from './oeffentlich.ts';
+import { ZUGANG_AKTIONEN, zugangAktion } from './zugangVerwalten.ts';
 import { konzeptEinreichen, konzepte } from './konzepte.ts';
 import { kooperation, uebersicht, vertrag } from './lesen.ts';
 import { rechnungen, rechnungKontext } from './rechnungen.ts';
@@ -39,14 +41,15 @@ import { insights } from './insights.ts';
 import { zugriff } from './zugriff.ts';
 import { meineDaten, meineDatenSpeichern } from './meineDaten.ts';
 
-const STAFF_AKTIONEN = ['status', 'freischalten', 'sperren'];
+const STAFF_AKTIONEN = ['status', 'freischalten', 'sperren', ...ZUGANG_AKTIONEN];
 
 async function staffAktion(ctx: DashboardKontext): Promise<Response> {
   const { headers, secret } = ctx;
   if (!secret) return jsonRes({ error: 'JWT_SECRET fehlt als Secret.' }, 500, headers);
-  const auth = await requireStaff(ctx.admin, ctx.req, 'Nur Mitarbeiter können Kooperationen freischalten.');
+  const auth = await requireStaff(ctx.admin, ctx.req, 'Nur Mitarbeiter können Dashboard-Zugänge verwalten.');
   if ('error' in auth) return jsonRes({ error: auth.error }, auth.status, headers);
-  return kooperationAktion({ ...ctx, secret, staff: auth.staff });
+  const staffCtx = { ...ctx, secret, staff: auth.staff };
+  return ZUGANG_AKTIONEN.includes(ctx.action) ? zugangAktion(staffCtx) : kooperationAktion(staffCtx);
 }
 
 async function oeffentlicheAktion(ctx: DashboardKontext): Promise<Response> {
@@ -65,7 +68,10 @@ async function oeffentlicheAktion(ctx: DashboardKontext): Promise<Response> {
   if (!sitzung) {
     return jsonRes({ error: 'Die Sitzung ist abgelaufen. Bitte den Code erneut eingeben.', sitzungAbgelaufen: true }, 401, headers);
   }
-  if (action === 'uebersicht') return uebersicht(ctx, zugang, sitzung.name);
+  if (action === 'uebersicht') {
+    await merkeBesuch(ctx, zugang.id, sitzung.name);
+    return uebersicht(ctx, zugang, sitzung.name);
+  }
   if (action === 'kooperation') return kooperation(ctx, zugang);
   if (action === 'vertrag') return vertrag(ctx, zugang);
   if (action === 'konzepte') return konzepte(ctx, zugang);
