@@ -248,10 +248,10 @@ async function speicherePostBilder(supabase, username, anzeige) {
   };
 }
 
-function bauePoolRecord({ username, profile: p, stats, engagement, karten, mapPost, bild, pool, item, jetzt }) {
+function bauePoolRecord({ username, profile: p, stats, engagement, karten, mapPost, bild, pool, item, jetzt, quelle = 'meta' }) {
   const bildFehler = bild?.url
     ? null
-    : (bild?.error || (p.profile_picture_url ? 'Upload lieferte keine URL' : 'Meta lieferte kein Profilbild'));
+    : (bild?.error || (p.profile_picture_url ? 'Upload lieferte keine URL' : `${quelle === 'apify' ? 'Apify' : 'Meta'} lieferte kein Profilbild`));
   const bio = p.biography || '';
 
   const poolRecord = {
@@ -281,6 +281,7 @@ function bauePoolRecord({ username, profile: p, stats, engagement, karten, mapPo
       media_count: p.media_count ?? null,
       calc_version: stats.calc_version,
       abruf_version: ABRUF_VERSION,
+      quelle,
       sample_12: stats.sample_12,
       sample_30: stats.sample_30,
       used_12: stats.used_12,

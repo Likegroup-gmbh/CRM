@@ -1,8 +1,9 @@
 // CreatorAuswahlItems.js
 // Eintraege, Sortierung, Kategorie-Zuordnung, Scrape und Instagram-Stats
-// (Prototype-Mixin von CreatorAuswahlService)
+// (Prototype-Mixin von CreatorAuswahlService; Instagram-Abruf in creatorAuswahlInstagram.js)
 
 import { authorizedFetch } from '../../core/auth/getAccessToken.js';
+import { fetchInstagramStats, previewInstagramStats } from './creatorAuswahlInstagram.js';
 import { teileNachDuplikat } from './bestandZuCasting.js';
 import { updateItemsSortierung, updateItemsSortierungWithKategorie } from './castingItemSortierung.js';
 
@@ -330,72 +331,6 @@ export async function scrapeCreator(url) {
     console.error('Fehler beim Scraping:', error);
     throw error;
   }
-}
-
-/**
- * Instagram-Profil, Follower und CPM-Werte fuer eine Zeile abrufen.
- * Die Netlify Function schreibt direkt in creator_auswahl_items und
- * liefert das aktualisierte Item zurueck.
- *
- * Ohne force wird der Creator-Pool (sourcing_creator) bevorzugt: kennt er
- * den Handle schon, kommen die Werte von dort und Meta bleibt verschont.
- * @returns {Promise<{ item: object, source: 'pool'|'meta', poolFetchedAt: string|null, debug: object|null }>}
- */
-export async function fetchInstagramStats(itemId, { force = false, usage = null } = {}) {
-  const response = await authorizedFetch('/.netlify/functions/sourcing-instagram-stats', {
-    method: 'POST',
-    body: JSON.stringify({
-      item_id: itemId,
-      force,
-      ...(usage ? { usage } : {})
-    })
-  });
-
-  const result = await response.json().catch(() => ({}));
-
-  if (!response.ok || !result.ok) {
-    const error = new Error(result.error || 'Instagram-Abruf fehlgeschlagen');
-    error.retryable = response.status === 429;
-    error.hint = result.hint || null;
-    error.metaUsage = result.meta_usage || null;
-    throw error;
-  }
-
-  return {
-    item: result.item,
-    source: result.source || 'meta',
-    poolFetchedAt: result.pool_fetched_at || null,
-    debug: result.debug || null,
-    metaUsage: result.meta_usage || null,
-    rateLimited: result.rate_limited === true
-  };
-}
-
-/**
- * Dieselben Instagram-Daten wie das Haekchen, ohne eine Zeile zu schreiben.
- * Der Drawer fuellt seine Felder daraus und legt die Reichweite erst beim
- * Speichern auf den neuen Eintrag.
- */
-export async function previewInstagramStats(link) {
-  const response = await authorizedFetch('/.netlify/functions/sourcing-instagram-stats', {
-    method: 'POST',
-    body: JSON.stringify({ preview: true, link })
-  });
-
-  const result = await response.json().catch(() => ({}));
-
-  if (!response.ok || !result.ok) {
-    const error = new Error(result.error || 'Instagram-Abruf fehlgeschlagen');
-    error.retryable = response.status === 429;
-    error.hint = result.hint || null;
-    throw error;
-  }
-
-  return {
-    username: result.username,
-    source: result.source || 'meta',
-    fields: result.fields || {}
-  };
 }
 
 export const creatorAuswahlItemsMethods = {
