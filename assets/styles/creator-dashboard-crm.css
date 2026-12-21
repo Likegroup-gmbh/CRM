@@ -93,3 +93,21 @@
   font-weight: 600;
   letter-spacing: 0.2em;
 }
+
+/* Skript-Editor, Tab Creator: Zitat einer Rückfrage zeigt die Stelle im Skript */
+.skripte-editor-msg-quote.is-stelle {
+  cursor: pointer;
+}
+
+.skripte-editor-msg-quote.is-stelle:hover {
+  color: var(--text-primary);
+  border-left-color: var(--color-warning);
+}
+
+/* Skriptlisten: Zähler offener Rückfragen neben dem Status */
+.skript-status-mit-rueckfragen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}

@@ -6,6 +6,7 @@
  * Öffentlich:
  *  - oeffentlich.ts: resolve (Kopfdaten), verify (token + code [+ name] → Sitzung, 30 Tage, rate-limitiert)
  *  - lesen.ts:       uebersicht, kooperation (Kopf, Tabs, Briefing), vertrag (mit Sitzung)
+ *  - skripte.ts:     skripte (freigegebene Skripte, Rückfragen der Kooperation), skriptRueckfrage
  *  - videos.ts:      videos (Content-Stücke mit Zustand, Abgaben, Rückmeldungen, Rohmaterial)
  *  - rechnungen.ts:  rechnungen (Sperre, Angaben, Liste), rechnungKontext (für Netlify: Lesen, Einreichen)
  *  - zugriff.ts:     zugriff (für Netlify-Upload und -Download: geprüfte Kooperation, Vertrag)
@@ -28,6 +29,7 @@ import { resolveZugang, verifyZugang } from './oeffentlich.ts';
 import { kooperation, uebersicht, vertrag } from './lesen.ts';
 import { rechnungen, rechnungKontext } from './rechnungen.ts';
 import { pruefeSitzung } from './sitzung.ts';
+import { skriptRueckfrage, skripte } from './skripte.ts';
 import { videos } from './videos.ts';
 import { zugriff } from './zugriff.ts';
 
@@ -60,6 +62,8 @@ async function oeffentlicheAktion(ctx: DashboardKontext): Promise<Response> {
   if (action === 'uebersicht') return uebersicht(ctx, zugang, sitzung.name);
   if (action === 'kooperation') return kooperation(ctx, zugang);
   if (action === 'vertrag') return vertrag(ctx, zugang);
+  if (action === 'skripte') return skripte(ctx, zugang);
+  if (action === 'skriptRueckfrage') return skriptRueckfrage(ctx, zugang, sitzung.name);
   if (action === 'videos') return videos(ctx, zugang);
   if (action === 'rechnungen') return rechnungen(ctx, zugang);
   if (action === 'rechnungKontext') return rechnungKontext(ctx, zugang, sitzung.name);

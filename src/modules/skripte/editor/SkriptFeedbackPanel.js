@@ -8,10 +8,12 @@ import { skriptKommentarService } from '../SkriptKommentarService.js';
 import {
   gruppiereThreads, threadHtml, neuerKommentarHtml, feedbackLeerHtml
 } from './SkriptFeedbackRenderer.js';
+import { SkriptCreatorRueckfragen } from './SkriptCreatorRueckfragen.js';
 
 export class SkriptFeedbackPanel {
   constructor(view) {
     this.view = view;
+    this.creator = new SkriptCreatorRueckfragen(view);
     this.channel = null;
     this.neueSelektion = null;
     this.tab = 'kommentare';
@@ -28,12 +30,14 @@ export class SkriptFeedbackPanel {
   }
 
   async load(skriptId) {
-    try {
-      return await skriptKommentarService.loadKommentare(skriptId);
-    } catch (err) {
-      console.warn('Feedback konnte nicht geladen werden:', err.message);
-      return [];
-    }
+    const [kommentare] = await Promise.all([
+      skriptKommentarService.loadKommentare(skriptId).catch((err) => {
+        console.warn('Feedback konnte nicht geladen werden:', err.message);
+        return [];
+      }),
+      this.creator.load(skriptId)
+    ]);
+    return kommentare;
   }
 
   // ------------------------------------------------------------------
@@ -63,6 +67,7 @@ export class SkriptFeedbackPanel {
     };
     setze('kommentare', threadAnzahl);
     setze('aenderungen', aenderungAnzahl);
+    setze('creator', this.creator.offenAnzahl());
   }
 
   // ------------------------------------------------------------------
@@ -78,6 +83,13 @@ export class SkriptFeedbackPanel {
     const kannAntworten = this.view.kannKommentieren;
 
     this.updateCounts(threads.length, aenderungen.length);
+
+    if (this.tab === 'creator') {
+      this.creator.render(el);
+      this.bindEvents(el);
+      el.scrollTop = vorherigerScroll;
+      return;
+    }
 
     if (this.tab === 'aenderungen') {
       el.innerHTML = aenderungen.length
@@ -123,6 +135,7 @@ export class SkriptFeedbackPanel {
   }
 
   handleAction(action, id) {
+    if (this.tab === 'creator' && this.creator.handleAction(action, id, () => this.render())) return undefined;
     if (action === 'erledigt') return this.toggleErledigt(id);
     if (action === 'aufklappen') return this.aufklappen(id);
     if (action === 'diff-toggle') return this.toggleDiff(id);
@@ -300,5 +313,6 @@ export class SkriptFeedbackPanel {
     this.unsubscribe();
     this.neueSelektion = null;
     this.aufgeklappt.clear();
+    this.creator.reset();
   }
 }

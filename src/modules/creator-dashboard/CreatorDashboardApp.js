@@ -121,6 +121,18 @@ class DashboardSitzung {
   async aufruf(action, body = {}) {
     const antwort = await dashboardAufruf(action, { token: this.token, sitzung: this.sitzung.sitzung, ...body });
     if (antwort.ok) return antwort.data;
+    this.nachFehler(antwort);
+    return null;
+  }
+
+  /** Wie aufruf, aber ein gewöhnlicher Fehler bleibt bei der Stelle, die ihn anzeigt (z. B. unter einem Formular). */
+  async aktion(action, body = {}) {
+    const antwort = await dashboardAufruf(action, { token: this.token, sitzung: this.sitzung.sitzung, ...body });
+    if (antwort.sitzungAbgelaufen || antwort.widerrufen || antwort.ungueltig || antwort.nichtSichtbar) this.nachFehler(antwort);
+    return antwort;
+  }
+
+  nachFehler(antwort) {
     if (antwort.sitzungAbgelaufen) {
       loescheSitzung(this.token);
       this.einstieg();
@@ -133,7 +145,6 @@ class DashboardSitzung {
     } else {
       this.fehler(antwort.fehler);
     }
-    return null;
   }
 
   fehler(text) {
