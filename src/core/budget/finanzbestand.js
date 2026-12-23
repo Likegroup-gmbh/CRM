@@ -41,7 +41,7 @@ const FINANZBESTAND_SELECTS = [
   ['auftrag_kampagnenart_blocks',
     'id, auftrag_id, campaign_type, campaign_type_label, umsatz_netto, sort_order'],
   ['kampagne',
-    'id, kampagnenname, auftrag_id, videoanzahl, creatoranzahl'],
+    'id, kampagnenname, auftrag_id, videoanzahl, creatoranzahl, volumen'],
   ['kooperationen',
     'id, kampagne_id, creator_id, videoanzahl, einkaufspreis_netto, einkaufspreis_zusatzkosten, verkaufspreis_netto, verkaufspreis_zusatzkosten, ksk_selbstzahler, ksk_betrag'],
   ['kooperation_videos',
