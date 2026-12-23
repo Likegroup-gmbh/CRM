@@ -204,9 +204,7 @@ export class DatenqualitaetPage {
     const rest = m.details.length - sichtbar.length;
 
     const detailHtml = sichtbar.map(d => {
-      const extra = d.extra?.fakturiert != null
-        ? ` · ${this.fmtEuro(d.extra.fakturiert)} fakturiert / ${this.fmtEuro(d.extra.erfasst)} erfasst`
-        : '';
+      const extra = this.detailExtra(d.extra);
       return `
         <button type="button" class="dq-link dq-befund" data-dq-nav="${DETAIL_ROUTES[d.typ]}${d.id}">
           <span>${this.escape(d.label)}</span>
@@ -228,6 +226,19 @@ export class DatenqualitaetPage {
         </div>
       </div>
     `;
+  }
+
+  detailExtra(extra) {
+    if (extra?.fakturiert != null) {
+      return ` · ${this.fmtEuro(extra.fakturiert)} fakturiert / ${this.fmtEuro(extra.erfasst)} erfasst`;
+    }
+    if (extra?.kampagnenVolumen != null) {
+      const rest = extra.frei < 0
+        ? `${this.fmtEuro(-extra.frei)} überbucht`
+        : `${this.fmtEuro(extra.frei)} frei`;
+      return ` · Auftrag ${this.fmtEuro(extra.netto)} / Kampagne ${this.fmtEuro(extra.kampagnenVolumen)} · ${rest}`;
+    }
+    return '';
   }
 
   // ---------- Events ----------

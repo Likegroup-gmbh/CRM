@@ -8,7 +8,7 @@
 // verdient die Agentur ueber die Fee und reicht den Creatorpreis durch
 // (belegt ueber die Fakturierungsquote, siehe PRD).
 //
-// Die acht Pruefungen sind an den Live-Daten kalibriert (Stand 2026-09-09):
+// Die Pruefungen 1 bis 8 sind an den Live-Daten kalibriert (Stand 2026-09-09):
 //   1/2. Videos ohne EK/VK: Preis fehlt oder ist 0.
 //   3. Kaum erfasster Einkauf: fakturiert > 0 und erfasstes Soll deckt
 //      weniger als die Haelfte der Fakturierung.
@@ -20,6 +20,7 @@
 //   8. Offener Restbetrag nur bei Kooperationen mit mindestens einer
 //      Rechnung — angefangen, aber nicht zu Ende fakturiert. Ohne
 //      Rechnung ist "noch nichts fakturiert" der Normalzustand.
+//   9. Kampagnen-Volumen weicht vom Auftragsvolumen ab (volumenAbweichung.js).
 //
 // Zaehlweise: Auftrags-Level-Befunde werden jeder Kampagne des Auftrags
 // zugeordnet (Gruppensicht). Die Pruefungs-Karten und die Gesamtsummen
@@ -28,6 +29,7 @@
 
 import { leistungsbereichForAuftrag } from './leistungsbereich.js';
 import { calculateKoopFakturierung } from './koopFakturierung.js';
+import { findeVolumenAbweichungen } from './volumenAbweichung.js';
 
 const MIN_PLAUSIBLES_JAHR = 2020;
 const KAUM_ERFASST_QUOTE = 0.5;
@@ -65,6 +67,10 @@ export const DATENQUALITAET_PRUEFUNGEN = {
     label: 'Kooperationen mit offenem Restbetrag',
     hint: 'Mindestens eine Creatorrechnung existiert, aber der kalkulierte Einkaufspreis ist noch nicht voll fakturiert.',
   },
+  volumen_abweichung: {
+    label: 'Auftragsvolumen weicht von der Kampagne ab',
+    hint: 'Auftragsdetails und Kampagne rechnen mit verschiedenen Volumen. Betroffenes Volumen = Differenz. Frei = Rest laut Auftragsdetails, negativ heisst ueberbucht.',
+  },
 };
 
 function betrag(v) {
@@ -87,6 +93,7 @@ function gepflegt(v) {
  * @param {Array} params.videos - kooperation_videos
  * @param {Array} params.rechnungen - Creatorrechnungen
  * @param {Array} [params.creators] - fuer lesbare Kooperations-Labels
+ * @param {Array} [params.details] - auftrag_details, fuer den freien Betrag
  */
 export function calculateDatenqualitaet({
   auftraege = [],
@@ -96,6 +103,7 @@ export function calculateDatenqualitaet({
   videos = [],
   rechnungen = [],
   creators = [],
+  details = [],
 } = {}) {
   const gueltigeAuftragIds = new Set(auftraege.map(a => a.id));
   const kampagneById = new Map(kampagnen.map(k => [k.id, k]));
@@ -286,6 +294,22 @@ export function calculateDatenqualitaet({
       }
     });
   });
+
+  // --- 9. Volumen-Abgleich Auftrag gegen Kampagnen ---
+  findeVolumenAbweichungen({ auftraege, kampagnen, kooperationen, videos, details })
+    .forEach(({ auftrag, kampagnen: eigene, netto, kampagnenVolumen, differenz, frei }) => {
+      eigene.forEach(k => {
+        const gruppe = gruppeFor(k.id);
+        unitFor(gruppe, 'auftrag', auftrag.id).fehlerfrei = false;
+        addMangel(gruppe, 'volumen_abweichung', {
+          typ: 'auftrag',
+          id: auftrag.id,
+          label: auftragLabel(auftrag),
+          betrag: Math.abs(differenz),
+          extra: { netto, kampagnenVolumen, frei },
+        });
+      });
+    });
 
   // --- 7. Rechnungs-Pruefung ---
   rechnungen.forEach(r => {
